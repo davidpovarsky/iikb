@@ -293,7 +293,7 @@ private struct CountColumns: View {
                             SlotText(count.value.formatted(), shrink: 1)
                                 .font(.display(size))
                                 .tracking(-0.02 * size)
-                            Text(count.label)
+                            Text(LabL10n.text(count.label))
                                 .font(.subheadline)
                                 .foregroundStyle(Color.appSecondary)
                                 .lineLimit(1)
@@ -321,7 +321,7 @@ private struct CountRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Glyph(symbol: count.symbol, color: count.color, size: 28)
-            Text(count.title).lineLimit(1)
+            Text(LabL10n.text(count.title)).lineLimit(1)
             Spacer(minLength: 12)
             SlotText(count.value.formatted())
                 .font(.display(22))

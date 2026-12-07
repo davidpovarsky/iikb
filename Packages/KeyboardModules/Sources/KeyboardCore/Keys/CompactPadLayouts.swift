@@ -2,7 +2,7 @@ enum CompactPadLayouts {
     static func layout(for context: LayoutContext) -> KeyboardLayout {
         switch context.layer {
         case .letters:
-            letters(context, PadLayouts.Letters.of(context.letters), Fit.of(context.letters))
+            context.letters == .hebrew ? PadLayouts.hebrewLetters(context, compact: true) : letters(context, PadLayouts.Letters.of(context.letters), Fit.of(context.letters))
         case .numbers:
             KeyboardLayout(rows: [
                 RowItem.keys("1234567890") + [delete],

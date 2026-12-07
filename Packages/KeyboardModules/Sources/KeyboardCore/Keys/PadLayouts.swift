@@ -2,7 +2,7 @@ enum PadLayouts {
     static func layout(for context: LayoutContext) -> KeyboardLayout {
         switch context.layer {
         case .letters:
-            letters(context, Letters.of(context.letters))
+            context.letters == .hebrew ? hebrewLetters(context) : letters(context, Letters.of(context.letters))
         case .numbers:
             KeyboardLayout(rows: [
                 [tab] + RowItem.keys("1234567890") + [delete],
@@ -21,6 +21,17 @@ enum PadLayouts {
                 bottomRow(context, layerKey: .letters),
             ])
         }
+    }
+
+    static func hebrewLetters(_ context: LayoutContext, compact: Bool = false) -> KeyboardLayout {
+        let columns = 12.5
+        let base = compact ? 11.2 : 12.5
+        return KeyboardLayout(rows: [
+            [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys(",.קראטוןםפ", secondaries: "1234567890") + [delete],
+            [.key(Key(.nextKeyboard, width: .pitch(1.5)))] + RowItem.keys("שדגכעיחלךף", secondaries: "!@#₪_-'\"()") + [.spacer(.fill)],
+            [.key(Key(.shift, width: .pitch(2)))] + RowItem.keys("זסבהנמצתץ", secondaries: "%…&;:=+/?") + [returnKey],
+            bottomRow(context, layerKey: .numbers)
+        ], extraColumns: columns - base)
     }
 
     private static func letters(_ context: LayoutContext, _ letters: Letters) -> KeyboardLayout {

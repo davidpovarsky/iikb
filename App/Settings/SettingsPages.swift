@@ -157,13 +157,13 @@ struct SetupSteps: View {
     var body: some View {
         SetupStep(
             done: status.isAdded, title: LabL10n.text("Add iikb"),
-            detail: status.isAdded ? "iikb is one of your keyboards." : "Turn on Keyboards › iikb.")
+            detail: LabL10n.text(status.isAdded ? "iikb is one of your keyboards." : "Turn on Keyboards › iikb."))
         SetupStep(
             done: status.fullAccess, title: LabL10n.text("Allow Full Access"),
-            detail: "For voice typing, haptics, GIFs, the clipboard, sources and your taps.")
+            detail: LabL10n.text("For voice typing, haptics, GIFs, the clipboard, sources and your taps."))
         SetupStep(
             done: status.pasteAllowed, title: LabL10n.text("Paste from Other Apps"),
-            detail: "Set it to Allow, so the clipboard keeps what you copy."
+            detail: LabL10n.text("Set it to Allow, so the clipboard keeps what you copy.")
         ) { AppStatus.openPasteSetting() }
     }
 }

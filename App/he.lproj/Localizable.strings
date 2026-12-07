@@ -350,3 +350,14 @@
 "Smart Punctuation curls quotes and turns two hyphens into a dash. Double tap shift for caps lock, and the space bar for a period and a space." = "פיסוק חכם משנה את צורת המרכאות וממיר שני מקפים לקו מפריד. לחיצה כפולה על מקש Shift נועלת רישיות, ולחיצה כפולה על הרווח מוסיפה נקודה ורווח.";
 "What shows above your thumb as you press a key: the letter in a bubble of its own, or the key grown up into it, as on Apple’s keyboard." = "קובע מה מופיע מעל האצבע בלחיצה על מקש: האות בבועה נפרדת או המקשה מתרחב לבועה, כמו במקלדת Apple.";
 "iikb types your Text Replacements from Settings › General › Keyboard › Text Replacement." = "iikb משתמשת בקיצורי החלפת המלל מהגדרות › כללי › מקלדת › החלפת מלל.";
+
+"Word said today" = "מילה שנאמרה היום";
+"Words said today" = "מילים שנאמרו היום";
+"tap learned" = "הקשה שנלמדה";
+"taps learned" = "הקשות שנלמדו";
+"Tap learned" = "הקשה שנלמדה";
+"Taps learned" = "הקשות שנלמדו";
+"iikb is one of your keyboards." = "iikb היא אחת המקלדות שלך.";
+"Turn on Keyboards › iikb." = "הפעל את iikb ברשימת המקלדות.";
+"For voice typing, haptics, GIFs, the clipboard, sources and your taps." = "להקלדה קולית, משוב רטט, GIF, לוח ההעתקה, מקורות ולמידת הקשות.";
+"Set it to Allow, so the clipboard keeps what you copy." = "בחר באפשרות ״אפשר״ כדי לשמור את התוכן שהעתקת בלוח ההעתקה.";
