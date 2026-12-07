@@ -165,8 +165,16 @@ struct ArchitectureTests {
                 contentsOf: Self.root.appending(path: "Packages/KeyboardModules/Sources/KeyboardStore/\($0)"),
                 encoding: .utf8)
         }.joined()
+        let project = try String(contentsOf: Self.root.appending(path: "project.yml"), encoding: .utf8)
+        let prefix = try #require(project.split(separator: "\n").first {
+            $0.trimmingCharacters(in: .whitespaces).hasPrefix("bundleIdPrefix:")
+        }).split(separator: ":")[1].trimmingCharacters(in: .whitespaces)
+        let schemeRow = try #require(project.split(separator: "\n").first {
+            $0.trimmingCharacters(in: .whitespaces).hasPrefix("CFBundleURLSchemes:")
+        })
+        let scheme = schemeRow.split(separator: "[").last!.split(separator: "]").first!
         for name in [
-            "\"com.shahidy.iikb.dictation.micoff\"", "\"com.shahidy.iikb.mic\"", "\"mic.lock\"", "\"iikb://mic\"",
+            "\""+prefix+".dictation.micoff\"", "\""+prefix+".mic\"", "\"mic.lock\"", "\""+scheme+"://mic\"",
         ] {
             #expect(
                 store.contains(name),

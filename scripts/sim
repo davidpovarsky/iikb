@@ -7,7 +7,7 @@ KEEP=${KEEP-1}
 cd "$(dirname "$0")/.."
 
 APP=${APP:-build/Build/Products/Debug-iphonesimulator/iikb.app}
-BUNDLE=com.shahidy.iikb
+BUNDLE=${IIKB_BUNDLE:-com.itorah.iikblab}
 # The iPhone Duo's screens, as Bassim names them: name, hinge angle, Device Hub orientation, display. Slightly folded is
 # the small fold his reports are about.
 DUO_SCREENS="folded-portrait 0 portrait 1
@@ -100,7 +100,7 @@ ready() {
   fi
   if [ -n "$keyboard" ]; then
     case $keyboard in
-      iikb) keyboards=("com.shahidy.iikb.keyboard" "en_US@sw=QWERTY;hw=Automatic") ;;
+      iikb) keyboards=("$BUNDLE.keyboard" "en_US@sw=QWERTY;hw=Automatic") ;;
       system) keyboards=("en_US@sw=QWERTY;hw=Automatic") ;;
       system:*) keyboards=("${keyboard#system:};hw=Automatic") ;;
     esac
