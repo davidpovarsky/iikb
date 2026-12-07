@@ -160,7 +160,7 @@ extension Lexicon {
         let entries = counts.compactMap { entry -> (word: [String], capital: Bool, count: Double)? in
             let word = Words.plain(entry.word)
             guard entry.count > 0, !word.isEmpty,
-                word.allSatisfy({ ($0.isLetter || $0 == "'") && $0.lowercased().count == 1 })
+                word.allSatisfy({ ($0.isLetter || $0 == "'" || $0 == "׳" || $0 == "״") && $0.lowercased().count == 1 })
             else { return nil }
             let spelled = word.map { $0.lowercased() }
             guard given.map({ Set($0).isSuperset(of: spelled) }) ?? true else { return nil }

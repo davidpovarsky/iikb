@@ -3,6 +3,7 @@ public final class Corrector {
     public let network: Network?
     /// Optional offline context candidates, kept separate from personal typing memory.
     public let contextCandidates: [String: [String]]
+    public let corpusContext: CorpusContextIndex?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
@@ -53,7 +54,9 @@ public final class Corrector {
 
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
-    public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:]) {
+    public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
+                corpusContext: CorpusContextIndex? = nil) {
+        self.corpusContext = corpusContext
         self.contextCandidates = contextCandidates
         self.source = source
         self.network = network
@@ -62,7 +65,7 @@ public final class Corrector {
 
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
-        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates)
+        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates, corpusContext: corpusContext)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -240,7 +243,11 @@ public final class Corrector {
         if lexicon != nil {
             let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
             let contextual = contextualWords(after: preceding?.previous, earlier: preceding?.earlier)
-            add(contextual.filter { $0.hasPrefix(word.text) }, as: .candidate)
+            let personal = corpusContext == nil ? [] : TypingMemory.contexts(preceding?.previous, preceding?.earlier)
+                .reversed().flatMap(memory.predictions(after:))
+            add(personal.filter { $0.hasPrefix(word.text) }, as: .candidate)
+            add(contextual.filter { CorpusContextIndex.normalized($0).hasPrefix(CorpusContextIndex.normalized(word.text)) },
+                as: .candidate)
             add(completions(for: word, context: context), as: .candidate)
         } else {
             add(names(startingWith: word.text).sorted(), as: .candidate)
@@ -265,8 +272,10 @@ public final class Corrector {
                 .sorted { $0.1 > $1.1 }
                 .map(\.0)
         }
+        let personal = corpusContext == nil ? [] : TypingMemory.contexts(previous, earlier)
+            .reversed().flatMap(memory.predictions(after:))
         return
-            (contextualWords(after: previous, earlier: earlier) + words)
+            (personal + contextualWords(after: previous, earlier: earlier) + words)
             .filter { seen.insert($0.lowercased()).inserted }
             .prefix(3)
             .map { Suggestion($0, .candidate) }
@@ -274,7 +283,10 @@ public final class Corrector {
 
     private func contextualWords(after previous: String?, earlier: String?) -> [String] {
         guard let previous else { return [] }
-        return (earlier.map { contextCandidates[$0 + " " + previous] ?? [] } ?? []) + (contextCandidates[previous] ?? [])
+        let keys = TypingMemory.contexts(previous, earlier).reversed()
+        return keys.flatMap { key in
+            (contextCandidates[key] ?? []) + (corpusContext?.predictions(for: key) ?? [])
+        }
     }
 
     private func names(startingWith prefix: String) -> [String] {

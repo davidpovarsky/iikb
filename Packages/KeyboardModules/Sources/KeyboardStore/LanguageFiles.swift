@@ -63,6 +63,12 @@ nonisolated public enum LanguageFiles {
         return Lexicon(bytes: bytes)
     }()
 
+    public static let hebrewCorpus: CorpusContextIndex? = {
+        guard let url = Bundle.module.url(forResource: "he", withExtension: "contexts", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url) else { return nil }
+        return CorpusContextIndex(bytes: bytes)
+    }()
+
     public static let hebrewContexts: [String: [String]] = {
         guard let url = Bundle.module.url(forResource: "he-context", withExtension: "txt", subdirectory: "Languages"),
               let content = try? String(contentsOf: url, encoding: .utf8) else { return [:] } // file: bundled Hebrew context fixtures

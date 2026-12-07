@@ -81,8 +81,9 @@ public struct BarLayout: Hashable, Sendable {
         let editGap = Self.gap
         let editSpan = Double(max(0, editing)) * (editSide + editGap)
         if editing > 0 && rightHalf == nil && maxX - minX - editSpan >= 3 * 72 {
+            let editingStart = minX
             self.editing = (0..<editing).map {
-                Rect(x: minX + Double($0) * (editSide + editGap), y: row.y + (row.height - editSide) / 2,
+                Rect(x: editingStart + Double($0) * (editSide + editGap), y: row.y + (row.height - editSide) / 2,
                      width: editSide, height: editSide)
             }
             minX += editSpan

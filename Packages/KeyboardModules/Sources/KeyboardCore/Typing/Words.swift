@@ -8,7 +8,7 @@ enum Words {
     }
 
     static func isWordCharacter(_ character: Character) -> Bool {
-        character.isLetter || character.isNumber || apostrophes.contains(character)
+        character.isLetter || character.isNumber || apostrophes.contains(character) || character == "׳" || character == "״"
     }
 
     static func ranges(in characters: [Character]) -> [Range<Int>] {
