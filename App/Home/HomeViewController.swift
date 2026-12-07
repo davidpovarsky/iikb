@@ -33,8 +33,7 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
         field.backgroundColor = .clear
         field.textContainerInset = UIEdgeInsets(top: 16, left: 14, bottom: 16, right: 14)
         field.accessibilityLabel = LabL10n.text("Try iikb")
-        field.inputAssistantItem.leadingBarButtonGroups = []
-        field.inputAssistantItem.trailingBarButtonGroups = []
+        // Keep UIKit’s system edit shortcuts on the host text field. The extension has its own native-style controls.
         LaunchOptions.configure(field)
         state.typed = !field.text.isEmpty
         NotificationCenter.default.addObserver(

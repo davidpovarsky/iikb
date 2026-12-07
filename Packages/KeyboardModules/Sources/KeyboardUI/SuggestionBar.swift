@@ -11,14 +11,17 @@ import UIKit
 /// shows the layout a tap gives, as Raycast's does.
 public final class SuggestionBar: UIView {
     public enum Edit: CaseIterable, Sendable {
-        case cut, copy, paste
+        case cut, copy, paste, undo, redo
     }
 
     /// Which edits can be done now: cut and copy with a selection, paste with text on the clipboard.
     public struct Edits: Equatable, Sendable {
         public var cut, copy, paste: Bool
+        public var undo, redo: Bool
 
-        public init(cut: Bool, copy: Bool, paste: Bool) {
+        public init(cut: Bool, copy: Bool, paste: Bool, undo: Bool = false, redo: Bool = false) {
+            self.undo = undo
+            self.redo = redo
             self.cut = cut
             self.copy = copy
             self.paste = paste
@@ -29,6 +32,8 @@ public final class SuggestionBar: UIView {
             case .cut: cut
             case .copy: copy
             case .paste: paste
+            case .undo: undo
+            case .redo: redo
             }
         }
     }
@@ -104,6 +109,7 @@ public final class SuggestionBar: UIView {
     private var glassDark: Bool?
     /// The edits while the menu is out, nil while they're tucked into the More button.
     private var edits: Edits?
+    private var compactEdits: Edits?
     private let pasteOffer = PasteOffer()
     private var copied: Copied?
     /// Something the More button opened is out in the keys' place, the menu or a panel from it.
@@ -344,13 +350,14 @@ public final class SuggestionBar: UIView {
     }
 
     /// The menu's edits: shown while `edits` says what they can do, gone with nil.
-    public func update(edits: Edits?, theme: KeyboardTheme) {
+    public func update(edits: Edits?, compact: Edits? = nil, theme: KeyboardTheme) {
         let moves = (edits == nil) != (self.edits == nil)
-        if edits != self.edits { setNeedsLayout() }
+        if edits != self.edits || compact != compactEdits { setNeedsLayout() }
         self.edits = edits
+        compactEdits = compact
         for (edit, button) in editButtons {
             button.theme = theme
-            button.isEnabled = edits?.allows(edit) ?? false
+            button.isEnabled = (edits ?? compact)?.allows(edit) ?? false
         }
         if moves {
             stylePicker.fold()
@@ -556,8 +563,10 @@ public final class SuggestionBar: UIView {
 
     /// The edits share the bar between the last tool and the mic, fading in and out in place, so Paste is where it'll be
     /// from the first frame; the suggestions fade under them.
-    private func placeEdits(end: CGFloat) {
-        let out = edits != nil && !more.isHidden
+    private func placeEdits(_ layout: BarLayout, end: CGFloat) {
+        let out = edits != nil && !more.isHidden && !recording && chatNames == nil
+        let compact = !out && compactEdits != nil && !recording && !noticed && chatNames == nil
+            && layout.editing.count == editButtons.count
         more.isOn = out || moreOn
         let gap: CGFloat = 8
         let leading = splitShown ? splitButtons[0].frame : more.frame
@@ -568,11 +577,11 @@ public final class SuggestionBar: UIView {
             let place = CGRect(
                 x: start + CGFloat(index) * (width + gap), y: toolbar.top + (toolbar.bar - height) / 2, width: width,
                 height: height)
-            button.isHidden = more.isHidden
+            button.isHidden = !out && !compact
             button.transform = .identity
-            button.frame = place
-            button.alpha = out ? 1 : 0
-            button.isUserInteractionEnabled = out
+            button.frame = compact ? CGRect(layout.editing[index]) : place
+            button.alpha = out || compact ? 1 : 0
+            button.isUserInteractionEnabled = out || compact
         }
         let under: CGFloat = out ? 0 : 1
         (slots + dividers + [strip, notice, stack] as [UIView]).forEach { $0.alpha = under }
@@ -659,7 +668,9 @@ public final class SuggestionBar: UIView {
         guard !keys.isEmpty else { return }
         let layout = BarLayout(
             toolbar, keys: keys, tools: tools.count, more: !more.isHidden, split: splitShown, mic: micInBar,
-            style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth)
+            style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth,
+            editing: compactEdits != nil && edits == nil && !recording && !noticed && chatNames == nil
+                ? editButtons.count : 0)
         let micPlace = CGRect(mic.phase == .listening ? layout.recording : layout.mic ?? layout.recording)
         mic.bounds.size = micPlace.size
         mic.center = CGPoint(x: micPlace.midX, y: micPlace.midY)
@@ -681,7 +692,7 @@ public final class SuggestionBar: UIView {
             updateButton.place(CGRect(frame), glyph: toolbar.glyph, reach: reach)
         }
         let edge = CGFloat(layout.mic.map { $0.x - BarLayout.gap } ?? layout.maxX)
-        placeEdits(end: recording ? min(edge, CGRect(layout.cancel).minX - 8) : edge)
+        placeEdits(layout, end: recording ? min(edge, CGRect(layout.cancel).minX - 8) : edge)
         for (slot, frame) in zip(slots, layout.slots) {
             let minX = CGFloat(frame.x).rounded(scale: scale)
             let maxX = CGFloat(frame.x + frame.width).rounded(scale: scale)
@@ -902,9 +913,11 @@ private final class SuggestionSlot: UIControl {
 extension SuggestionBar.Edit {
     var title: String {
         switch self {
-        case .cut: "Cut"
-        case .copy: "Copy"
-        case .paste: "Paste"
+        case .cut: KeyboardL10n.text("Cut")
+        case .copy: KeyboardL10n.text("Copy")
+        case .paste: KeyboardL10n.text("Paste")
+        case .undo: KeyboardL10n.text("Undo")
+        case .redo: KeyboardL10n.text("Redo")
         }
     }
 
@@ -913,6 +926,8 @@ extension SuggestionBar.Edit {
         case .cut: "scissors"
         case .copy: "square.on.square"
         case .paste: "doc.on.clipboard"
+        case .undo: "arrow.uturn.backward"
+        case .redo: "arrow.uturn.forward"
         }
     }
 }

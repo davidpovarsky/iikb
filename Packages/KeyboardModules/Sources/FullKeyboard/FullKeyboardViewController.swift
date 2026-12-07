@@ -950,7 +950,10 @@ open class FullKeyboardViewController: UIInputViewController {
         let leading = hasMore || line != nil
         suggestionBar.update(more: (line == nil || !keysUp) && leading, on: menuShown || inPlace)
         suggestionBar.update(offered: updateOffered && !narrow)
-        suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
+        let compactEditing = !menuShown && panel == nil && line == nil && !narrow
+            && (context.device != .phone || context.isLandscape)
+        suggestionBar.update(edits: menuShown && panel == nil ? edits : nil,
+                             compact: compactEditing ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
         placeMic()
         let inputStatus = input?.status ?? InputStatus()
@@ -1171,9 +1174,12 @@ open class FullKeyboardViewController: UIInputViewController {
     /// What the menu's edits can do now. Without Full Access a keyboard can't reach the clipboard, so every edit is offered and
     /// a tap says why it can't.
     private var edits: SuggestionBar.Edits {
-        guard hasFullAccess else { return .init(cut: true, copy: true, paste: true) }
+        guard hasFullAccess else {
+            return .init(cut: true, copy: true, paste: true, undo: engine.canUndo, redo: engine.canRedo)
+        }
         let selected = !(hostField.selected.isEmpty && engine.text.selected.isEmpty)
-        return .init(cut: selected, copy: selected, paste: UIPasteboard.general.hasStrings)
+        return .init(cut: selected, copy: selected, paste: UIPasteboard.general.hasStrings,
+                     undo: engine.canUndo, redo: engine.canRedo)
     }
 
     private var selection: String {
@@ -1185,13 +1191,18 @@ open class FullKeyboardViewController: UIInputViewController {
     private func edit(_ edit: SuggestionBar.Edit) {
         menuOpen = false
         feedback(.other)
+        // Undo/redo use the original typing history, not clipboard or host-private APIs.
+        if edit == .undo || edit == .redo {
+            engine.perform(edit == .undo ? .undo : .redo, in: document)
+            return render()
+        }
         guard hasFullAccess else {
-            notice = "Copy and paste need Allow Full Access in Settings › Apps › iikb › Keyboards"
+            notice = KeyboardL10n.text("Copy and paste need Allow Full Access in Settings › Apps › iikb › Keyboards")
             return render()
         }
         if edit == .paste {
             guard let text = UIPasteboard.general.string else {
-                notice = "To paste, set Settings › Apps › iikb › Paste from Other Apps to Allow"
+                notice = KeyboardL10n.text("To paste, set Settings › Apps › iikb › Paste from Other Apps to Allow")
                 return render()
             }
             return handle(.paste(text))

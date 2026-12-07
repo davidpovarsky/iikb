@@ -368,3 +368,8 @@
 "Smart Punctuation curls quotes and turns two hyphens into a dash. Double tap shift for caps lock, and the space bar for a period and a space." = "פיסוק חכם משנה את צורת המרכאות וממיר שני מקפים לקו מפריד. לחיצה כפולה על מקש Shift נועלת רישיות, ולחיצה כפולה על הרווח מוסיפה נקודה ורווח.";
 "What shows above your thumb as you press a key: the letter in a bubble of its own, or the key grown up into it, as on Apple’s keyboard." = "קובע מה מופיע מעל האצבע בלחיצה על מקש: האות בבועה נפרדת או המקשה מתרחב לבועה, כמו במקלדת Apple.";
 "iikb types your Text Replacements from Settings › General › Keyboard › Text Replacement." = "iikb משתמשת בקיצורי החלפת המלל מהגדרות › כללי › מקלדת › החלפת מלל.";
+"Cut" = "גזור";
+"Undo" = "בטל";
+"Redo" = "בצע שוב";
+"Copy and paste need Allow Full Access in Settings › Apps › iikb › Keyboards" = "להעתקה ולהדבקה נדרשת גישה מלאה בהגדרות › יישומים › iikb › מקלדות";
+"To paste, set Settings › Apps › iikb › Paste from Other Apps to Allow" = "להדבקה, בחר ״אפשר״ בהגדרות › יישומים › iikb › הדבקה מיישומים אחרים";
