@@ -19,7 +19,7 @@ struct VocabularyView: View {
                 footer:
                     "iikb types each word as you spell it here, in place of what the voice model wrote, or of the same word with other spaces, hyphens or capitals. Only whole words change."
             ) {
-                ActionRow(title: "Add Word", symbol: "plus") { editing = Edited(index: nil) }
+                ActionRow(title: LabL10n.text("Add Word"), symbol: "plus") { editing = Edited(index: nil) }
             }
             if !words.isEmpty {
                 Box(header: words.count == 1 ? "1 Word" : "\(words.count.formatted()) Words") {
@@ -88,14 +88,14 @@ private struct TermEditor: View {
     var body: some View {
         NavigationStack {
             Column {
-                Box(header: "Word", footer: "Spelled and capitalized as iikb should type it.") {
+                Box(header: LabL10n.text("Word"), footer: LabL10n.text("Spelled and capitalized as iikb should type it.")) {
                     TextField("Claude", text: $term.term)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .row()
                 }
                 Box(
-                    header: "Written Instead",
+                    header: LabL10n.text("Written Instead"),
                     footer:
                         "What the voice model writes when you say it, separated by commas. Leave it empty to fix only spaces, hyphens and capitals."
                 ) {
@@ -106,7 +106,7 @@ private struct TermEditor: View {
                 }
                 if !isNew {
                     Box {
-                        ActionRow(title: "Delete Word", role: .destructive) {
+                        ActionRow(title: LabL10n.text("Delete Word"), role: .destructive) {
                             delete()
                             dismiss()
                         }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>ApplicationGroupContainerIdentifier</key>
-	<string>group.com.shahidy.iikb</string>
+	<string>group.com.itorah.iikblab</string>
 	<key>PreferenceSpecifiers</key>
 	<array>
 		<dict>
@@ -53,5 +53,7 @@
 			<string>PSChildPaneSpecifier</string>
 		</dict>
 	</array>
+	<key>StringsTable</key>
+	<string>Root</string>
 </dict>
 </plist>

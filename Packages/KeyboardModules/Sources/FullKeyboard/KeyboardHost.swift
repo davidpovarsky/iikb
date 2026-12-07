@@ -64,7 +64,7 @@ enum KeyboardHost {
         }
 
         private static var reopenable: [String: Bool] = [:]
-        private static let log = Logger(subsystem: "com.shahidy.iikb", category: "voice")
+        private static let log = Logger(subsystem: "com.itorah.iikblab", category: "voice")
 
         private static func installed(_ id: String) -> Bool? {
             let selector = NSSelectorFromString("applicationProxyForIdentifier:")

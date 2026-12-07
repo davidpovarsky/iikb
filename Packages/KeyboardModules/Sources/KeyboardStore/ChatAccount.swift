@@ -13,9 +13,9 @@ nonisolated public struct ChatAccount: Codable, Hashable, Sendable, Identifiable
         self.token = token
     }
 
-    /// `iikb://extension?name=…&url=…&token=…`, the link a chat account gives you to add it.
+    /// `hanlin-iikb://extension?name=…&url=…&token=…`, the link a chat account gives you to add it.
     public init?(link: URL) {
-        guard link.scheme == "iikb", link.host() == "extension",
+        guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "extension",
             let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems,
             let name = items.first(where: { $0.name == "name" })?.value, !name.isEmpty,
             let url = items.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)), Source.allows(url)

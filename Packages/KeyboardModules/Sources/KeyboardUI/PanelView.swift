@@ -91,7 +91,7 @@ public final class PanelView: UIView {
     override public init(frame: CGRect) {
         super.init(frame: frame)
         back.accessibilityIdentifier = "iikb.panel.back"
-        back.accessibilityLabel = "Back"
+        back.accessibilityLabel = KeyboardL10n.text("Back")
         back.setImage(
             UIImage(
                 systemName: "chevron.left",
@@ -222,7 +222,7 @@ private final class SearchField: UIView {
         input.inputAssistantItem.leadingBarButtonGroups = []
         input.inputAssistantItem.trailingBarButtonGroups = []
         clear.accessibilityIdentifier = "iikb.panel.clear"
-        clear.accessibilityLabel = "Clear"
+        clear.accessibilityLabel = KeyboardL10n.text("Clear")
         clear.addAction(UIAction { [unowned self] _ in onClear() }, for: .touchUpInside)
         [glyph, input].forEach {
             $0.isUserInteractionEnabled = false

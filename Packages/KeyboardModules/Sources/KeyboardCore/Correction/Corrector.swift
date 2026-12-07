@@ -1,6 +1,8 @@
 public final class Corrector {
     public let source: any CandidateSource
     public let network: Network?
+    /// Optional offline context candidates, kept separate from personal typing memory.
+    public let contextCandidates: [String: [String]]
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
@@ -51,7 +53,8 @@ public final class Corrector {
 
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
-    public init(source: any CandidateSource, network: Network? = nil) {
+    public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:]) {
+        self.contextCandidates = contextCandidates
         self.source = source
         self.network = network
         self.lexicon = source as? Lexicon
@@ -59,7 +62,7 @@ public final class Corrector {
 
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
-        let copy = Corrector(source: source, network: network)
+        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -235,6 +238,9 @@ public final class Corrector {
         if correcting, guessing, let split = split(word, context: context) { add([split], as: .candidate) }
         if Words.isNumberLed(word.text) { return [Suggestion(word.text, .literal)] + alternatives }
         if lexicon != nil {
+            let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
+            let contextual = contextualWords(after: preceding?.previous, earlier: preceding?.earlier)
+            add(contextual.filter { $0.hasPrefix(word.text) }, as: .candidate)
             add(completions(for: word, context: context), as: .candidate)
         } else {
             add(names(startingWith: word.text).sorted(), as: .candidate)
@@ -260,10 +266,15 @@ public final class Corrector {
                 .map(\.0)
         }
         return
-            words
+            (contextualWords(after: previous, earlier: earlier) + words)
             .filter { seen.insert($0.lowercased()).inserted }
             .prefix(3)
             .map { Suggestion($0, .candidate) }
+    }
+
+    private func contextualWords(after previous: String?, earlier: String?) -> [String] {
+        guard let previous else { return [] }
+        return (earlier.map { contextCandidates[$0 + " " + previous] ?? [] } ?? []) + (contextCandidates[previous] ?? [])
     }
 
     private func names(startingWith prefix: String) -> [String] {

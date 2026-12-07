@@ -299,7 +299,7 @@ private final class PhotoCell: UICollectionViewCell {
         self.asset = asset.localIdentifier
         picture.image = nil
         picture.backgroundColor = theme.key.ui
-        accessibilityLabel = "Photo"
+        accessibilityLabel = KeyboardL10n.text("Photo")
         let options = PHImageRequestOptions()
         options.deliveryMode = .opportunistic
         options.resizeMode = .fast

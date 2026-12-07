@@ -322,7 +322,7 @@ public final class SuggestionBar: UIView {
         if (names == nil) != (styleNames == nil) { setNeedsLayout() }
         styleNames = names
         if names == nil { stylePicker.fold() }
-        stylePicker.show(names ?? [], picked: picked, title: "Writing Style", theme: theme)
+        stylePicker.show(names ?? [], picked: picked, title: KeyboardL10n.text("Writing Style"), theme: theme)
         refresh()
     }
 

@@ -41,7 +41,7 @@ struct SnippetsPage: View {
                     ? "Keep text you type often, and type it again by its keyword or from the keyboard’s Snippets."
                     : nil
             ) {
-                ActionRow(title: "Add Snippet", symbol: "plus") {
+                ActionRow(title: LabL10n.text("Add Snippet"), symbol: "plus") {
                     router.editor = .snippet(Snippet(name: "", text: "", keyword: model.settings.snippetPrefix))
                 }
             }
@@ -153,9 +153,9 @@ private struct KeywordSettings: View {
     }
 
     var body: some View {
-        Box(header: "Keywords", footer: about) {
+        Box(header: LabL10n.text("Keywords"), footer: about) {
             MenuRow(
-                title: "Expansion", selection: model.binding(\.snippetExpansion), choices: SnippetExpansion.allCases
+                title: LabL10n.text("Expansion"), selection: model.binding(\.snippetExpansion), choices: SnippetExpansion.allCases
             ) { $0.title }
             PrefixRow()
         }
@@ -241,7 +241,7 @@ private struct SnippetEditor: View {
     var body: some View {
         NavigationStack {
             Column {
-                Box(footer: "Cursor sets where the caret ends. Argument asks for a value each time.") {
+                Box(footer: LabL10n.text("Cursor sets where the caret ends. Argument asks for a value each time.")) {
                     TextField(
                         "Name", text: $snippet.name,
                         prompt: Text(
@@ -250,7 +250,7 @@ private struct SnippetEditor: View {
                     )
                     .textInputAutocapitalization(.words)
                     .row()
-                    TemplateField(text: $snippet.text, prompt: "Text", input: input)
+                    TemplateField(text: $snippet.text, prompt: LabL10n.text("Text"), input: input)
                         .overlay(alignment: .topLeading) {
                             if snippet.text.isEmpty {
                                 Text("Text").foregroundStyle(Color(.placeholderText)).allowsHitTesting(false)
@@ -260,12 +260,12 @@ private struct SnippetEditor: View {
                     PlaceholderButtons(input: input, source: snippet.text)
                 }
                 Box(footer: keywordNote) {
-                    FieldRow(title: "Keyword", prompt: prefix + "keyword", text: $snippet.keyword)
-                    FieldRow(title: "Tag", prompt: "None", text: $snippet.tag, capitalization: .words, choices: tags)
+                    FieldRow(title: LabL10n.text("Keyword"), prompt: prefix + "keyword", text: $snippet.keyword)
+                    FieldRow(title: LabL10n.text("Tag"), prompt: LabL10n.text("None"), text: $snippet.tag, capitalization: .words, choices: tags)
                 }
                 if !isNew {
                     Box {
-                        ActionRow(title: "Delete Snippet", role: .destructive) {
+                        ActionRow(title: LabL10n.text("Delete Snippet"), role: .destructive) {
                             model.delete(original)
                             dismiss()
                         }

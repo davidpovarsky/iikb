@@ -94,7 +94,8 @@ public enum SettingsStore {
         let ids =
             value(forKey: languagesKey, sharing: sharing) as? [String]
             ?? (value(forKey: languageKey, sharing: sharing) as? String).map { [$0] } ?? []
-        settings.languages = ids.compactMap { id in Language.all.first { $0.id == id } }
+        let languages = ids.compactMap { id in Language.all.first { $0.id == id } }
+        settings.languages = languages.isEmpty ? [.hebrew] : languages
         if let prefix = value(forKey: snippetPrefixKey, sharing: sharing) as? String { settings.snippetPrefix = prefix }
         settings.layout = (value(forKey: layoutKey, sharing: sharing) as? String).flatMap { $0.isEmpty ? nil : $0 }
         for choice in choices { choice.load(into: &settings, sharing: sharing) }
@@ -135,7 +136,7 @@ public enum SettingsStore {
         set(settings.extensions.map(\.rawValue).sorted(), forKey: enabledExtensionsKey)
     }
 
-    static let changed = "com.shahidy.iikb.settings"
+    static let changed = "com.itorah.iikblab.settings"
 
     /// Calls `handler` on the main queue each time the app keeps the settings, until the token is cancelled with
     /// `Dictation.stopObserving`.
@@ -193,6 +194,14 @@ public enum SettingsStore {
     public static var voiceModel: String? {
         get { value(forKey: voiceModelKey, sharing: true) as? String }
         set { set(newValue ?? "", forKey: voiceModelKey) }
+    }
+
+    /// The keyboard itself can switch its two built-in languages without Full Access.
+    public static func selectBuiltInLanguage(_ language: Language, sharing: Bool) {
+        guard language == .hebrew || language == .english else { return }
+        set([language.id], forKey: languagesKey, sharing: sharing)
+        set("", forKey: layoutKey, sharing: sharing)
+        if sharing { notify_post(changed) }
     }
 
     public static func reset(to settings: KeyboardSettings = .initial) {

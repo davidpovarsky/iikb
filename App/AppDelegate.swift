@@ -74,14 +74,14 @@ enum Probe {
     }
 }
 
-/// `iikb://snippets/<id>` or `iikb://quicklinks/<id>` (`AppLink`), from Edit on one held in the keyboard: its page in
+/// `hanlin-iikb://snippets/<id>` or `hanlin-iikb://quicklinks/<id>` (`AppLink`), from Edit on one held in the keyboard: its page in
 /// Settings, with its editor open when the link names it.
 struct EditLink {
     let page: SettingsPage.Page
     let id: String?
 
     init?(_ link: URL) {
-        guard link.scheme == "iikb", let page = SettingsPage.Page(rawValue: link.host() ?? ""),
+        guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), let page = SettingsPage.Page(rawValue: link.host() ?? ""),
             page == .snippets || page == .quicklinks
         else { return nil }
         self.page = page
@@ -146,25 +146,25 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 _ in HomeViewController()
             },
             UITab(
-                title: "Transcripts", image: UIImage(systemName: "waveform"),
+                title: LabL10n.text("Transcripts"), image: UIImage(systemName: "waveform"),
                 identifier: Router.Destination.transcripts.rawValue
             ) { _ in
                 Self.hosting(TranscriptsPage())
             },
             UITab(
-                title: "Clipboard", image: UIImage(systemName: "list.clipboard"),
+                title: LabL10n.text("Clipboard"), image: UIImage(systemName: "list.clipboard"),
                 identifier: Router.Destination.clipboard.rawValue
             ) { _ in
                 Self.hosting(ClipboardPage())
             },
             UITab(
-                title: "Stats", image: UIImage(systemName: "chart.bar.xaxis"),
+                title: LabL10n.text("Stats"), image: UIImage(systemName: "chart.bar.xaxis"),
                 identifier: Router.Destination.stats.rawValue
             ) { _ in
                 Self.hosting(StatsPage())
             },
             UITab(
-                title: "Settings", image: UIImage(systemName: "gearshape"),
+                title: LabL10n.text("Settings"), image: UIImage(systemName: "gearshape"),
                 identifier: Router.Destination.settings.rawValue
             ) { _ in
                 Self.hosting(SettingsPage())
@@ -263,8 +263,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 "With Allow Full Access on, its chats open from the keyboard’s menu, and what you write and the photos you attach in them go to \(added.url.host() ?? "it").",
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        let add = UIAlertAction(title: "Add", style: .default) { _ in
+        alert.addAction(UIAlertAction(title: LabL10n.text("Cancel"), style: .cancel))
+        let add = UIAlertAction(title: LabL10n.text("Add"), style: .default) { _ in
             ChatAccountStore.add(added)
             SettingsModel.shared.reload()
         }
@@ -281,9 +281,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 "With Allow Full Access on, iikb will send \(source.url.host() ?? "it") the text of the field you’re typing in, except passwords and codes, and show the hints it answers with above the keys.",
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: LabL10n.text("Cancel"), style: .cancel))
         alert.addAction(
-            UIAlertAction(title: "Add", style: .default) { _ in
+            UIAlertAction(title: LabL10n.text("Add"), style: .default) { _ in
                 SourceStore.add(source)
                 SettingsModel.shared.reload()
             })

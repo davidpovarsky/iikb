@@ -16,7 +16,7 @@ struct AddComputer: View {
         NavigationStack {
             Column {
                 Box(
-                    header: "On your Mac",
+                    header: LabL10n.text("On your Mac"),
                     footer:
                         "Run this in Terminal with Keystroke counting there. It shows a QR code: scan it with your \(ThisDevice.name)’s camera. With Tailscale on both, iikb reaches the Mac anywhere; without it, on the same Wi‑Fi."
                 ) {
@@ -32,9 +32,9 @@ struct AddComputer: View {
                 Box(
                     footer: link.isEmpty || computer != nil
                         ? "Or paste the link it shows."
-                        : "That isn’t a computer’s link: it starts with iikb://computer."
+                        : "That isn’t a computer’s link: it starts with hanlin-iikb://computer."
                 ) {
-                    TextField("iikb://computer?…", text: $link)
+                    TextField("hanlin-iikb://computer?…", text: $link)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

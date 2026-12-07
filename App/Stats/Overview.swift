@@ -313,7 +313,7 @@ private struct Today: View {
         let said = activity.channel(.said, on: today)
         let words = typed.words + said.words
         StatCard(
-            symbol: "calendar", color: .orange, title: "Today",
+            symbol: "calendar", color: .orange, title: LabL10n.text("Today"),
             subtitle: today.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         ) {
             if case .computer(let name) = device, let asOf = Computers.shared.asOf[name] {
@@ -442,7 +442,7 @@ struct History: View {
                 ? dates.map { date in kinds.reduce(0) { $0 + Double(activity.channel($1, on: date).words) } }.max() ?? 0
                 : points.map(\.value).max() ?? 0)
         StatCard(
-            symbol: "chart.bar.fill", color: .indigo, title: "History",
+            symbol: "chart.bar.fill", color: .indigo, title: LabL10n.text("History"),
             subtitle: measure == .words
                 ? "Words \(kinds == [.said] ? "said" : kinds == [.typed] ? "typed" : "written") per day"
                 : "Words a minute per day"
@@ -569,19 +569,19 @@ private struct Records: View {
             spacing: 12
         ) {
             Record(
-                symbol: "flame.fill", color: .orange, title: "Streak", value: "\(streak.current)",
+                symbol: "flame.fill", color: .orange, title: LabL10n.text("Streak"), value: "\(streak.current)",
                 unit: streak.current == 1 ? "day" : "days", detail: "Longest \(streak.longest) days")
             Record(
-                symbol: "trophy.fill", color: .yellow, title: "Most words",
+                symbol: "trophy.fill", color: .yellow, title: LabL10n.text("Most words"),
                 value: Format.short(most.map { $0.value.typed.words + $0.value.said.words } ?? 0), unit: "words",
                 detail: most.map { Format.day($0.key) } ?? "–"
             )
             Record(
-                symbol: "gauge.with.dots.needle.67percent", color: .green, title: "Fastest day",
+                symbol: "gauge.with.dots.needle.67percent", color: .green, title: LabL10n.text("Fastest day"),
                 value: Format.speed(fastest?.1), unit: "wpm",
                 detail: fastest.map { Format.day($0.0) } ?? "Two minutes of typing a day")
             Record(
-                symbol: "bolt.fill", color: .purple, title: "Top burst",
+                symbol: "bolt.fill", color: .purple, title: LabL10n.text("Top burst"),
                 value: Format.speed((burst?.1 ?? 0) > 0 ? burst?.1 : nil), unit: "wpm",
                 detail: burst.flatMap { $0.1 > 0 ? Format.day($0.0) : nil } ?? "–"
             )
@@ -690,7 +690,7 @@ struct Rhythm: View {
         if let busiest = sums.indices.max(by: { sums[$0] < sums[$1] }), sums[busiest] > 0 {
             let top = Format.roundUp(sums[busiest])
             StatCard(
-                symbol: "clock.fill", color: .teal, title: "Daily rhythm",
+                symbol: "clock.fill", color: .teal, title: LabL10n.text("Daily rhythm"),
                 subtitle: "Most active around \(Format.hour(busiest))"
             ) {
                 Chart(hours) { hour in
@@ -750,7 +750,7 @@ struct Speeds: View {
         let high = (percentile(0.9) + 4) / 5 * 5
         let median = percentile(0.5)
         StatCard(
-            symbol: "speedometer", color: .blue, title: "Speed range",
+            symbol: "speedometer", color: .blue, title: LabL10n.text("Speed range"),
             subtitle: "Usually \(low)–\(high) wpm · median ~\(median) wpm"
         ) {
             Chart(bands, id: \.speed) { band in
@@ -807,7 +807,7 @@ private struct Talking: View {
         let typed = activity.total(.typed)
         let all = said.words + typed.words
         if all > 0 {
-            StatCard(symbol: "waveform", color: .pink, title: "Dictation", subtitle: "All time") {
+            StatCard(symbol: "waveform", color: .pink, title: LabL10n.text("Dictation"), subtitle: "All time") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         SlotText(said.words.formatted())
@@ -1027,7 +1027,7 @@ private struct AllTime: View {
         let said = activity.total(.said)
         if let first = activity.activeDays.first {
             StatCard(
-                symbol: "infinity", color: .gray, title: "All time",
+                symbol: "infinity", color: .gray, title: LabL10n.text("All time"),
                 subtitle: "Since \(first.formatted(.dateTime.month(.abbreviated).day().year()))"
             ) {
                 StatGrid(columns: 3) {

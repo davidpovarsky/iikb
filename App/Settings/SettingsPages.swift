@@ -156,13 +156,13 @@ struct SetupSteps: View {
 
     var body: some View {
         SetupStep(
-            done: status.isAdded, title: "Add iikb",
+            done: status.isAdded, title: LabL10n.text("Add iikb"),
             detail: status.isAdded ? "iikb is one of your keyboards." : "Turn on Keyboards › iikb.")
         SetupStep(
-            done: status.fullAccess, title: "Allow Full Access",
+            done: status.fullAccess, title: LabL10n.text("Allow Full Access"),
             detail: "For voice typing, haptics, GIFs, the clipboard, sources and your taps.")
         SetupStep(
-            done: status.pasteAllowed, title: "Paste from Other Apps",
+            done: status.pasteAllowed, title: LabL10n.text("Paste from Other Apps"),
             detail: "Set it to Allow, so the clipboard keeps what you copy."
         ) { AppStatus.openPasteSetting() }
     }
@@ -204,7 +204,7 @@ struct SetupPage: View {
                 SetupSteps()
             }
             Box {
-                ActionRow(title: "Open iikb in Settings", symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                ActionRow(title: LabL10n.text("Open iikb in Settings"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
             }
         }
     }
@@ -236,21 +236,21 @@ struct PrivacyPage: View {
             }
             if Backup.isBuiltIn {
                 Box(
-                    header: "Backup",
+                    header: LabL10n.text("Backup"),
                     footer:
                         "iikb sends what it keeps to your server each time it changes, and the server keeps every version, so a lost \(ThisDevice.name), a reinstall or a bug can’t take it."
                 ) {
                     switch backup {
-                    case nil: RowText(title: "Checking your server…").row()
+                    case nil: RowText(title: LabL10n.text("Checking your server…")).row()
                     case .upToDate:
                         RowText(
-                            title: "Up to date",
+                            title: LabL10n.text("Up to date"),
                             detail:
                                 "Your dictations, Dictionary, clipboard and taps are there. The keyboard sends what it learns each time it closes."
                         ).row()
                     case .unreachable:
                         RowText(
-                            title: "Can’t reach your server", detail: "iikb sends what changed the next time it can."
+                            title: LabL10n.text("Can’t reach your server"), detail: "iikb sends what changed the next time it can."
                         ).row()
                     }
                 }
@@ -259,22 +259,22 @@ struct PrivacyPage: View {
             TypingLogBox()
             Box(
                 footer:
-                    "iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays."
+                    LabL10n.text("iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays.")
             ) {
-                ActionRow(title: "Reset Learned Words and Taps", role: .destructive) { confirmsReset = true }
+                ActionRow(title: LabL10n.text("Reset Learned Words and Taps"), role: .destructive) { confirmsReset = true }
             }
             Box(
                 footer:
                     "Deletes the counts Stats keeps of your typing on this \(ThisDevice.name): never what you typed, only how much, how fast and in which app."
             ) {
-                ActionRow(title: "Delete Typing Stats", role: .destructive) { confirmsDeleteTyping = true }
+                ActionRow(title: LabL10n.text("Delete Typing Stats"), role: .destructive) { confirmsDeleteTyping = true }
             }
             Box(
                 footer: transcripts.all.isEmpty
                     ? "You haven’t dictated anything yet."
                     : "Deletes all \(transcripts.all.count.formatted()) transcripts and their sound from this \(ThisDevice.name)."
             ) {
-                ActionRow(title: "Delete All Transcripts", role: .destructive) { confirmsDelete = true }
+                ActionRow(title: LabL10n.text("Delete All Transcripts"), role: .destructive) { confirmsDelete = true }
                     .disabled(transcripts.all.isEmpty)
             }
             Box(
@@ -282,7 +282,7 @@ struct PrivacyPage: View {
                     ? "Your clipboard history has nothing to clear."
                     : "Deletes \(unpinned == 1 ? "1 item" : "\(unpinned.formatted()) items") from your clipboard history. Pinned items stay."
             ) {
-                ActionRow(title: "Clear Clipboard History", role: .destructive) { confirmsClearClipboard = true }
+                ActionRow(title: LabL10n.text("Clear Clipboard History"), role: .destructive) { confirmsClearClipboard = true }
                     .disabled(unpinned == 0)
             }
         }
@@ -331,7 +331,7 @@ struct AboutPage: View {
             .padding(.horizontal, 4)
             Box(
                 footer:
-                    "iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license."
+                    LabL10n.text("iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license.")
             ) {
                 Link(destination: URL(string: "https://github.com/AVGVSTVS96/iikb")!) {
                     HStack {

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>ApplicationGroupContainerIdentifier</key>
-	<string>group.com.shahidy.iikb</string>
+	<string>group.com.itorah.iikblab</string>
 	<key>PreferenceSpecifiers</key>
 	<array>
 		<dict>
@@ -125,5 +125,7 @@
 	</array>
 	<key>Title</key>
 	<string>Voice Typing</string>
+	<key>StringsTable</key>
+	<string>Voice</string>
 </dict>
 </plist>

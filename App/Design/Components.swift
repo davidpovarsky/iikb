@@ -109,7 +109,7 @@ struct Box<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let header {
-                Text(header)
+                Text(LabL10n.text(header))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.appSecondary)
                     .padding(.horizontal, 20)
@@ -132,7 +132,7 @@ struct Box<Content: View>: View {
                 RoundedRectangle(cornerRadius: AppStyle.cardRadius, style: .continuous).strokeBorder(
                     Color.appEdge, lineWidth: Self.edge))
             if let footer {
-                Text(footer)
+                Text(LabL10n.text(footer))
                     .font(.footnote)
                     .foregroundStyle(Color.appSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -150,10 +150,10 @@ struct RowText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title)
+            Text(LabL10n.text(title))
                 .foregroundStyle(.primary)
             if let detail {
-                Text(detail)
+                Text(LabL10n.text(detail))
                     .font(.subheadline)
                     .foregroundStyle(Color.appSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -187,8 +187,8 @@ struct ToggleRow: View {
         Toggle(isOn: $isOn) { RowText(title: title, detail: detail) }
             .tint(.blue)
             .row()
-            .accessibilityLabel(title)
-            .accessibilityHint(detail ?? "")
+            .accessibilityLabel(LabL10n.text(title))
+            .accessibilityHint(LabL10n.text(detail ?? ""))
     }
 }
 
@@ -252,7 +252,7 @@ struct ActionRow: View {
     var body: some View {
         Button(role: role, action: action) {
             HStack(spacing: 10) {
-                Text(title)
+                Text(LabL10n.text(title))
                 Spacer()
                 if let symbol { Image(systemName: symbol).font(.subheadline.weight(.semibold)) }
             }
@@ -276,11 +276,11 @@ struct Tile: View {
             Glyph(symbol: symbol, color: color, size: 34)
             Spacer(minLength: 14)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(LabL10n.text(title))
                     .font(.body.weight(.medium))
                     .lineLimit(2)
                 if let detail {
-                    Text(detail)
+                    Text(LabL10n.text(detail))
                         .font(.footnote)
                         .foregroundStyle(Color.appSecondary)
                         .lineLimit(2)
@@ -349,7 +349,7 @@ private struct SideBarBack: ViewModifier {
                     .toolbar(removing: .title)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Text(title).font(.headline).fixedSize().accessibilityAddTraits(.isHeader)
+                            Text(LabL10n.text(title)).font(.headline).fixedSize().accessibilityAddTraits(.isHeader)
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }
@@ -615,7 +615,7 @@ struct Fact: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(LabL10n.text(title))
             Spacer()
             Text(value).foregroundStyle(Color.appSecondary).multilineTextAlignment(.trailing)
         }

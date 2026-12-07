@@ -10,6 +10,7 @@ let voice: [SwiftSetting] =
 
 let package = Package(
     name: "KeyboardModules",
+    defaultLocalization: "en",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "KeyboardCore", targets: ["KeyboardCore"]),
@@ -37,7 +38,7 @@ let package = Package(
             resources: [.copy("Resources/Keys"), .copy("Resources/Languages")], swiftSettings: onMain),
         .target(
             name: "KeyboardUI", dependencies: ["KeyboardCore", "KeyboardEnglish"], exclude: ["AGENTS.md"],
-            swiftSettings: onMain),
+            resources: [.process("Resources")], swiftSettings: onMain),
         .target(
             name: "FullKeyboard",
             dependencies: [

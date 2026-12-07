@@ -121,8 +121,8 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         return panel
     }()
-    private lazy var textStylesPanel = rewritePanel(.textStyles, placeholder: "Search styles")
-    private lazy var changeCasePanel = rewritePanel(.changeCase, placeholder: "Search cases")
+    private lazy var textStylesPanel = rewritePanel(.textStyles, placeholder: KeyboardL10n.text("Search styles"))
+    private lazy var changeCasePanel = rewritePanel(.changeCase, placeholder: KeyboardL10n.text("Search cases"))
     /// The built-in panels this keyboard owns before merging extension-contributed panels. GIFs need a KLIPY key.
     private lazy var builtInPanels: [Panel: PanelContent] = [
         .emoji: emojiPanel, .gif: gifPanel, .clipboard: clipboardPanel,
@@ -243,7 +243,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
     private static let keptChat = StoredFile<KeptChat>(
         URL.applicationSupportDirectory.appending(path: "chat-kept.json"))
-    private static let log = Logger(subsystem: "com.shahidy.iikb", category: "chats")
+    private static let log = Logger(subsystem: "com.itorah.iikblab", category: "chats")
     private var engine = TypingEngine()
     /// The apps you've typed in, as the memory last handed over said: kept when the memory is let go off screen, since
     /// whether opening iikb can bring you back is decided from it (`KeyboardHost.returns`).
@@ -341,6 +341,13 @@ open class FullKeyboardViewController: UIInputViewController {
             feedback(.other)
             menuOpen = false
             handle(.settings)
+        }
+        menuView.onLanguage = { [unowned self] language in
+            feedback(.other)
+            SettingsStore.selectBuiltInLanguage(language, sharing: hasFullAccess)
+            menuOpen = false
+            loadSettings()
+            render()
         }
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
@@ -657,7 +664,8 @@ open class FullKeyboardViewController: UIInputViewController {
         guard list != typing else { return }
         typing = list
         let english = typed[0].0 == .english
-        let corrector = Corrector(source: typed[0].1, network: english ? .current : nil)
+        let corrector = Corrector(source: typed[0].1, network: english ? .current : nil,
+                                  contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:])
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements

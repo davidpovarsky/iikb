@@ -37,11 +37,11 @@ final class DictationBar: UIView {
         cancel.configuration?.baseForegroundColor = .label
         cancel.configuration?.background.backgroundColor = .tertiarySystemFill
         cancel.configuration?.cornerStyle = .capsule
-        cancel.accessibilityLabel = "Cancel Dictation"
+        cancel.accessibilityLabel = LabL10n.text("Cancel Dictation")
         cancel.addAction(UIAction { _ in Listener.shared.cancel() }, for: .touchUpInside)
 
         capsule.tintColor = .systemRed
-        capsule.accessibilityLabel = "Stop Dictating"
+        capsule.accessibilityLabel = LabL10n.text("Stop Dictating")
         capsule.accessibilityIdentifier = "iikb.app.stop"
         capsule.addAction(UIAction { _ in Task { await Listener.shared.finish() } }, for: .touchUpInside)
         stop.tintColor = .white
@@ -116,7 +116,7 @@ final class DictationBar: UIView {
     @objc private func explain() {
         guard case .failed(let failed, let reason) = state, let root = window?.rootViewController else { return }
         let alert = UIAlertController(title: failed, message: reason, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .cancel) { _ in Listener.shared.dismissFailure() })
+        alert.addAction(UIAlertAction(title: LabL10n.text("OK"), style: .cancel) { _ in Listener.shared.dismissFailure() })
         root.present(alert, animated: true)
     }
 

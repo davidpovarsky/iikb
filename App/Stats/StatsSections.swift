@@ -185,7 +185,7 @@ private struct WordSources: View {
             SegmentedBar.Part(
                 name: "From the bar", share: Double(picked) / Double(words), color: Color.appSecondary.opacity(0.45)),
         ]
-        StatCard(symbol: "character.cursor.ibeam", color: .blue, title: "Your typed words") {
+        StatCard(symbol: "character.cursor.ibeam", color: .blue, title: LabL10n.text("Your typed words")) {
             SegmentedBar(parts: parts)
             Rectangle().fill(Color.appDivider).frame(height: 1)
             Figures {
@@ -312,7 +312,7 @@ private struct Dictations: View {
         let models = Dictionary(grouping: all.compactMap(\.model), by: \.self).max { $0.value.count < $1.value.count }?
             .key
         if !lengths.isEmpty {
-            StatCard(symbol: "text.bubble.fill", color: .pink, title: "Your dictations") {
+            StatCard(symbol: "text.bubble.fill", color: .pink, title: LabL10n.text("Your dictations")) {
                 StatGrid {
                     Stat(label: "Typical length", value: Self.length(lengths[lengths.count / 2]))
                     Stat(label: "Longest", value: Self.length(lengths.last ?? 0))

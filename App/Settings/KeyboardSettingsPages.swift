@@ -28,7 +28,7 @@ struct KeyboardPreview: UIViewRepresentable {
     /// English's until the language's words are here.
     static func openingWords(_ id: String) -> [String] {
         let english = ["The", "I", "And"]
-        guard id != Language.english.id, LanguageFiles.has(id) else { return english }
+        guard id != Language.english.id, (id == "he" || LanguageFiles.has(id)) else { return english }
         let list = "\(id) \(LanguageFiles.installed(id) ?? "")"
         if let words = opening[list] { return words }
         guard let common = LanguageFiles.lexicon(id)?.mostFrequent(count: 3), common.count == 3 else { return english }
@@ -243,7 +243,7 @@ private struct ThemeSettings: View {
 
     var body: some View {
         Box(
-            header: "Theme",
+            header: LabL10n.text("Theme"),
             footer: model.settings.theme.hasAppearance
                 ? "Automatic follows the app you’re typing in, light or dark." : nil
         ) {
@@ -310,35 +310,35 @@ struct TypingSettings: View {
             footer:
                 "Predictive Text shows three suggestions above the keys, and the next word before you type it. With it off, GIFs, Transcripts and Clipboard take their place. Slide to Type types a word as you swipe across its letters."
         ) {
-            ToggleRow(title: "Auto-Capitalization", isOn: model.binding(\.autoCapitalization))
-            ToggleRow(title: "Auto-Correction", isOn: model.binding(\.autoCorrection))
-            ToggleRow(title: "Predictive Text", isOn: model.binding(\.predictiveText))
-            ToggleRow(title: "Slide to Type", isOn: model.binding(\.slideToType))
+            ToggleRow(title: LabL10n.text("Auto-Capitalization"), isOn: model.binding(\.autoCapitalization))
+            ToggleRow(title: LabL10n.text("Auto-Correction"), isOn: model.binding(\.autoCorrection))
+            ToggleRow(title: LabL10n.text("Predictive Text"), isOn: model.binding(\.predictiveText))
+            ToggleRow(title: LabL10n.text("Slide to Type"), isOn: model.binding(\.slideToType))
         }
-        Box(footer: "Smart Punctuation curls quotes and turns two hyphens into a dash.") {
-            ToggleRow(title: "Smart Punctuation", isOn: model.binding(\.smartPunctuation))
-            ToggleRow(title: "Enable Caps Lock", detail: "Double-tap shift.", isOn: model.binding(\.capsLock))
+        Box(footer: LabL10n.text("Smart Punctuation curls quotes and turns two hyphens into a dash.")) {
+            ToggleRow(title: LabL10n.text("Smart Punctuation"), isOn: model.binding(\.smartPunctuation))
+            ToggleRow(title: LabL10n.text("Enable Caps Lock"), detail: "Double-tap shift.", isOn: model.binding(\.capsLock))
             ToggleRow(
-                title: "“.” Shortcut", detail: "Double-tap space for a period and a space.",
+                title: LabL10n.text("“.” Shortcut"), detail: "Double-tap space for a period and a space.",
                 isOn: model.binding(\.periodShortcut))
         }
         if KeysHere().currency {
             Box(
                 footer:
-                    "The sign on the currency key of the 123 keys. Automatic shows your region’s, as Apple’s keyboard does."
+                    LabL10n.text("The sign on the currency key of the 123 keys. Automatic shows your region’s, as Apple’s keyboard does.")
             ) {
                 MenuRow(
-                    title: "Currency Symbol", selection: model.binding(\.currency), choices: Currency.allCases
+                    title: LabL10n.text("Currency Symbol"), selection: model.binding(\.currency), choices: Currency.allCases
                 ) { $0 == .automatic ? "Automatic (\($0.symbol(in: .current)))" : $0.title }
             }
         }
-        Box(header: "Text Replacements") {
+        Box(header: LabL10n.text("Text Replacements")) {
             Button {
                 AppStatus.openSettings()
             } label: {
                 HStack {
                     RowText(
-                        title: "Open Settings",
+                        title: LabL10n.text("Open Settings"),
                         detail:
                             "iikb types the ones in General › Keyboard › Text Replacement. This opens Settings › Apps › iikb."
                     )
@@ -359,45 +359,45 @@ private struct LayoutSettings: View {
     var body: some View {
         let here = KeysHere()
         Box(
-            header: "Size and Shape",
-            footer: "Less space between the keys makes them bigger. The keyboard stays the same size."
+            header: LabL10n.text("Size and Shape"),
+            footer: LabL10n.text("Less space between the keys makes them bigger. The keyboard stays the same size.")
         ) {
             StopSlider(
-                title: "Space Between Keys", label: "Key Spacing", level: model.binding(\.keySpacing),
+                title: LabL10n.text("Space Between Keys"), label: "Key Spacing", level: model.binding(\.keySpacing),
                 levels: KeySpacing.allCases, name: \.title, ends: ("Bigger Keys", "More Space"))
             StopSlider(
-                title: "Corners", label: "Key Roundness", level: model.binding(\.keyRoundness),
+                title: LabL10n.text("Corners"), label: "Key Roundness", level: model.binding(\.keyRoundness),
                 levels: KeyRoundness.allCases, name: \.title, ends: ("Sharper", "Rounder"))
         }
         if here.numberRow {
-            Box(header: "Keys") {
+            Box(header: LabL10n.text("Keys")) {
                 ToggleRow(
-                    title: "Number Row", detail: "1 to 0 above the letters. The keyboard grows upward.",
+                    title: LabL10n.text("Number Row"), detail: "1 to 0 above the letters. The keyboard grows upward.",
                     isOn: model.binding(\.numberRow))
                 if !model.settings.numberRow {
                     ToggleRow(
-                        title: "Number Hints",
+                        title: LabL10n.text("Number Hints"),
                         detail: "Digits in the corners of the top letters. Hold a letter to type its digit.",
                         isOn: model.binding(\.numberHints))
                 }
             }
         }
-        Box(header: "Emoji, GIFs and Clipboard") {
+        Box(header: LabL10n.text("Emoji, GIFs and Clipboard")) {
             MenuRow(
-                title: "Skin Tone", selection: model.binding(\.skinTone),
+                title: LabL10n.text("Skin Tone"), selection: model.binding(\.skinTone),
                 choices: [nil] + SkinTone.allCases.map(Optional.some)
             ) { tone in
                 "✋\(tone.map { String($0.modifier) } ?? "") \(tone?.title ?? "Default")"
             }
             if here.largePanels {
                 ToggleRow(
-                    title: "Compact GIFs",
+                    title: LabL10n.text("Compact GIFs"),
                     detail:
                         "One row that scrolls sideways, as in landscape, so the keyboard stays short in portrait too.",
                     isOn: model.binding(\.compactPanels))
             }
             if here.emojiKey {
-                MenuRow(title: "Hold Emoji Key", selection: model.binding(\.emojiGrid), choices: EmojiGrid.allCases) {
+                MenuRow(title: LabL10n.text("Hold Emoji Key"), selection: model.binding(\.emojiGrid), choices: EmojiGrid.allCases) {
                     $0.title
                 }
                 if model.settings.emojiGrid == .custom {
@@ -406,20 +406,20 @@ private struct LayoutSettings: View {
                 }
             }
             MenuRow(
-                title: "Clipboard Length", selection: model.binding(\.clipboardLength),
+                title: LabL10n.text("Clipboard Length"), selection: model.binding(\.clipboardLength),
                 choices: ClipboardLength.allCases
             ) { $0.title }
         }
         if here.split || here.oneHanded {
             Box(
-                header: "Split and One-Handed",
+                header: LabL10n.text("Split and One-Handed"),
                 footer:
                     "Split puts half the keys under each thumb on the open iPhone Duo in landscape. One-Handed moves them toward one thumb on an iPhone in portrait, on the Duo only folded. The keyboard’s menu has both too."
             ) {
-                if here.split { ToggleRow(title: "Split Keyboard", isOn: model.binding(\.split)) }
+                if here.split { ToggleRow(title: LabL10n.text("Split Keyboard"), isOn: model.binding(\.split)) }
                 if here.oneHanded {
                     MenuRow(
-                        title: "One-Handed Keyboard", selection: model.binding(\.oneHanded),
+                        title: LabL10n.text("One-Handed Keyboard"), selection: model.binding(\.oneHanded),
                         choices: OneHanded.allCases, label: Self.title(of:))
                 }
             }
@@ -482,7 +482,7 @@ private struct StopAnimationPicker: View {
     private let model = SettingsModel.shared
 
     var body: some View {
-        Box(header: "Stop Animation", footer: "How the recording goes back into the mic when you stop dictating.") {
+        Box(header: LabL10n.text("Stop Animation"), footer: LabL10n.text("How the recording goes back into the mic when you stop dictating.")) {
             ForEach(StopAnimation.allCases, id: \.self) { animation in
                 ChoiceRow(
                     title: animation.title, detail: Self.detail(of: animation),
@@ -507,7 +507,7 @@ private struct CharacterPreviewPicker: View {
     private let model = SettingsModel.shared
 
     var body: some View {
-        Box(header: "Character Preview") {
+        Box(header: LabL10n.text("Character Preview")) {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(CharacterPreview.allCases, id: \.self) { preview in
                     Button {
@@ -662,7 +662,7 @@ struct HapticSlider: View {
 
     var body: some View {
         StopSlider(
-            title: "Strength", label: "Haptic Strength", level: $level, levels: HapticFeedback.levels, name: \.title,
+            title: LabL10n.text("Strength"), label: "Haptic Strength", level: $level, levels: HapticFeedback.levels, name: \.title,
             ends: ("Lighter", "Stronger")
         ) { picked in
             haptics.strength = Float(picked.strength)
@@ -715,23 +715,23 @@ struct FeedbackSettings: View {
     var body: some View {
         if ThisDevice.hasHaptics {
             Box(
-                header: "Haptics",
+                header: LabL10n.text("Haptics"),
                 footer: status.fullAccess
                     ? "Standard is Apple’s keyboard’s own tap. Each step taps as you pick it."
                     : "Haptics need Allow Full Access."
             ) {
-                ToggleRow(title: "Key Haptics", isOn: hapticsOn)
+                ToggleRow(title: LabL10n.text("Key Haptics"), isOn: hapticsOn)
                 if model.settings.haptics != .off {
                     HapticSlider(level: model.binding(\.haptics))
                 }
                 if !status.fullAccess {
-                    ActionRow(title: "Allow Full Access", symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                    ActionRow(title: LabL10n.text("Allow Full Access"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
                 }
             }
         }
         Box {
             ToggleRow(
-                title: "Sound",
+                title: LabL10n.text("Sound"),
                 detail: "Apple’s key sounds, while Sound is on in iOS Settings › Sounds & Haptics › Keyboard Feedback.",
                 isOn: model.binding(\.sound))
         }

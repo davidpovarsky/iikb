@@ -8,12 +8,12 @@ struct TypingLogBox: View {
 
     var body: some View {
         Box(
-            header: "Typing Log",
+            header: LabL10n.text("Typing Log"),
             footer:
                 "Keeps each session on this \(ThisDevice.name) so you can share one that went wrong: what you type, the field’s text and app, your learned words, snippets, text replacements and contact names. Never in password, code or card fields, never backed up. Turning it off deletes it. Needs Full Access."
         ) {
             ToggleRow(
-                title: "Keep a Typing Log",
+                title: LabL10n.text("Keep a Typing Log"),
                 isOn: Binding {
                     model.settings.sessionLog
                 } set: { on in
@@ -35,7 +35,7 @@ struct TypingLogBox: View {
                 }
             }
             if !saved.isEmpty {
-                ActionRow(title: "Delete Typing Log", role: .destructive) { confirmsDelete = true }
+                ActionRow(title: LabL10n.text("Delete Typing Log"), role: .destructive) { confirmsDelete = true }
             }
         }
         .onAppear { saved = SessionLogs.saved() }

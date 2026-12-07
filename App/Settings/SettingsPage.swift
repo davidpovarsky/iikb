@@ -119,7 +119,7 @@ struct SettingsPage: View {
                 } else {
                     SettingsList(picked: nil) { router.settingsPath = [$0] }
                         .navigationDestination(for: Page.self) { page in
-                            SettingsContent(page: page, top: 8).pushedPage(page.title).backInSideBar(page.title)
+                            SettingsContent(page: page, top: 8).pushedPage(LabL10n.text(page.title)).backInSideBar(LabL10n.text(page.title))
                         }
                 }
             }
@@ -163,10 +163,10 @@ private struct SettingsList: View {
     private func row(_ page: Page) -> some View {
         HStack(spacing: 14) {
             Glyph(symbol: page.glyph.0, color: page.glyph.1)
-            Text(page.title).foregroundStyle(.primary)
+            Text(LabL10n.text(page.title)).foregroundStyle(.primary)
             Spacer(minLength: 8)
             if let value = page.value {
-                Text(value)
+                Text(LabL10n.text(value))
                     .foregroundStyle(Color.appSecondary)
                     .lineLimit(1)
             }

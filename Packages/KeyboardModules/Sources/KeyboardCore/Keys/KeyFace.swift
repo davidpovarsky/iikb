@@ -41,6 +41,7 @@ public struct KeyFaceContext: Hashable, Sendable {
     public var shift: ShiftState
     public var returnKind: ReturnKind
     public var returnEnabled: Bool
+    public var language: Language = .english
     public var canUndo = false
     public var canRedo = false
 
@@ -74,8 +75,8 @@ extension KeyFace {
                 secondaryIsDimmed = !key.isPair
             }
         case .space:
-            self.init(content: .none)
-            corner = "iikb"
+            self.init(content: context.language == .hebrew ? .text("רווח") : .none)
+            if context.language != .hebrew { corner = "iikb" }
         case .delete:
             self.init(content: .symbol("delete.left"), alignment: edge)
         case .shift:
@@ -91,7 +92,7 @@ extension KeyFace {
         case .return:
             let kind = context.returnKind
             self.init(
-                content: kind.symbol.map { .symbol($0) } ?? .text(kind.title),
+                content: kind.symbol.map { .symbol($0) } ?? .text(context.language == .hebrew ? Self.hebrewReturn(kind) : kind.title),
                 alignment: edge,
                 isProminent: kind.isProminent && context.returnEnabled
             )
@@ -100,7 +101,7 @@ extension KeyFace {
         case .layer(let layer):
             let title =
                 context.kind == .url && layer == .numbers && context.device == .phone
-                ? ".?123" : Self.title(for: layer, from: context.layer, device: context.device)
+                ? ".?123" : (context.language == .hebrew && layer == .letters ? "אבג" : Self.title(for: layer, from: context.layer, device: context.device))
             let small = context.device == .phone && context.layer != .letters && layer != .letters
             self.init(content: small ? .smallText(title) : .text(title), alignment: edge)
         case .nextKeyboard, .globeSpacer:
@@ -119,6 +120,16 @@ extension KeyFace {
         case .redo:
             self.init(content: .symbol("arrow.uturn.forward"), alignment: edge)
             isDimmed = !context.canRedo
+        }
+    }
+
+    private static func hebrewReturn(_ kind: ReturnKind) -> String {
+        switch kind {
+        case .join: "הצטרף"
+        case .route: "מסלול"
+        case .emergencyCall: "שיחת חירום"
+        case .continue: "המשך"
+        default: "חזרה"
         }
     }
 

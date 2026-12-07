@@ -10,7 +10,7 @@ final class ExpanderView: UIControl {
         super.init(frame: frame)
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = "Full keyboard"
+        accessibilityLabel = KeyboardL10n.text("Full keyboard")
         accessibilityIdentifier = "iikb.expand"
         chevron.fillColor = nil
         chevron.lineWidth = 16.0 / 3

@@ -172,7 +172,7 @@ struct ClipboardPage: View {
                 Router.shared.show(.settings, settings: .access)
             } label: {
                 HStack {
-                    RowText(title: "Keyboard Access", detail: text)
+                    RowText(title: LabL10n.text("Keyboard Access"), detail: text)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.appSecondary)
@@ -354,7 +354,7 @@ private struct ClipDetail: View {
             .overlay(
                 RoundedRectangle(cornerRadius: AppStyle.cardRadius, style: .continuous).strokeBorder(Color.appEdge))
             Box {
-                ActionRow(title: "Delete Item", role: .destructive) {
+                ActionRow(title: LabL10n.text("Delete Item"), role: .destructive) {
                     store.remove(item.content)
                     changed()
                 }

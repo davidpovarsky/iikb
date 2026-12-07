@@ -7,7 +7,7 @@ final class FirstFrame: NSObject {
     private let made = CACurrentMediaTime()
     private var link: CADisplayLink?
     private var then: () -> Void = {}
-    nonisolated private static let log = Logger(subsystem: "com.shahidy.iikb", category: "launch")
+    nonisolated private static let log = Logger(subsystem: "com.itorah.iikblab", category: "launch")
 
     func next(_ then: @escaping () -> Void) {
         cancel()

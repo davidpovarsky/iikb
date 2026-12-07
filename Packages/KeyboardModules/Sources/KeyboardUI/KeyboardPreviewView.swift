@@ -32,7 +32,7 @@ public final class KeyboardPreviewView: UIView {
         content.addSubview(keyboard)
         addSubview(content)
         isAccessibilityElement = true
-        accessibilityLabel = "Keyboard preview"
+        accessibilityLabel = KeyboardL10n.text("Keyboard preview")
         show(
             settings, dark: traitCollection.userInterfaceStyle == .dark,
             screen: CGSize(width: screen.width, height: screen.height))
@@ -51,9 +51,10 @@ public final class KeyboardPreviewView: UIView {
         let theme = KeyboardTheme.named(
             settings.theme, appearance: settings.themeAppearance, dark: dark, style: .current)
         let keys = Self.keys(settings, on: self.screen)
-        let faces = KeyFaceContext(
+        var faces = KeyFaceContext(
             device: keys.context.device, layer: .letters, kind: .text, shift: .off, returnKind: .default,
             returnEnabled: true)
+        faces.language = keys.context.languages[0]
         keyboard.characterPreview = .none
         keyboard.slidesToType = false
         keyboard.update(layout: keys.layout, signature: "preview", metrics: keys.metrics, faces: faces, theme: theme)

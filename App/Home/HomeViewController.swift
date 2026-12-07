@@ -32,7 +32,7 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
         field.adjustsFontForContentSizeCategory = true
         field.backgroundColor = .clear
         field.textContainerInset = UIEdgeInsets(top: 16, left: 14, bottom: 16, right: 14)
-        field.accessibilityLabel = "Try iikb"
+        field.accessibilityLabel = LabL10n.text("Try iikb")
         field.inputAssistantItem.leadingBarButtonGroups = []
         field.inputAssistantItem.trailingBarButtonGroups = []
         LaunchOptions.configure(field)
@@ -189,7 +189,7 @@ struct HomeView: View {
     }
 
     private var setUp: some View {
-        Box(header: "Set Up") { SetupSteps() }
+        Box(header: LabL10n.text("Set Up")) { SetupSteps() }
     }
 
     /// The settings pages Home links straight to, each showing what it's set to.
@@ -210,7 +210,7 @@ struct HomeView: View {
                 title: today == 1 ? "Word said today" : "Words said today", open: { Router.shared.show(.transcripts) }),
             Count(
                 symbol: "list.clipboard.fill", color: .orange, value: state.copied, label: "in clipboard",
-                title: "In clipboard", open: { Router.shared.show(.clipboard) }),
+                title: LabL10n.text("In clipboard"), open: { Router.shared.show(.clipboard) }),
             Count(
                 symbol: "hand.tap.fill", color: .blue, value: state.taps,
                 label: state.taps == 1 ? "tap learned" : "taps learned",

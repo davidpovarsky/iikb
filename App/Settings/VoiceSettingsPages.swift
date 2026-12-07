@@ -22,7 +22,7 @@ private struct ModelSettings: View {
 
     var body: some View {
         Box(
-            header: "Voice Model",
+            header: LabL10n.text("Voice Model"),
             footer:
                 "Everything you say is written down on this \(ThisDevice.name), never sent off it to be written. What you dictate while a Parakeet gets ready is written once it’s ready, in the order you said it."
         ) {
@@ -150,16 +150,16 @@ struct WritingSettings: View {
     var body: some View {
         WritingPreview(said: sample.said, typed: typed(sample.said))
         Box(
-            header: "Style",
+            header: LabL10n.text("Style"),
             footer:
                 "A style sets the capitals, the punctuation and the words. Each app can have its own, also picked in the keyboard’s bar where it has room. Where a style keeps capitals, they follow Auto-Capitalization in Keyboard › Typing."
         ) {
             if !apps.isEmpty {
-                MenuRow(title: "For", selection: $app, choices: [nil] + apps) { $0.map(AppName.of) ?? "Default" }
+                MenuRow(title: LabL10n.text("For"), selection: $app, choices: [nil] + apps) { $0.map(AppName.of) ?? "Default" }
             }
             if app != nil {
                 ChoiceRow(
-                    title: "Default", detail: kept ?? model.settings.dictationStyle.title, picked: picked == nil
+                    title: LabL10n.text("Default"), detail: kept ?? model.settings.dictationStyle.title, picked: picked == nil
                 ) { pick(nil) }
             } else if let kept {
                 ChoiceRow(title: kept, detail: quoted(Sample.style.said) { _ in }, picked: true) {}
@@ -175,7 +175,7 @@ struct WritingSettings: View {
             }
         }
         Box(
-            header: "Cleanup",
+            header: LabL10n.text("Cleanup"),
             footer:
                 "Clean also takes back what you cancel with “scratch that”. Cleanup is the same in every app."
         ) {
@@ -193,7 +193,7 @@ struct WritingSettings: View {
                 }
             }
             MenuRow(
-                title: "Spoken Lists",
+                title: LabL10n.text("Spoken Lists"),
                 selection: Binding {
                     model.settings.dictationLists
                 } set: { lists in
@@ -242,9 +242,9 @@ private struct MicSettings: View {
 
     var body: some View {
         Box(
-            header: "Keep Mic On",
+            header: LabL10n.text("Keep Mic On"),
             footer:
-                "After you dictate, iikb keeps the mic on this long, so the mic beside the suggestions starts and stops without leaving your app. Hold it to turn the mic off."
+                LabL10n.text("After you dictate, iikb keeps the mic on this long, so the mic beside the suggestions starts and stops without leaving your app. Hold it to turn the mic off.")
         ) {
             ForEach(Dictation.micChoices, id: \.self) { seconds in
                 ChoiceRow(title: Dictation.title(keepingMicOn: seconds), picked: model.keepMicOn == seconds) {
@@ -261,11 +261,11 @@ private struct MicrophoneSettings: View {
 
     var body: some View {
         Box(
-            header: "Microphone",
+            header: LabL10n.text("Microphone"),
             footer:
                 "Automatic uses the \(ThisDevice.name) or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on."
         ) {
-            ChoiceRow(title: "Automatic", picked: choices.picked == nil) { pick(nil) }
+            ChoiceRow(title: LabL10n.text("Automatic"), picked: choices.picked == nil) { pick(nil) }
             ForEach(choices.all, id: \.uid) { microphone in
                 ChoiceRow(title: microphone.title, detail: detail(microphone), picked: choices.isPicked(microphone)) {
                     pick(microphone)

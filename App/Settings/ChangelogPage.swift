@@ -50,7 +50,7 @@ struct ChangelogPage: View {
         VStack(alignment: .leading, spacing: 28) {
             if days.isEmpty {
                 Box {
-                    RowText(title: "No changes listed in this build.").row()
+                    RowText(title: LabL10n.text("No changes listed in this build.")).row()
                 }
             }
             ForEach(days, id: \.date) { day in

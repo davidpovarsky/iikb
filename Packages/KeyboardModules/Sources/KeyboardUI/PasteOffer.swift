@@ -19,7 +19,7 @@ final class PasteOffer: UIControl {
         title.lineBreakMode = .byTruncatingTail
         subtitle.font = .systemFont(ofSize: 13)
         subtitle.textAlignment = .center
-        subtitle.text = "Paste"
+        subtitle.text = KeyboardL10n.text("Paste")
         [pill, title, subtitle].forEach(addSubview)
     }
 

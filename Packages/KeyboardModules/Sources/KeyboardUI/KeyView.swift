@@ -254,23 +254,23 @@ final class KeyView: UIView {
     private var accessibilityName: String {
         switch key.action {
         case .character: label.text ?? ""
-        case .space: "space"
-        case .delete: "delete"
-        case .shift: "shift"
-        case .capsLock: "caps lock"
-        case .return: label.text ?? "return"
-        case .tab: "tab"
-        case .layer(.letters): "letters"
-        case .layer(.numbers): "numbers"
-        case .layer(.symbols): "symbols"
-        case .nextKeyboard: "next keyboard"
-        case .globeSpacer: "spacer"
-        case .dictate: "dictate"
-        case .dismiss: "dismiss keyboard"
-        case .undo: "undo"
-        case .redo: "redo"
-        case .emoji: "emoji"
-        case .snippetPrefix: "snippet"
+        case .space: KeyboardL10n.text("space")
+        case .delete: KeyboardL10n.text("delete")
+        case .shift: KeyboardL10n.text("shift")
+        case .capsLock: KeyboardL10n.text("caps lock")
+        case .return: label.text ?? KeyboardL10n.text("return")
+        case .tab: KeyboardL10n.text("tab")
+        case .layer(.letters): KeyboardL10n.text("letters")
+        case .layer(.numbers): KeyboardL10n.text("numbers")
+        case .layer(.symbols): KeyboardL10n.text("symbols")
+        case .nextKeyboard: KeyboardL10n.text("next keyboard")
+        case .globeSpacer: KeyboardL10n.text("spacer")
+        case .dictate: KeyboardL10n.text("dictate")
+        case .dismiss: KeyboardL10n.text("dismiss keyboard")
+        case .undo: KeyboardL10n.text("undo")
+        case .redo: KeyboardL10n.text("redo")
+        case .emoji: KeyboardL10n.text("emoji")
+        case .snippetPrefix: KeyboardL10n.text("snippet")
         }
     }
 

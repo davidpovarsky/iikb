@@ -56,13 +56,34 @@ nonisolated public enum LanguageFiles {
 
     /// The words the keyboard types for `id`: English's for English, a downloaded language's read in place, or nil when
     /// it isn't here or isn't a lexicon.
-    // Small original seed vocabulary for the offline Hebrew layout prototype.
-    // Replace with an audited frequency corpus before shipping.
-    private static let hebrewSeed = Lexicon(counts: "שלום תודה בבקשה אני אתה את אנחנו אתם הם הן הוא היא של על עם את זה זאת לא כן כל גם רק אם כי אבל או יש אין היה היתה היו היום מחר עכשיו אפשר צריך רוצה חושב חשוב טוב מאוד יותר פחות ממש עדיין כבר שוב למה איך מה מי מתי איפה הנה כאן שם בית עבודה לימוד תורה ספר גמרא משנה הלכה שבת יום דבר דברים רבה אמר אומר כתב כתוב נראה לפי וכן צריך בענין בעניין דעת רבותינו רשב״א רמב״ם פירוש מסכת פרק סימן שאלה תשובה בדיקה גרסה עדכון מקלדת עברית אנגלית".split(separator: " ").enumerated().map { (word: String($0.element), count: Double(100 - $0.offset)) })
+    /// Mapped read-only data keeps the keyboard's resident memory small.
+    private static let hebrew: Lexicon? = {
+        guard let url = Bundle.module.url(forResource: "he", withExtension: "lexicon", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url) else { return nil }
+        return Lexicon(bytes: bytes)
+    }()
+
+    public static let hebrewContexts: [String: [String]] = {
+        guard let url = Bundle.module.url(forResource: "he-context", withExtension: "txt", subdirectory: "Languages"),
+              let content = try? String(contentsOf: url, encoding: .utf8) else { return [:] } // file: bundled Hebrew context fixtures
+        var counts: [String: [String: Int]] = [:]
+        for line in content.split(whereSeparator: \.isNewline) {
+            let words = line.split(separator: " ").map(String.init)
+            for index in words.indices where index > 0 {
+                counts[words[index-1], default: [:]][words[index], default: 0] += 1
+                if index > 1 {
+                    counts[words[index-2] + " " + words[index-1], default: [:]][words[index], default: 0] += 1
+                }
+            }
+        }
+        return counts.mapValues { values in
+            values.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
+        }
+    }()
 
     public static func lexicon(_ id: String) -> Lexicon? {
         if id == "en" { return .english }
-        if id == "he" { return hebrewSeed }
+        if id == "he" { return hebrew }
         guard let url = url(of: id), let bytes = Bytes.mapped(url) else { return nil }
         return Lexicon(bytes: bytes)
     }

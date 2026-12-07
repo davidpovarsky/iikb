@@ -387,23 +387,23 @@ private struct TranscriptDetail: View {
             TranscriptActions(transcript: transcript)
             Box {
                 Fact(
-                    title: "Length",
+                    title: LabL10n.text("Length"),
                     value: Duration.seconds(transcript.seconds).formatted(.time(pattern: .minuteSecond)))
-                Fact(title: "Words", value: transcript.words.formatted())
+                Fact(title: LabL10n.text("Words"), value: transcript.words.formatted())
                 if transcript.seconds >= 1 {
                     Fact(
-                        title: "Pace",
+                        title: LabL10n.text("Pace"),
                         value: "\(Int((Double(transcript.words) / transcript.seconds * 60).rounded())) wpm")
                 }
                 Fact(
-                    title: "Typed",
+                    title: LabL10n.text("Typed"),
                     value: transcript.typed
                         ? transcript.app.map { "In \(AppName.of($0))" } ?? "Yes"
                         : transcript.recovered == true ? "No, iikb closed during it" : "No")
-                if let model = transcript.model { Fact(title: "Written by", value: model) }
+                if let model = transcript.model { Fact(title: LabL10n.text("Written by"), value: model) }
             }
             if let replaced = transcript.replaced {
-                Box(header: "First Written") {
+                Box(header: LabL10n.text("First Written")) {
                     RowText(
                         title: replaced.text.isEmpty ? "Nothing heard" : replaced.text,
                         detail: replaced.model.map { "Written by \($0)" }
@@ -414,7 +414,7 @@ private struct TranscriptDetail: View {
             }
             RecordingSection(transcript: transcript)
             Box {
-                ActionRow(title: "Delete Transcript", role: .destructive) { confirmsDelete = true }
+                ActionRow(title: LabL10n.text("Delete Transcript"), role: .destructive) { confirmsDelete = true }
             }
         }
         .appPage()

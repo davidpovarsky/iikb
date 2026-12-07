@@ -21,7 +21,7 @@ enum LaunchOptions {
         case "loading": .writing(waiting: "Model loading…")
         case "failed":
             .failed(
-                title: "Couldn’t listen", reason: "iikb needs the microphone. Turn it on in Settings › Apps › iikb.")
+                title: LabL10n.text("Couldn’t listen"), reason: "iikb needs the microphone. Turn it on in Settings › Apps › iikb.")
         default: nil
         }
     }
@@ -38,7 +38,7 @@ enum LaunchOptions {
     static var scrollsToEnd: Bool { defaults.bool(forKey: "iikbScrollToEnd") }
     /// The tab and page the app opens on: `-iikbTab transcripts`, `-iikbTaps YES` for Stats' Taps, `-iikbStats dictation`
     /// for another of its pills, `-iikbSettings typing` for a settings page (`YES` for the list), as `SettingsPage.Page`
-    /// names them, or `-iikbLink iikb://snippets/<id>` for a snippet's or quicklink's editor, as its `EditLink` opens it.
+    /// names them, or `-iikbLink hanlin-iikb://snippets/<id>` for a snippet's or quicklink's editor, as its `EditLink` opens it.
     static func route() {
         let router = Router.shared
         if let section = statsSection { return router.show(section) }

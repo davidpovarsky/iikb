@@ -9,11 +9,13 @@ import UIKit
 final class MenuView: UIView {
     var onOpen: (Panel) -> Void = { _ in }
     var onSettings: () -> Void = {}
+    var onLanguage: (Language) -> Void = { _ in }
     var onTheme: (ThemeName) -> Void = { _ in }
     var onStop: (StopAnimation) -> Void = { _ in }
     var onAppearance: () -> Void = {}
     /// iikb Settings, where there's no holding 123 to open it from (iPad).
     private let settings = UIButton(configuration: .plain())
+    private let language = UIButton(configuration: .plain())
     private var shelves: [(panel: Panel, shelf: MenuShelf, content: PanelResults)] = []
     private var block = (minX: CGFloat(0), maxX: CGFloat(0))
     private let scroll = ButtonScrollView()
@@ -23,7 +25,7 @@ final class MenuView: UIView {
     /// cutting them off.
     private let fade = CAGradientLayer()
     private let themes = LookStrip(ThemeName.allCases, width: 84) { theme in
-        LookTile(theme.title, id: "theme.\(theme)", art: KeycapSwatchView())
+        LookTile(KeyboardL10n.text(theme.title), id: "theme.\(theme)", art: KeycapSwatchView())
     }
     private let stops = LookStrip(StopAnimation.allCases, width: 84) { stop in
         let glyph = UIImageView(
@@ -31,10 +33,10 @@ final class MenuView: UIView {
                 systemName: stop.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
         )
         glyph.contentMode = .center
-        return LookTile(stop.title, id: "stop.\(stop)", art: glyph)
+        return LookTile(KeyboardL10n.text(stop.title), id: "stop.\(stop)", art: glyph)
     }
-    private lazy var themeShelf = MenuShelf("Theme", id: "theme", icon: "paintpalette.fill", color: .systemTeal, themes)
-    private lazy var stopShelf = MenuShelf("Stop Animation", id: "stop", icon: "stop.fill", color: .systemRed, stops)
+    private lazy var themeShelf = MenuShelf(KeyboardL10n.text("Theme"), id: "theme", icon: "paintpalette.fill", color: .systemTeal, themes)
+    private lazy var stopShelf = MenuShelf(KeyboardL10n.text("Stop Animation"), id: "stop", icon: "stop.fill", color: .systemRed, stops)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -48,6 +50,8 @@ final class MenuView: UIView {
         fade.colors = [UIColor.clear, .black, .black, .clear].map(\.cgColor)
         addSubview(scroll)
         [themeShelf, stopShelf].forEach(scroll.addSubview)
+        language.accessibilityIdentifier = "iikb.menu.language"
+        scroll.addSubview(language)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -56,7 +60,7 @@ final class MenuView: UIView {
     func open(_ shelves: [(Panel, PanelResults)]) {
         self.shelves.forEach { $0.shelf.removeFromSuperview() }
         self.shelves = shelves.map { panel, content in
-            let shelf = MenuShelf(panel.title, id: "\(panel)", image: panel.icon(16), color: panel.color, content)
+            let shelf = MenuShelf(KeyboardL10n.text(panel.title), id: "\(panel)", image: panel.icon(16), color: panel.color, content)
             shelf.head.addAction(UIAction { [unowned self] _ in onOpen(panel) }, for: .touchUpInside)
             content.reset()
             scroll.insertSubview(shelf, belowSubview: themeShelf)
@@ -83,10 +87,14 @@ final class MenuView: UIView {
             systemName: "gear", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
         look.imagePadding = 5
         look.attributedTitle = AttributedString(
-            "iikb Settings", attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 15, weight: .medium)]))
+            KeyboardL10n.text("iikb Settings"), attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 15, weight: .medium)]))
         look.baseForegroundColor = theme.candidate.ui
         look.contentInsets = .zero
         settings.configuration = look
+        var languageLook = look
+        languageLook.image = UIImage(systemName: "globe")
+        languageLook.attributedTitle = AttributedString(KeyboardL10n.text("Languages"))
+        language.configuration = languageLook
         overrideUserInterfaceStyle = theme.dark ? .dark : .light
         var row = metrics
         row.toolbar.results = rowHeight
@@ -100,6 +108,14 @@ final class MenuView: UIView {
     func show(look settings: KeyboardSettings, dark: Bool, theme: KeyboardTheme) {
         themeShelf.show(theme)
         stopShelf.show(theme)
+        let current = settings.languages[0]
+        language.menu = UIMenu(title: KeyboardL10n.text("Languages"), children: [Language.hebrew, .english].map { option in
+            UIAction(title: option.name, state: current == option ? .on : .off) { [weak self] _ in
+                self?.onLanguage(option)
+            }
+        })
+        language.showsMenuAsPrimaryAction = true
+        language.accessibilityLabel = KeyboardL10n.text("Languages") + ": " + current.name
         themes.show(picked: settings.theme, theme: theme) { name, tile in
             let appearance = name == settings.theme ? settings.themeAppearance : .automatic
             (tile.art as? KeycapSwatchView)?.show(name, appearance: appearance, dark: dark)
@@ -137,6 +153,8 @@ final class MenuView: UIView {
         CATransaction.commit()
         let width = block.maxX - block.minX
         var y = Self.gap
+        language.frame = CGRect(x: block.minX, y: y, width: width, height: 32)
+        y = language.frame.maxY + Self.gap
         let rows = shelves.map { _ in CGFloat(rowHeight) } + [Self.themeRow, Self.stopRow]
         for (shelf, row) in zip(all, rows) {
             let height = row + MenuShelf.chrome

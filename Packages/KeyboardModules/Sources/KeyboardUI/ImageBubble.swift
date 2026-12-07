@@ -152,7 +152,7 @@ public final class ImageBubble: UIView, ChatBubble, UIContextMenuInteractionDele
             PhotoPreview(image, file: file, fetch: fetch, room: room)
         } actionProvider: { [fetch] _ in
             UIMenu(children: [
-                UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
+                UIAction(title: KeyboardL10n.text("Copy"), image: UIImage(systemName: "doc.on.doc")) { _ in
                     UIPasteboard.general.image = image
                     Task {
                         guard let data = await fetch(file.url) else { return }

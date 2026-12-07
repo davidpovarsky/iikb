@@ -15,7 +15,7 @@ struct QuicklinksPage: View {
             Box(
                 footer: links.isEmpty ? "Keep links you use often, and reach them from the keyboard’s Quicklinks." : nil
             ) {
-                ActionRow(title: "Add Quicklink", symbol: "plus") {
+                ActionRow(title: LabL10n.text("Add Quicklink"), symbol: "plus") {
                     router.editor = .quicklink(Quicklink(name: "", link: "https://"))
                 }
             }
@@ -123,13 +123,13 @@ struct QuicklinkEditor: View {
                     TextField("Name", text: $link.name, prompt: Text(site.isEmpty ? "Name" : site))
                         .textInputAutocapitalization(.words)
                         .row()
-                    TemplateField(text: $link.link, prompt: "Link", link: true, input: input)
+                    TemplateField(text: $link.link, prompt: LabL10n.text("Link"), link: true, input: input)
                         .row()
                     PlaceholderButtons(input: input, source: link.link, cursor: false)
                 }
                 if !isNew {
                     Box {
-                        ActionRow(title: "Delete Quicklink", role: .destructive) {
+                        ActionRow(title: LabL10n.text("Delete Quicklink"), role: .destructive) {
                             model.delete(original)
                             dismiss()
                         }

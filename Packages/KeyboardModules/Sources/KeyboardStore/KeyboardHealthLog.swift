@@ -35,7 +35,7 @@ nonisolated public enum KeyboardHealthLog {
         AppGroup.library.map { StoredFile($0.appending(path: "Application Support/keyboard-alive.json")) }
     }
 
-    private static let queue = DispatchQueue(label: "com.shahidy.iikb.keyboard-health-log", qos: .utility)
+    private static let queue = DispatchQueue(label: "com.itorah.iikblab.keyboard-health-log", qos: .utility)
 
     public static func write(_ text: String) {
         let line = Line(at: .now, text: text)

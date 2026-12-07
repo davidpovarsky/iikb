@@ -48,7 +48,7 @@ final class GifPanel: UIView, PanelContent, UIScrollViewDelegate {
         message.accessibilityIdentifier = "iikb.gifs.message"
         message.onTurnOn = { [unowned self] in onTurnOn() }
         clock.accessibilityIdentifier = "iikb.gifs.recents"
-        clock.accessibilityLabel = "Recent GIFs"
+        clock.accessibilityLabel = KeyboardL10n.text("Recent GIFs")
         clock.setImage(
             UIImage(
                 systemName: "clock", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)),

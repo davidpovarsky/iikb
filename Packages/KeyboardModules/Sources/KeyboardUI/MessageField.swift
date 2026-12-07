@@ -105,7 +105,7 @@ public final class MessageField: UIView, UITextViewDelegate {
         addSubview(placeholder)
 
         send.accessibilityIdentifier = "iikb.chat.send"
-        send.accessibilityLabel = "Send"
+        send.accessibilityLabel = KeyboardL10n.text("Send")
         send.layer.cornerRadius = Self.sendSize / 2
         send.addAction(UIAction { [unowned self] _ in onSend() }, for: .touchUpInside)
         addSubview(send)
@@ -114,7 +114,7 @@ public final class MessageField: UIView, UITextViewDelegate {
         attachGlass.isUserInteractionEnabled = false
         addSubview(attachGlass)
         attach.accessibilityIdentifier = "iikb.chat.attach"
-        attach.accessibilityLabel = "Attach photos"
+        attach.accessibilityLabel = KeyboardL10n.text("Attach photos")
         attach.addAction(UIAction { [unowned self] _ in onAttach() }, for: .touchUpInside)
         addSubview(attach)
         strip.showsHorizontalScrollIndicator = false
@@ -367,7 +367,7 @@ private final class Thumb: UIView {
             systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .bold))
         look.contentInsets = .zero
         remove.configuration = look
-        remove.accessibilityLabel = "Remove photo"
+        remove.accessibilityLabel = KeyboardL10n.text("Remove photo")
         remove.addAction(UIAction { [unowned self] _ in onRemove() }, for: .touchUpInside)
         addSubview(remove)
         isAccessibilityElement = false

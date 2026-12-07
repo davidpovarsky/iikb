@@ -371,12 +371,12 @@ extension KeyboardEvent {
 
     public var title: String {
         switch self {
-        case .pick(.left): "Left"
-        case .pick(.right): "Right"
-        case .split(true): "Split"
-        case .settings: "iikb Settings"
-        case .nextKeyboard: "Next Keyboard"
-        default: "Full"
+        case .pick(.left): KeyboardL10n.text("Left")
+        case .pick(.right): KeyboardL10n.text("Right")
+        case .split(true): KeyboardL10n.text("Split")
+        case .settings: KeyboardL10n.text("iikb Settings")
+        case .nextKeyboard: KeyboardL10n.text("Next Keyboard")
+        default: KeyboardL10n.text("Full")
         }
     }
 }

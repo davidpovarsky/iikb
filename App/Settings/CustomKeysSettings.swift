@@ -9,17 +9,17 @@ struct CustomKeysSettings: View {
     var body: some View {
         let here = KeysHere()
         Box(
-            header: "Top Row",
+            header: LabL10n.text("Top Row"),
             footer: here.leadingButton
                 ? "Hidden gives the menu button’s room to the suggestions. To still reach your actions, show them in the bar or turn off Predictive Text."
                 : nil
         ) {
             if here.leadingButton {
                 MenuRow(
-                    title: "Leading Button", selection: model.binding(\.leadingButton), choices: LeadingButton.allCases
+                    title: LabL10n.text("Leading Button"), selection: model.binding(\.leadingButton), choices: LeadingButton.allCases
                 ) { $0.title }
             }
-            ToggleRow(title: "Dictation Button", isOn: model.binding(\.dictationButton))
+            ToggleRow(title: LabL10n.text("Dictation Button"), isOn: model.binding(\.dictationButton))
         }
         ActionSettings()
         BottomRowSettings(here: here)
@@ -31,14 +31,14 @@ private struct ActionSettings: View {
 
     var body: some View {
         Box(
-            header: "Actions",
+            header: LabL10n.text("Actions"),
             footer: model.settings.actionsInBar ? nil : "With Predictive Text off, they’re in the bar anyway."
         ) {
             ToggleRow(
-                title: "Show in Bar", detail: "Your actions as buttons at the bar’s left, beside the suggestions.",
+                title: LabL10n.text("Show in Bar"), detail: "Your actions as buttons at the bar’s left, beside the suggestions.",
                 isOn: model.binding(\.actionsInBar))
         }
-        Box(footer: "Drag a chosen action to reorder it.") {
+        Box(footer: LabL10n.text("Drag a chosen action to reorder it.")) {
             OrderRows(items: listed, moves: model.settings.actions.contains) { panel in
                 Toggle(isOn: chosen(panel)) {
                     HStack(spacing: 14) {
@@ -83,7 +83,7 @@ private struct BottomRowSettings: View {
         let settings = model.settings
         if here.arrangesBottomRow {
             Box(
-                header: "Bottom Row",
+                header: LabL10n.text("Bottom Row"),
                 footer:
                     "Hold Period for more punctuation. The Snippet key types \(settings.snippetPrefix), the prefix your keywords start with. Drag to set the keys around the space bar in any order."
             ) {
@@ -99,7 +99,7 @@ private struct BottomRowSettings: View {
         } else if here.emojiKey {
             Box {
                 ToggleRow(
-                    title: "Emoji Key",
+                    title: LabL10n.text("Emoji Key"),
                     detail:
                         "Every emoji, from beside the space bar. Without it, a word’s emoji still show in the suggestions.",
                     isOn: model.binding(\.emojiKey))
@@ -108,7 +108,7 @@ private struct BottomRowSettings: View {
         if here.recordKey && settings.dictationButton {
             Box {
                 ToggleRow(
-                    title: "Record Key",
+                    title: LabL10n.text("Record Key"),
                     detail:
                         "The record button left of 123, in the globe’s place, instead of at the right of the bar. The globe goes to the keyboard’s menu.",
                     isOn: model.binding(\.micKey))
@@ -116,7 +116,7 @@ private struct BottomRowSettings: View {
         }
         if here.globeKey {
             Box(
-                header: "Globe Key",
+                header: LabL10n.text("Globe Key"),
                 footer:
                     "At the far left of the bottom row, on iPhones with no globe under the keyboard, like the Duo. As a spacer it keeps 123 away from the corner and does nothing when tapped. As a spacer or hidden, Next Keyboard is in the keyboard’s menu."
             ) {

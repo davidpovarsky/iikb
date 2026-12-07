@@ -359,7 +359,7 @@ private struct Numbers: View {
     }
 
     var body: some View {
-        StatCard(symbol: "scope", color: .blue, title: "On target") {
+        StatCard(symbol: "scope", color: .blue, title: LabL10n.text("On target")) {
             LeadNumber(value: TapMapPalette.percent(summary.onTarget), size: 52) {
                 if let trend { TrendChip(points: trend) }
             }
@@ -706,7 +706,7 @@ private struct Thumbs: View {
     let summary: TapSummary
 
     var body: some View {
-        StatCard(symbol: "arrow.up.and.down.and.arrow.left.and.right", color: .blue, title: "How your thumbs pull") {
+        StatCard(symbol: "arrow.up.and.down.and.arrow.left.and.right", color: .blue, title: LabL10n.text("How your thumbs pull")) {
             Drawing(make: { TapPullView() }, update: { $0.show(board.aims, keys: board.keys, size: board.size) }) {
                 width in
                 board.size.height * width / board.size.width
@@ -793,7 +793,7 @@ private struct Misses: View {
 
     var body: some View {
         if !shown.isEmpty {
-            StatCard(symbol: "xmark.circle.fill", color: .orange, title: "Misses by key") {
+            StatCard(symbol: "xmark.circle.fill", color: .orange, title: LabL10n.text("Misses by key")) {
                 chart
                 VStack(spacing: 0) {
                     ForEach(shown.prefix(3), id: \.key) { miss in

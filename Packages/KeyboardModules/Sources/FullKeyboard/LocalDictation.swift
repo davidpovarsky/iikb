@@ -74,8 +74,8 @@ final class LocalDictation {
     private static let heldFile = StoredFile<[Held]>(
         URL.applicationSupportDirectory.appending(path: "dictation-held.json"))
     private static let writingLimit: TimeInterval = 120
-    nonisolated private static let audio = DispatchQueue(label: "com.shahidy.iikb.keyboard.audio", qos: .userInitiated)
-    nonisolated private static let log = Logger(subsystem: "com.shahidy.iikb", category: "voice")
+    nonisolated private static let audio = DispatchQueue(label: "com.itorah.iikblab.keyboard.audio", qos: .userInitiated)
+    nonisolated private static let log = Logger(subsystem: "com.itorah.iikblab", category: "voice")
 
     nonisolated private static func note(_ line: String, failed: Bool = false) {
         if failed { log.error("\(line, privacy: .public)") } else { log.notice("\(line, privacy: .public)") }

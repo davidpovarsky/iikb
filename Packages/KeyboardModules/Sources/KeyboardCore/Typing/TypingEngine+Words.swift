@@ -127,13 +127,16 @@ extension TypingEngine {
     public func faces(on device: DeviceClass) -> KeyFaceContext {
         if panel != nil {
             let returnKind: ReturnKind = fill.map { $0.isLast ? .go : .next } ?? .default
-            return KeyFaceContext(
+            var faces = KeyFaceContext(
                 device: device, layer: layer, kind: .text, shift: shift, returnKind: returnKind, returnEnabled: true)
+            faces.language = settings.languages.first(where: { $0.layouts.contains(settings.letters) }) ?? .english
+            return faces
         }
         let returnEnabled = !traits.returnRequiresText || !text.before.isEmpty || !(text.after ?? "").isEmpty
         var faces = KeyFaceContext(
             device: device, layer: layer, kind: traits.kind, shift: shift, returnKind: traits.returnKind,
             returnEnabled: returnEnabled)
+        faces.language = settings.languages.first(where: { $0.layouts.contains(settings.letters) }) ?? .english
         faces.canUndo = canUndo
         faces.canRedo = canRedo
         return faces

@@ -44,7 +44,7 @@ struct DownloadRow: View {
             .accessibilityAddTraits(picked ? [.isSelected, .isButton] : .isButton)
             .accessibilityAction(.default, pick)
             ZStack(alignment: .trailing) {
-                Pill(title: "Download", of: "", action: {}).hidden().accessibilityHidden(true)
+                Pill(title: LabL10n.text("Download"), of: "", action: {}).hidden().accessibilityHidden(true)
                 action
             }
         }
@@ -88,10 +88,10 @@ struct DownloadRow: View {
         switch phase {
         case _ where picked, .updating: Radio(picked: true)
         case .builtIn: EmptyView()
-        case .ready: Pill(title: "Remove", of: title, action: remove)
-        case .absent: Pill(title: "Download", of: title, action: download)
-        case .downloading: Pill(title: "Cancel", of: title, action: cancel)
-        case .failed: Pill(title: "Try Again", of: title, action: download)
+        case .ready: Pill(title: LabL10n.text("Remove"), of: title, action: remove)
+        case .absent: Pill(title: LabL10n.text("Download"), of: title, action: download)
+        case .downloading: Pill(title: LabL10n.text("Cancel"), of: title, action: cancel)
+        case .failed: Pill(title: LabL10n.text("Try Again"), of: title, action: download)
         }
     }
 }

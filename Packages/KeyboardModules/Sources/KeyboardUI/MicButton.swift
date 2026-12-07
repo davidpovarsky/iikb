@@ -107,7 +107,7 @@ public final class MicButton: UIControl {
         let old = self.phase
         self.phase = phase
         self.theme = theme
-        accessibilityLabel = phase == .listening ? "Stop Dictating" : "Dictate"
+        accessibilityLabel = phase == .listening ? KeyboardL10n.text("Stop Dictating") : KeyboardL10n.text("Dictate")
         accessibilityValue =
             switch phase {
             case .on: "Mic On"

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>ApplicationGroupContainerIdentifier</key>
-	<string>group.com.shahidy.iikb</string>
+	<string>group.com.itorah.iikblab</string>
 	<key>PreferenceSpecifiers</key>
 	<array>
 		<dict>
@@ -124,6 +124,8 @@
 		</dict>
 	</array>
 	<key>Title</key>
+	<string>Typing</string>
+	<key>StringsTable</key>
 	<string>Typing</string>
 </dict>
 </plist>

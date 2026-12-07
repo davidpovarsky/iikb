@@ -19,8 +19,8 @@ public final class MemoryStore {
     }
 
     private static let resetsKey = "memoryResets"
-    nonisolated private static let touchesChanged = "com.shahidy.iikb.touches"
-    nonisolated private static let log = Logger(subsystem: "com.shahidy.iikb", category: "memory")
+    nonisolated private static let touchesChanged = "com.itorah.iikblab.touches"
+    nonisolated private static let log = Logger(subsystem: "com.itorah.iikblab", category: "memory")
 
     nonisolated private static let file = StoredFile<Saved>(
         URL.applicationSupportDirectory.appending(path: "typing-memory.json"))
@@ -58,7 +58,7 @@ public final class MemoryStore {
     nonisolated(unsafe) private static var latest: (version: Version, memory: TypingMemory)?
 
     /// Reads and writes the file in turn, off the main thread: at 20,000 words each takes a tenth of a second.
-    nonisolated package static let queue = DispatchQueue(label: "com.shahidy.iikb.memory", qos: .userInitiated)
+    nonisolated package static let queue = DispatchQueue(label: "com.itorah.iikblab.memory", qos: .userInitiated)
 
     /// Read from the file system each time: a URL caches its resource values, and `file.url` lives as long as the process.
     nonisolated private static var modified: Date? {

@@ -18,7 +18,7 @@ final class CancelButton: UIControl {
     override init(frame: CGRect) {
         super.init(frame: frame)
         accessibilityIdentifier = "iikb.cancel"
-        accessibilityLabel = "Cancel Dictation"
+        accessibilityLabel = KeyboardL10n.text("Cancel Dictation")
         isAccessibilityElement = true
         accessibilityTraits = .button
         face.isUserInteractionEnabled = false

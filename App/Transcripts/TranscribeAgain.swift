@@ -31,8 +31,8 @@ struct TranscriptActions: View {
                     ActionRow(
                         title: playing ? "Stop" : "Play Recording", symbol: playing ? "stop.fill" : "play.fill"
                     ) { play() }
-                    ActionRow(title: "Send in Messages", symbol: "message") { send(as: .message) }
-                    ActionRow(title: "Share Recording", symbol: "square.and.arrow.up") { send(as: .memo) }
+                    ActionRow(title: LabL10n.text("Send in Messages"), symbol: "message") { send(as: .message) }
+                    ActionRow(title: LabL10n.text("Share Recording"), symbol: "square.and.arrow.up") { send(as: .memo) }
                 }
                 if let failure { Text(failure).foregroundStyle(.red).row() }
             }
@@ -74,12 +74,12 @@ struct RecordingSection: View {
                     ? "iikb keeps the sound of each dictation on this \(ThisDevice.name), so it can be sent or written again with \(VoiceModel.shared.model.title)."
                     : nil
             ) {
-                if let mic = transcript.mic { Fact(title: "Microphone", value: mic) }
+                if let mic = transcript.mic { Fact(title: LabL10n.text("Microphone"), value: mic) }
                 if let voiceProcessing = transcript.voiceProcessing {
-                    Fact(title: "Voice Processing", value: voiceProcessing ? "On" : "Off")
+                    Fact(title: LabL10n.text("Voice Processing"), value: voiceProcessing ? "On" : "Off")
                 }
                 if let capture = transcript.capture.flatMap(Capture.init) {
-                    Fact(title: "Heard As", value: capture.title)
+                    Fact(title: LabL10n.text("Heard As"), value: capture.title)
                 }
                 if kept {
                     ActionRow(
@@ -92,12 +92,12 @@ struct RecordingSection: View {
                     .disabled(writing)
                 }
                 if let again, again.text.isEmpty {
-                    RowText(title: "Nothing heard", detail: "Written by \(again.model)").row()
+                    RowText(title: LabL10n.text("Nothing heard"), detail: "Written by \(again.model)").row()
                 } else if let again {
                     RowText(title: again.text, detail: "Written by \(again.model)")
                         .textSelection(.enabled)
                         .row()
-                    ActionRow(title: "Use This Transcript") {
+                    ActionRow(title: LabL10n.text("Use This Transcript")) {
                         Transcripts.shared.replace(
                             transcript.id, with: again.text, heard: again.heard, model: again.model,
                             clean: again.clean)

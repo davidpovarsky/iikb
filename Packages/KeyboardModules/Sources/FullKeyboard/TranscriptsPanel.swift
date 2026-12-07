@@ -114,10 +114,10 @@ final class TranscriptsPanel: UIView, PanelContent, UICollectionViewDataSource, 
             UIMenu(
                 preferredElementSize: .medium,
                 children: [
-                    UIAction(title: "Paste", image: UIImage(systemName: "doc.on.clipboard")) { _ in
+                    UIAction(title: KeyboardL10n.text("Paste"), image: UIImage(systemName: "doc.on.clipboard")) { _ in
                         self.onPaste(text)
                     },
-                    UIAction(title: "Copy", image: UIImage(systemName: "square.on.square")) { _ in
+                    UIAction(title: KeyboardL10n.text("Copy"), image: UIImage(systemName: "square.on.square")) { _ in
                         UIPasteboard.general.string = text
                     },
                 ])

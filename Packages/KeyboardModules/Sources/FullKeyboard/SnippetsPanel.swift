@@ -79,7 +79,7 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
         list.addSubview(message)
         addSubview(list)
         create.accessibilityIdentifier = "iikb.snippets.create"
-        create.accessibilityLabel = "Create Snippet"
+        create.accessibilityLabel = KeyboardL10n.text("Create Snippet")
         create.setImage(
             UIImage(
                 systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)),
@@ -156,13 +156,13 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
         let heading = NSAttributedString(
             string: item.name, attributes: [.font: UIFont.systemFont(ofSize: 15, weight: .semibold)])
         let encode = isSnippets ? { $0 } : Template.percentEncoded
-        let copy = UIAction(title: "Copy", image: UIImage(systemName: "square.on.square")) { _ in
+        let copy = UIAction(title: KeyboardL10n.text("Copy"), image: UIImage(systemName: "square.on.square")) { _ in
             UIPasteboard.general.string = Template(item.text).filled(encode: encode).text
         }
         let open = onOpen.map { open in
-            UIAction(title: "Open", image: UIImage(systemName: "safari")) { _ in open(item.id) }
+            UIAction(title: KeyboardL10n.text("Open"), image: UIImage(systemName: "safari")) { _ in open(item.id) }
         }
-        let edit = UIAction(title: "Edit", image: UIImage(systemName: "pencil")) { [unowned self] _ in
+        let edit = UIAction(title: KeyboardL10n.text("Edit"), image: UIImage(systemName: "pencil")) { [unowned self] _ in
             onEdit(item.id)
         }
         return UIContextMenuConfiguration(identifier: nil) {
