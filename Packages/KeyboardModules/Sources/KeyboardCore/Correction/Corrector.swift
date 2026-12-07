@@ -285,7 +285,11 @@ public final class Corrector {
         guard let previous else { return [] }
         let keys = TypingMemory.contexts(previous, earlier).reversed()
         return keys.flatMap { key in
-            (contextCandidates[key] ?? []) + (corpusContext?.predictions(for: key) ?? [])
+            let learned = corpusContext?.predictions(for: key) ?? []
+            let curated = contextCandidates[key] ?? []
+            // A corpus-ranked candidate leads, but retain a useful curated alternative.
+            return Array(learned.prefix(1)) + Array(curated.prefix(1))
+                + Array(learned.dropFirst()) + Array(curated.dropFirst())
         }
     }
 

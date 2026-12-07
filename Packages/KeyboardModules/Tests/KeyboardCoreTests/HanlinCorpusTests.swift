@@ -26,6 +26,16 @@ struct HanlinCorpusTests {
         #expect(CorpusContextIndex(bytes: Bytes([1,2,3])) == nil)
     }
 
+    @Test func corpusLeadsWithoutDiscardingCuratedAlternative() throws {
+        let index = try #require(CorpusContextIndex(bytes: packed(["אני רוצה\tלהיות\tלראות\tלעשות"])))
+        let counts: [(word: String, count: Double)] = [("אני", 100), ("רוצה", 50), ("להיות", 30), ("לראות", 20), ("לעשות", 20), ("לדעת", 5)]
+        let corrector = Corrector(source: Lexicon(counts: counts),
+                                  contextCandidates: ["אני רוצה": ["לדעת"]], corpusContext: index)
+        let suggestions = corrector.predictions(after: "רוצה", earlier: "אני", context: "אני רוצה ").map(\.text)
+        #expect(suggestions.first == "להיות")
+        #expect(suggestions.contains("לדעת"))
+    }
+
     @Test func corpusAndPersonalLearning() throws {
         let index = try #require(CorpusContextIndex(bytes: packed(["אמר ליה\tרב\tרבא"])))
         let counts: [(word: String, count: Double)] = [("אמר", 20), ("ליה", 20), ("רב", 40), ("רבא", 30), ("אביי", 10), ("רמב״ם", 4)]
