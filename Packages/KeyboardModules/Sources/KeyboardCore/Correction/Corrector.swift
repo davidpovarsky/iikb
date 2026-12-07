@@ -344,7 +344,7 @@ public final class Corrector {
     /// every `Network.window` words rather than at every word.
     func expected(after text: String) -> Network.Next? {
         guard let network, let lexicon else { return nil }
-        let tokens = network.tokens(before: text)
+        let tokens = network.tokens(before: corpusContext != nil ? CorpusContextIndex.normalized(text) : text)
         if let reading, reading.tokens == tokens { return reading.next }
         let (start, state) =
             if let reading, tokens.count - reading.start <= 2 * Network.window, tokens.starts(with: reading.tokens) {

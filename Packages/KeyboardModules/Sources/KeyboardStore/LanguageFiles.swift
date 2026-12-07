@@ -63,6 +63,12 @@ nonisolated public enum LanguageFiles {
         return Lexicon(bytes: bytes)
     }()
 
+    public static let hebrewNetwork: Network? = {
+        guard let url = Bundle.module.url(forResource: "he", withExtension: "network", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url) else { return nil }
+        return Network(bytes: bytes)
+    }()
+
     public static let hebrewCorpus: CorpusContextIndex? = {
         guard let url = Bundle.module.url(forResource: "he", withExtension: "contexts", subdirectory: "Languages"),
               let bytes = Bytes.mapped(url) else { return nil }

@@ -1,0 +1,50 @@
+{
+  "schema": "hanlin-hebrew-neural-2",
+  "training": {
+    "modern": {
+      "trainLines": 175565,
+      "devLines": 6000,
+      "heldOutLines": 6000
+    },
+    "torah": {
+      "trainLines": 257155,
+      "devLines": 6000,
+      "heldOutLines": 6000
+    },
+    "aramaic": {
+      "trainLines": 56922,
+      "devLines": 3198,
+      "heldOutLines": 3257
+    }
+  },
+  "architecture": {
+    "vocab": 8000,
+    "width": 48,
+    "hidden": 112,
+    "steps": 5400
+  },
+  "heldOut": {
+    "modern": {
+      "knownTargets": 2295,
+      "knownTop3": 0.2222222222222222,
+      "unigramTop3": 0.0962962962962963,
+      "perplexityIncludingUnknown": 53.13481361322349
+    },
+    "torah": {
+      "knownTargets": 1992,
+      "knownTop3": 0.08483935742971888,
+      "unigramTop3": 0.04618473895582329,
+      "perplexityIncludingUnknown": 89.9341501318868
+    },
+    "aramaic": {
+      "knownTargets": 2220,
+      "knownTop3": 0.0972972972972973,
+      "unigramTop3": 0.04369369369369369,
+      "perplexityIncludingUnknown": 125.33459261328458
+    }
+  },
+  "weightedTop3": 0.1487794963638337,
+  "weightedUnigramTop3": 0.06831146206447411,
+  "gateVsUnigram": true,
+  "limitation": "Comparison to unigram only; no claim of superiority to Apple or full corpus model. Held-out exact normalized line split, not document-disjoint."
+}
