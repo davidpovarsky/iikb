@@ -12,6 +12,8 @@ public enum KeyAction: Codable, Hashable, Sendable {
     case tab
     case layer(KeyboardLayer)
     case nextKeyboard
+    /// Switches only iikb’s built-in Hebrew and English layouts.
+    case switchLanguage
     /// The globe as Settings › Layout › Globe Key's Spacer draws it: dimmed, taking taps and doing nothing, so it keeps
     /// `123` in from the corner while Next Keyboard is in the menu.
     case globeSpacer

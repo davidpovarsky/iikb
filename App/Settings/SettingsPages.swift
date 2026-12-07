@@ -156,19 +156,26 @@ struct SetupSteps: View {
 
     var body: some View {
         SetupStep(
-            done: status.isAdded, title: LabL10n.text("Add iikb"),
-            detail: LabL10n.text(status.isAdded ? "iikb is one of your keyboards." : "Turn on Keyboards › iikb."))
+            id: "added", done: status.isAdded, title: LabL10n.text("Add iikb"),
+            detail: LabL10n.text(status.keyboardRegistered ? "Keyboard detected on this device." : status.keyboardObserved ? "Keyboard detected during last use." : "Keyboard not yet verified. Add it in Settings and open it once."))
         SetupStep(
-            done: status.fullAccess, title: LabL10n.text("Allow Full Access"),
-            detail: LabL10n.text("For voice typing, haptics, GIFs, the clipboard, sources and your taps."))
+            id: "full-access", done: status.fullAccess, title: LabL10n.text("Allow Full Access"),
+            detail: LabL10n.text(status.accessObserved ? (status.fullAccess ? "Full Access observed in the keyboard." : "Full Access was off when the keyboard was last opened.") : "Full Access not yet verified. Open the keyboard after changing Settings."))
         SetupStep(
-            done: status.pasteAllowed, title: LabL10n.text("Paste from Other Apps"),
-            detail: LabL10n.text("Set it to Allow, so the clipboard keeps what you copy.")
+            id: "paste", done: status.pasteAllowed, title: LabL10n.text("Paste from Other Apps"),
+            detail: LabL10n.text(status.pasteAllowed ? "A clipboard read succeeded in the keyboard." : "Paste permission not yet verified. Try pasting copied text in the keyboard.")
         ) { AppStatus.openPasteSetting() }
+        if !status.groupAvailable {
+            RowText(title: LabL10n.text("Shared data unavailable"),
+                    detail: LabL10n.text("The App Group cannot be reached. Check that signing preserves the same App Group for the app and extensions."))
+                .row()
+                .accessibilityIdentifier("iikb.setup.shared-unavailable")
+        }
     }
 }
 
 private struct SetupStep: View {
+    let id: String
     let done: Bool
     let title: String
     let detail: String
@@ -190,7 +197,8 @@ private struct SetupStep: View {
             .row()
         }
         .buttonStyle(.plain)
-        .accessibilityValue(done ? "Done" : "Not done")
+        .accessibilityValue(LabL10n.text(done ? "Done" : "Not done"))
+        .accessibilityIdentifier("iikb.setup." + id)
     }
 }
 
@@ -199,7 +207,7 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: 28) {
             Box(
                 footer:
-                    "iOS keeps these in Settings › Apps › iikb. iikb checks each one off once the keyboard has seen it on; if you turn one off later, iikb can’t tell."
+                    LabL10n.text("iOS permission status reflects the last keyboard observation. Reopen the keyboard after changing Settings.")
             ) {
                 SetupSteps()
             }

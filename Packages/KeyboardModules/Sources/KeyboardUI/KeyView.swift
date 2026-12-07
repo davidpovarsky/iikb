@@ -263,6 +263,7 @@ final class KeyView: UIView {
         case .layer(.letters): "letters"
         case .layer(.numbers): "numbers"
         case .layer(.symbols): "symbols"
+        case .switchLanguage: "language"
         case .nextKeyboard: "next keyboard"
         case .globeSpacer: "spacer"
         case .dictate: "dictate"
@@ -286,6 +287,7 @@ final class KeyView: UIView {
         case .layer(.letters): KeyboardL10n.text("letters")
         case .layer(.numbers): KeyboardL10n.text("numbers")
         case .layer(.symbols): KeyboardL10n.text("symbols")
+        case .switchLanguage: KeyboardL10n.text("Switch typing language") + ", " + (label.text ?? "")
         case .nextKeyboard: KeyboardL10n.text("next keyboard")
         case .globeSpacer: KeyboardL10n.text("spacer")
         case .dictate: KeyboardL10n.text("dictate")

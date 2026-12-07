@@ -281,7 +281,7 @@ private struct ClipDetail: View {
         let length =
             fullText.map { ClipboardHistory.length(of: $0, in: unit) }
             ?? ClipboardHistory.length(of: item.content, in: unit)
-        return length.map { "\(time) · \($0)" } ?? time
+        return length.map { "\(time) · \(KeyboardL10n.countLabel($0))" } ?? time
     }
 
     private var share: some View {
@@ -421,7 +421,7 @@ private struct ClipRow: View {
                                 ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.hour().minute())
                         Text(
                             ClipboardHistory.length(of: item.content, in: SettingsModel.shared.settings.clipboardLength)
-                                .map { "\(time) · \($0)" } ?? time
+                                .map { "\(time) · \(KeyboardL10n.countLabel($0))" } ?? time
                         )
                         .monospacedDigit()
                     }

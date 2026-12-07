@@ -212,7 +212,7 @@ public enum SettingsStore {
 
     package static func value(forKey key: String, sharing: Bool) -> Any? {
         let seen = "seen." + key
-        if let shared = group.object(forKey: key) as? NSObject {
+        if sharing, let shared = group.object(forKey: key) as? NSObject {
             if !shared.isEqual(own.object(forKey: seen)) {
                 own.set(shared, forKey: seen)
                 own.set(shared, forKey: key)

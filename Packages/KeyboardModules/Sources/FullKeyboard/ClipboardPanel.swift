@@ -215,7 +215,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         let compact = shown?.compact == true
         let theme = shown?.theme ?? .lightCurrent
         let age = ClipboardHistory.age(of: item.found, now: Date.now.timeIntervalSince1970)
-        let detail = [ClipboardHistory.length(of: item.content, in: shown?.length ?? .characters), age].compactMap {
+        let detail = [ClipboardHistory.length(of: item.content, in: shown?.length ?? .characters).map(KeyboardL10n.countLabel), KeyboardL10n.ageLabel(age)].compactMap {
             $0
         }.joined(separator: " · ")
         let title = ClipTitle.make(
@@ -234,7 +234,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         badge.shown = item.content
         badge.accessibilityIdentifier = "iikb.clip.\(item.content.label)"
         badge.accessibilityLabel =
-            "\(name), \(ClipboardHistory.age(of: item.found, now: Date.now.timeIntervalSince1970))"
+            "\(name), \(KeyboardL10n.ageLabel(ClipboardHistory.age(of: item.found, now: Date.now.timeIntervalSince1970)))"
     }
 
     private func badgeTitle(_ item: ClipboardHistory.Item, _ name: String) -> NSAttributedString? {

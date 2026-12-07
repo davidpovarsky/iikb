@@ -15,7 +15,6 @@
 public struct BarLayout: Hashable, Sendable {
     public var mic: Rect?
     public var tools: [Rect]
-    public var editing: [Rect] = []
     public var more: Rect?
     /// The button that splits the keys or joins them, where they can split.
     public var split: Rect?
@@ -47,8 +46,7 @@ public struct BarLayout: Hashable, Sendable {
     /// (Apple's iPad), the middle one is centered on the keys as Apple's is, or as near as the tools and mic leave room.
     public init(
         _ toolbar: Toolbar, keys: [(minX: Double, maxX: Double)], tools: Int, more: Bool = false, split: Bool = false,
-        mic: Bool = true, style: Bool = false, update: Bool = false, maximumSlot: Double = .infinity,
-        editing: Int = 0
+        mic: Bool = true, style: Bool = false, update: Bool = false, maximumSlot: Double = .infinity
     ) {
         let row = (y: toolbar.top, height: toolbar.bar)
         let side = toolbar.button
@@ -75,19 +73,6 @@ public struct BarLayout: Hashable, Sendable {
         let start = max(left + Double(leading.count - (update ? 1 : 0) + 1) * pitch + inset, end - Self.recordingWidth)
         cancel = Rect(x: start - pitch, y: row.y + (row.height - side) / 2, width: side, height: side)
         recording = Rect(x: start, y: cancel.y, width: end - start, height: side)
-        // Wide keyboards expose native-style edit controls beside, never on top of, suggestions.
-        // Keep at least 72pt for each suggestion; on narrow/floating/split layouts retain the menu.
-        let editSide = max(side, 34)
-        let editGap = Self.gap
-        let editSpan = Double(max(0, editing)) * (editSide + editGap)
-        if editing > 0 && rightHalf == nil && maxX - minX - editSpan >= 3 * 72 {
-            let editingStart = minX
-            self.editing = (0..<editing).map {
-                Rect(x: editingStart + Double($0) * (editSide + editGap), y: row.y + (row.height - editSide) / 2,
-                     width: editSide, height: editSide)
-            }
-            minX += editSpan
-        }
         let styled =
             style && maximumSlot == .infinity && maxX - minX - Self.styleWidth - Self.gap >= 3 * Self.slotWidth
         self.style =

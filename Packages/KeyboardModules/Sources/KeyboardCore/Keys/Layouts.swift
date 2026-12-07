@@ -16,6 +16,7 @@ public struct LayoutContext: Hashable, Sendable {
     public var kind: InputKind
     /// iOS wants a way to the next keyboard: an iPad's keys carry a globe, and an iPhone's either do (`showsGlobeKey`)
     /// or its menus offer Next Keyboard.
+    public var showsLanguageSwitch = false
     public var showsGlobe: Bool
     /// The globe key at the far left of an iPhone's bottom row, away from `123` and emoji, so it's never hit for them.
     public var showsGlobeKey: Bool
@@ -296,6 +297,29 @@ public enum Layouts {
         var local = context.languages == [.english] ? layout : layout.in(context.languages)
         if context.layer == .letters, context.languages != [.english], context.languages[0] != .italian {
             local = local.accenting(context.letters)
+        }
+        if context.showsLanguageSwitch && !local.keys.contains(where: { $0.action == .switchLanguage }) {
+            var replaced = false
+            if context.device != .phone && context.layer == .letters {
+                for row in local.rows.indices where !replaced {
+                    if let index = local.rows[row].firstIndex(where: {
+                        if case .key(let key) = $0 { return key.action == .capsLock }
+                        return false
+                    }), case .key(var key) = local.rows[row][index] {
+                        key.action = .switchLanguage
+                        local.rows[row][index] = .key(key)
+                        replaced = true
+                    }
+                }
+            }
+            if !replaced, let row = local.rows.indices.last {
+                let index = local.rows[row].firstIndex(where: {
+                    if case .key(let key) = $0 { return key.action == .space }
+                    return false
+                }) ?? min(1, local.rows[row].count)
+                let width: Double = context.device == .phone ? 1.05 : 1.3
+                local.rows[row].insert(.key(Key(.switchLanguage, width: .pitch(width))), at: index)
+            }
         }
         if context.showsNumberHints { local = local.hinted() }
         if context.device == .phone, context.currency != "$" { local = local.priced(context.currency) }

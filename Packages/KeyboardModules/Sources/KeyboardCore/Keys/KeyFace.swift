@@ -104,6 +104,8 @@ extension KeyFace {
                 ? ".?123" : (context.language == .hebrew && layer == .letters ? "אבג" : Self.title(for: layer, from: context.layer, device: context.device))
             let small = context.device == .phone && context.layer != .letters && layer != .letters
             self.init(content: small ? .smallText(title) : .text(title), alignment: edge)
+        case .switchLanguage:
+            self.init(content: .text(context.language == .hebrew ? "ABC" : "אבג"), alignment: edge)
         case .nextKeyboard, .globeSpacer:
             self.init(content: .symbol("globe"), alignment: edge)
         case .dictate:

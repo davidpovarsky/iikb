@@ -74,7 +74,7 @@ struct SettingsPage: View {
             case .quicklinks: model.quicklinks.isEmpty ? "None" : model.quicklinks.count.formatted()
             case .voice: VoiceModel.shared.model.title
             case .writing: settings.dictationStyle.title
-            case .dictionary: words == 1 ? "1 word" : "\(words.formatted()) words"
+            case .dictionary: words == 1 ? "1 " + LabL10n.text("word") : words.formatted() + " " + LabL10n.text("words")
             case .chatAccounts: model.chatAccounts.isEmpty ? "None" : model.chatAccounts.count.formatted()
             case .sources: model.sources.isEmpty ? "None" : model.sources.count.formatted()
             case .access: AppStatus.shared.isSetUp ? "All Set" : "Needs Setup"

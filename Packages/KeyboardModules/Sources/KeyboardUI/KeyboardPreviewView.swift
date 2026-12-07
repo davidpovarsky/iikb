@@ -96,9 +96,9 @@ public final class KeyboardPreviewView: UIView {
     private static func keys(_ settings: KeyboardSettings, on screen: Size) -> KeyboardGeometry {
         let device = DeviceClass(
             isPad: UIDevice.current.userInterfaceIdiom == .pad, shortSide: min(screen.width, screen.height))
-        var keys = KeyboardGeometry(
-            LayoutContext(device: device, layer: .letters, showsGlobe: true, screen: screen, settings: settings),
-            screen: screen, style: .current)
+        var context = LayoutContext(device: device, layer: .letters, showsGlobe: true, screen: screen, settings: settings)
+        context.showsLanguageSwitch = [.hebrew, .english].contains(context.languages[0])
+        var keys = KeyboardGeometry(context, screen: screen, style: .current)
         keys.metrics.bottomInset = 0
         return keys
     }

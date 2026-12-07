@@ -10,8 +10,13 @@ import UIKit
     private(set) var isAdded = false
     private(set) var fullAccess = false
     private(set) var pasteAllowed = false
+    private(set) var accessObserved = false
+    private(set) var groupAvailable = AppGroup.library != nil
+    private(set) var keyboardObserved = false
+    private(set) var keyboardRegistered = false
+    private var accessToken: Int32?
 
-    var isSetUp: Bool { isAdded && fullAccess && pasteAllowed }
+    var isSetUp: Bool { isAdded && fullAccess && pasteAllowed && groupAvailable }
 
     #if !APP_STORE
         private let clipboard = ClipboardStore()
@@ -22,6 +27,7 @@ import UIKit
             clipboard.onChange = { [weak self] in self?.readPaste() }
         #endif
         refresh()
+        accessToken = KeyboardAccessReport.observe { [weak self] in self?.refresh() }
         NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in
@@ -30,13 +36,24 @@ import UIKit
     }
 
     func refresh() {
-        isAdded = (UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String] ?? []).contains(
-            "com.itorah.iikblab.keyboard")
+        let entries = UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String] ?? []
+        let ids = Self.installedKeyboardIdentifiers()
+        let registered = ids.contains { id in
+            entries.contains { $0 == id || $0.hasPrefix(id + ";") || $0.hasPrefix(id + "@") }
+        }
+        let observed = KeyboardAccessReport.latest()
+        keyboardObserved = observed != nil
+        keyboardRegistered = registered
+        isAdded = registered || keyboardObserved
+        groupAvailable = AppGroup.library != nil && (observed?.fullAccess != true || observed?.groupAvailable == true)
         #if APP_STORE
-            // TCC isn't API: the keyboard can write the shared clipboard history only with Full Access.
-            fullAccess = ClipboardStore().started
-            pasteAllowed = fullAccess
+            // The host cannot query another process's TCC permissions via public APIs.
+            // Display only what our extension actually observed, including independent paste evidence.
+            accessObserved = observed != nil
+            fullAccess = observed?.fullAccess == true
+            pasteAllowed = fullAccess && observed?.pasteObserved == true
         #else
+            accessObserved = true
             fullAccess = Self.allowed("kTCCServiceKeyboardNetwork")
             readPaste()
             clipboard.reload()
@@ -60,6 +77,19 @@ import UIKit
             return unsafeBitCast(preflight, to: Preflight.self)(service as CFString, nil) == 0
         }
     #endif
+
+    private static func installedKeyboardIdentifiers() -> [String] {
+        guard let folder = Bundle.main.builtInPlugInsURL else { return [] }
+        // file: installed extension bundles (their actual identifiers may change on re-signing)
+        let bundles = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return bundles.compactMap { url in
+            guard let bundle = Bundle(url: url),
+                let extensionInfo = bundle.object(forInfoDictionaryKey: "NSExtension") as? [String: Any],
+                extensionInfo["NSExtensionPointIdentifier"] as? String == "com.apple.keyboard-service"
+            else { return nil }
+            return bundle.bundleIdentifier
+        }
+    }
 
     static func openSettings() {
         UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)

@@ -342,13 +342,6 @@ open class FullKeyboardViewController: UIInputViewController {
             menuOpen = false
             handle(.settings)
         }
-        menuView.onLanguage = { [unowned self] language in
-            feedback(.other)
-            SettingsStore.selectBuiltInLanguage(language, sharing: hasFullAccess)
-            menuOpen = false
-            loadSettings()
-            render()
-        }
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
         menuView.onAppearance = { [unowned self] in
@@ -525,6 +518,7 @@ open class FullKeyboardViewController: UIInputViewController {
         KeyboardHost.appeared()
         updateHost()
         keyboard = .random(in: 1 ... .max)
+        KeyboardAccessReport.publish(fullAccess: hasFullAccess)
         memoryStore.refresh { [weak self] memory in
             self?.apps = memory.apps.map { Array($0.keys) } ?? []
             self?.engine.corrector?.changeMemory { $0 = memory }
@@ -537,7 +531,10 @@ open class FullKeyboardViewController: UIInputViewController {
         clicks.refresh()
         if hasFullAccess {
             clipboard.catchUp { [weak self] changed, kept in
-                guard let self, changed, UIPasteboard.general.hasStrings else { return }
+                guard let self else { return }
+                if kept != nil { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true) }
+                else if clipboard.refused { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false) }
+                guard changed, UIPasteboard.general.hasStrings else { return }
                 engine.copied = Copied(text: kept?.content.preview)
                 render()
             }
@@ -655,6 +652,15 @@ open class FullKeyboardViewController: UIInputViewController {
     /// here (or can't be reached without Full Access) and typing English when none are, keeping what you've taught it.
     /// For now it types the first of them alone, and the next-word network is English's. Slide to Type reads any
     /// language's words on its keys, with English's decoder only while English is typed alone (`Swipe.decodes`).
+    private func switchTypingLanguage() {
+        let next: Language = engine.settings.letters == .hebrew ? .english : .hebrew
+        SettingsStore.selectBuiltInLanguage(next, sharing: hasFullAccess)
+        engine.perform(.layer(.letters), in: document)
+        menuOpen = false
+        loadSettings()
+        render()
+    }
+
     private func useLanguages() {
         let here = engine.settings.languages.compactMap { language in
             LanguageFiles.lexicon(language.id).map { (language, $0) }
@@ -663,6 +669,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
         guard list != typing else { return }
         typing = list
+        primaryLanguage = typed[0].0 == .hebrew ? "he-IL" : typed[0].0.id
         let english = typed[0].0 == .english
         let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
         let corrector = Corrector(source: typed[0].1, network: network,
@@ -863,8 +870,10 @@ open class FullKeyboardViewController: UIInputViewController {
         noteTyping()
         let device = device
         let screen = Size(width: screenSize.width, height: screenSize.height)
+        var inputLayout = engine.layout(on: device, screen: screen, showsGlobe: showsGlobe)
+        inputLayout.showsLanguageSwitch = [.hebrew, .english].contains(inputLayout.languages[0])
         let keys = KeyboardGeometry(
-            engine.layout(on: device, screen: screen, showsGlobe: showsGlobe), screen: screen,
+            inputLayout, screen: screen,
             window: view.bounds.width, style: .current)
         let (context, layout, height) = (keys.context, keys.layout, keys.height)
         layoutContext = context
@@ -952,10 +961,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let leading = hasMore || line != nil
         suggestionBar.update(more: (line == nil || !keysUp) && leading, on: menuShown || inPlace)
         suggestionBar.update(offered: updateOffered && !narrow)
-        let compactEditing = !menuShown && panel == nil && line == nil && !narrow
-            && (context.device != .phone || context.isLandscape)
-        suggestionBar.update(edits: menuShown && panel == nil ? edits : nil,
-                             compact: compactEditing ? edits : nil, theme: theme)
+        suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
         placeMic()
         let inputStatus = input?.status ?? InputStatus()
@@ -1176,12 +1182,9 @@ open class FullKeyboardViewController: UIInputViewController {
     /// What the menu's edits can do now. Without Full Access a keyboard can't reach the clipboard, so every edit is offered and
     /// a tap says why it can't.
     private var edits: SuggestionBar.Edits {
-        guard hasFullAccess else {
-            return .init(cut: true, copy: true, paste: true, undo: engine.canUndo, redo: engine.canRedo)
-        }
+        guard hasFullAccess else { return .init(cut: true, copy: true, paste: true) }
         let selected = !(hostField.selected.isEmpty && engine.text.selected.isEmpty)
-        return .init(cut: selected, copy: selected, paste: UIPasteboard.general.hasStrings,
-                     undo: engine.canUndo, redo: engine.canRedo)
+        return .init(cut: selected, copy: selected, paste: UIPasteboard.general.hasStrings)
     }
 
     private var selection: String {
@@ -1193,20 +1196,18 @@ open class FullKeyboardViewController: UIInputViewController {
     private func edit(_ edit: SuggestionBar.Edit) {
         menuOpen = false
         feedback(.other)
-        // Undo/redo use the original typing history, not clipboard or host-private APIs.
-        if edit == .undo || edit == .redo {
-            engine.perform(edit == .undo ? .undo : .redo, in: document)
-            return render()
-        }
         guard hasFullAccess else {
             notice = KeyboardL10n.text("Copy and paste need Allow Full Access in Settings › Apps › iikb › Keyboards")
             return render()
         }
         if edit == .paste {
             guard let text = UIPasteboard.general.string else {
+                // Empty/unavailable clipboard is not proof that permission was denied.
+                KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
                 notice = KeyboardL10n.text("To paste, set Settings › Apps › iikb › Paste from Other Apps to Allow")
                 return render()
             }
+            KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
             return handle(.paste(text))
         }
         let text = selection
@@ -1293,6 +1294,8 @@ open class FullKeyboardViewController: UIInputViewController {
             return render()
         case .trigger(let key) where key.action == .dismiss:
             return dismissKeyboard()
+        case .trigger(let key) where key.action == .switchLanguage:
+            return switchTypingLanguage()
         case .trigger(let key) where key.action == .nextKeyboard:
             return advanceToNextInputMode()
         case .trigger(let key) where key.action == .dictate:

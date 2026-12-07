@@ -28,7 +28,7 @@ enum PadLayouts {
         let base = compact ? 11.2 : 12.5
         return KeyboardLayout(rows: [
             [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys(",.קראטוןםפ", secondaries: "1234567890") + [delete],
-            [.key(Key(.nextKeyboard, width: .pitch(1.5)))] + RowItem.keys("שדגכעיחלךף", secondaries: "!@#₪_-'\"()") + [.spacer(.fill)],
+            [.key(Key(.switchLanguage, width: .pitch(1.5)))] + RowItem.keys("שדגכעיחלךף", secondaries: "!@#₪_-'\"()") + [.spacer(.fill)],
             [.key(Key(.shift, width: .pitch(2)))] + RowItem.keys("זסבהנמצתץ", secondaries: "%…&;:=+/?") + [returnKey],
             bottomRow(context, layerKey: .numbers)
         ], extraColumns: columns - base)
