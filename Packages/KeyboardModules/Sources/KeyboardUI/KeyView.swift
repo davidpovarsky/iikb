@@ -107,8 +107,7 @@ final class KeyView: UIView {
         }
         accessibilityLabel = accessibilityName
         contentAlpha = showsLabel ? restingAlpha : 0
-        accessibilityIdentifier =
-            if case .character(let value) = key.action { "iikb.\(value)" } else { "iikb.\(accessibilityName)" }
+        accessibilityIdentifier = "iikb." + accessibilityKeyIdentifier
         secondaryLabel.text = shown.secondary
         cornerLabel.text = shown.corner ?? shown.hint
         let corner = (metrics.secondarySize + 3) * (shape?.labelScale ?? 1)
@@ -249,6 +248,30 @@ final class KeyView: UIView {
         cornerLabel.sizeToFit()
         cornerLabel.frame.origin = CGPoint(
             x: bounds.width - inset - cornerLabel.bounds.width, y: inset - (font.ascender - font.capHeight))
+    }
+
+    /// Automation identity remains independent of the spoken, localized label.
+    private var accessibilityKeyIdentifier: String {
+        switch key.action {
+        case .character(let value): value
+        case .space: "space"
+        case .delete: "delete"
+        case .shift: "shift"
+        case .capsLock: "caps lock"
+        case .return: "return"
+        case .tab: "tab"
+        case .layer(.letters): "letters"
+        case .layer(.numbers): "numbers"
+        case .layer(.symbols): "symbols"
+        case .nextKeyboard: "next keyboard"
+        case .globeSpacer: "spacer"
+        case .dictate: "dictate"
+        case .dismiss: "dismiss keyboard"
+        case .undo: "undo"
+        case .redo: "redo"
+        case .emoji: "emoji"
+        case .snippetPrefix: "snippet"
+        }
     }
 
     private var accessibilityName: String {
