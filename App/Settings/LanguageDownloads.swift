@@ -25,7 +25,7 @@ import KeyboardStore
     private init() {}
 
     func state(of id: String) -> State {
-        id == "en" ? .ready : states[id] ?? .absent
+        ["en", "he"].contains(id) ? .ready : states[id] ?? .absent
     }
 
     /// What's on disk now, keeping a download under way. A list an older build downloaded is downloaded again as this

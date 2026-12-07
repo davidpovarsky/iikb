@@ -46,6 +46,7 @@ enum CompactPadLayouts {
 
         static func of(_ layout: LetterLayout) -> Fit {
             switch layout {
+            case .hebrew: Fit(indent: 0.15, shift: 1, columns: 13.2)
             case .german: Fit(indent: 0.3, columns: 12.5)
             case .swedish: Fit(shift: 1.2, columns: 12.95)
             case .spanish: Fit(indent: 0.17, columns: 11.31)

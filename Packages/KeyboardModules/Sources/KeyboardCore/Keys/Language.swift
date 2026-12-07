@@ -12,13 +12,15 @@ public struct Language: Sendable, Identifiable {
     /// close, then the single ones, the closing one also its apostrophe. French's hold a no-break space inside.
     public let quotes: [String]
     /// What its numbers put before their fractions: English's point, the others' comma (3,5).
-    public var decimalMark: Character { id == "en" ? "." : "," }
+    public var decimalMark: Character { (id == "en" || id == "he") ? "." : "," }
     /// The language `id` names, or English for one iikb doesn't have.
     public static func named(_ id: String) -> Language {
         all.first { $0.id == id } ?? .english
     }
 
-    public static let all: [Language] = [english, spanish, french, german, portuguese, italian, swedish]
+    public static let all: [Language] = [english, spanish, french, german, portuguese, italian, swedish, hebrew]
+
+    public static let hebrew = Language(id: "he", name: "עברית", layouts: [.hebrew], quotes: ["״", "״", "׳", "׳"])
 
     public static let english = Language(
         id: "en", name: "English", layouts: [.qwerty, .azerty, .qwertz, .dvorak, .colemak, .colemakDH, .workman],
@@ -59,8 +61,10 @@ public struct LetterLayout: Hashable, Sendable, Identifiable {
 
     /// Every layout some language offers.
     public static let all: [LetterLayout] = [
-        qwerty, qwertz, azerty, spanish, french, german, swedish, dvorak, colemak, colemakDH, workman,
+        qwerty, qwertz, azerty, spanish, french, german, swedish, dvorak, colemak, colemakDH, workman, hebrew,
     ]
+
+    public static let hebrew = LetterLayout(id: "hebrew", name: "עברית", rows: ["קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ"])
 
     public static let qwerty = LetterLayout(id: "qwerty", name: "QWERTY", rows: ["qwertyuiop", "asdfghjkl", "zxcvbnm"])
     public static let qwertz = LetterLayout(id: "qwertz", name: "QWERTZ", rows: ["qwertzuiop", "asdfghjkl", "yxcvbnm"])

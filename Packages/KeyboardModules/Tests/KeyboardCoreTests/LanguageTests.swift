@@ -57,7 +57,7 @@ struct LanguageTests {
         #expect(settings.languages == [.english])
         #expect(
             Language.all.map(\.name) == [
-                "English", "Español", "Français", "Deutsch", "Português", "Italiano", "Svenska",
+                "English", "Español", "Français", "Deutsch", "Português", "Italiano", "Svenska", "עברית",
             ])
     }
 
@@ -162,6 +162,24 @@ struct LanguageTests {
         #expect(alternates("ä", "sv") == ["æ", "ä"])
         #expect(alternates("a", "en") == Alternates.for("a"))
         #expect(alternates("\"", "de", layer: .numbers) == ["»", "«", "”", "“", "„", "\""])
+    }
+
+    @Test func hebrewLettersOnEveryDevice() {
+        let expected = Set("קראטוןםפשדגכעיחלךףזסבהנמצתץ")
+        var settings = KeyboardSettings()
+        settings.languages = [.hebrew]
+        #expect(settings.letters == .hebrew)
+        for device in DeviceClass.allCases {
+            let context = LayoutContext(device: device, layer: .letters,
+                screen: Size(width: 402, height: 874), settings: settings)
+            let keys = Layouts.layout(for: context).rows.flatMap { $0 }.compactMap { item -> String? in
+                guard case .key(let key) = item, case .character(let value) = key.action else { return nil }
+                return value
+            }
+            let actual = Set(keys.joined().filter { $0.isLetter })
+            #expect(actual == expected)
+        }
+        #expect(letters(Layouts.layout(for: context("he"))) == ["קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ"])
     }
 
     private func padRows(_ language: String) -> [String] {

@@ -53,6 +53,8 @@ enum PadLayouts {
 
         static func of(_ layout: LetterLayout) -> Letters {
             switch layout {
+            case .hebrew:
+                Letters(rows: layout.rows, secondaries: ["12345678", "@#$&*()׳״₪", "%-+=/;:!?"] , tab: 1, capsLock: 1, shift: 1.25, columns: 13.5)
             case .german:
                 Letters(
                     rows: ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"],

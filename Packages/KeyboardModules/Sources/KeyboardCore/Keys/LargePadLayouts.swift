@@ -83,6 +83,8 @@ enum LargePadLayouts {
             let digits = "`1234567890-="
             let shiftedDigits = "~!@#$%^&*()_+"
             return switch letters {
+            case .hebrew:
+                ANSI(rows: [digits, "/׳קראטוןםפ][\\", "שדגכעיחלךף,", "זסבהנמצתץ."], shifted: [shiftedDigits, "           }{", "          :", "         ?"])
             case .dvorak:
                 ANSI(
                     rows: ["`1234567890[]", "',.pyfgcrl/=\\", "aoeuidhtns-", ";qjkxbmwvz"],

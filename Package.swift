@@ -10,6 +10,7 @@ let settings: [SwiftSetting] = [
 
 let package = Package(
     name: "iikb",
+    defaultLocalization: "en",
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "iikb", targets: ["iikb"]),
@@ -36,6 +37,7 @@ let package = Package(
                 "AGENTS.md", "Voice/AGENTS.md", "Assets.xcassets", "Settings.bundle", "iikb.entitlements",
                 "PrivacyInfo.xcprivacy",
             ],
+            resources: [.process("he.lproj")],
             swiftSettings: settings
         ),
         .target(

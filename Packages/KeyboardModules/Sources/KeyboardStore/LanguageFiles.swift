@@ -56,8 +56,13 @@ nonisolated public enum LanguageFiles {
 
     /// The words the keyboard types for `id`: English's for English, a downloaded language's read in place, or nil when
     /// it isn't here or isn't a lexicon.
+    // Small original seed vocabulary for the offline Hebrew layout prototype.
+    // Replace with an audited frequency corpus before shipping.
+    private static let hebrewSeed = Lexicon(counts: "שלום תודה בבקשה אני אתה את אנחנו אתם הם הן הוא היא של על עם את זה זאת לא כן כל גם רק אם כי אבל או יש אין היה היתה היו היום מחר עכשיו אפשר צריך רוצה חושב חשוב טוב מאוד יותר פחות ממש עדיין כבר שוב למה איך מה מי מתי איפה הנה כאן שם בית עבודה לימוד תורה ספר גמרא משנה הלכה שבת יום דבר דברים רבה אמר אומר כתב כתוב נראה לפי וכן צריך בענין בעניין דעת רבותינו רשב״א רמב״ם פירוש מסכת פרק סימן שאלה תשובה בדיקה גרסה עדכון מקלדת עברית אנגלית".split(separator: " ").enumerated().map { (word: String($0.element), count: Double(100 - $0.offset)) })
+
     public static func lexicon(_ id: String) -> Lexicon? {
         if id == "en" { return .english }
+        if id == "he" { return hebrewSeed }
         guard let url = url(of: id), let bytes = Bytes.mapped(url) else { return nil }
         return Lexicon(bytes: bytes)
     }

@@ -20,7 +20,7 @@ struct LanguageSettings: View {
                     title: language.name, detail: detail(of: language), phase: phase(of: language),
                     picked: language == self.language
                 ) {
-                    if language.id == Language.english.id || LanguageFiles.has(language.id) {
+                    if ["en", "he"].contains(language.id) || LanguageFiles.has(language.id) {
                         pick(language.id)
                     } else {
                         downloads.download(language.id, thenPick: true)
@@ -35,7 +35,7 @@ struct LanguageSettings: View {
                 }
             }
             if !status.fullAccess {
-                ActionRow(title: "Allow Full Access", symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                ActionRow(title: String(localized: "Allow Full Access"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
             }
         }
         .onAppear {
@@ -45,7 +45,7 @@ struct LanguageSettings: View {
         if model.settings.layouts.count > 1 {
             Box {
                 MenuRow(
-                    title: "Keyboard Layout",
+                    title: String(localized: "Keyboard Layout"),
                     selection: Binding {
                         model.settings.letters
                     } set: { layout in
@@ -63,11 +63,11 @@ struct LanguageSettings: View {
     }
 
     private var footer: String {
-        status.fullAccess ? "Downloaded languages work offline." : "Downloaded languages need Allow Full Access."
+        status.fullAccess ? String(localized: "Downloaded languages work offline.") : String(localized: "Downloaded languages need Allow Full Access.")
     }
 
     private func phase(of language: Language) -> DownloadRow.Phase {
-        guard language.id != Language.english.id else { return .builtIn }
+        guard !["en", "he"].contains(language.id) else { return .builtIn }
         return switch downloads.state(of: language.id) {
         case .absent: .absent
         case .downloading(let done): LanguageFiles.has(language.id) ? .updating(done) : .downloading(done)
@@ -92,8 +92,8 @@ struct LanguageSettings: View {
             $0 == language.name ? nil : $0
         }
         let size =
-            language.id == Language.english.id
-            ? "Built in" : (downloads.items[language.id]?.size ?? 0).formatted(.byteCount(style: .file))
+            ["en", "he"].contains(language.id)
+            ? String(localized: "Built in") : (downloads.items[language.id]?.size ?? 0).formatted(.byteCount(style: .file))
         return [name, size].compactMap(\.self).joined(separator: ", ")
     }
 }

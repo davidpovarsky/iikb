@@ -108,6 +108,7 @@ enum PhoneLayouts {
     /// The language's letters, a row shorter than the longest centered, Apple's keys narrowed to fit a longer row and
     /// the keys around them kept as wide as on QWERTY.
     private static func letters(_ context: LayoutContext) -> KeyboardLayout {
+        if context.letters == .hebrew { return hebrewLetters(context) }
         let letters = context.letters.rows
         let widest = letters.map(\.count).max() ?? 10
         let scale = Double(widest) / 10
@@ -134,6 +135,20 @@ enum PhoneLayouts {
 
     /// Apple's Dvorak, measured on the Duo: delete ends the top row, set to the right; the home row starts at the left
     /// edge; shift and the bottom row's letters fill theirs, 0.3 of a key wider than ten keys.
+    private static func hebrewLetters(_ context: LayoutContext) -> KeyboardLayout {
+        let letters = context.letters.rows
+        let rows: [[RowItem]] = [
+            [.flexible] + RowItem.keys(letters[0]) + [.key(Key(.delete, width: .pitch(1.5)))],
+            RowItem.keys(letters[1]),
+            [.flexible] + RowItem.keys(letters[2]) + [.flexible],
+            bottomRow(context, layerKey: .numbers),
+        ]
+        if context.showsNumberRow {
+            return KeyboardLayout(rows: [RowItem.keys("1234567890")] + rows, shortRows: 1)
+        }
+        return KeyboardLayout(rows: rows)
+    }
+
     private static func deleteOnTop(_ context: LayoutContext) -> KeyboardLayout {
         let letters = context.letters.rows
         let columns = 1.3 + Double(letters[2].count)
