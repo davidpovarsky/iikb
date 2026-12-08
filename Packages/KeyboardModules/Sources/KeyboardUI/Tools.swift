@@ -31,6 +31,7 @@ public final class BarButton: UIButton {
     }
     private let glass = UIVisualEffectView(effect: UIGlassEffect.bar(.lightCurrent))
     private let draw: @MainActor (CGFloat) -> UIImage?
+    private var glyphOverride: (@MainActor (CGFloat) -> UIImage?)?
     private let icon = UIImageView()
     private let label = UILabel()
     private var glyph: CGFloat = 0
@@ -78,11 +79,19 @@ public final class BarButton: UIButton {
         use(glyph: glyph)
     }
 
+    func presentation(title: String, glyphOverride: (@MainActor (CGFloat) -> UIImage?)? = nil) {
+        self.glyphOverride = glyphOverride
+        accessibilityLabel = title
+        label.text = title
+        icon.image = (glyphOverride ?? draw)(glyph)
+        setNeedsLayout()
+    }
+
     /// Its glyph drawn to fit a `glyph` square, and its title in proportion with it.
     func use(glyph: CGFloat) {
         guard glyph != self.glyph else { return }
         self.glyph = glyph
-        icon.image = draw(glyph)
+        icon.image = (glyphOverride ?? draw)(glyph)
         label.font = .systemFont(ofSize: (glyph * 0.7).rounded(), weight: .medium)
     }
 

@@ -17,6 +17,11 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The menu is in the keys' place (docs/design.md, "The menu"), until something in it is used or the More button is
     /// tapped again.
     private var menuOpen = false
+    private var compactKeysRequested = false
+    private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && !isFloating }
+    private var compactKeys: Bool {
+        compactKeysRequested && compactKeysAvailable && !panelOpen && !menuOpen && !picking
+    }
     /// A newer build is on the install link (`InstallLink`), as last read when the keyboard appeared.
     private var updateOffered = false
     private let suggestionBar = SuggestionBar()
@@ -345,6 +350,13 @@ open class FullKeyboardViewController: UIInputViewController {
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
         menuView.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
+        menuView.onCompactKeys = { [unowned self] in
+            guard compactKeysAvailable else { return }
+            compactKeysRequested = true
+            menuOpen = false
+            clearStuckInput()
+            render()
+        }
         menuView.onAppearance = { [unowned self] in
             feedback(.other)
             menuOpen = false
@@ -623,6 +635,7 @@ open class FullKeyboardViewController: UIInputViewController {
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         appeared = false
+        compactKeysRequested = false
         clearStuckInput()
         KeyboardHealth.hidden(self)
         keepChat()
@@ -921,12 +934,12 @@ open class FullKeyboardViewController: UIInputViewController {
             line != nil
             ? (keysUp ? tall - height : wanted.height)
             : inPlace ? (emoji ? wanted.emojiStrip : wanted.height) : panelOpen ? wanted.panelHeight : wanted.height
-        let keysHeight = line != nil && !keysUp ? tall - ask : height
+        let keysHeight = compactKeys ? 0 : line != nil && !keysUp ? tall - ask : height
         let room = view.bounds.height
         metrics.toolbar = wanted
         if ask == toolbarHeightConstraint.constant, keysHeight == keyboardHeightConstraint.constant, room > 0 {
             if engine.panel != nil, !inPlace { metrics.toolbar = wanted.fitting(room - height) }
-            if keysHeight == height {
+            if !compactKeys && keysHeight == height {
                 metrics = metrics.filling(room - ask, rows: layout.rows.count, shortRows: layout.shortRows)
             }
         }
@@ -942,8 +955,9 @@ open class FullKeyboardViewController: UIInputViewController {
 
         if keyboardHeightConstraint.constant != keysHeight {
             keyboardHeightConstraint.constant = keysHeight
-            keysMinimumConstraint.constant = height
         }
+        let minimum = compactKeys ? 0 : height
+        if keysMinimumConstraint.constant != minimum { keysMinimumConstraint.constant = minimum }
     }
 
     /// The bar, or the open panel in its place, across the keys block.
@@ -981,7 +995,7 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.toolbar = toolbar
         suggestionBar.maximumSlotWidth = metrics.toolbar.slot
         suggestionBar.update(tools: tools, open: engine.panel, theme: theme)
-        suggestionBar.update(split: context.allowsSplit ? context.isSplit : nil)
+        suggestionBar.update(split: !compactKeys && context.allowsSplit ? context.isSplit : nil)
         let fresh = line != nil ? seen.update(chats) : []
         chatPanel.fresh = fresh
         chatPanel.tabsRow = (suggestionBar.chatRow.minX - block.minX, suggestionBar.chatRow.maxX - block.minX)
@@ -989,9 +1003,10 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.update(
             chats: line != nil && !keysUp ? chats.list.map(\.name) : nil,
             open: chats.list.firstIndex { $0 == chats.open }, fresh: fresh, theme: theme)
-        hasMore = context.showsMoreButton
+        hasMore = compactKeys || context.showsMoreButton
         let leading = hasMore || line != nil
-        suggestionBar.update(more: (line == nil || !keysUp) && leading, on: menuShown || inPlace)
+        suggestionBar.update(
+            more: (line == nil || !keysUp) && leading, on: menuShown || inPlace, expandsKeys: compactKeys)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
@@ -1019,7 +1034,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The one mic: the Record Key while it's on screen, the bar's otherwise, and none without the dictation button,
     /// where a dictation started in the app still shows in the bar.
     private func placeMic() {
-        let keysShown = !panelInKeysPlace && !menuShown
+        let keysShown = !compactKeys && !panelInKeysPlace && !menuShown
         let showsInput = input != nil && engine.settings.dictationButton
         suggestionBar.micInBar = showsInput && !(keyed && keysShown)
         keyMic.isHidden = !(keyed && showsInput)
@@ -1047,7 +1062,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// More button offers.
     private func renderMenu(_ context: LayoutContext, metrics: KeyboardMetrics) {
         let open = menuShown
-        keyboardView.isHidden = open || panelInKeysPlace || picking
+        keyboardView.isHidden = compactKeys || open || panelInKeysPlace || picking
         photos.shown?.isHidden = !picking
         if open != !menuView.isHidden {
             menuView.isHidden = !open
@@ -1068,7 +1083,7 @@ open class FullKeyboardViewController: UIInputViewController {
         )
         menuView.show(settings: context.menu.isEmpty, theme: theme, metrics: metrics, block: block)
         let dark = traitCollection.userInterfaceStyle == .dark
-        menuView.show(look: engine.settings, dark: dark, theme: theme)
+        menuView.show(look: engine.settings, dark: dark, theme: theme, compactKeysAvailable: compactKeysAvailable)
     }
 
     /// Chats' shelf, with Full Access and an extension added, where the keyboard is an iPhone's width or more.
@@ -1080,6 +1095,10 @@ open class FullKeyboardViewController: UIInputViewController {
     private func toggleMenu() {
         feedback(.other)
         notice = nil
+        if compactKeys {
+            compactKeysRequested = false
+            return render()
+        }
         if panelInKeysPlace || line != nil {
             menuOpen = false
             return closePanel()
