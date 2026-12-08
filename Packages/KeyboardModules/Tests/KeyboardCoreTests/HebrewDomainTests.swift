@@ -117,4 +117,38 @@ struct HebrewDomainTests {
             }
         }
     }
+
+    @Test func strictTouchModelUsesScopedLexiconAndHistory() throws {
+        let a=try make(.modern), b=try make(.sacred)
+        let typed=TypedWord("מ")
+        #expect(a.lexicon === a.hebrewDomainLexicon)
+        #expect(b.lexicon === b.hebrewDomainLexicon)
+        #expect(a.isKnown(TypedWord("רב")))
+        #expect(b.isKnown(TypedWord("מקלדת")))
+        for _ in 0..<8 { b.record("גמרא",after:"אמר") }
+        a.changeMemory { $0 = b.memory }
+        #expect(a.rankingHistory.counts["גמרא"] == nil)
+        #expect(a.languageModel(try #require(a.lexicon)).memory.counts["גמרא"] == nil)
+        let grid=KeyGrid.standard
+        a.grid=grid
+        #expect(!a.ranked(typed).contains { $0.word == "גמרא" })
+        a.record("מחשבון",after:"אמר")
+        a.record("מחשבון",after:"אמר")
+        #expect(a.rankingHistory.counts["מחשבון"] == 2)
+        a.forget("מחשבון",after:"אמר")
+        #expect(a.rankingHistory.counts["מחשבון"] == 1)
+    }
+
+    @Test func appleCannotPushKnownContextOutOfTheBar() throws {
+        let corrector=try make(.modern)
+        let typed=TypedWord("לד",previous:"היום")
+        let baseline=corrector.suggestions(for:typed,context:"היום ",correcting:true,applying:false,guessing:true)
+        corrector.hebrewSystemCandidates=HebrewSystemCandidates(prefix:"לד",
+            completions:["לדוד","לדבר","לדוגמה","לדעת"],guesses:["לב"])
+        let fused=corrector.suggestions(for:typed,context:"היום ",correcting:true,applying:false,guessing:true)
+        #expect(baseline.contains { $0.text == "לדעת" })
+        #expect(fused.contains { $0.text == "לדעת" })
+        #expect(fused.first?.kind == .literal)
+        #expect(!fused.contains { $0.kind == .correction })
+    }
 }
