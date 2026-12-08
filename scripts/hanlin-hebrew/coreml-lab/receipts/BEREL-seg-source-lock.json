@@ -1,0 +1,19 @@
+{
+  "repo": "dicta-il/BEREL-seg",
+  "revision": "c9da06f893f7fbf0265e0001f90f11ab9f68d326",
+  "license": "CC-BY-4.0",
+  "files": {
+    "README.md": {
+      "sha256": "a18390ee63c05d0c756ba26c512cc3e43bcfeeea61f2b8b835bd0349dda48f85",
+      "size": 1876
+    },
+    "config.json": {
+      "sha256": "1da761633f22ff2ae2bcdbccb0600d74cf2eb1b626e567171e13f35df6b320a9",
+      "size": 1380
+    },
+    "BertForPrefixMarking.py": {
+      "sha256": "8054f7c33f1cd509638c1969a36963e3d45c1f3791067924b01be935ec3c94a4",
+      "size": 15044
+    }
+  }
+}

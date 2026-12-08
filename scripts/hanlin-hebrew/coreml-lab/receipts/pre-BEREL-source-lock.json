@@ -1,0 +1,15 @@
+{
+  "repo": "dicta-il/pre-BEREL",
+  "revision": "b218d4a2a6b2c6bb8504ce25a0af7847e905375f",
+  "license": "CC-BY-4.0",
+  "files": {
+    "README.md": {
+      "sha256": "475ddfe823d8604acc916c823dd99fd5702b98310ec33ab57a3b8130bccf797a",
+      "size": 2920
+    },
+    "config.json": {
+      "sha256": "bcce48e70dc9688f88413ddb9270f53fa8ea86c26197e9cd38615301eb294c71",
+      "size": 680
+    }
+  }
+}

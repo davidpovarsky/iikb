@@ -1,0 +1,17 @@
+{
+  "words": {
+    "rows": 4066984,
+    "source_canonical_sha256": "54f10507935dc6767338d38b1b8270f2051f9cd18fa1474347c7ca5980bc5743",
+    "alt_pairs": 126293
+  },
+  "attested": {
+    "rows": 695870,
+    "source_canonical_sha256": "bcd68c088b56dde55387c9eb692a34186e887646db902416bd7ac2b14d587ed7",
+    "alt_pairs": 0
+  },
+  "prefixes": 328,
+  "bytes": 577667072,
+  "sha256": "375db49f7eb6a59cd3ac8f52fd82a269f3c4bf7d4ffd04faa79ae565ec38cf3a",
+  "revision": "070dbcf1cfaeeb65fdaef14a6694351dc7570536",
+  "license": "CC-BY-NC-4.0"
+}

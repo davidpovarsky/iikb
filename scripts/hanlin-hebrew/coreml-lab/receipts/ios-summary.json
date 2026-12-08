@@ -1,0 +1,237 @@
+{
+  "mlm": {
+    "fp16-cpu": {
+      "bytes": 89561885,
+      "baseline_footprint_bytes": 34818304,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 37144952,
+      "first_ms": 25.689958,
+      "kind": "mlm",
+      "load_ms": 1161.977583,
+      "loaded_footprint_bytes": 37144880,
+      "p50_ms": 4.999584,
+      "p95_ms": 6.205708,
+      "p99_ms": 7.481417,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 37243256,
+      "top1_agreement": 1.0,
+      "top10_overlap": 0.9891666666666666,
+      "ref_top1_hits": 5,
+      "ref_top3_hits": 7,
+      "target_top1_hits": 5,
+      "target_top3_hits": 7,
+      "target_score_mae": 0.011155709872643154,
+      "domains": {
+        "modern": {
+          "n": 40,
+          "ref_top3": 6,
+          "model_top3": 6,
+          "top1_agreement": 1.0
+        },
+        "torah": {
+          "n": 40,
+          "ref_top3": 0,
+          "model_top3": 0,
+          "top1_agreement": 1.0
+        },
+        "aramaic": {
+          "n": 40,
+          "ref_top3": 1,
+          "model_top3": 1,
+          "top1_agreement": 1.0
+        }
+      }
+    },
+    "int8-cpu": {
+      "bytes": 45240940,
+      "baseline_footprint_bytes": 37030192,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 37292408,
+      "first_ms": 8.982334,
+      "kind": "mlm",
+      "load_ms": 222.593542,
+      "loaded_footprint_bytes": 37226800,
+      "p50_ms": 5.931666,
+      "p95_ms": 9.502875,
+      "p99_ms": 13.234084,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 37341560,
+      "top1_agreement": 0.9916666666666667,
+      "top10_overlap": 0.9458333333333333,
+      "ref_top1_hits": 5,
+      "ref_top3_hits": 7,
+      "target_top1_hits": 5,
+      "target_top3_hits": 8,
+      "target_score_mae": 0.11013070071736972,
+      "domains": {
+        "modern": {
+          "n": 40,
+          "ref_top3": 6,
+          "model_top3": 6,
+          "top1_agreement": 0.975
+        },
+        "torah": {
+          "n": 40,
+          "ref_top3": 0,
+          "model_top3": 1,
+          "top1_agreement": 1.0
+        },
+        "aramaic": {
+          "n": 40,
+          "ref_top3": 1,
+          "model_top3": 1,
+          "top1_agreement": 1.0
+        }
+      }
+    },
+    "int4-cpu": {
+      "bytes": 22938476,
+      "baseline_footprint_bytes": 37292336,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 38046072,
+      "first_ms": 8.929542,
+      "kind": "mlm",
+      "load_ms": 223.757166,
+      "loaded_footprint_bytes": 37538096,
+      "p50_ms": 5.449959,
+      "p95_ms": 7.502125,
+      "p99_ms": 8.422458,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 38144376,
+      "top1_agreement": 0.25,
+      "top10_overlap": 0.2341666666666667,
+      "ref_top1_hits": 5,
+      "ref_top3_hits": 7,
+      "target_top1_hits": 3,
+      "target_top3_hits": 5,
+      "target_score_mae": 2.191930646946033,
+      "domains": {
+        "modern": {
+          "n": 40,
+          "ref_top3": 6,
+          "model_top3": 4,
+          "top1_agreement": 0.25
+        },
+        "torah": {
+          "n": 40,
+          "ref_top3": 0,
+          "model_top3": 0,
+          "top1_agreement": 0.325
+        },
+        "aramaic": {
+          "n": 40,
+          "ref_top3": 1,
+          "model_top3": 1,
+          "top1_agreement": 0.175
+        }
+      }
+    }
+  },
+  "joint": {
+    "fp16-cpu": {
+      "bytes": 89562529,
+      "baseline_footprint_bytes": 38308144,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 39045496,
+      "first_ms": 7.7515,
+      "kind": "joint",
+      "load_ms": 300.57825,
+      "loaded_footprint_bytes": 38324528,
+      "p50_ms": 4.786334,
+      "p95_ms": 5.850875,
+      "p99_ms": 6.625,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 39045496,
+      "token_count": 479,
+      "morph_agreement": {
+        "prefix_pos": 1.0,
+        "pos": 1.0,
+        "gender": 1.0,
+        "number": 1.0,
+        "person": 0.9979123173277662,
+        "tense": 1.0,
+        "suffix_pos": 1.0,
+        "suffix_gender": 1.0,
+        "suffix_number": 1.0,
+        "suffix_person": 1.0,
+        "suffix_tense": 1.0
+      },
+      "morph_mean_agreement": 0.9998102106661606,
+      "prefix_agreement": 0.9994780793319415,
+      "morph_logit_mae": 0.0163210414893242,
+      "prefix_logit_mae": 0.012534930652429376
+    },
+    "int8-cpu": {
+      "bytes": 45121294,
+      "baseline_footprint_bytes": 38668592,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 38816120,
+      "first_ms": 5.924042,
+      "kind": "joint",
+      "load_ms": 230.920792,
+      "loaded_footprint_bytes": 38832432,
+      "p50_ms": 4.797042,
+      "p95_ms": 5.18075,
+      "p99_ms": 6.162792,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 38914424,
+      "token_count": 479,
+      "morph_agreement": {
+        "prefix_pos": 0.9993041057759221,
+        "pos": 0.9958246346555324,
+        "gender": 0.9937369519832986,
+        "number": 0.9916492693110647,
+        "person": 0.9958246346555324,
+        "tense": 1.0,
+        "suffix_pos": 0.9979123173277662,
+        "suffix_gender": 0.9979123173277662,
+        "suffix_number": 0.9958246346555324,
+        "suffix_person": 1.0,
+        "suffix_tense": 1.0
+      },
+      "morph_mean_agreement": 0.9970898968811287,
+      "prefix_agreement": 0.9981732776617954,
+      "morph_logit_mae": 0.06296178418523775,
+      "prefix_logit_mae": 0.05963138180482542
+    },
+    "int4-cpu": {
+      "bytes": 22757398,
+      "baseline_footprint_bytes": 38766896,
+      "cases": 120,
+      "compute": "cpu",
+      "end_footprint_bytes": 38717816,
+      "first_ms": 5.690875,
+      "kind": "joint",
+      "load_ms": 155.22275,
+      "loaded_footprint_bytes": 38750512,
+      "p50_ms": 4.763834,
+      "p95_ms": 6.640167,
+      "p99_ms": 9.352292,
+      "peak_rss_bytes": 381370368,
+      "sampled_peak_footprint_bytes": 38799736,
+      "token_count": 479,
+      "morph_agreement": {
+        "prefix_pos": 0.9909533750869868,
+        "pos": 0.8413361169102297,
+        "gender": 0.9039665970772442,
+        "number": 0.918580375782881,
+        "person": 0.9290187891440501,
+        "tense": 0.9665970772442589,
+        "suffix_pos": 0.9770354906054279,
+        "suffix_gender": 0.9979123173277662,
+        "suffix_number": 0.9895615866388309,
+        "suffix_person": 0.9853862212943633,
+        "suffix_tense": 1.0
+      },
+      "morph_mean_agreement": 0.9545770861010944,
+      "prefix_agreement": 0.9676409185803758,
+      "morph_logit_mae": 1.0191988043441604,
+      "prefix_logit_mae": 0.8956430649347429
+    }
+  }
+}

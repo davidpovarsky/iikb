@@ -1,0 +1,35 @@
+{
+  "repo": "dicta-il/dictabert-tiny-joint",
+  "revision": "708026b7297ffde293f14a3a592f8cf649f12c38",
+  "license": "CC-BY-4.0",
+  "files": {
+    "README.md": {
+      "sha256": "e5f40dd3c72ad453c496d4121d6288224e92cce2aa41693d70e8b35e880a9de6",
+      "size": 14400
+    },
+    "config.json": {
+      "sha256": "7fdddffe2722c800c111d201ed2b35c45ef9de1fcbfae6be700a1a58ea242bde",
+      "size": 1861
+    },
+    "tokenizer.json": {
+      "sha256": "00657b39a8a73b96ddcc3cda245c5e8fa02be36e31e318bd13a9169eb89c999b",
+      "size": 3577623
+    },
+    "tokenizer_config.json": {
+      "sha256": "53fde6fe26f7b0f5c9e9e6cdaa549888b35266fb08dc8a57b60e385d4f860eb7",
+      "size": 1351
+    },
+    "vocab.txt": {
+      "sha256": "0fb90bfa35244d26f0065d1fcd0b5becc3da3d44d616a7e2aacaf6320b9fa2d0",
+      "size": 1500244
+    },
+    "special_tokens_map.json": {
+      "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+      "size": 695
+    },
+    "model.safetensors": {
+      "sha256": "577997e9eded405f391d77db60072c0d1bcf37354865aacfdb514297288c6f90",
+      "size": 180943460
+    }
+  }
+}

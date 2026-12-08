@@ -1,0 +1,31 @@
+{
+  "repo": "dicta-il/BEREL_3.0",
+  "revision": "25dc07f2e622ba14eeea6c026eaa54f3586ceabf",
+  "license": "Apache-2.0",
+  "files": {
+    "README.md": {
+      "sha256": "d00192671c215989a83cf0db82bb931be748e3c0ea5e363b33f9a0aea09cb1f1",
+      "bytes": 815
+    },
+    "config.json": {
+      "sha256": "7beedcbed84e15a82f8b7baa3d9a2790489ef69c4cadf67bdde0d3acf7317c2a",
+      "bytes": 671
+    },
+    "tokenizer.json": {
+      "sha256": "5db459259c6061f2dffb3663d6046bea5145411585453b6ea384e0d748ac8be3",
+      "bytes": 3564799
+    },
+    "tokenizer_config.json": {
+      "sha256": "ae83fa6ca0333117ff12606020af925d648667ef70d92ff7f27d781ba0ca4544",
+      "bytes": 314
+    },
+    "vocab.txt": {
+      "sha256": "4fc015b0b506818457835c283298386db934dceb7b43213f7d953be2ea736588",
+      "bytes": 1434117
+    },
+    "model.safetensors": {
+      "sha256": "f168e781221b7ffa7fb80e873551eb6c204f6b18f8eb7bb8412465c80174b3fd",
+      "bytes": 737923240
+    }
+  }
+}

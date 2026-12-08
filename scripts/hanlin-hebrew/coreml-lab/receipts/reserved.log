@@ -1,0 +1,3 @@
+FUSION aramaic n 500 singleTokenTargets 347 weights [0.0, 0.5] top3 [104, 99] top1 [63, 63] wins [0, 4] losses [0, 9] p95ms 2.744042
+FUSION modern n 500 singleTokenTargets 481 weights [0.0, 0.5] top3 [136, 138] top1 [85, 85] wins [0, 7] losses [0, 5] p95ms 3.319083
+FUSION torah n 500 singleTokenTargets 387 weights [0.0, 0.5] top3 [62, 59] top1 [34, 34] wins [0, 2] losses [0, 5] p95ms 3.132584

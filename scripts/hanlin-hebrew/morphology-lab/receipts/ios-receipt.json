@@ -1,0 +1,9 @@
+{
+  "baseline_footprint_bytes": 14633192,
+  "cases": 1277,
+  "p95_ms": 2.783584,
+  "readings": 14551,
+  "sampled_peak_footprint_bytes": 17123632,
+  "status": "PASS",
+  "exact_matches": 1277
+}
