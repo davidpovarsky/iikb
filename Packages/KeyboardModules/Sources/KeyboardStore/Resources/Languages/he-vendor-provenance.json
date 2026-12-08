@@ -1,0 +1,69 @@
+{
+  "latinime": {
+    "upstream": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME",
+    "revision": "127336e9f29d69607eab55982324b210279ae8c5",
+    "license": "Apache-2.0 (repository NOTICE)",
+    "files": {
+      "NOTICE": {
+        "sha256": "d04394c729fc9fda050d5733d8ee11663fb54fe54d94532de968cf85c1cc42fb",
+        "size": 10752
+      },
+      "dictionaries/iw_wordlist.combined.gz": {
+        "sha256": "0fbbaa614e8512fdf2dfe7ce091c0fd011074eae654041a2ccd78459ca24c0fc",
+        "size": 465924
+      }
+    }
+  },
+  "dicta": {
+    "upstream": "https://huggingface.co/datasets/dicta-il/wordlist",
+    "revision": "070dbcf1cfaeeb65fdaef14a6694351dc7570536",
+    "license": "CC-BY-NC-4.0",
+    "files": {
+      ".gitattributes": {
+        "sha256": "9e75dd981de037ec3769f24f790e126bc5a160b6871f510214e68dc70649aeeb",
+        "size": 2504
+      },
+      "CHANGELOG.MD": {
+        "sha256": "78b301b69bd8a0cf7b045a1bcc80eee98c556b012cce9cdffe82e3d6901a53ec",
+        "size": 7463
+      },
+      "README.md": {
+        "sha256": "d5bc7d86ac14c5ae01ead78c37e905196333ecc4bf52dcd9bf3103bed30a35b7",
+        "size": 17112
+      },
+      "attested-wordlist-v1.0.0.parquet": {
+        "sha256": "0491aa03fdf111323e90c58fea26df2deae8521ac8c0357dfdd2d21c11a854c4",
+        "size": 14153979
+      },
+      "prefix-table.json": {
+        "sha256": "1a936b8a29ce9517a99ab9b3d8a2394570a0043d7b53903f8ad7a8432f51b6a3",
+        "size": 69121
+      },
+      "wordlist-v1.1.6.parquet": {
+        "sha256": "8ade92966987ca0ce8b41a0528cb8823e8cd4b3eb03a03e2640fd278aac59cd4",
+        "size": 75828036
+      },
+      "wordlist_query.py": {
+        "sha256": "d3373f5fe48b9a315b47507a6db5ff823bdf2448d9ce976c2e89f4d220c9e4d0",
+        "size": 27094
+      }
+    }
+  },
+  "profile": "noncommercial",
+  "baselineWords": 299213,
+  "latinimeRawRows": 94799,
+  "latinimeSupportedWords": 94733,
+  "latinimeNewWords": 21617,
+  "rankedPermissiveWords": 320830,
+  "dictaDefaultRows": 4066984,
+  "dictaAttestedRows": 695870,
+  "dictaAttestedSurfaceForms": 366746,
+  "dictaBareSpellings": 2477493,
+  "dictaPrefixEligibleRows": 99624,
+  "dictaGeneratedSurfaces": 298591,
+  "dictaValidityWords": 2899079,
+  "rankedNoncommercialWords": 732206,
+  "validityBytes": 12476362,
+  "sourceRules": "original wordlist_query._combines, prefix-table.json; bounded common-prefix projection",
+  "ranking": "AOSP scores mapped to heuristic priors; Dicta attestation not frequency; existing corpus counts retained"
+}

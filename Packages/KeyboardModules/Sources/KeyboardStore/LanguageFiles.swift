@@ -58,9 +58,22 @@ nonisolated public enum LanguageFiles {
     /// it isn't here or isn't a lexicon.
     /// Mapped read-only data keeps the keyboard's resident memory small.
     private static let hebrew: Lexicon? = {
+        if let url = Bundle.module.url(forResource: "he-dicta-noncommercial", withExtension: "lexicon", subdirectory: "Languages"),
+           let bytes = Bytes.mapped(url), let lexicon = Lexicon(bytes: bytes) { return lexicon }
         guard let url = Bundle.module.url(forResource: "he", withExtension: "lexicon", subdirectory: "Languages"),
               let bytes = Bytes.mapped(url) else { return nil }
         return Lexicon(bytes: bytes)
+    }()
+
+    public static var includesDictaWordlist: Bool {
+        Bundle.module.url(forResource: "he-dicta-noncommercial", withExtension: "lexicon", subdirectory: "Languages") != nil
+    }
+
+    public static let hebrewValidity: HebrewValidityIndex? = {
+        guard includesDictaWordlist,
+              let url = Bundle.module.url(forResource: "he-dicta-valid", withExtension: "words", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url) else { return nil }
+        return HebrewValidityIndex(bytes: bytes)
     }()
 
     public static let hebrewNetwork: Network? = {

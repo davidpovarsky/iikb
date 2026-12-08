@@ -351,6 +351,24 @@ struct AboutPage: View {
                     .row()
                 }
             }
+            Box(footer: LabL10n.text("Hebrew dictionary data adapted from the original sources. Dicta data is for non-commercial use only.")) {
+                Link(destination: URL(string: "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/")!) {
+                    HStack {
+                        Text("Android LatinIME — Apache 2.0")
+                        Spacer()
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                    }.row()
+                }
+                if LanguageFiles.includesDictaWordlist {
+                    Link(destination: URL(string: "https://huggingface.co/datasets/dicta-il/wordlist")!) {
+                        HStack {
+                            Text("Dicta Wordlist — CC BY-NC 4.0")
+                            Spacer()
+                            Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                        }.row()
+                    }
+                }
+            }
             Box {
                 Link(
                     destination: URL(

@@ -1,0 +1,15 @@
+{
+  "upstream": "https://android.googlesource.com/platform/packages/inputmethods/LatinIME",
+  "revision": "127336e9f29d69607eab55982324b210279ae8c5",
+  "license": "Apache-2.0 (repository NOTICE)",
+  "files": {
+    "NOTICE": {
+      "sha256": "d04394c729fc9fda050d5733d8ee11663fb54fe54d94532de968cf85c1cc42fb",
+      "size": 10752
+    },
+    "dictionaries/iw_wordlist.combined.gz": {
+      "sha256": "0fbbaa614e8512fdf2dfe7ce091c0fd011074eae654041a2ccd78459ca24c0fc",
+      "size": 465924
+    }
+  }
+}

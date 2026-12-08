@@ -677,7 +677,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
         let corrector = Corrector(source: typed[0].1, network: network,
                                   contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:],
-                                  corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil)
+                                  corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
+                                  hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil)
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements

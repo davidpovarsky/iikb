@@ -4,6 +4,7 @@ public final class Corrector {
     /// Optional offline context candidates, kept separate from personal typing memory.
     public let contextCandidates: [String: [String]]
     public let corpusContext: CorpusContextIndex?
+    public let hebrewValidity: HebrewValidityIndex?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
@@ -55,7 +56,8 @@ public final class Corrector {
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
     public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
-                corpusContext: CorpusContextIndex? = nil) {
+                corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil) {
+        self.hebrewValidity = hebrewValidity
         self.corpusContext = corpusContext
         self.contextCandidates = contextCandidates
         self.source = source
@@ -65,7 +67,8 @@ public final class Corrector {
 
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
-        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates, corpusContext: corpusContext)
+        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
+                             corpusContext: corpusContext, hebrewValidity: hebrewValidity)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -183,6 +186,8 @@ public final class Corrector {
             return word.text == name || word.text == word.text.uppercased() ? nil : name
         }
         guard guessing else { return nil }
+        // Rare theoretical Dicta forms may be legitimate; do not automatically replace them with common words.
+        if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true { return nil }
         if let (head, rest) = elided(word) {
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }
@@ -226,17 +231,29 @@ public final class Corrector {
             let words = correcting && guessing ? split(word, context: context) : nil
             return [Suggestion(word.text, .literal)] + (words.map { [Suggestion($0, .candidate)] } ?? [])
         }
-        if correcting, let correction = correction(for: word, context: context, guessing: guessing),
-            correction.lowercased() == word.text.lowercased()
-                ? correction != word.text : seen.insert(correction.lowercased()).inserted
-        {
-            alternatives.append(Suggestion(correction, applying ? .correction : .candidate))
-        }
         func add(_ candidates: some Sequence<String>, as kind: Suggestion.Kind) {
             for candidate in candidates where alternatives.count < 2 {
                 let text = Words.matchCase(candidate, to: typed)
                 if seen.insert(text.lowercased()).inserted { alternatives.append(Suggestion(text, kind)) }
             }
+        }
+        if corpusContext != nil, let lexicon, !lexicon.isWord(word.text), word.text.count >= 3 {
+            let prefix = CorpusContextIndex.normalized(word.text)
+            if prefix.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4 }) {
+                let direct = lexicon.mostFrequent(count: 5, startingWith: prefix)
+                    .filter { $0.count > prefix.count && $0.hasPrefix(prefix) }
+                if !direct.isEmpty {
+                    let contextual = completions(for: word, context: context)
+                        .filter { $0.count > prefix.count && $0.hasPrefix(prefix) }
+                    add(Array((contextual.first ?? direct[0]).split(separator: " ").map(String.init)), as: .candidate)
+                }
+            }
+        }
+        if alternatives.count < 2, correcting, let correction = correction(for: word, context: context, guessing: guessing),
+            correction.lowercased() == word.text.lowercased()
+                ? correction != word.text : seen.insert(correction.lowercased()).inserted
+        {
+            alternatives.append(Suggestion(correction, applying ? .correction : .candidate))
         }
         if correcting, guessing, let split = split(word, context: context) { add([split], as: .candidate) }
         if Words.isNumberLed(word.text) { return [Suggestion(word.text, .literal)] + alternatives }
@@ -384,7 +401,7 @@ public final class Corrector {
 
     private func isSpelled(_ word: String) -> Bool {
         let lower = word.lowercased()
-        if source.isWord(word) || memory.isKept(lower) || names[lower] != nil || replacements[lower] != nil {
+        if source.isWord(word) || hebrewValidity?.contains(word) == true || memory.isKept(lower) || names[lower] != nil || replacements[lower] != nil {
             return true
         }
         return lower.hasSuffix("'s") && source.isWord(String(word.dropLast(2)))
