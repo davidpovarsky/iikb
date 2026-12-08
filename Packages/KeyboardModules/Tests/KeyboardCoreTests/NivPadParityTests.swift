@@ -200,4 +200,116 @@ struct NivPadParityTests {
             }
         }
     }
+
+    @Test func compactHebrewRowsMatchStockMini() {
+        let reference: [(KeyboardLayer, [String])] = [
+            (.letters, [",.קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ"]),
+            (.numbers, ["1234567890", "!@#₪_-׳״()", "%…&;:=+/?"]),
+            (.symbols, ["1234567890", "^$€£[]’”<>", "§|´*•{}\\~"]),
+        ]
+        for (layer, rows) in reference {
+            for size in [Size(width: 756, height: 1158), Size(width: 1158, height: 756)] {
+                var settings = KeyboardSettings()
+                settings.languages = [.hebrew]
+                var context = LayoutContext(device: .compactPad, layer: layer, showsGlobe: true, screen: size, settings: settings)
+                context.showsLanguageSwitch = true
+                let g = KeyboardGeometry(context, screen: size, style: .ios27)
+                #expect(g.layout.rows.count == 4)
+                #expect(!g.layout.keys.contains { $0.action == .tab })
+                for (i, expected) in rows.enumerated() {
+                    let keys = g.grid.rows[i].filter { k in
+                        if case .character = k.key.action { return true }; return false
+                    }
+                    #expect(keys.compactMap { $0.key.text(shifted: false) }.joined() == expected)
+                    if size.width == 756 {
+                        let offset = i == 0 ? 0.0 : i == 1 ? 0.5 : 1.0
+                        for (n,k) in keys.enumerated() {
+                            let x = 3.0 + (Double(n) + offset + 0.5) * (756.0 / 11.5)
+                            #expect(abs(k.frame.midX-x) <= 5)
+                        }
+                    }
+                }
+                #expect(g.grid.rows[0].last?.key.action == .delete)
+                if layer != .letters {
+                    #expect(g.layout.keys.filter { $0.action == .layer(layer == .numbers ? .symbols : .numbers) }.count == 2)
+                    #expect(g.layout.keys.filter { $0.action == .layer(.letters) }.count == 2)
+                    #expect(g.grid.rows.last?.contains { $0.key.action == (layer == .numbers ? .undo : .redo) } == true)
+                }
+                for row in g.grid.rows {
+                    for k in row { #expect(k.frame.width > 0 && k.frame.x >= 0 && k.frame.x + k.frame.width <= size.width + 0.5) }
+                    for (a,b) in zip(row,row.dropFirst()) { #expect(a.frame.x + a.frame.width <= b.frame.x + 0.5) }
+                }
+            }
+        }
+    }
+
+    @Test func largeHebrewRowsMatchStock13InchPad() {
+        let reference: [(KeyboardLayer, [String])] = [
+            (.letters, ["§1234567890-=", "/’קראטוןםפ[]", "שדגכעיחלךף," + "ֿ", ";זסבהנמצתץ."]),
+            (.numbers, ["§1234567890<>", "[]{}#%^*+=\\|", "-/:;()₪&@€£~", "….,?!’”_$"]),
+            (.symbols, ["§1234567890<>", "[]{}#%^*+=\\|", "-/:;()₪&@€£~", "….,?!’”_$"]),
+        ]
+        for (layer, rows) in reference {
+            for size in [Size(width: 1032, height: 1376), Size(width: 1376, height: 1032)] {
+                var settings = KeyboardSettings()
+                settings.languages = [.hebrew]
+                var context = LayoutContext(device: .largePad, layer: layer, showsGlobe: true, screen: size, settings: settings)
+                context.showsLanguageSwitch = true
+                let g = KeyboardGeometry(context, screen: size, style: .ios27)
+                #expect(g.layout.rows.count == 5)
+                #expect(g.layout.shortRows == 1)
+                for (i, expected) in rows.enumerated() {
+                    let keys = g.grid.rows[i].filter { k in
+                        if case .character = k.key.action { return true }; return false
+                    }
+                    #expect(keys.compactMap { $0.key.text(shifted: false) }.joined() == expected)
+                    if size.width == 1032 {
+                        let offset = [0.0, 1.54, 1.77, layer == .letters ? 1.27 : 3.27][i]
+                        for (n,k) in keys.enumerated() {
+                            let x = 0.5 + (Double(n) + offset + 0.5) * 71
+                            #expect(abs(k.frame.midX-x) <= 5)
+                        }
+                    }
+                }
+                if layer != .letters {
+                    #expect(g.layout.keys.filter { $0.action == .layer(.letters) }.count == 2)
+                    #expect(!g.layout.keys.contains { $0.action == .layer(.symbols) || $0.action == .layer(.numbers) })
+                    #expect(g.grid.rows[2].first?.key.action == .undo)
+                    #expect(g.grid.rows[3].first?.key.action == .redo)
+                }
+                for row in g.grid.rows {
+                    for k in row { #expect(k.frame.width > 0 && k.frame.x >= 0 && k.frame.x + k.frame.width <= size.width + 0.5) }
+                    for (a,b) in zip(row,row.dropFirst()) { #expect(a.frame.x + a.frame.width <= b.frame.x + 0.5) }
+                }
+            }
+        }
+    }
+
+    @Test func hebrewPhoneLayersMatchStockWithIsraeliCurrency() {
+        let reference: [(KeyboardLayer, [String])] = [
+            (.numbers, ["1234567890", "-/:;()₪&@״", ".,?!׳"]),
+            (.symbols, ["[]{}#%^*+=", "_\\|~<>$€£•", ".,?!’"]),
+        ]
+        var settings = KeyboardSettings()
+        settings.languages = [.hebrew]
+        let region = Region(code: "IL", currency: "ILS")
+        for (layer, expected) in reference {
+            for size in [Size(width: 402, height: 874), Size(width: 874, height: 402)] {
+                var context = LayoutContext(device: .phone, layer: layer, showsGlobe: true, screen: size,
+                    settings: settings, region: region)
+                context.showsLanguageSwitch = true
+                let g = KeyboardGeometry(context, screen: size, style: .ios27)
+                #expect(g.layout.rows.count == 4)
+                for (i, row) in expected.enumerated() {
+                    #expect(g.grid.rows[i].compactMap { $0.key.text(shifted: false) }.joined() == row)
+                }
+                #expect(g.layout.keys.filter { $0.action == .layer(.letters) }.count == 1)
+                #expect(!g.layout.keys.contains { $0.action == .switchLanguage })
+                for row in g.grid.rows {
+                    for k in row { #expect(k.frame.width > 0 && k.frame.x >= 0 && k.frame.x+k.frame.width <= size.width+0.5) }
+                    for (a,b) in zip(row,row.dropFirst()) { #expect(a.frame.x+a.frame.width <= b.frame.x+0.5) }
+                }
+            }
+        }
+    }
 }

@@ -5,8 +5,8 @@ enum PhoneLayouts {
         case (.numbers, false): numbers(context)
         case (.symbols, false): symbols(context)
         case (.letters, true): splitLetters(context)
-        case (.numbers, true): split(context, "12345", "67890", "-/:;(", ")$&@\"", layerKey: .symbols)
-        case (.symbols, true): split(context, "[]{}#", "%^*+=", "_\\|~<", ">€£¥•", layerKey: .numbers)
+        case (.numbers, true): split(context, "12345", "67890", "-/:;(", context.letters == .hebrew ? ")$&@״" : ")$&@\"", layerKey: .symbols)
+        case (.symbols, true): split(context, "[]{}#", "%^*+=", "_\\|~<", context.letters == .hebrew ? ">₪€£•" : ">€£¥•", layerKey: .numbers)
         }
     }
 
@@ -41,7 +41,7 @@ enum PhoneLayouts {
         _ context: LayoutContext, _ topLeft: String, _ topRight: String, _ middleLeft: String, _ middleRight: String,
         layerKey: KeyboardLayer
     ) -> KeyboardLayout {
-        let marks = punctuation.map { item -> RowItem in
+        let marks = punctuation(context).map { item -> RowItem in
             guard case .key(var key) = item else { return item }
             key.width = .pitch(1.4)
             return .key(key)
@@ -167,8 +167,8 @@ enum PhoneLayouts {
     private static func numbers(_ context: LayoutContext) -> KeyboardLayout {
         KeyboardLayout(rows: [
             RowItem.keys("1234567890"),
-            RowItem.keys("-/:;()$&@\""),
-            [.key(Key(.layer(.symbols), width: .pitch(1.3))), .flexible] + punctuation + [
+            RowItem.keys(context.letters == .hebrew ? "-/:;()$&@״" : "-/:;()$&@\""),
+            [.key(Key(.layer(.symbols), width: .pitch(1.3))), .flexible] + punctuation(context) + [
                 .flexible, .key(Key(.delete, width: .pitch(1.3))),
             ],
             bottomRow(context, layerKey: .letters),
@@ -178,16 +178,17 @@ enum PhoneLayouts {
     private static func symbols(_ context: LayoutContext) -> KeyboardLayout {
         KeyboardLayout(rows: [
             RowItem.keys("[]{}#%^*+="),
-            RowItem.keys("_\\|~<>€£¥•"),
-            [.key(Key(.layer(.numbers), width: .pitch(1.3))), .flexible] + punctuation + [
+            RowItem.keys(context.letters == .hebrew ? "_\\|~<>₪€£•" : "_\\|~<>€£¥•"),
+            [.key(Key(.layer(.numbers), width: .pitch(1.3))), .flexible] + punctuation(context) + [
                 .flexible, .key(Key(.delete, width: .pitch(1.3))),
             ],
             bottomRow(context, layerKey: .letters),
         ])
     }
 
-    private static var punctuation: [RowItem] {
-        [".", ",", "?", "!", "'"].map { .key(Key(.character($0), width: .pitch(1.4), alternates: Alternates.for($0))) }
+    private static func punctuation(_ context: LayoutContext) -> [RowItem] {
+        let quote = context.letters == .hebrew ? (context.layer == .symbols ? "’" : "׳") : "'"
+        return [".", ",", "?", "!", quote].map { .key(Key(.character($0), width: .pitch(1.4), alternates: Alternates.for($0))) }
     }
 
     /// Return beside the emoji key, as wide as Raycast's on the open Duo in portrait and landscape.

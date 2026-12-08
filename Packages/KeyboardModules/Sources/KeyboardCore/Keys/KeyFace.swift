@@ -102,9 +102,16 @@ extension KeyFace {
             self.init(content: .symbol(context.language == .hebrew && context.device != .phone
                 ? "arrow.left.to.line" : "arrow.right.to.line"), alignment: edge)
         case .layer(let layer):
-            let title =
-                context.kind == .url && layer == .numbers && context.device == .phone
-                ? ".?123" : (context.language == .hebrew && layer == .letters ? "אבג" : Self.title(for: layer, from: context.layer, device: context.device))
+            let title: String
+            if context.language == .hebrew && layer == .letters {
+                title = "אבג"
+            } else if context.language == .hebrew && context.device == .compactPad && layer == .numbers {
+                title = "123"
+            } else if context.kind == .url && layer == .numbers && context.device == .phone {
+                title = ".?123"
+            } else {
+                title = Self.title(for: layer, from: context.layer, device: context.device)
+            }
             let small = context.device == .phone && context.layer != .letters && layer != .letters
             self.init(content: small ? .smallText(title) : .text(title), alignment: edge)
         case .switchLanguage:

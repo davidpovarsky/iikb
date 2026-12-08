@@ -299,7 +299,7 @@ public enum Layouts {
         if context.layer == .letters, context.languages != [.english], context.languages[0] != .italian {
             local = local.accenting(context.letters)
         }
-        if context.showsLanguageSwitch && (context.device == .phone || context.layer == .letters)
+        if context.showsLanguageSwitch && context.layer == .letters
             && !local.keys.contains(where: { $0.action == .switchLanguage }) {
             var replaced = false
             if context.device != .phone && context.layer == .letters {

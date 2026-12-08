@@ -13,7 +13,7 @@ struct HanlinLanguageSwitchTests {
                     context.showsLanguageSwitch = true
                     let layout = Layouts.layout(for: context)
                     let keys = layout.keys.filter { $0.action == .switchLanguage }
-                    #expect(keys.count == (device == .phone || layer == .letters ? 1 : 0))
+                    #expect(keys.count == (layer == .letters ? 1 : 0))
                     #expect(layout.keys.filter { $0.action == .nextKeyboard }.count <= 1)
                     if let key = keys.first {
                         var faces = KeyFaceContext(device: device, layer: layer, kind: .text,

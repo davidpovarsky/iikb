@@ -1,8 +1,9 @@
 enum CompactPadLayouts {
     static func layout(for context: LayoutContext) -> KeyboardLayout {
-        switch context.layer {
+        if context.letters == .hebrew { return hebrew(context) }
+        return switch context.layer {
         case .letters:
-            context.letters == .hebrew ? PadLayouts.hebrewLetters(context, compact: true) : letters(context, PadLayouts.Letters.of(context.letters), Fit.of(context.letters))
+            letters(context, PadLayouts.Letters.of(context.letters), Fit.of(context.letters))
         case .numbers:
             KeyboardLayout(rows: [
                 RowItem.keys("1234567890") + [delete],
@@ -21,6 +22,27 @@ enum CompactPadLayouts {
                 bottomRow(context, layerKey: .letters),
             ])
         }
+    }
+
+    private static func hebrew(_ context: LayoutContext) -> KeyboardLayout {
+        let letters = context.layer == .letters
+        let symbols = context.layer == .symbols
+        let upper = "^$€£[]’”<>"
+        let lower = "§|´*•{}\\~"
+        let next = KeyAction.layer(symbols ? .numbers : .symbols)
+        return KeyboardLayout(rows: [
+            RowItem.keys(letters ? ",.קראטוןםפ" : "1234567890",
+                secondaries: letters ? "1234567890" : "") + [delete],
+            [.spacer(.pitch(0.5))]
+                + RowItem.keys(letters ? "שדגכעיחלךף" : symbols ? upper : "!@#₪_-׳״()",
+                    secondaries: letters ? "!@#₪_-׳״()" : symbols ? "" : upper)
+                + [.spacer(.fill)],
+            [letters ? .spacer(.pitch(1)) : .key(Key(next))]
+                + RowItem.keys(letters ? "זסבהנמצתץ" : symbols ? lower : "%…&;:=+/?",
+                    secondaries: letters ? "%…&;:=+/?" : symbols ? "" : lower)
+                + [letters ? returnKey : .key(Key(next, width: .fill))],
+            bottomRow(context, layerKey: letters ? .numbers : .letters),
+        ], extraColumns: 0.3)
     }
 
     private static func letters(_ context: LayoutContext, _ letters: PadLayouts.Letters, _ fit: Fit) -> KeyboardLayout {

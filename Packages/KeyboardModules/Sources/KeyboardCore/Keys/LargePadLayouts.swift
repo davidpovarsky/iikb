@@ -1,5 +1,6 @@
 enum LargePadLayouts {
     static func layout(for context: LayoutContext) -> KeyboardLayout {
+        if context.letters == .hebrew { return hebrew(context) }
         switch context.layer {
         case .letters:
             if let iso = ISO.of(context.languages[0], context.letters) { return letters(context, iso) }
@@ -25,6 +26,29 @@ enum LargePadLayouts {
                     bottomRow(context, layerKey: .letters),
                 ], shortRows: 1)
         }
+    }
+
+    private static func hebrew(_ context: LayoutContext) -> KeyboardLayout {
+        if context.layer == .letters {
+            return KeyboardLayout(rows: [
+                RowItem.keys("§1234567890-=", secondaries: "±!@#$%^₪*()_+", pairs: true)
+                    + [.key(Key(.delete, width: .fill))],
+                [tab] + RowItem.keys("/’קראטוןםפ[]", secondaries: "          {}", pairs: true) + [returnKey],
+                [capsLock] + RowItem.keys("שדגכעיחלךף,", secondaries: "          ”", pairs: true)
+                    + [.key(Key(.character("ֿ"), secondary: "|", isPair: true)), returnKey],
+                [.key(Key(.shift, width: .pitch(1.27)))]
+                    + RowItem.keys(";זסבהנמצתץ.", secondaries: "~         ?", pairs: true) + [trailingShift],
+                bottomRow(context, layerKey: .numbers),
+            ], shortRows: 1)
+        }
+        return KeyboardLayout(rows: [
+            RowItem.keys("§1234567890<>") + [.key(Key(.delete, width: .fill))],
+            [tab] + RowItem.keys("[]{}#%^*+=\\|") + [returnKey],
+            [.key(Key(.undo, width: .pitch(1.77)))] + RowItem.keys("-/:;()₪&@€£~") + [returnKey],
+            [.key(Key(.redo, width: .pitch(2.27))), .spacer(.input)]
+                + RowItem.keys("….,?!’”_$") + [.spacer(.fill)],
+            bottomRow(context, layerKey: .letters),
+        ], shortRows: 1)
     }
 
     private static func letters(_ context: LayoutContext, _ iso: ISO) -> KeyboardLayout {
