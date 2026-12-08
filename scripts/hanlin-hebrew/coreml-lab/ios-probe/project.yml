@@ -1,0 +1,76 @@
+name: NivDictaCoreMLProbe
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+targets:
+  NivDictaCoreMLProbe:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ProbeData
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.coremlprobe
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: Niv Dicta Lab
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: ProbeKeyboard
+        embed: true
+  ProbeKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+      - path: KeyboardData
+        type: folder
+        buildPhase: resources
+    info:
+      path: KeyboardInfo.plist
+      properties:
+        CFBundleDisplayName: Niv Dicta Probe
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ProbeKeyboard
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrimaryLanguage: he-IL
+            RequestsOpenAccess: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.coremlprobe.keyboard
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+  ProbeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.coremlprobe.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: NivDictaCoreMLProbe
+schemes:
+  NivDictaCoreMLProbe:
+    build:
+      targets:
+        NivDictaCoreMLProbe: all
+    test:
+      targets:
+        - ProbeUITests

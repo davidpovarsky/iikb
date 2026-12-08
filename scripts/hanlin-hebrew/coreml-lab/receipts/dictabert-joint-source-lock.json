@@ -1,0 +1,31 @@
+{
+  "repo": "dicta-il/dictabert-joint",
+  "revision": "7b1256fc0846e22d1af431eae299e2dcecee2778",
+  "license": "CC-BY-4.0",
+  "files": {
+    "README.md": {
+      "sha256": "a72617be03eb0b8af09501a0ee9943cbcc25b24dfabb12a330747f5fcff0ea70",
+      "size": 14396
+    },
+    "config.json": {
+      "sha256": "507f247f97ccaed18308054d58b5f063dd2cc01e69204d13218703dc2512932c",
+      "size": 1871
+    },
+    "BertForJointParsing.py": {
+      "sha256": "adff43130f5ab6a3c6c580c507f206709d4a51028db1a8eff2bbd92bcf244daa",
+      "size": 28731
+    },
+    "BertForMorphTagging.py": {
+      "sha256": "f16fbd2a640194a07c3a52fd809000241746a19f491a7af6702f4eb86a2f7093",
+      "size": 10980
+    },
+    "BertForPrefixMarking.py": {
+      "sha256": "6fed41e6041d824b4b5ed3b26ccf32b41ceb9b4ddaf1e961375064a2d0ded1d4",
+      "size": 15161
+    },
+    "BertForSyntaxParsing.py": {
+      "sha256": "2aebe51bf2ca5f090e2e9347786a4b2c032517efd08ee379b5af790456fe2646",
+      "size": 28787
+    }
+  }
+}
