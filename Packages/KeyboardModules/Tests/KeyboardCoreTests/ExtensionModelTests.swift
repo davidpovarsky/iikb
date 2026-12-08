@@ -1,3 +1,4 @@
+import Foundation
 import KeyboardCore
 import Testing
 
@@ -129,5 +130,56 @@ struct ExtensionModelTests {
         #expect(voice.tap(fullAccess: true, micIsOn: false).isEmpty)
         voice.localUpdated(.init(writing: [2.0]))
         #expect(voice.tap(fullAccess: true, micIsOn: false).contains(.startLocal))
+    }
+
+    @Test func dictationLocaleFollowsTheSelectedLayoutRatherThanLanguageOrder() {
+        var settings = KeyboardSettings()
+        settings.languages = [.english, .hebrew]
+        settings.layout = LetterLayout.hebrew.id
+        #expect(settings.dictationLocale == "he_IL")
+        let recordedLocale = settings.dictationLocale
+        settings.layout = LetterLayout.qwerty.id
+        #expect(settings.dictationLocale == "en_US")
+        #expect(recordedLocale == "he_IL")
+        settings.languages = [.hebrew, .english]
+        #expect(settings.dictationLocale == "en_US")
+        settings.layout = nil
+        #expect(settings.dictationLocale == "he_IL")
+        settings.languages = [.french]
+        #expect(settings.dictationLocale == "fr_FR")
+    }
+
+    @Test func hebrewSpeechIsInsertedAndTrackedAfterSwitchingToEnglish() {
+        let doc = LineDocument()
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew, .english]
+        engine.settings.layout = LetterLayout.hebrew.id
+        let heard = "שלום היום אני בודק את המקלדת בעברית"
+        engine.settings.layout = LetterLayout.qwerty.id
+        engine.write(.dictated(heard, plain: heard, id: "he-speech", localeIdentifier: "he_IL"), in: doc)
+        #expect(doc.text == heard)
+        engine.leaveField()
+        #expect(engine.takeDictations().map(\.id) == ["he-speech"])
+    }
+
+    @Test func aHebrewDictationDoesNotApplyEnglishCleanupToMixedWords() {
+        let doc = LineDocument()
+        var engine = TypingEngine()
+        engine.settings.languages = [.english, .hebrew]
+        let phrase = "אני רוצה לשמור את One Two Three ו-OpenAI בדיוק."
+        engine.write(.dictated(phrase, plain: phrase, id: "mixed", localeIdentifier: "he_IL"), in: doc)
+        #expect(doc.text == phrase)
+        engine.write(.dictated("שלום", plain: "שלום", id: "he2", localeIdentifier: "he_IL"), in: doc)
+        #expect(doc.text == phrase + " שלום")
+    }
+
+    @Test func legacyDictationEventsStillDecodeWithoutLocale() throws {
+        let event = KeyboardEvent.dictated("Hello", plain: "Hello", id: "legacy")
+        let encoded = try JSONEncoder().encode(event)
+        #expect(try JSONDecoder().decode(KeyboardEvent.self, from: encoded) == event)
+        let old = Data(#"{"dictated":{"_0":"Hello","plain":"Hello","id":"legacy"}}"#.utf8)
+        #expect(try JSONDecoder().decode(KeyboardEvent.self, from: old) == event)
+        let he = KeyboardEvent.dictated("שלום", plain: "שלום", id: "he", localeIdentifier: "he_IL")
+        #expect(try JSONDecoder().decode(KeyboardEvent.self, from: JSONEncoder().encode(he)) == he)
     }
 }

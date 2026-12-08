@@ -406,3 +406,6 @@
 "Show Full Keyboard" = "הצג מקלדת מלאה";
 
 "Automatic with Physical Keyboard" = "אוטומטי עם מקלדת פיזית";
+"Open Niv to prepare dictation for this language" = "פתח את ניב כדי להכין את מודל ההכתבה לשפה זו.";
+"Preparing Apple dictation…" = "מכין את מנוע ההכתבה של אפל…";
+"Apple dictation couldn’t load" = "טעינת מודל ההכתבה של אפל נכשלה";

@@ -24,7 +24,7 @@ public enum ExtensionID: String, CaseIterable, Codable, Hashable, Sendable {
 /// panel's document). `TypingEngine` strips a dictation's transcript `id` in private fields itself.
 public enum Write: Equatable, Hashable, Sendable {
     case text(String)
-    case dictated(String, plain: String? = nil, id: String? = nil)
+    case dictated(String, plain: String? = nil, id: String? = nil, localeIdentifier: String? = nil)
 }
 
 /// Live state reported by an extension's input control (such as voice) for the bar and record key to draw.

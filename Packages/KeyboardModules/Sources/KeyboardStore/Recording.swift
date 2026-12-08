@@ -31,6 +31,22 @@ public nonisolated enum Recording {
         return (levels[levels.count / 10], levels[levels.count * 95 / 100])
     }
 
+    private static func localeFile(for sound: URL) -> URL { sound.appendingPathExtension("locale") }
+
+    public static func saveLocale(_ localeIdentifier: String, for sound: URL) {
+        // file: dictation recovery metadata, one locale beside the original recording
+        try? Data(localeIdentifier.utf8).write(to: localeFile(for: sound), options: .atomic)
+    }
+
+    public static func locale(of sound: URL) -> String? {
+        // file: dictation recovery metadata
+        try? String(contentsOf: localeFile(for: sound), encoding: .utf8)
+    }
+
+    public static func removeLocale(for sound: URL) {
+        try? FileManager.default.removeItem(at: localeFile(for: sound))
+    }
+
     public static func write(_ samples: [Float], to url: URL) throws {
         try (header(bytes: samples.count * 2) + pcm(samples)).write(to: url, options: .atomic)  // file: recording audio
     }

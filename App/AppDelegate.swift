@@ -17,7 +17,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         Dictation.photosAllowed = photos == .authorized || photos == .limited
-        if Transcriber.hasNeuralEngine { VoiceModel.shared.prepare() }
+        VoiceModel.shared.prepareEnabledLanguages()
         LanguageDownloads.shared.reload()
         CleanModel.shared.prepare()
         Task {
@@ -230,15 +230,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         guard let request = contexts.lazy.compactMap({ Dictation.Request($0.url) }).first else { return }
         let fromSelf = request.host == Bundle.main.bundleIdentifier
-        Task { await listen(thenOpen: fromSelf ? nil : request.host) }
+        Task { await listen(thenOpen: fromSelf ? nil : request.host, localeIdentifier: request.localeIdentifier) }
     }
 
     /// Starts listening while iikb is in front, for a tap the keyboard couldn't hear or write itself, then reopens the app
     /// you were typing in. Dictating in iikb's own field it stays put: iOS quits an app that opens itself, and the quit throws
     /// away a Parakeet still getting ready.
-    private func listen(thenOpen host: String?) async {
+    private func listen(thenOpen host: String?, localeIdentifier: String?) async {
         let asked = Date.now
-        await Listener.shared.start()
+        await Listener.shared.start(localeIdentifier: localeIdentifier)
         guard Listener.shared.isListening else {
             return HostApp.log.notice(
                 "not listening after \(Date.now.timeIntervalSince(asked), format: .fixed(precision: 2))s")

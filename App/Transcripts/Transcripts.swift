@@ -33,6 +33,13 @@ struct Transcript: Codable, Identifiable, Hashable {
     var heard: String?
     /// The bundle ID of the app it was said for; nil when the keyboard couldn't tell, or before iikb kept it.
     var app: String?
+    var localeIdentifier: String?
+
+    var dictationLocale: String? {
+        if let localeIdentifier { return localeIdentifier }
+        return text.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } ? "he_IL" : nil
+    }
+
     /// How long Clean's model took for it and the app's memory then (`CleanModel.Cost`), for the backup to bring back;
     /// nil when Clean didn't ask it, or before iikb kept it.
     var clean: CleanModel.Cost?
@@ -64,7 +71,9 @@ struct Transcript: Codable, Identifiable, Hashable {
     var words: Int { text.split(whereSeparator: \.isWhitespace).count }
 
     /// Apple's model wrote it while a Parakeet got ready, as builds before 4d500d1 (Nov 3) did.
-    var waitsForParakeet: Bool { model?.hasPrefix("Apple, while") == true }
+    var waitsForParakeet: Bool {
+        model?.hasPrefix("Apple, while") == true && dictationLocale.map(SpeechModel.isEnglish) != false
+    }
 
     /// The text, or, when the model wrote nothing, what it heard that your editing left out, else that it heard nothing.
     var shown: String { text.isEmpty ? heard.map { "Left out: \($0)" } ?? "Nothing heard" : text }
@@ -111,7 +120,8 @@ struct Transcript: Codable, Identifiable, Hashable {
         unwritten =
             ((try? FileManager.default.contentsOfDirectory(at: recordings, includingPropertiesForKeys: nil)) ?? [])
             .filter { file in
-                UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { !ids.contains($0) } ?? false
+                file.pathExtension == "wav" &&
+                    (UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { !ids.contains($0) } ?? false)
             }
     }
 
@@ -146,15 +156,17 @@ struct Transcript: Codable, Identifiable, Hashable {
             else { continue }
             guard !samples.isEmpty else {
                 try? FileManager.default.removeItem(at: file)
+                Recording.removeLocale(for: file)
                 continue
             }
             let date = (try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .now
             do {
-                let written = try await VoiceModel.shared.write(samples, for: nil)
+                let locale = Recording.locale(of: file) ?? SettingsStore.load().dictationLocale
+                let written = try await VoiceModel.shared.write(samples, for: nil, localeIdentifier: locale)
                 try? Recording.write(samples, to: file)
                 add(
                     written.text, heard: written.heard, id: id, at: date, seconds: Double(samples.count) / 16_000,
-                    typed: false, model: written.model, mic: nil, clean: written.clean, recovered: true)
+                    typed: false, model: written.model, mic: nil, clean: written.clean, recovered: true, localeIdentifier: locale)
                 Dictation.leave(.notice("Saved to Transcripts"))
             } catch {
                 HostApp.log.error(
@@ -177,14 +189,14 @@ struct Transcript: Codable, Identifiable, Hashable {
         _ text: String, heard: String, id: Transcript.ID, at date: Date, seconds: Double, typed: Bool, model: String,
         mic: String?, voiceProcessing: Bool? = nil, capture: Capture? = nil,
         unaimed: String? = nil, levels: (room: Float, speech: Float)? = nil, app: String? = nil,
-        clean: CleanModel.Cost? = nil, recovered: Bool = false
+        clean: CleanModel.Cost? = nil, recovered: Bool = false, localeIdentifier: String? = nil
     ) {
         let transcript = Transcript(
             id: id, date: date, text: text, seconds: seconds, typed: typed, recovered: recovered ? true : nil,
             model: model, mic: mic, voiceProcessing: voiceProcessing,
             capture: capture?.rawValue, unaimed: unaimed, room: levels.map { Self.decibels($0.room) },
             speech: levels.map { Self.decibels($0.speech) },
-            heard: heard == text ? nil : heard, app: app, clean: clean
+            heard: heard == text ? nil : heard, app: app, localeIdentifier: localeIdentifier, clean: clean
         )
         all.insert(transcript, at: all.firstIndex { $0.date < date } ?? all.endIndex)
         trim()
@@ -228,13 +240,14 @@ struct Transcript: Codable, Identifiable, Hashable {
                         written.text, heard: written.heard, id: made.id, at: made.date, seconds: made.seconds,
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
                         levels: Recording.levels(samples),
-                        app: made.app)
-                } else if let written = try? await VoiceModel.shared.write(samples, for: made.app) {
+                        app: made.app, localeIdentifier: made.localeIdentifier)
+                } else if let written = try? await VoiceModel.shared.write(samples, for: made.app,
+                    localeIdentifier: made.localeIdentifier) {
                     add(
                         written.text, heard: written.heard, id: made.id, at: made.date, seconds: made.seconds,
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
                         levels: Recording.levels(samples),
-                        app: made.app, clean: written.clean)
+                        app: made.app, clean: written.clean, localeIdentifier: made.localeIdentifier)
                 } else {
                     continue
                 }
@@ -271,7 +284,11 @@ struct Transcript: Codable, Identifiable, Hashable {
     func delete(_ ids: Set<Transcript.ID>) {
         all.removeAll { ids.contains($0.id) }
         save()
-        for id in ids { try? FileManager.default.removeItem(at: recording(of: id)) }
+        for id in ids {
+            let sound = recording(of: id)
+            try? FileManager.default.removeItem(at: sound)
+            Recording.removeLocale(for: sound)
+        }
     }
 
     /// Every transcript, the lines this build can't read included.
@@ -302,7 +319,7 @@ struct Transcript: Codable, Identifiable, Hashable {
             guard !Listener.shared.isListening, !Listener.shared.isWriting else { return }
             guard
                 let written = try? await VoiceModel.shared.write(
-                    Recording.read(recording(of: transcript.id)), for: transcript.app),
+                    Recording.read(recording(of: transcript.id)), for: transcript.app, localeIdentifier: transcript.dictationLocale ?? "en_US"),
                 !written.model.hasPrefix(SpeechModel.apple.title)
             else { continue }
             replace(transcript.id, with: written.text, heard: written.heard, model: written.model, clean: written.clean)
@@ -328,8 +345,9 @@ struct Transcript: Codable, Identifiable, Hashable {
             let files = FileManager.default
             let keys: [URLResourceKey] = [.fileSizeKey, .creationDateKey]
             let kept = ((try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []).compactMap
-            { url in
-                (try? url.resourceValues(forKeys: Set(keys))).map {
+            { url -> (URL, Int, Date)? in
+                guard url.pathExtension == "wav" else { return nil }
+                return (try? url.resourceValues(forKeys: Set(keys))).map {
                     (
                         url, $0.fileSize ?? 0,
                         said[url.deletingPathExtension().lastPathComponent] ?? $0.creationDate ?? .distantPast
@@ -339,7 +357,10 @@ struct Transcript: Codable, Identifiable, Hashable {
             var bytes = 0
             for (url, size, _) in kept where !waiting.contains(url.deletingPathExtension().lastPathComponent) {
                 bytes += size
-                if bytes > 512_000_000 { try? files.removeItem(at: url) }
+                if bytes > 512_000_000 {
+                    try? files.removeItem(at: url)
+                    Recording.removeLocale(for: url)
+                }
             }
         }
     }

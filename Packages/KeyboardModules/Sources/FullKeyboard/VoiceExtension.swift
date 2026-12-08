@@ -43,16 +43,21 @@ import UIKit
             self.voice.heard(recorded: recorded)
             self.onLevel(level, recorded)
         }
-        local.onWritten = { [weak self] text, plain, id in
+        local.onWritten = { [weak self] text, plain, id, localeIdentifier in
             guard let self else { return }
             if self.superseded {
                 KeyboardHealth.note("a dictation finished after another keyboard appeared")
             }
-            self.surface?.write(.dictated(text, plain: plain, id: id.uuidString))
+            self.surface?.write(.dictated(text, plain: plain, id: id.uuidString, localeIdentifier: localeIdentifier))
             self.surface?.changed()
         }
         local.onStartFailure = { [weak self] in
             guard let self, let surface = self.surface else { return }
+            if self.local.needsApplePreparation(for: surface.settings.dictationLocale), !surface.host.canReturn {
+                surface.say("Open Niv to prepare dictation for this language")
+                surface.changed()
+                return
+            }
             self.perform(self.voice.startFailed(canReturn: surface.host.canReturn))
         }
         local.onNotice = { [weak self] message in
@@ -94,7 +99,9 @@ import UIKit
             }
             changed()
         case .drewFirstFrame:
-            if surface?.fullAccess == true, !Dictation.micIsOn { local.prepare() }
+            if let surface, surface.fullAccess, !Dictation.micIsOn {
+                local.prepare(localeIdentifier: surface.settings.dictationLocale)
+            }
         case .fieldChanged(let field, let outcomes, let resume):
             local.appeared(in: field)
             if let kept = Dictation.takeDraft() {
@@ -111,11 +118,15 @@ import UIKit
             local.keyboardWillHide()
         case .hostCameBack(let field):
             local.appeared(in: field)
-            if surface?.fullAccess == true, !Dictation.micIsOn { local.prepare() }
+            if let surface, surface.fullAccess, !Dictation.micIsOn {
+                local.prepare(localeIdentifier: surface.settings.dictationLocale)
+            }
         case .settingsChanged:
             if surface?.settings.extensions.contains(.voice) == false {
                 local.keyboardWillHide()
                 stopObserving()
+            } else if let surface, surface.fullAccess, !Dictation.micIsOn {
+                local.prepare(localeIdentifier: surface.settings.dictationLocale)
             }
         case .memoryWarning:
             local.memoryWarning()
@@ -190,17 +201,20 @@ import UIKit
             case .disarmLocal:
                 local.disarm()
             case .startApp:
+                Dictation.requestedLocale = surface.settings.dictationLocale
                 Dictation.send(.start)
             case .startLocal:
-                local.start(for: app, style: surface.settings.dictation(in: app))
+                local.start(for: app, style: surface.settings.dictation(in: app),
+                    localeIdentifier: surface.settings.dictationLocale)
             case .armLocal:
-                local.arm(for: app, style: surface.settings.dictation(in: app))
+                local.arm(for: app, style: surface.settings.dictation(in: app),
+                    localeIdentifier: surface.settings.dictationLocale)
             case .cancelLocal:
                 local.cancel()
             case .cancelApp:
                 Dictation.send(.cancel)
             case .openApp:
-                surface.open(Dictation.Request(host: app).url)
+                surface.open(Dictation.Request(host: app, localeIdentifier: surface.settings.dictationLocale).url)
             case .redraw:
                 surface.changed()
             }
@@ -221,9 +235,9 @@ import UIKit
         syncApp()
         for (file, note) in Dictation.notes where Dictation.take(file) {
             switch note {
-            case .heard(let text, let plain, let keyboard, let id)
+            case .heard(let text, let plain, let keyboard, let id, let localeIdentifier)
             where keyboard == nil || keyboard == appearance:
-                surface?.write(.dictated(text, plain: plain, id: id?.uuidString))
+                surface?.write(.dictated(text, plain: plain, id: id?.uuidString, localeIdentifier: localeIdentifier))
             case .heard:
                 KeyboardHealth.note("a dictation from the app wasn't typed: it belonged to another keyboard")
                 surface?.say("Saved to Transcripts")

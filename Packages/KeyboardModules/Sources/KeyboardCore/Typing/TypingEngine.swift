@@ -393,7 +393,7 @@ public struct TypingEngine {
             insertWhole(text, in: document)
         case .rewrite(let rewrite):
             self.rewrite(rewrite, in: document)
-        case .dictated(let heard, let plain, let rawID):
+        case .dictated(let heard, let plain, let rawID, let localeIdentifier):
             let id = traits.isPrivate ? nil : rawID
             let lexicon = corrector?.lexicon
             let capitals = settings.dictation(in: app).capitals(in: traits.autocapitalization)
@@ -413,6 +413,14 @@ public struct TypingEngine {
             var before = ""
             insertWhole(in: document) {
                 before = $0.before
+                let nonEnglish = localeIdentifier.map {
+                    $0 != "en" && !$0.hasPrefix("en_") && !$0.hasPrefix("en-")
+                } ?? heard.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
+                if nonEnglish {
+                    // The local-language ASR already supplied punctuation and spelling. Only fit spacing.
+                    typed = Self.fittedLocalDictation(heard, between: $0.before, and: $0.after)
+                    return typed
+                }
                 let field = $0.before + " " + ($0.after ?? "")
                 let heard = Vocabulary().corrected(heard, lexicon: lexicon, field: field, typed: words)
                 typed =
@@ -435,8 +443,8 @@ public struct TypingEngine {
         switch write {
         case .text(let text):
             handle(.paste(text), in: document)
-        case .dictated(let heard, let plain, let id):
-            handle(.dictated(heard, plain: plain, id: id), in: document)
+        case .dictated(let heard, let plain, let id, let localeIdentifier):
+            handle(.dictated(heard, plain: plain, id: id, localeIdentifier: localeIdentifier), in: document)
         }
     }
 
@@ -850,6 +858,20 @@ extension TypingEngine {
     /// it. Its capitals follow the field's and Auto-Capitalization's, as typing's do: with none, a sentence's first word
     /// is lowered where the lexicon spells it lowercase, and so is "I", leaving names; with sentences, each sentence starts
     /// with a capital. It's spaced from the words on either side.
+    static func fittedLocalDictation(_ heard: String, between before: String, and after: String?) -> String {
+        guard !heard.isEmpty else { return "" }
+        let prefix = !Words.startsWord(after: before.last) && heard.first?.isWhitespace == false ? " " : ""
+        let suffix: String
+        if let next = after?.first, !next.isWhitespace, !wordEnders.contains(String(next)), !closers.contains(next),
+            heard.last?.isWhitespace == false
+        {
+            suffix = " "
+        } else {
+            suffix = ""
+        }
+        return prefix + heard + suffix
+    }
+
     static func fitted(
         _ heard: String, between before: String, and after: String?, lexicon: Lexicon?, capitals: Autocapitalization
     ) -> String {
