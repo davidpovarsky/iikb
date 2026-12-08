@@ -13,7 +13,7 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "7"
     CODE_SIGN_STYLE: Automatic
     "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -105,7 +105,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
           NSExtensionAttributes:
             IsASCIICapable: true
-            PrefersRightToLeft: false
+            PrefersRightToLeft: true
             PrimaryLanguage: mul
             RequestsOpenAccess: true
   Controls:

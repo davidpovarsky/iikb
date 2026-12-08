@@ -422,7 +422,7 @@ open class FullKeyboardViewController: UIInputViewController {
             engine.accept(emoji: $0, in: document)
             render()
         }
-        useLanguages()
+        loadSettings()
         Task { [weak self] in
             let catalog = await Task.detached(priority: .userInitiated) {
                 _ = EmojiSearch.english
@@ -662,6 +662,13 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func useLanguages() {
+        // Report the actual typing language through UIKit's public multilingual keyboard API.
+        // The extension identity stays multilingual; the active input language follows its keys.
+        // Do this even when the lexicon is already loaded, e.g. after a settings/layout change.
+        let active = engine.settings.languages.first { $0.layouts.contains(engine.settings.letters) }
+            ?? engine.settings.languages[0]
+        let language = active == .hebrew ? "he-IL" : active == .english ? "en-US" : active.id
+        if primaryLanguage != language { primaryLanguage = language }
         let here = engine.settings.languages.compactMap { language in
             LanguageFiles.lexicon(language.id).map { (language, $0) }
         }
@@ -669,10 +676,6 @@ open class FullKeyboardViewController: UIInputViewController {
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
         guard list != typing else { return }
         typing = list
-        // Keep the system-visible input mode multilingual, like the registered extension.
-        // Switching ABC/אבג changes only the internal layout and corrector; it does not
-        // reclassify the extension as a single-language input mode in the host.
-        primaryLanguage = "mul"
         let english = typed[0].0 == .english
         let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
         let corrector = Corrector(source: typed[0].1, network: network,
