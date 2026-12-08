@@ -669,7 +669,10 @@ open class FullKeyboardViewController: UIInputViewController {
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
         guard list != typing else { return }
         typing = list
-        primaryLanguage = typed[0].0 == .hebrew ? "he-IL" : typed[0].0.id
+        // Keep the system-visible input mode multilingual, like the registered extension.
+        // Switching ABC/אבג changes only the internal layout and corrector; it does not
+        // reclassify the extension as a single-language input mode in the host.
+        primaryLanguage = "mul"
         let english = typed[0].0 == .english
         let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
         let corrector = Corrector(source: typed[0].1, network: network,
