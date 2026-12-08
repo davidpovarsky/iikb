@@ -11,6 +11,8 @@ final class MenuView: UIView {
     var onSettings: () -> Void = {}
     var onTheme: (ThemeName) -> Void = { _ in }
     var onStop: (StopAnimation) -> Void = { _ in }
+    var onPrediction: (HebrewPredictionMode) -> Void = { _ in }
+    private let prediction = UIButton(configuration: .plain())
     var onAppearance: () -> Void = {}
     /// iikb Settings, where there's no holding 123 to open it from (iPad).
     private let settings = UIButton(configuration: .plain())
@@ -48,6 +50,10 @@ final class MenuView: UIView {
         fade.colors = [UIColor.clear, .black, .black, .clear].map(\.cgColor)
         addSubview(scroll)
         [themeShelf, stopShelf].forEach(scroll.addSubview)
+        prediction.accessibilityIdentifier = "iikb.menu.hebrewPrediction"
+        prediction.showsMenuAsPrimaryAction = true
+        prediction.isHidden = true
+        scroll.addSubview(prediction)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -105,6 +111,23 @@ final class MenuView: UIView {
             (tile.art as? KeycapSwatchView)?.show(name, appearance: appearance, dark: dark)
         }
         stops.show(picked: settings.stopAnimation, theme: theme)
+        let showPrediction = settings.letters == .hebrew
+        if prediction.isHidden == showPrediction { setNeedsLayout() }
+        prediction.isHidden = !showPrediction
+        var config = UIButton.Configuration.tinted()
+        config.title = KeyboardL10n.text(settings.hebrewPredictionMode.title)
+        config.image = UIImage(systemName: "text.bubble")
+        config.imagePadding = 7
+        config.baseForegroundColor = theme.candidate.ui
+        prediction.configuration = config
+        prediction.accessibilityLabel = KeyboardL10n.text("Hebrew Prediction Mode")
+        prediction.accessibilityValue = KeyboardL10n.text(settings.hebrewPredictionMode.title)
+        prediction.menu = UIMenu(title: KeyboardL10n.text("Hebrew Prediction Mode"), children:
+            HebrewPredictionMode.allCases.map { mode in
+                UIAction(title: KeyboardL10n.text(mode.title), state: settings.hebrewPredictionMode == mode ? .on : .off) {
+                    [unowned self] _ in onPrediction(mode)
+                }
+            })
     }
 
     private static let themeRow: CGFloat = 78, stopRow: CGFloat = 62
@@ -137,6 +160,10 @@ final class MenuView: UIView {
         CATransaction.commit()
         let width = block.maxX - block.minX
         var y = Self.gap
+        if !prediction.isHidden {
+            prediction.frame = CGRect(x: block.minX, y: y, width: width, height: 36)
+            y += 36 + Self.gap
+        }
         let rows = shelves.map { _ in CGFloat(rowHeight) } + [Self.themeRow, Self.stopRow]
         for (shelf, row) in zip(all, rows) {
             let height = row + MenuShelf.chrome

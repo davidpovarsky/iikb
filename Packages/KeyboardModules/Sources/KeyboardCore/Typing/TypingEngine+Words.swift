@@ -553,6 +553,24 @@ extension TypingEngine {
 public struct SuggestionJob: @unchecked Sendable {
     fileprivate var engine: TypingEngine
 
+    public var hebrewSystemQuery: String? {
+        guard engine.settings.letters == .hebrew, engine.settings.predictiveText,
+            engine.settings.hebrewPredictionMode != .sacred, engine.layer == .letters,
+            engine.panel == nil, engine.traits.kind == .text, engine.traits.content == .other,
+            engine.traits.allowsCorrection, !engine.traits.isPrivate, engine.text.selected.isEmpty,
+            engine.corrector?.usesWeightedHebrew == true
+        else { return nil }
+        let (word, tail) = engine.suggested
+        let value = String(word)
+        guard tail.isEmpty, !value.isEmpty, value.count <= 32, Corrector.isHebrewWord(value) else { return nil }
+        return value
+    }
+
+    public mutating func addHebrewSystemCandidates(_ result: HebrewSystemCandidates) {
+        guard result.prefix == hebrewSystemQuery else { return }
+        engine.corrector?.hebrewSystemCandidates = result
+    }
+
     public mutating func run() {
         engine.refreshSuggestions()
         engine.rankJoin()

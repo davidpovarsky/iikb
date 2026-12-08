@@ -344,6 +344,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
+        menuView.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
         menuView.onAppearance = { [unowned self] in
             feedback(.other)
             menuOpen = false
@@ -607,6 +608,9 @@ open class FullKeyboardViewController: UIInputViewController {
     private func drewFirstFrame() {
         if hapticsEnabled { haptics.start() }
         notify(.drewFirstFrame)
+        if engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode != .sacred {
+            appleHebrewTextChecker.prepare()
+        }
         Task { [weak self] in
             guard let lexicon = await self?.requestSupplementaryLexicon() else { return }
             self?.engine.corrector?.learn(lexicon)
@@ -685,7 +689,10 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         let ordered = here.filter { $0.0 == active } + here.filter { $0.0 != active }
         let typed = ordered.isEmpty ? [(Language.english, Lexicon.english)] : ordered
+        let hebrew = typed[0].0 == .hebrew
+        let mode = hebrew ? engine.settings.hebrewPredictionMode : .mixed
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
+            + (hebrew ? "|" + mode.rawValue : "")
         guard list != typing else { return }
         typing = list
         let english = typed[0].0 == .english
@@ -695,7 +702,9 @@ open class FullKeyboardViewController: UIInputViewController {
                                   corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
                                   hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
                                   legacyHebrewCorpus: typed[0].0 == .hebrew ? LanguageFiles.hebrewLegacyCorpus : nil,
-                                  hebrewNativeSupplement: typed[0].0 == .hebrew ? LanguageFiles.hebrewNativeSupplement : nil)
+                                  hebrewNativeSupplement: hebrew && mode != .sacred ? LanguageFiles.hebrewNativeSupplement : nil,
+                                  hebrewPredictionMode: mode,
+                                  hebrewDomainLexicon: hebrew ? LanguageFiles.hebrewLexicon(for: mode) : nil)
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements
@@ -1270,6 +1279,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// While the space bar trackpad is held the bar keeps what it showed, as Apple's does, and ranks once it's let go.
     private var trackpadHeld = false
+    private let appleHebrewTextChecker = AppleHebrewTextChecker()
 
     private func renderSuggestions() {
         guard isShown, !trackpadHeld else { return }
@@ -1283,10 +1293,14 @@ open class FullKeyboardViewController: UIInputViewController {
             return suggestionBar.update(
                 engine.suggestions, emoji: engine.emojiSuggestions, enabled: engine.showsSuggestions, theme: theme)
         }
-        guard !ranking, let job = engine.suggestionJob() else { return }
+        guard !ranking, var job = engine.suggestionJob() else { return }
+        if let word = job.hebrewSystemQuery, let candidates = appleHebrewTextChecker.candidates(for: word) {
+            job.addHebrewSystemCandidates(candidates)
+        }
+        let preparedJob = job
         ranking = true
         Task.detached(priority: .userInitiated) { [weak self] in
-            var job = job
+            var job = preparedJob
             job.run()
             await self?.finish(job)
         }

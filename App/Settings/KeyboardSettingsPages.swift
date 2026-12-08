@@ -313,6 +313,10 @@ struct TypingSettings: View {
             ToggleRow(title: LabL10n.text("Auto-Capitalization"), isOn: model.binding(\.autoCapitalization))
             ToggleRow(title: LabL10n.text("Auto-Correction"), isOn: model.binding(\.autoCorrection))
             ToggleRow(title: LabL10n.text("Predictive Text"), isOn: model.binding(\.predictiveText))
+            MenuRow(title: LabL10n.text("Hebrew Prediction Mode"),
+                selection: model.binding(\.hebrewPredictionMode), choices: HebrewPredictionMode.allCases) {
+                LabL10n.text($0.title)
+            }
             ToggleRow(title: LabL10n.text("Slide to Type"), isOn: model.binding(\.slideToType))
         }
         Box(footer: LabL10n.text("Smart Punctuation curls quotes and turns two hyphens into a dash.")) {

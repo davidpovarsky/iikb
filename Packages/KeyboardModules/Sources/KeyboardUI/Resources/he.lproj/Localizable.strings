@@ -396,3 +396,8 @@
 "age.w" = " שב׳";
 "age.y" = " ש׳";
 "Not done" = "טרם אומת";
+
+"Hebrew Prediction Mode" = "מצב חיזוי בעברית";
+"Modern Hebrew" = "עברית רגילה";
+"Combined Hebrew" = "משולב";
+"Torah and Aramaic" = "תורני וארמית";

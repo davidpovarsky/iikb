@@ -15,6 +15,11 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
     public var smartPunctuation = true
     public var periodShortcut = true
     public var predictiveText = true
+    private var hebrewMode: HebrewPredictionMode?
+    public var hebrewPredictionMode: HebrewPredictionMode {
+        get { hebrewMode ?? .mixed }
+        set { hebrewMode = newValue == .mixed ? nil : newValue }
+    }
     public var sessionLog = false
     /// Swiping over the letters types a word.
     public var slideToType = true
@@ -106,6 +111,18 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
 }
 
 /// What holding the emoji key offers above the keyboard's menu: the emoji you pick most, or a set of your own.
+public enum HebrewPredictionMode: String, Codable, CaseIterable, Hashable, Sendable {
+    case modern, mixed, sacred
+
+    public var title: String {
+        switch self {
+        case .modern: "Modern Hebrew"
+        case .mixed: "Combined Hebrew"
+        case .sacred: "Torah and Aramaic"
+        }
+    }
+}
+
 public enum EmojiGrid: String, CaseIterable, Hashable, Sendable {
     case recents, custom
 
