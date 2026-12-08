@@ -5,6 +5,7 @@ public final class Corrector {
     public let contextCandidates: [String: [String]]
     public let corpusContext: CorpusContextIndex?
     public let legacyHebrewCorpus: CorpusContextIndex?
+    public let hebrewNativeSupplement: (any HebrewNativeSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
@@ -58,10 +59,12 @@ public final class Corrector {
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
     public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
                 corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
-                legacyHebrewCorpus: CorpusContextIndex? = nil) {
+                legacyHebrewCorpus: CorpusContextIndex? = nil,
+                hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil) {
         self.hebrewValidity = hebrewValidity
         self.corpusContext = corpusContext
         self.legacyHebrewCorpus = legacyHebrewCorpus
+        self.hebrewNativeSupplement = hebrewNativeSupplement
         self.contextCandidates = contextCandidates
         self.source = source
         self.network = network
@@ -72,7 +75,7 @@ public final class Corrector {
     func snapshot() -> Corrector {
         let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
                              corpusContext: corpusContext, hebrewValidity: hebrewValidity,
-                             legacyHebrewCorpus: legacyHebrewCorpus)
+                             legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys

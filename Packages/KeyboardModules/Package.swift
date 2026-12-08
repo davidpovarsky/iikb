@@ -27,6 +27,12 @@ let package = Package(
         .target(name: "KeyboardCore", exclude: ["AGENTS.md"], swiftSettings: shipped),
         .target(name: "KeyboardArbiter"),
         .target(
+            name: "NivLatinIME", path: "Vendor/NivLatinIME",
+            exclude: ["NOTICE-LatinIME", "NOTICE-nativehelper", "PORT-PROVENANCE.json", "sources.txt", "tools"],
+            sources: ["NivLatinIME.cpp", "src"], publicHeadersPath: "include",
+            cxxSettings: [.define("HOST_TOOL"), .headerSearchPath("src"), .headerSearchPath("compat")]),
+
+        .target(
             name: "KeyboardEnglish", dependencies: ["KeyboardCore"],
             exclude: ["AGENTS.md", "Resources/LEXICON-LICENSE", "Resources/NETWORK-LICENSE"],
             resources: [
@@ -34,7 +40,7 @@ let package = Package(
                 .copy("Resources/SWIPE-LICENSE"), .copy("Resources/emoji.txt"), .copy("Resources/emoji-search.txt"),
             ], swiftSettings: shipped),
         .target(
-            name: "KeyboardStore", dependencies: ["KeyboardCore", "KeyboardEnglish"], exclude: ["AGENTS.md"],
+            name: "KeyboardStore", dependencies: ["KeyboardCore", "KeyboardEnglish", "NivLatinIME"], exclude: ["AGENTS.md"],
             resources: [.copy("Resources/Keys"), .copy("Resources/Languages")], swiftSettings: onMain),
         .target(
             name: "KeyboardUI", dependencies: ["KeyboardCore", "KeyboardEnglish"], exclude: ["AGENTS.md"],
@@ -67,5 +73,6 @@ let package = Package(
                 .copy("phrases.pt.txt"), .copy("phrases.it.txt"), .copy("phrases.sv.txt"), .copy("chat.txt"),
                 .copy("klipy.json"),
             ]),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )

@@ -225,6 +225,12 @@ extension Corrector {
         if guessing && result.count < 3 {
             for candidate in completions(for: word, context: context) { add(candidate, .candidate) }
         }
+        if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
+            replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,
+            let supplement = hebrewNativeSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix) {
+            return HebrewNativeFusion.merge(result, word: prefix,
+                native: supplement.candidates(for: word, grid: grid), isValid: source.isWord)
+        }
         return result
     }
 }

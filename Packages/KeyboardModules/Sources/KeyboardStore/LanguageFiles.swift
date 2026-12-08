@@ -76,6 +76,12 @@ nonisolated public enum LanguageFiles {
         return HebrewValidityIndex(bytes: bytes)
     }()
 
+    public static let hebrewNativeSupplement: LatinIMESuggestions? = {
+        guard let url = Bundle.module.url(forResource: "iw-native", withExtension: "dict", subdirectory: "Languages")
+        else { return nil }
+        return LatinIMESuggestions(dictionary: url)
+    }()
+
     public static let hebrewNetwork: Network? = {
         if let url = Bundle.module.url(forResource: "he-network-v3", withExtension: "network", subdirectory: "Languages"),
            let bytes = Bytes.mapped(url), let network = Network(bytes: bytes) {

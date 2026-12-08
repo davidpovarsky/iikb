@@ -27,6 +27,9 @@ struct LanguageFilesTests {
         #expect(LanguageFiles.hebrewValidity?.count == 2_899_079)
         #expect(LanguageFiles.hebrewNetwork?.bytes.count == 1_272_168)
         #expect(LanguageFiles.includesDictaWordlist)
+        let native = try #require(LanguageFiles.hebrewNativeSupplement)
+        #expect(native.probability(of: "שלום") == 147)
+        #expect(native.probability(of: "באפליקציה") == nil)
     }
 
     @Test func aListFromAnOlderManifestIsOutOfDateUntilTheNewOneIsIn() async throws {
