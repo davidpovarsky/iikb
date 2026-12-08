@@ -32,9 +32,9 @@ struct AddComputer: View {
                 Box(
                     footer: link.isEmpty || computer != nil
                         ? "Or paste the link it shows."
-                        : "That isn’t a computer’s link: it starts with hanlin-iikb://computer."
+                        : "That isn’t a computer’s link: it starts with niv://computer."
                 ) {
-                    TextField("hanlin-iikb://computer?…", text: $link)
+                    TextField("niv://computer?…", text: $link)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

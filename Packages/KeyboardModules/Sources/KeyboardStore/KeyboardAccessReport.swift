@@ -16,7 +16,7 @@ public struct KeyboardAccessReport: Codable, Sendable, Equatable {
             let identifier = host.bundleIdentifier {
             return identifier
         }
-        return bundle.bundleIdentifier ?? "com.itorah.iikblab"
+        return bundle.bundleIdentifier ?? "com.itorah.niv"
     }
 
     private static var signal: String { hostIdentifier + ".keyboard.access-observation" }

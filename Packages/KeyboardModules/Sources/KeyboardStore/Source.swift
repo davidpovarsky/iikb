@@ -13,9 +13,9 @@ nonisolated public struct Source: Codable, Hashable, Sendable, Identifiable {
         self.token = token
     }
 
-    /// `hanlin-iikb://source?name=…&url=…&token=…`, the link a source gives you to add it.
+    /// `niv://source?name=…&url=…&token=…`, the link a source gives you to add it.
     public init?(link: URL) {
-        guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "source",
+        guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "source",
             let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems,
             let name = items.first(where: { $0.name == "name" })?.value, !name.isEmpty,
             let url = items.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)), Self.allows(url)

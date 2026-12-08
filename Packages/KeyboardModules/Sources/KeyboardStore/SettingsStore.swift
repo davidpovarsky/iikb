@@ -136,7 +136,7 @@ public enum SettingsStore {
         set(settings.extensions.map(\.rawValue).sorted(), forKey: enabledExtensionsKey)
     }
 
-    static let changed = "com.itorah.iikblab.settings"
+    static let changed = "com.itorah.niv.settings"
 
     /// Calls `handler` on the main queue each time the app keeps the settings, until the token is cancelled with
     /// `Dictation.stopObserving`.

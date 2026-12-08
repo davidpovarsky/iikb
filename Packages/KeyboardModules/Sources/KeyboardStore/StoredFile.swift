@@ -1,11 +1,11 @@
 import Foundation
 import os
 
-nonisolated private let log = Logger(subsystem: "com.itorah.iikblab", category: "store")
+nonisolated private let log = Logger(subsystem: "com.itorah.niv", category: "store")
 
 /// The App Group the app and the keyboard extension share.
 nonisolated public enum AppGroup {
-    public static let id = "group.com.itorah.iikblab"
+    public static let id = "group.com.itorah.niv"
 
     /// The group's Library folder, where both sides can write, since a keyboard can't write the group's root; nil when
     /// the group is missing.

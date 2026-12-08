@@ -75,24 +75,24 @@ public enum Dictation {
 
     public enum Signal: String, Sendable {
         /// The app changed the status.
-        case changed = "com.itorah.iikblab.dictation"
+        case changed = "com.itorah.niv.dictation"
         /// The keyboard wants what was said so far, carrying its `keyboard` in the notification's state.
-        case finish = "com.itorah.iikblab.dictation.finish"
+        case finish = "com.itorah.niv.dictation.finish"
         /// The keyboard wants to dictate again while the app still has the microphone on.
-        case start = "com.itorah.iikblab.dictation.start"
+        case start = "com.itorah.niv.dictation.start"
         /// The keyboard wants the dictation being recorded thrown away: never typed, kept only in Transcripts.
-        case cancel = "com.itorah.iikblab.dictation.cancel"
+        case cancel = "com.itorah.niv.dictation.cancel"
         /// A keyboard appeared, carrying its `keyboard` in the state, so any other still listening (one whose app
         /// ended without it disappearing) stops, and only the keyboard you see takes what the app leaves.
-        case appeared = "com.itorah.iikblab.dictation.appeared"
+        case appeared = "com.itorah.niv.dictation.appeared"
         /// How loud you are and how much has been recorded, carried in the notification's state (`level`).
-        case level = "com.itorah.iikblab.dictation.level"
+        case level = "com.itorah.niv.dictation.level"
         /// The keyboard left what dictations became (`edits`), or a dictation it made itself (`made`).
-        case edited = "com.itorah.iikblab.dictation.edited"
+        case edited = "com.itorah.niv.dictation.edited"
         /// Control Center's iikb Mic was turned off: the microphone goes off as Home's switch turns it off.
-        case micOff = "com.itorah.iikblab.dictation.micoff"
+        case micOff = "com.itorah.niv.dictation.micoff"
         /// iOS answered the app's ask for access to the photos, which Chats' photo grid shares.
-        case photos = "com.itorah.iikblab.photos"
+        case photos = "com.itorah.niv.photos"
     }
 
     /// How long the app may keep the microphone on after you dictate, in seconds, so the next dictation starts right
@@ -122,13 +122,13 @@ public enum Dictation {
         }
 
         public init?(_ link: URL) {
-            guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "dictate" else { return nil }
+            guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "dictate" else { return nil }
             host =
                 URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "host" }?.value
         }
 
         public var url: URL {
-            let link = URL(string: "hanlin-iikb://dictate")!
+            let link = URL(string: "niv://dictate")!
             return host.map { link.appending(queryItems: [URLQueryItem(name: "host", value: $0)]) } ?? link
         }
     }
@@ -168,7 +168,7 @@ public enum Dictation {
     }
 
     /// Control Center's iikb Mic, the Controls extension's one control, which shows `micIsOn`.
-    public static let micControl = "com.itorah.iikblab.mic"
+    public static let micControl = "com.itorah.niv.mic"
 
     /// Whether the app has the microphone on, so `start` reaches it without opening it.
     public static var micIsOn: Bool {

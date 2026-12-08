@@ -9,9 +9,9 @@ nonisolated struct Computer: Codable, Hashable, Sendable {
     var url: URL
     var token: String
 
-    /// `hanlin-iikb://computer?name=…&url=…&token=…`, the link `mac/share` shows as a QR code.
+    /// `niv://computer?name=…&url=…&token=…`, the link `mac/share` shows as a QR code.
     init?(link: URL) {
-        guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "computer",
+        guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "computer",
             let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems,
             let name = items.first(where: { $0.name == "name" })?.value, !name.isEmpty,
             let url = items.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)), Source.allows(url),

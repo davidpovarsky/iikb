@@ -15,7 +15,7 @@ extension Network {
 nonisolated public enum PersonalNetwork {
     private static let name = "personal/en.network"
     private static let forgottenKey = "personalNetworkForgottenAt"
-    private static let log = Logger(subsystem: "com.itorah.iikblab", category: "personal")
+    private static let log = Logger(subsystem: "com.itorah.niv", category: "personal")
 
     private static var url: URL? {
         AppGroup.library?.appending(path: "Personal/en.network")

@@ -3,7 +3,7 @@ import Foundation
 import KeyboardStore
 import OSLog
 
-nonisolated private let log = Logger(subsystem: "com.itorah.iikblab", category: "voice")
+nonisolated private let log = Logger(subsystem: "com.itorah.niv", category: "voice")
 
 /// A loaded Parakeet, hearing 16 kHz sound in English.
 public nonisolated protocol Parakeet: Sendable {

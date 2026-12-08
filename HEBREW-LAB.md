@@ -1,6 +1,6 @@
 # Hanlin Hebrew keyboard lab
 
-Upstream iikb: 7510ab5f5df8e921f802aa0fb9c4f4de12d9b940 (MIT); separate app id `com.itorah.iikblab`, extension `.keyboard`, controls `.controls`, group `group.com.itorah.iikblab`. Hebrew default and on-keyboard Hebrew/English selection. Upstream features are retained; the App Store configuration excludes upstream private-API implementations.
+Upstream iikb: 7510ab5f5df8e921f802aa0fb9c4f4de12d9b940 (MIT); separate app id `com.itorah.niv`, extension `.keyboard`, controls `.controls`, group `group.com.itorah.niv`. Hebrew default and on-keyboard Hebrew/English selection. Upstream features are retained; the App Store configuration excludes upstream private-API implementations.
 
 Hebrew dictionary: 196,311 encoded entries, 2,150,592 bytes; original CC0 source, see `Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-PROVENANCE.md`. Weights are heuristic, not corpus frequency; 142 original example phrases cover modern, rabbinic and Aramaic contexts. This is a lightweight offline baseline, not a trained language model. No remote AI service required.
 

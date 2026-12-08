@@ -243,7 +243,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
     private static let keptChat = StoredFile<KeptChat>(
         URL.applicationSupportDirectory.appending(path: "chat-kept.json"))
-    private static let log = Logger(subsystem: "com.itorah.iikblab", category: "chats")
+    private static let log = Logger(subsystem: "com.itorah.niv", category: "chats")
     private var engine = TypingEngine()
     /// The apps you've typed in, as the memory last handed over said: kept when the memory is let go off screen, since
     /// whether opening iikb can bring you back is decided from it (`KeyboardHost.returns`).

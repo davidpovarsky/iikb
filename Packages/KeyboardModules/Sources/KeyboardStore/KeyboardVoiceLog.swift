@@ -13,7 +13,7 @@ nonisolated public enum KeyboardVoiceLog {
         AppGroup.library.map { StoredFile($0.appending(path: "Application Support/keyboard-voice.json")) }
     }
 
-    private static let queue = DispatchQueue(label: "com.itorah.iikblab.keyboard-voice-log", qos: .utility)
+    private static let queue = DispatchQueue(label: "com.itorah.niv.keyboard-voice-log", qos: .utility)
 
     public static func write(_ text: String) {
         let line = Line(at: .now, text: text)

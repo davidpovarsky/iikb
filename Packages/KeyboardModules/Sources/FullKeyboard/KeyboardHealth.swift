@@ -13,7 +13,7 @@ import Synchronization
     /// The keyboard controllers currently visible on screen in this process.
     private static var visible: Set<ObjectIdentifier> = []
     private static var warned: TimeInterval = -.infinity
-    nonisolated private static let log = Logger(subsystem: "com.itorah.iikblab", category: "health")
+    nonisolated private static let log = Logger(subsystem: "com.itorah.niv", category: "health")
     nonisolated private static let pid = ProcessInfo.processInfo.processIdentifier
 
     nonisolated static func note(_ line: String) {
@@ -81,7 +81,7 @@ nonisolated private enum Watchdog {
     }
 
     private static let state = Mutex(State())
-    private static let queue = DispatchQueue(label: "com.itorah.iikblab.keyboard.watchdog", qos: .utility)
+    private static let queue = DispatchQueue(label: "com.itorah.niv.keyboard.watchdog", qos: .utility)
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     private static let timer: DispatchSourceTimer = {

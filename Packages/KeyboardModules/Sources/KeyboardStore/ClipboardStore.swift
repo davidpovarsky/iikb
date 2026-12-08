@@ -23,7 +23,7 @@ public final class ClipboardStore {
     }
 
     private let disk: Disk
-    private let queue = DispatchQueue(label: "com.itorah.iikblab.clipboard", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.itorah.niv.clipboard", qos: .userInitiated)
     private var saved: Saved?
     /// The history or `refused` changed, on the main thread.
     public var onChange: () -> Void = {}

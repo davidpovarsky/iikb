@@ -1,6 +1,6 @@
 name: iikb
 options:
-  bundleIdPrefix: com.itorah.iikblab
+  bundleIdPrefix: com.itorah.niv
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -13,7 +13,7 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "8"
+    CURRENT_PROJECT_VERSION: "9"
     CODE_SIGN_STYLE: Automatic
     "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -47,14 +47,14 @@ targets:
         product: VoiceModels
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.iikblab
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv
         CODE_SIGN_ENTITLEMENTS: App/iikb.entitlements
         PRODUCT_NAME: iikb
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Hanlin iikb Lab
+        CFBundleDisplayName: Niv
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IIKBInstallLink: $(IIKB_INSTALL_LINK)
@@ -62,8 +62,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSupportsIndirectInputEvents: true
         CFBundleURLTypes:
-          - CFBundleURLName: com.itorah.iikblab
-            CFBundleURLSchemes: [hanlin-iikb]
+          - CFBundleURLName: com.itorah.niv
+            CFBundleURLSchemes: [niv]
         NSMicrophoneUsageDescription: iikb listens when you tap the mic on the keyboard, and turns what you say into text on your iPhone.
         NSPhotoLibraryUsageDescription: Chats on the iikb keyboard shows your newest photos, so you can send them in a chat.
         NSLocalNetworkUsageDescription: iikb reads the typing stats a computer you add shares on your network.
@@ -87,13 +87,13 @@ targets:
         product: FullKeyboard
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.iikblab.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.keyboard
         CODE_SIGN_ENTITLEMENTS: Keyboard/Keyboard.entitlements
         PRODUCT_NAME: Keyboard
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Hanlin iikb Keyboard
+        CFBundleDisplayName: Niv Keyboard
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IIKBInstallLink: $(IIKB_INSTALL_LINK)
@@ -114,13 +114,13 @@ targets:
     sources: [Controls]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.iikblab.controls
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.controls
         CODE_SIGN_ENTITLEMENTS: Controls/Controls.entitlements
         PRODUCT_NAME: Controls
     info:
       path: Controls/Info.plist
       properties:
-        CFBundleDisplayName: Hanlin iikb Lab
+        CFBundleDisplayName: Niv
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -133,7 +133,7 @@ targets:
       - target: iikb
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.iikblab.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: iikb
         SWIFT_OBJC_BRIDGING_HEADER: UITests/EventSynthesis.h

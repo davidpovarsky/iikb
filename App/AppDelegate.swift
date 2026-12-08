@@ -74,14 +74,14 @@ enum Probe {
     }
 }
 
-/// `hanlin-iikb://snippets/<id>` or `hanlin-iikb://quicklinks/<id>` (`AppLink`), from Edit on one held in the keyboard: its page in
+/// `niv://snippets/<id>` or `niv://quicklinks/<id>` (`AppLink`), from Edit on one held in the keyboard: its page in
 /// Settings, with its editor open when the link names it.
 struct EditLink {
     let page: SettingsPage.Page
     let id: String?
 
     init?(_ link: URL) {
-        guard ["hanlin-iikb", "iikb"].contains(link.scheme ?? ""), let page = SettingsPage.Page(rawValue: link.host() ?? ""),
+        guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), let page = SettingsPage.Page(rawValue: link.host() ?? ""),
             page == .snippets || page == .quicklinks
         else { return nil }
         self.page = page

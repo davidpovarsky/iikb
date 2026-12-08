@@ -11,7 +11,7 @@ import notify
 /// every line it shared in its own container, and puts them back in a group that lost them. Delete Typing Stats leaves a
 /// token in the settings, so a keyboard deletes its copy too rather than putting back what you deleted.
 public enum TypingStats {
-    nonisolated private static let changed = "com.itorah.iikblab.typing"
+    nonisolated private static let changed = "com.itorah.niv.typing"
     private static let deletedKey = "typingStatsDeleted"
     private static let forgottenKey = "typingStatsForgotten"
 
