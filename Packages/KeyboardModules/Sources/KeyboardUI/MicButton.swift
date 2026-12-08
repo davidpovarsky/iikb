@@ -5,7 +5,7 @@ import UIKit
 /// the app keeps the microphone on. A spinner takes the glyph's place while the microphone starts, until it sends sound. While it listens it turns record red and grows into a capsule over the suggestions, which holds the
 /// recording, with a white stop where the mic was and a soft red halo that swells as you talk; while the
 /// app writes a dictation down a spinner, or what its `stopAnimation` shows, takes the glyph's place, and a tap still starts the next one. Tap to start or
-/// stop; only the app turns the microphone off.
+/// stop; the keyboard stops the recording and releases its capture.
 public final class MicButton: UIControl {
     public enum Phase {
         case off, on, starting, listening, writing
@@ -63,6 +63,7 @@ public final class MicButton: UIControl {
         }
     }
     private var voice: CGFloat = 0
+    private var nativePadKey: Bool { corner != nil && usesMicrophoneGlyph }
 
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -99,6 +100,10 @@ public final class MicButton: UIControl {
     override public var isHighlighted: Bool {
         didSet {
             guard isHighlighted != oldValue else { return }
+            if nativePadKey {
+                refresh()
+                return
+            }
             let scale = isHighlighted ? 1 - 6 / max(bounds.width, 1) : 1
             UIView.animate(
                 springDuration: isHighlighted ? 0.16 : 0.3, bounce: 0,
@@ -114,7 +119,7 @@ public final class MicButton: UIControl {
         let old = self.phase
         self.phase = phase
         self.theme = theme
-        accessibilityLabel = phase == .listening ? KeyboardL10n.text("Stop Dictating") : KeyboardL10n.text("Dictate")
+        accessibilityLabel = (phase == .listening || phase == .starting) ? KeyboardL10n.text("Stop Dictating") : KeyboardL10n.text("Dictate")
         accessibilityValue =
             switch phase {
             case .on: "Mic On"
@@ -127,15 +132,15 @@ public final class MicButton: UIControl {
             draining?.removeFromSuperlayer()
             draining = nil
         }
-        if old == .listening, phase != .listening, corner != nil, window != nil { release() }
+        if old == .listening, phase != .listening, corner != nil, window != nil, !nativePadKey { release() }
         if phase == .writing || phase == .starting { spinner.startAnimating() }
         spin(phase == .writing && stopAnimation == .squeeze)
-        glow(phase == .writing && stopAnimation == .drain)
+        glow(phase == .writing && stopAnimation == .drain && !nativePadKey)
         if old == .writing, phase == .on || phase == .off, stopAnimation == .squeeze, window != nil { written() }
         let done: (Bool) -> Void = { _ in
             if self.phase != .writing, self.phase != .starting { self.spinner.stopAnimating() }
         }
-        guard phase != old, window != nil else {
+        guard phase != old, window != nil, !nativePadKey else {
             refresh()
             return done(true)
         }
@@ -221,7 +226,9 @@ public final class MicButton: UIControl {
     private func refresh() {
         let listening = phase == .listening
         let idle = phase == .off || phase == .on
-        let color = listening ? theme.record.ui : theme.mic.ui
+        let color = nativePadKey
+            ? (idle && !isHighlighted ? theme.functionKey.top.ui : theme.functionKey.pressedTop.ui)
+            : (listening ? theme.record.ui : theme.mic.ui)
         let plain = corner == nil && !listening
         glass.isHidden = corner != nil
         let look = plain ? (theme.dark ? "glass dark" : "glass light") : "\(color)"
@@ -236,7 +243,8 @@ public final class MicButton: UIControl {
             }
         }
         face.backgroundColor = corner == nil ? .clear : color
-        let ink = plain ? theme.label.ui : theme.micGlyph.ui
+        let ink = nativePadKey ? theme.functionKey.label.ui : (plain ? theme.label.ui : theme.micGlyph.ui)
+        stop.tintColor = nativePadKey ? ink : .white
         halo.backgroundColor = theme.record.ui
         halo.alpha = listening && breathes ? 0.2 : 0
         glyph.tintColor = ink
@@ -244,7 +252,7 @@ public final class MicButton: UIControl {
         glyph.transform = idle ? .identity : CGAffineTransform(scaleX: 0.5, y: 0.5)
         stop.alpha = listening ? 1 : 0
         stop.transform = listening ? .identity : CGAffineTransform(scaleX: 0.5, y: 0.5)
-        dot.alpha = phase == .on ? 1 : 0
+        dot.alpha = phase == .on && !nativePadKey ? 1 : 0
         dot.transform = phase == .on ? .identity : CGAffineTransform(scaleX: 0.5, y: 0.5)
         spinner.color = ink
         spinner.alpha = phase == .starting || phase == .writing && stopAnimation != .squeeze ? 1 : 0
@@ -313,7 +321,7 @@ public final class MicButton: UIControl {
 
     /// The circle is smaller than a fingertip; taps a little around it still reach it.
     override public func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.insetBy(dx: -6, dy: -6).contains(point)
+        nativePadKey ? bounds.contains(point) : bounds.insetBy(dx: -6, dy: -6).contains(point)
     }
 
     /// The glyphs, spinner and dot sit in the square at the right end of the capsule, or in the middle of a circle or key,

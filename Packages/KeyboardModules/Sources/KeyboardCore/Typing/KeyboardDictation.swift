@@ -18,6 +18,7 @@ public struct KeyboardDictation: Sendable {
         public fileprivate(set) var canceled = false
         public fileprivate(set) var held = false
         fileprivate var tail: Double?
+        fileprivate var stopBy: Double?
         fileprivate var stoppedAt: Double?
         fileprivate var levels: [Float] = []
         fileprivate var quietSince: Double?
@@ -119,6 +120,7 @@ public struct KeyboardDictation: Sendable {
     public static let heldFor = 30.0
     public static let longest = 90.0
     public static let tailFor = 1.0
+    public static let stopAcknowledgementFor = 1.0
     public static let quietEnds = 0.25
     public static let heardAfterStop = 0.1
 
@@ -137,6 +139,10 @@ public struct KeyboardDictation: Sendable {
 
     public func isRecording(in keyboard: Keyboard) -> Bool {
         recording.map { $0.keyboard == keyboard && $0.kept && !$0.stopping } ?? false
+    }
+
+    public func isStopping(in keyboard: Keyboard) -> Bool {
+        recording.map { $0.keyboard == keyboard && $0.stopping } ?? false
     }
 
     public func hears(in keyboard: Keyboard) -> Bool {
@@ -213,6 +219,7 @@ public struct KeyboardDictation: Sendable {
         guard let recording, recording.keyboard == keyboard, recording.kept, !recording.stopping else { return [] }
         guard recording.opened else { return drop(recording.take) }
         self.recording?.stopping = true
+        self.recording?.stopBy = now + (recording.seconds > 0 ? Self.tailFor : 0) + Self.stopAcknowledgementFor
         guard recording.seconds > 0 else { return [.stopCapture, .changed(keyboard)] }
         self.recording?.tail = now + Self.tailFor
         self.recording?.stoppedAt = recording.seconds
@@ -266,6 +273,7 @@ public struct KeyboardDictation: Sendable {
         }
         if recording.kept, !recording.stopping, seconds >= Self.longest {
             self.recording?.stopping = true
+            self.recording?.stopBy = now + Self.stopAcknowledgementFor
             effects += [.stopCapture, .notice(.longest, recording.keyboard)]
         }
         return effects
@@ -294,6 +302,7 @@ public struct KeyboardDictation: Sendable {
 
     public func deadline(_ take: Take) -> Double? {
         guard let recording, recording.take == take else { return nil }
+        if recording.stopping, let stopBy = recording.stopBy { return min(recording.tail ?? stopBy, stopBy) }
         let quiet =
             recording.interruptedSince.map { $0 + Self.interruption } ?? recording.heard + Self.quiet
         return recording.kept ? quiet : min(quiet, recording.began + Self.armedFor)
@@ -301,6 +310,14 @@ public struct KeyboardDictation: Sendable {
 
     public mutating func due(_ take: Take, at now: Double) -> [Effect] {
         guard let recording, recording.take == take, let deadline = deadline(take), now >= deadline else { return [] }
+        if recording.stopping, let stopBy = recording.stopBy {
+            if now >= stopBy {
+                let finished = end(take)
+                return finished + letGoOfCapture() + released()
+            }
+            self.recording?.tail = nil
+            return [.stopCapture]
+        }
         if !recording.kept { return drop(take) }
         if recording.opened { return end(take) }
         return drop(take) + [.notice(.micDidntStart, recording.keyboard)]

@@ -67,12 +67,14 @@ public struct VoiceInput: Equatable, Sendable {
 
     public struct LocalStatus: Equatable, Sendable {
         public var isRecording: Bool
+        public var isStopping: Bool
         public var hears: Bool
         public var writing: [Double]
         public var waiting: String?
 
-        public init(isRecording: Bool = false, hears: Bool = false, writing: [Double] = [], waiting: String? = nil) {
+        public init(isRecording: Bool = false, hears: Bool = false, writing: [Double] = [], waiting: String? = nil, isStopping: Bool = false) {
             self.isRecording = isRecording
+            self.isStopping = isStopping
             self.hears = hears
             self.writing = writing
             self.waiting = waiting
@@ -99,6 +101,8 @@ public struct VoiceInput: Equatable, Sendable {
     public var app = AppStatus()
     public var local = LocalStatus()
     public var recorded: Double = 0
+    private var appStartRequested = false
+    private var appStopRequested = false
 
     public init() {}
 
@@ -106,8 +110,12 @@ public struct VoiceInput: Equatable, Sendable {
         let phase: InputStatus.Phase =
             if local.isRecording {
                 local.hears ? .listening : .starting
+            } else if local.isStopping || appStopRequested {
+                .writing
             } else if app.listening {
                 .listening
+            } else if appStartRequested {
+                .starting
             } else if !local.writing.isEmpty || !app.writing.isEmpty {
                 .writing
             } else {
@@ -120,26 +128,31 @@ public struct VoiceInput: Equatable, Sendable {
     }
 
     public var hasActiveDictation: Bool {
-        app.listening || !app.writing.isEmpty || local.isRecording || !local.writing.isEmpty
+        appStartRequested || appStopRequested || app.listening || !app.writing.isEmpty || local.isRecording || local.isStopping || !local.writing.isEmpty
     }
 
     public mutating func tap(fullAccess: Bool, micIsOn: Bool) -> [Action] {
         guard fullAccess else {
             return [.say("Voice needs Allow Full Access in Settings › Apps › iikb › Keyboards"), .redraw]
         }
+        if local.isStopping { return [] }
         var actions: [Action] = [.closeMenu, .setDictationHost]
         if local.isRecording {
             actions.append(.stopLocal)
             return actions
         }
-        if app.listening {
+        if app.listening || appStartRequested || appStopRequested {
+            appStartRequested = false
+            appStopRequested = true
             actions.append(.finishApp)
+            actions.append(.redraw)
             return actions
         }
         self.micIsOn = micIsOn
         actions.append(.say(nil))
         if micIsOn {
-            actions += [.disarmLocal, .startApp]
+            appStartRequested = true
+            actions += [.disarmLocal, .startApp, .redraw]
         } else {
             actions += [.startLocal, .redraw]
         }
@@ -147,7 +160,8 @@ public struct VoiceInput: Equatable, Sendable {
     }
 
     public func arm(fullAccess: Bool, micIsOn: Bool) -> [Action] {
-        guard fullAccess, !local.isRecording, !app.listening, !micIsOn else { return [] }
+        guard fullAccess, !local.isRecording, !local.isStopping, !app.listening,
+            !appStartRequested, !appStopRequested, !micIsOn else { return [] }
         return [.armLocal]
     }
 
@@ -162,6 +176,12 @@ public struct VoiceInput: Equatable, Sendable {
     public mutating func appUpdated(micIsOn: Bool, status: AppStatus, recorded: Double) {
         self.micIsOn = micIsOn
         app = micIsOn ? status : AppStatus()
+        if !micIsOn {
+            appStartRequested = false
+            appStopRequested = false
+        } else if status.listening {
+            appStartRequested = false
+        }
         self.recorded = recorded
     }
 

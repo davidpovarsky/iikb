@@ -137,13 +137,15 @@ import UIKit
     func tap() {
         guard let surface else { return }
         syncLocal()
-        perform(voice.tap(fullAccess: surface.fullAccess, micIsOn: Dictation.micIsOn))
+        syncApp()
+        perform(voice.tap(fullAccess: surface.fullAccess, micIsOn: voice.micIsOn))
     }
 
     func arm() {
         guard let surface else { return }
         syncLocal()
-        perform(voice.arm(fullAccess: surface.fullAccess, micIsOn: Dictation.micIsOn))
+        syncApp()
+        perform(voice.arm(fullAccess: surface.fullAccess, micIsOn: voice.micIsOn))
     }
 
     func disarm() {
@@ -157,7 +159,8 @@ import UIKit
 
     private var localStatus: VoiceInput.LocalStatus {
         VoiceInput.LocalStatus(
-            isRecording: local.isRecording, hears: local.hears, writing: local.writing, waiting: local.waiting)
+            isRecording: local.isRecording, hears: local.hears, writing: local.writing, waiting: local.waiting,
+            isStopping: local.isStopping)
     }
 
     private func syncLocal() {
@@ -205,13 +208,17 @@ import UIKit
         syncLocal()
     }
 
-    private func changed() {
+    private func syncApp() {
         let appStatus = Dictation.status
         voice.appUpdated(
             micIsOn: Dictation.micIsOn,
             status: VoiceInput.AppStatus(
                 listening: appStatus.listening, writing: appStatus.writing, waiting: appStatus.waiting),
             recorded: Dictation.level.recorded)
+    }
+
+    private func changed() {
+        syncApp()
         for (file, note) in Dictation.notes where Dictation.take(file) {
             switch note {
             case .heard(let text, let plain, let keyboard, let id)

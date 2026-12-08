@@ -17,6 +17,7 @@ final class LocalDictation {
 
     var isRecording: Bool { Self.state.isRecording(in: id) }
     var hears: Bool { Self.state.hears(in: id) }
+    var isStopping: Bool { Self.state.isStopping(in: id) }
     var writing: [Double] { Self.state.writing(in: id) }
     var waiting: String? {
         if case .loading = Self.state.parakeet { return "Model loading…" }
@@ -71,6 +72,7 @@ final class LocalDictation {
     private static var takes: [KeyboardDictation.Take: Take] = [:]
     private static var capture: WebCapture?
     private static var transcriber: Task<Transcriber, any Error>?
+    private static var watchTask: Task<Void, Never>?
     private static let heldFile = StoredFile<[Held]>(
         URL.applicationSupportDirectory.appending(path: "dictation-held.json"))
     private static let writingLimit: TimeInterval = 120
@@ -205,6 +207,9 @@ final class LocalDictation {
 
     func stop() {
         Self.run(Self.state.stop(id, at: Self.now))
+        if let recording = Self.state.recording, recording.keyboard == id, recording.stopping {
+            Self.watch(recording.take)
+        }
     }
 
     func cancel() {
@@ -240,6 +245,7 @@ final class LocalDictation {
             capture?.start(microphone: takes[take]?.microphone)
         case .stopCapture:
             capture?.stop()
+            if let recording = state.recording, recording.stopping { watch(recording.take) }
         case .watch(let take):
             watch(take)
         case .discard(let take):
@@ -322,21 +328,19 @@ final class LocalDictation {
     }
 
     private static func watch(_ take: KeyboardDictation.Take) {
-        Task {
-            while let deadline = state.deadline(take) {
+        watchTask?.cancel()
+        watchTask = Task {
+            while !Task.isCancelled, let deadline = state.deadline(take) {
                 let wait = deadline - now
                 if wait > 0 {
-                    try? await Task.sleep(for: .seconds(wait))  // timer: a stalled dictation, or a lost touch-up
+                    do { try await Task.sleep(for: .seconds(wait)) } catch { return }  // timer: a stalled dictation
                     continue
                 }
-                if let recording = state.recording {
-                    note(
-                        !recording.kept
-                            ? "the keyboard dropped a touch-down capture no tap kept"
-                            : "the keyboard's capture \(recording.interruptedSince == nil ? "went quiet" : "stayed interrupted")",
-                        failed: recording.kept)
+                let effects = state.due(take, at: now)
+                if effects.contains(.letGoOfCapture) {
+                    note("the keyboard released a capture that did not acknowledge stop", failed: true)
                 }
-                run(state.due(take, at: now))
+                run(effects)
             }
         }
     }
@@ -642,6 +646,7 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     func tearDown() {
         onEvent = nil
         stop()
+        webView.setMicrophoneCaptureState(.none, completionHandler: nil)
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "iikb")

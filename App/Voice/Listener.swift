@@ -77,10 +77,10 @@ import VoiceModels
             Listener.shared.publish()
         }
         tokens = [
-            Dictation.observe(.finish) { keyboard in Task { await Listener.shared.finish(in: keyboard) } },
+            Dictation.observe(.finish) { keyboard in Task { await Listener.shared.finish(in: keyboard, closeAfter: true) } },
             Dictation.observe(.start) {
                 guard Listener.shared.microphone.isOn else { return }
-                Task { await Listener.shared.start() }
+                Task { await Listener.shared.start(requiresOpenMic: true) }
             },
             Dictation.observe(.cancel) { Listener.shared.cancel() },
             Dictation.observe(.micOff) { Task { await Listener.shared.turnMicOff() } },
@@ -101,9 +101,9 @@ import VoiceModels
     }
 
     /// Returns once the microphone is recording, which iOS starts only with the app in front.
-    func start() async {
+    func start(requiresOpenMic: Bool = false) async {
         _ = await tail?.value
-        guard recording == nil else { return }
+        guard recording == nil, !requiresOpenMic || (microphone.isOn && !micOffOnceWritten) else { return }
         micOff?.cancel()
         micOffOnceWritten = false
         failure = nil
@@ -132,7 +132,13 @@ import VoiceModels
 
     /// Has the dictation written down and typed in `keyboard`, the keyboard you stopped it in (nil from the app's
     /// screen, for the next keyboard to show), and returns once your last word is in.
-    func finish(in keyboard: UInt64? = nil) async {
+    func finish(in keyboard: UInt64? = nil, closeAfter: Bool = false) async {
+        if closeAfter {
+            held = false
+            heldWhenTaken = nil
+            micOff?.cancel()
+            micOffOnceWritten = true
+        }
         if let take = recording, tail == nil {
             take.keyboard = keyboard
             if keyboard != nil { take.app = Dictation.host }
@@ -147,6 +153,10 @@ import VoiceModels
             write(take, tail)
         }
         _ = await tail?.value
+        if closeAfter, micOffOnceWritten, recording == nil {
+            closeMic("keyboard stopped dictating")
+            publish()
+        }
     }
 
     /// Types nothing of the dictation being recorded: it's kept in Transcripts only.

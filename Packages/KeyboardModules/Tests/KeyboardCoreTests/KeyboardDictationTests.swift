@@ -543,4 +543,43 @@ struct KeyboardDictationTests {
         #expect(dictation.sound(take, seconds: 2.5, level: 0.1, at: 2.9).isEmpty)
         #expect(dictation.sound(take, seconds: 2.6, level: 0.1, at: 3) == [.stopCapture])
     }
+
+    @Test func stoppingWithoutMoreSamplesFlushesAndReleasesCapture() {
+        var dictation = Self.recording()
+        let take = dictation.recording!.take
+        #expect(dictation.stop(Self.a, at: 2) == [.changed(Self.a)])
+        #expect(dictation.isStopping(in: Self.a))
+        #expect(dictation.deadline(take) == 3)
+        #expect(dictation.due(take, at: 2.99).isEmpty)
+        #expect(dictation.due(take, at: 3) == [.stopCapture])
+        #expect(dictation.deadline(take) == 4)
+        #expect(dictation.due(take, at: 4) == [.stopCapture, .write(take), .changed(Self.a), .letGoOfCapture])
+        #expect(dictation.recording == nil)
+        #expect(!dictation.isStopping(in: Self.a))
+        #expect(!dictation.hasCapture)
+        #expect(dictation.ended(take).isEmpty)
+        #expect(dictation.written(take, .words) == [.type(take, in: Self.a), .leave(take, typed: true), .changed(Self.a)])
+    }
+
+    @Test func aStopAcknowledgementDeadlineCannotBeExtendedByAudio() {
+        var dictation = Self.recording()
+        let take = dictation.recording!.take
+        _ = dictation.stop(Self.a, at: 2)
+        #expect(dictation.sound(take, seconds: 2.5, level: 0.1, at: 3) == [.stopCapture])
+        #expect(dictation.sound(take, seconds: 2.7, level: 0.1, at: 3.9).isEmpty)
+        #expect(dictation.deadline(take) == 4)
+        #expect(dictation.due(take, at: 4).contains(.letGoOfCapture))
+        #expect(dictation.writing(in: Self.a) == [2.7])
+    }
+
+    @Test func normalStopAcknowledgementPreservesAudioWithoutForcingRelease() {
+        var dictation = Self.recording()
+        let take = dictation.recording!.take
+        _ = dictation.stop(Self.a, at: 2)
+        #expect(dictation.due(take, at: 3) == [.stopCapture])
+        _ = dictation.sound(take, seconds: 2.3, level: 0.01, at: 3.1)
+        #expect(dictation.ended(take) == [.stopCapture, .write(take), .changed(Self.a)])
+        #expect(dictation.writing(in: Self.a) == [2.3])
+        #expect(dictation.deadline(take) == nil)
+    }
 }
