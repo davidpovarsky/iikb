@@ -56,4 +56,116 @@ struct NivPadParityTests {
             #expect(KeyFace(Key(.dictate), trailing: false, context: face).content == .symbol("mic"))
         }
     }
+
+    @Test func hebrewNumericRowsMatchMeasuredApplePad() {
+        // Stock iPad Air 11-inch M3, iPadOS 27.2 (24B8117), portrait.
+        let reference: [(KeyboardLayer, [String])] = [
+            (.numbers, ["1234567890", "!@#₪_-׳״()", "%…&;:=+/?"]),
+            (.symbols, ["1234567890", "^$€£[]’”<>", "§|´*•{}\\~"]),
+        ]
+        for (layer, expected) in reference {
+            for size in [Size(width: 820, height: 1180), Size(width: 1180, height: 820)] {
+                var settings = KeyboardSettings()
+                settings.languages = [.hebrew]
+                var context = LayoutContext(device: .pad, layer: layer, showsGlobe: true, screen: size, settings: settings)
+                context.showsLanguageSwitch = true
+                let g = KeyboardGeometry(context, screen: size, style: .ios27)
+                let rows = g.layout.rows
+                #expect(rows.count == 4)
+                for i in 0..<3 {
+                    let row = rows[i].compactMap { item -> String? in
+                        guard case .key(let key) = item, case .character(let value) = key.action else { return nil }
+                        return value
+                    }.joined()
+                    #expect(row == expected[i])
+                }
+                #expect(g.grid.rows[0].first?.key.action == .tab)
+                #expect(g.grid.rows[0].last?.key.action == .delete)
+                #expect(g.grid.rows[1].first?.key.action == (layer == .numbers ? .undo : .redo))
+                #expect(g.grid.rows[2].first?.key.action == .layer(layer == .numbers ? .symbols : .numbers))
+                #expect(g.grid.rows[2].last?.key.action == .return)
+                #expect(g.layout.keys.filter { $0.action == .layer(.letters) }.count == 2)
+                #expect(!g.layout.keys.contains { $0.action == .switchLanguage })
+                for row in g.grid.rows {
+                    for k in row {
+                        #expect(k.frame.width > 0)
+                        #expect(k.frame.x >= 0 && k.frame.x + k.frame.width <= size.width + 0.5)
+                    }
+                    for (a, b) in zip(row,row.dropFirst()) {
+                        #expect(a.frame.x + a.frame.width <= b.frame.x + 0.5)
+                    }
+                }
+                if size.width == 820 {
+                    for (row, centers) in [(0,[103.5,168.5,233.5,298.5,363.5,428.25,493.0,558.0,623.0,688.0]),
+                                           (1,[136.0,201.0,266.0,331.0,395.75,460.5,525.5,590.5,655.5,720.5]),
+                                           (2,[168.5,233.5,298.5,363.5,428.25,493.0,558.0,623.0,688.0])] {
+                        let keys = g.grid.rows[row].filter { k in
+                            if case .character = k.key.action { return true }
+                            return false
+                        }
+                        #expect(keys.count == centers.count)
+                        for (key, x) in zip(keys, centers) {
+                            #expect(abs(key.frame.midX - x) <= 5, "\(layer) row \(row) center \(key.frame.midX) vs \(x)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func englishNumericRowsRemainUnchanged() {
+        for layer in [KeyboardLayer.numbers, .symbols] {
+            var settings = KeyboardSettings()
+            settings.languages = [.english]
+            let context = LayoutContext(device: .pad, layer: layer, screen: Size(width: 820, height: 1180), settings: settings)
+            let rows = Layouts.layout(for: context).rows
+            func chars(_ i: Int) -> String {
+                rows[i].compactMap { item -> String? in
+                    guard case .key(let key) = item, case .character(let value) = key.action else { return nil }
+                    return value
+                }.joined()
+            }
+            #expect(chars(0) == "1234567890")
+            #expect(chars(1) == (layer == .numbers ? #"@#$&*()'""# : "€£¥_^[]{}"))
+            #expect(chars(2) == (layer == .numbers ? "%-+=/;:,." : "§|~…\\<>!?"))
+        }
+    }
+
+    @Test func actualHebrewLayerKeysInsertScalarsAndMatchAppleTransitions() {
+        // Measured by StockSymbolProbe.testNativeScalarPairs on iPadOS 27.2.
+        let expected: [String: String] = [
+            "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"
+        ]
+        for layer in [KeyboardLayer.numbers, .symbols] {
+            for smart in [true, false] {
+                var settings = KeyboardSettings()
+                settings.languages = [.hebrew]
+                settings.autoCapitalization = false
+                settings.autoCorrection = false
+                settings.smartPunctuation = smart
+                let context = LayoutContext(device: .pad, layer: layer, screen: Size(width: 820, height: 1180), settings: settings)
+                for key in Layouts.layout(for: context).keys {
+                    guard case .character(let glyph) = key.action else { continue }
+                    var engine = TypingEngine()
+                    engine.settings = settings
+                    let doc = TestDocument("שלום ")
+                    engine.documentChanged(doc)
+                    engine.perform(.layer(layer), in: doc)
+                    engine.handle(.type(key, Tap(x: 0, y: 0, key: glyph)), in: doc)
+                    #expect(doc.text == "שלום " + (expected[glyph] ?? glyph))
+                    #expect(engine.layer == (glyph == "׳" || glyph == "’" ? .letters : layer))
+                    #expect(!doc.text.unicodeScalars.contains { [0x200E, 0x200F, 0x202E].contains($0.value) })
+                }
+            }
+        }
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        let doc = TestDocument("שלום ")
+        engine.documentChanged(doc)
+        engine.perform(.layer(.symbols), in: doc)
+        engine.handle(.type(Key.character(">"), Tap(x: 0, y: 0, key: ">")), in: doc)
+        engine.handle(.type(Key.character("<"), Tap(x: 0, y: 0, key: "<")), in: doc)
+        engine.handle(.paste("<literal>"), in: doc)
+        #expect(doc.text == "שלום <><literal>")
+    }
 }

@@ -185,7 +185,7 @@ public struct TypingEngine {
             write(typed, in: document)
             tally.characters += typed.count
             self.revert?.trailing = typed
-            if layer != .letters, Self.returnsToLetters.contains(key) { layer = .letters }
+            if layer != .letters, returnsToLetters(after: key) { layer = .letters }
             if shiftHold != nil { shiftHold = .typedWhileHeld }
             _ = expands(.immediately, trailing: "", in: document)
         case .space:
@@ -302,6 +302,8 @@ public struct TypingEngine {
         case "[": return "]"
         case "]": return "["
         case "{": return "}"
+        case "<" where layer == .symbols: return ">"
+        case ">" where layer == .symbols: return "<"
         case "}": return "{"
         default: return glyph
         }
@@ -586,7 +588,7 @@ public struct TypingEngine {
             query += key
         case .character(let key):
             query += shift.isUppercase && layer == .letters ? key.uppercased() : key
-            if Self.returnsToLetters.contains(key) { layer = .letters }
+            if returnsToLetters(after: key) { layer = .letters }
         case .space:
             query += " "
             layer = .letters
@@ -801,6 +803,10 @@ public struct TypingEngine {
 
 extension TypingEngine {
     static let returnsToLetters: Set<String> = ["'"]
+
+    private func returnsToLetters(after key: String) -> Bool {
+        Self.returnsToLetters.contains(key) || (settings.letters == .hebrew && (key == "׳" || key == "’"))
+    }
     static let wordEnders: Set<String> = [".", ",", "!", "?", ";", ":"]
     static let sentenceEnders: Set<Character> = [".", "!", "?"]
     static let closers: Set<Character> = [")", "]", "\"", "'", "”", "’"]

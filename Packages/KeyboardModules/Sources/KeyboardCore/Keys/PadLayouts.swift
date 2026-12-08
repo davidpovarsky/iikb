@@ -1,6 +1,9 @@
 enum PadLayouts {
     static func layout(for context: LayoutContext) -> KeyboardLayout {
-        switch context.layer {
+        if context.letters == .hebrew, context.layer != .letters {
+            return hebrewNumberLayer(context)
+        }
+        return switch context.layer {
         case .letters:
             context.letters == .hebrew ? hebrewLetters(context) : letters(context, Letters.of(context.letters))
         case .numbers:
@@ -21,6 +24,18 @@ enum PadLayouts {
                 bottomRow(context, layerKey: .letters),
             ])
         }
+    }
+
+    private static func hebrewNumberLayer(_ context: LayoutContext) -> KeyboardLayout {
+        let symbols = context.layer == .symbols
+        return KeyboardLayout(rows: [
+            [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys("1234567890") + [delete],
+            [.key(Key(symbols ? .redo : .undo, width: .pitch(1.5)))]
+                + RowItem.keys(symbols ? "^$€£[]’”<>" : "!@#₪_-׳״()") + [.spacer(.fill)],
+            [.key(Key(.layer(symbols ? .numbers : .symbols), width: .pitch(2)))]
+                + RowItem.keys(symbols ? "§|´*•{}\\~" : "%…&;:=+/?") + [returnKey],
+            bottomRow(context, layerKey: .letters),
+        ])
     }
 
     static func hebrewLetters(_ context: LayoutContext, compact: Bool = false) -> KeyboardLayout {
