@@ -1,3 +1,4 @@
-- Coming back to an app: type in one app, switch to another, then come back and type again. The keyboard should still know the words it learned from you and how you tap, and keep learning them. Corrections and suggestions shouldn't get worse after a while of switching apps.
-- Dictation through a long day: keep iikb as your keyboard while you switch between many apps for hours, then dictate. What you say should still be typed where you are.
-- Dictation with the mic off: turn off the mic switch at the top of Home, then tap the mic in the keyboard. It dictates by itself, without opening iikb, and lands in Transcripts. Try a notification mid-sentence and tapping stop right as you finish.
+- Dictation, rebuilt underneath: tap the mic, talk, tap stop. It should look and work as before. What you say is typed where you are, the last word isn't cut off, and it lands in Transcripts. Try it in a chat too.
+- Dictation with the mic off: turn off the mic switch at the top of Home, then tap the mic in the keyboard. It dictates by itself, without opening iikb. Try a notification mid-sentence and tapping stop right as you finish.
+- Chats: if you've added an extension in the app, open its chat from the menu, send a message and a photo, then switch chats. Everything should work as before.
+- A long day: keep iikb as your keyboard while you switch between many apps for hours. Keys should answer at once, and holding a key or delete should never keep repeating after you let go.
