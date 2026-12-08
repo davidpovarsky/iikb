@@ -33,6 +33,9 @@ public final class Corrector {
     }
 
     let lexicon: Lexicon?
+    var strictHebrewMode: Bool { corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed }
+    var rankingHistory: TypingMemory { strictHebrewMode ? memory.hebrewHistory(hebrewPredictionMode) : memory }
+    var rankingAvailable: Bool { !strictHebrewMode || hebrewDomainLexicon != nil }
     /// How many of the words in `memory` the lexicon doesn't know, counted once and then kept up to date.
     private var novel: Int?
     private var typedIndex: Vocabulary.TypedIndex?
@@ -73,8 +76,9 @@ public final class Corrector {
         self.hebrewNativeSupplement = hebrewNativeSupplement
         self.contextCandidates = contextCandidates
         self.source = source
-        self.network = network
-        self.lexicon = source as? Lexicon
+        let strict = corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed
+        self.network = strict ? nil : network
+        self.lexicon = (strict ? hebrewDomainLexicon : nil) ?? (source as? Lexicon)
     }
 
     /// A corrector with the same words, touches and grid, and caches of its own.
@@ -114,6 +118,7 @@ public final class Corrector {
     /// Counts a word you kept, after the one before it.
     public func record(_ word: String, after previous: String?, earlier: String? = nil) {
         let total = memory.total
+        let rankingTotal = rankingHistory.total
         memory.record(word, after: previous, earlier: earlier)
         if usesWeightedHebrew, Self.isHebrewWord(word) {
             memory.recordHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
@@ -122,7 +127,7 @@ public final class Corrector {
             if memory.apps == nil { memory.apps = [:] }
             memory.apps?[app, default: AppWords()].record(Words.plain(word), after: previous.map(Words.plain))
         }
-        recount(word, by: 1, since: total)
+        recount(word, by: 1, since: rankingTotal)
         if memory.total == total + 1 {
             typedIndex?.record(word, after: previous, count: memory.counts[Words.plain(word), default: 0])
         } else {
@@ -132,22 +137,22 @@ public final class Corrector {
 
     /// Takes back one count of a word you didn't keep after all.
     public func forget(_ word: String, after previous: String?, earlier: String? = nil) {
-        let total = memory.total
+        let rankingTotal = rankingHistory.total
         memory.forget(word, after: previous, earlier: earlier)
         if usesWeightedHebrew, Self.isHebrewWord(word) {
             memory.forgetHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
         }
         if let app { memory.apps?[app]?.forget(Words.plain(word), after: previous.map(Words.plain)) }
-        recount(word, by: -1, since: total)
+        recount(word, by: -1, since: rankingTotal)
         typedIndex = nil
     }
 
     /// Any other change to what's learned, or a memory in its place.
     public func changeMemory(_ change: (inout TypingMemory) -> Void) {
-        let counts = memory.counts
+        let counts = rankingHistory.counts
         version += 1
         change(&memory)
-        if memory.counts != counts {
+        if rankingHistory.counts != counts {
             novel = nil
             ownWords = nil
         }
@@ -158,19 +163,20 @@ public final class Corrector {
     /// The words you type that a dictation may become (`Vocabulary.TypedIndex`), read from `memory` once and then kept up
     /// to date as you type.
     public var typedWords: Vocabulary.Typed {
-        guard let lexicon else { return Vocabulary.Typed() }
-        if typedIndex == nil { typedIndex = Vocabulary.TypedIndex(memory, lexicon: lexicon) }
+        guard let shared = source as? Lexicon else { return Vocabulary.Typed() }
+        if typedIndex == nil { typedIndex = Vocabulary.TypedIndex(memory, lexicon: shared) }
         return typedIndex!.typed
     }
 
     private func recount(_ word: String, by step: Int, since total: Int) {
+        let current = rankingHistory.total
         let own = lexicon?.logProbability(of: Words.plain(word)) == nil
-        if memory.total == total + step, let count = novel {
+        if current == total + step, let count = novel {
             novel = own ? count + step : count
-        } else if memory.total != total {
+        } else if current != total {
             novel = nil
         }
-        if own || memory.total != total + step { ownWords = nil }
+        if own || current != total + step { ownWords = nil }
         forgetRankings()
     }
 
@@ -187,7 +193,7 @@ public final class Corrector {
     /// Contact names from `UILexicon` include everyday words ("A", "My", "The"). Typed lowercase, those mean the word,
     /// so a name the lexicon spells lowercase is left out.
     public func setNames(_ words: [String]) {
-        let names = words.filter { lexicon?.canonical($0) != $0.lowercased() }
+        let names = words.filter { (source as? Lexicon)?.canonical($0) != $0.lowercased() }
         self.names = Dictionary(names.map { ($0.lowercased(), $0) }) { first, _ in first }
     }
 
@@ -360,7 +366,7 @@ public final class Corrector {
     /// knows no better counts as one word of the lexicon's, so "m" offers "my" before a contact called "M3". `context` is
     /// the text before the word.
     func completions(for typed: TypedWord, context: String?) -> [String] {
-        guard let lexicon else { return [] }
+        guard rankingAvailable, let lexicon else { return [] }
         let earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
         let expected = context.flatMap(expected(after:))
         let model = languageModel(lexicon)
@@ -373,7 +379,7 @@ public final class Corrector {
             first
         }
         let following =
-            TypingMemory.contexts(typed.previous, earlier).flatMap(memory.predictions(after:))
+            TypingMemory.contexts(typed.previous, earlier).flatMap(rankingHistory.predictions(after:))
             .filter { $0.lowercased().hasPrefix(literal) }
             + (expected?.likeliest(24, startingWith: typed.text) ?? []).map { lexicon.canonical($0) ?? $0 }
             + names(startingWith: typed.text)
@@ -467,8 +473,8 @@ extension Corrector {
     }
 
     private func rank(_ typed: TypedWord, alone: Bool, inRun: Bool) -> [Candidate] {
-        guard let lexicon, !typed.text.isEmpty else { return [] }
-        let words = alone ? TypingMemory() : memory
+        guard rankingAvailable, let lexicon, !typed.text.isEmpty else { return [] }
+        let words = alone ? TypingMemory() : rankingHistory
         let model =
             alone
             ? LanguageModel(lexicon: lexicon, memory: words, letters: letters(lexicon).letters)
@@ -617,6 +623,10 @@ extension Corrector {
 
     func isKnown(_ word: TypedWord) -> Bool {
         if memory.isKept(word.text) { return true }
+        if strictHebrewMode, Self.isHebrewWord(word.text) {
+            return source.isWord(word.text) || hebrewValidity?.contains(word.text) == true ||
+                rankingHistory.count(of: word.text) > 1
+        }
         if let (_, rest) = elided(word) { return isKnown(rest) }
         guard lexicon?.isWord(word.text) == true || memory.count(of: word.text) > 1 else { return false }
         guard let lexicon else { return true }
@@ -695,9 +705,10 @@ extension Corrector {
 
     private func ownWords(_ lexicon: Lexicon) -> Lexicon {
         if let ownWords { return ownWords }
+        let history = rankingHistory
         let words = Lexicon(
-            counts: memory.familiar.filter { lexicon.logProbability(of: $0) == nil }.map {
-                (word: $0, count: Double(max(memory.count(of: $0), 1)))
+            counts: history.familiar.filter { lexicon.logProbability(of: $0) == nil }.map {
+                (word: $0, count: Double(max(history.count(of: $0), 1)))
             },
             letters: lexicon.letters)
         ownWords = words
@@ -705,11 +716,12 @@ extension Corrector {
     }
 
     func languageModel(_ lexicon: Lexicon) -> LanguageModel {
-        let novel = novel ?? LanguageModel.novel(in: memory, lexicon: lexicon)
+        let history = rankingHistory
+        let novel = novel ?? LanguageModel.novel(in: history, lexicon: lexicon)
         self.novel = novel
         return LanguageModel(
-            lexicon: lexicon, memory: memory, novel: novel, app: app.flatMap { memory.apps?[$0] },
-            letters: letters(lexicon).letters)
+            lexicon: lexicon, memory: history, novel: novel,
+            app: app.flatMap { history.apps?[$0] }, letters: letters(lexicon).letters)
     }
 }
 
@@ -718,7 +730,7 @@ extension Corrector {
     /// missing when it was a stray space before a word ("ut" → "but") or after one ("jo" → "job").
     func joined(_ first: TypedWord?, space: Tap, _ second: TypedWord?) -> String? {
         let parts = [first, second].compactMap { $0 }
-        guard let lexicon, !parts.isEmpty, parts.allSatisfy({ !$0.text.isEmpty && $0.taps.count == $0.text.count }),
+        guard rankingAvailable, let lexicon, !parts.isEmpty, parts.allSatisfy({ !$0.text.isEmpty && $0.taps.count == $0.text.count }),
             case let keys = memory.touches.layout(grid),
             let asSpace = keys.logLikelihood(x: space.x, y: space.y, for: " "),
             let letter = letters(lexicon).keys.compactMap({ $0 }).filter({ $0 != "'" }).max(by: {
@@ -732,7 +744,7 @@ extension Corrector {
             previous: first?.previous ?? second?.previous)
         guard
             let word = ranked(together).first(where: {
-                !$0.isCompletion && (lexicon.isWord($0.word) || memory.count(of: $0.word) > 1)
+                !$0.isCompletion && (lexicon.isWord($0.word) || rankingHistory.count(of: $0.word) > 1)
             })
         else { return nil }
         var apart = 0.0
@@ -790,7 +802,7 @@ extension Corrector {
     func missedSpaces(_ typed: TypedWord, context: String? = nil) -> (words: String, odds: Double)? {
         let letters = Array(typed.text)
         let spaced = letters.contains(" ")
-        guard let lexicon, letters.count >= 3, grid.index(of: " ") != nil, spaced || !isKnown(typed),
+        guard rankingAvailable, let lexicon, letters.count >= 3, grid.index(of: " ") != nil, spaced || !isKnown(typed),
             elided(typed) == nil
         else { return nil }
         let taps = aligned(typed.taps, to: letters)
@@ -805,7 +817,7 @@ extension Corrector {
         let predictUnit = model.predictor(after: nil, earlier: nil, expected: afterNumber)
         func unitPrior(_ unit: String) -> Double { unit.isEmpty ? 0 : predictUnit(unit) }
         func isWord(_ word: String) -> Bool {
-            lexicon.isWord(word) || memory.count(of: word) > 1 || memory.isKept(word)
+            lexicon.isWord(word) || rankingHistory.count(of: word) > 1 || memory.isKept(word)
         }
         /// A number and the word typed right after it, if any: a unit ("hr", "pm") or the start of a missed space.
         func number(_ range: Range<Int>) -> Candidate? {
@@ -915,7 +927,7 @@ extension Corrector {
     /// `correcting` (Auto-Correction off), each word stays as typed.
     func spaced(_ run: TypedWord, context: String, correcting: Bool) -> String? {
         let letters = Array(run.text)
-        guard let lexicon, run.taps.count == letters.count, !memory.isKept(run.text) else { return nil }
+        guard rankingAvailable, let lexicon, run.taps.count == letters.count, !memory.isKept(run.text) else { return nil }
         let keys = memory.touches.layout(grid)
         let novelty = languageModel(lexicon).novelty
         var words: [String] = []

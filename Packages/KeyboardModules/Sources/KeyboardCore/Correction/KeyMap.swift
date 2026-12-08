@@ -49,7 +49,7 @@ public struct KeyMap: Sendable {
 extension Corrector {
     /// The key map for the next touch after `prefix` (`nil` where words aren't expected).
     func keyMap(after prefix: String?) -> KeyMap {
-        let next = prefix.flatMap { prefix in
+        let next = (rankingAvailable ? prefix : nil).flatMap { prefix in
             lexicon.map { letters($0).keyOdds(languageModel($0).next(after: prefix.lowercased())) }
         }
         return KeyMap(grid: grid, touches: memory.touches.layout(grid), next: next)

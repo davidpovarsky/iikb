@@ -104,9 +104,7 @@ extension Corrector {
         let strict = hebrewPredictionMode != .mixed
         guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }) }
         let history = memory.hebrewHistory(hebrewPredictionMode)
-        let model = strict
-            ? LanguageModel(lexicon: hebrewDomainLexicon!, memory: history)
-            : languageModel(lexicon)
+        let model = languageModel(lexicon)
         let next = strict ? nil : expected(after: context)
         let predict = model.predictor(after: previous, earlier: earlier, expected: next)
         var curated: [String: Double] = [:]
@@ -180,11 +178,12 @@ extension Corrector {
             Self.isHebrewWord($0) && $0 != prefix && $0.hasPrefix(prefix)
         }.uniqued
         guard !offered.isEmpty else { return ranked }
-        var scores: [String: Double] = [:]
-        for (i, word) in ranked.prefix(20).enumerated() { scores[word, default: 0] += 1 / Double(i + 2) }
-        for (i, word) in offered.prefix(12).enumerated() { scores[word, default: 0] += 1 / Double(i + 2) }
-        let fused = scores.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
-        return (fused + ranked).uniqued
+        let validated = offered.filter { source.isWord($0) || hebrewValidity?.contains($0) == true }
+        // Rank both sources with the same context probability. Unvalidated system completions can fill
+        // empty manual slots, but cannot displace a ranked word or become automatic corrections.
+        let fused = (ranked + validated).uniqued.map { ($0, ranking.score($0)) }
+            .sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 > $1.1 }.map(\.0)
+        return (fused + offered).uniqued
     }
 
     /// The earlier corpus is an independent ranking signal, not a fixed slot in the bar.
@@ -268,7 +267,8 @@ extension Corrector {
         // When the literal is a prefix, a real completion must be visible, not crowded out by unrelated corrections.
         if let first = exact.first { add(first, .candidate) }
         if correcting && !source.isWord(word.text), let first = edits.first { add(first, .candidate) }
-        if correcting && guessing && hebrewPredictionMode != .sacred && !memory.isKept(word.text),
+        for candidate in exact { add(candidate, .candidate) }
+        if result.count < 3 && correcting && guessing && hebrewPredictionMode != .sacred && !memory.isKept(word.text),
             let system = hebrewSystemCandidates, CorpusContextIndex.normalized(system.prefix) == prefix {
             // System spelling guesses are manual alternatives only, never automatic replacements.
             let alternatives = system.guesses.map(CorpusContextIndex.normalized).filter {
@@ -277,7 +277,6 @@ extension Corrector {
             }
             if let first = alternatives.first(where: { !seen.contains($0) }) { add(first, .candidate) }
         }
-        for candidate in exact { add(candidate, .candidate) }
         if correcting && guessing && result.count < 3,
             let fix = correction(for: word, context: context, guessing: guessing) {
             add(fix, applying ? .correction : .candidate)
