@@ -33,6 +33,7 @@ public enum SettingsStore {
 
     /// The settings with a value picked from a list, each kept as its raw value. Character Preview and Haptic Feedback
     /// were switches under their old keys, which stand in until a new value is kept.
+    private static let hebrewPrediction = Choice(key: "hebrewPredictionMode", path: \.hebrewPredictionMode)
     private static let theme = Choice(key: "theme", path: \.theme)
     private static let themeAppearance = Choice(key: "themeAppearance", path: \.themeAppearance)
     private static let stopAnimation = Choice(key: "stopAnimation", path: \.stopAnimation)
@@ -63,7 +64,7 @@ public enum SettingsStore {
     private static let choices: [any Picked] = [
         theme, themeAppearance, stopAnimation, characterPreview, haptics, keySpacing, keyRoundness, dictationStyle,
         dictationEditing, dictationLists, leadingButton, clipboardLength, globeKey, actions, aroundSpace,
-        currency, emojiGrid, snippetExpansion,
+        currency, emojiGrid, snippetExpansion, hebrewPrediction,
     ]
     private static let skinToneKey = "skinTone"
     private static let customEmojiKey = "customEmoji"

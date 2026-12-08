@@ -69,6 +69,23 @@ nonisolated public enum LanguageFiles {
         Bundle.module.url(forResource: "he-dicta-noncommercial", withExtension: "lexicon", subdirectory: "Languages") != nil
     }
 
+    private static func domainLexicon(_ name: String) -> Lexicon? {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "lexicon", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url) else { return nil }
+        return Lexicon(bytes: bytes)
+    }
+
+    private static let modernHebrew = domainLexicon("he-modern")
+    private static let sacredHebrew = domainLexicon("he-sacred")
+
+    public static func hebrewLexicon(for mode: HebrewPredictionMode) -> Lexicon? {
+        switch mode {
+        case .mixed: nil
+        case .modern: modernHebrew
+        case .sacred: sacredHebrew
+        }
+    }
+
     public static let hebrewValidity: HebrewValidityIndex? = {
         guard includesDictaWordlist,
               let url = Bundle.module.url(forResource: "he-dicta-valid", withExtension: "words", subdirectory: "Languages"),

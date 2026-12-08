@@ -1,0 +1,61 @@
+{
+  "schema": "Niv domain HXL2 and optional 5-gram HXC2 supplement",
+  "sources": {
+    "modern": {
+      "trainLines": 191134,
+      "tokens": 956593,
+      "types": 64146,
+      "sourceSHA256": {
+        "tatoeba-heb-detailed.tsv.bz2": "acb7b0765d95224551c5692234dfc25de3d5fb87667d118bbf716fd438dd834f"
+      },
+      "fourWordContexts": 9674
+    },
+    "torah": {
+      "trainLines": 851459,
+      "tokens": 3995932,
+      "types": 199910,
+      "sourceSHA256": {
+        "sefaria_cc0_lines_niqqud_he_v3.txt": "05263c3ab09b703fdd63e7787e989a3e75708f01c9d311cdac510dd858a7796d"
+      },
+      "fourWordContexts": 18171
+    },
+    "aramaic": {
+      "trainLines": 65479,
+      "tokens": 295417,
+      "types": 41245,
+      "sourceSHA256": {
+        "sefaria_cc0_lines_plain_arc_v3.txt": "f3f4e8788c65eea4be136aa68483d136a17efaea58ecdf2eb70a98210899135e",
+        "sefaria_cc0_lines_niqqud_arc_v3.txt": "c8a42f4326fdbba02c6eff619b9bc85cb4bb0c5125fa90e5752b735d6fa27f3c"
+      },
+      "fourWordContexts": 471
+    }
+  },
+  "packs": {
+    "he-modern.lexicon": {
+      "words": 64146,
+      "nodes": 120036,
+      "bytes": 960392,
+      "sha256": "148e21293b35d75964ed9d254f2fbe35b870c70747cba002a30d642005703428",
+      "weights": {
+        "modern": 1
+      }
+    },
+    "he-sacred.lexicon": {
+      "words": 209363,
+      "nodes": 332656,
+      "bytes": 2661352,
+      "sha256": "f41e7caded7e87f1b9b0456deedc10327a7414a4a755e0895f42ab65992dc130",
+      "weights": {
+        "torah": 0.75,
+        "aramaic": 0.25
+      }
+    },
+    "he-context-v4.contexts": {
+      "rows": 241427,
+      "newContexts": 28316,
+      "bytes": 28314354,
+      "sha256": "ab40bd34c209669cbdbb83be269ff95d4a5b0f594dc8e1ae26371ae3e6544e51",
+      "baselineSHA256": "a63240e292a78eb3ab24a702c443f43aa0ec6d33c8ac0eb82daca7127419f7d7"
+    }
+  }
+}

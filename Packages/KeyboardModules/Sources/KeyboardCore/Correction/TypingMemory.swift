@@ -8,6 +8,22 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     public private(set) var keysAfterSpace = 0
     public var touches = TouchModel()
     public var apps: [String: AppWords]?
+    private var hebrewDomains: [String: TypingMemory]?
+
+    func hebrewHistory(_ mode: HebrewPredictionMode) -> TypingMemory {
+        mode == .mixed ? self : hebrewDomains?[mode.rawValue] ?? TypingMemory()
+    }
+
+    mutating func recordHebrew(_ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode) {
+        guard mode != .mixed else { return }
+        if hebrewDomains == nil { hebrewDomains = [:] }
+        hebrewDomains?[mode.rawValue, default: TypingMemory()].record(word, after: previous, earlier: earlier)
+    }
+
+    mutating func forgetHebrew(_ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode) {
+        guard mode != .mixed else { return }
+        hebrewDomains?[mode.rawValue]?.forget(word, after: previous, earlier: earlier)
+    }
 
     static let capacity = 20_000
 

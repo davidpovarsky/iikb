@@ -7,6 +7,9 @@ public final class Corrector {
     public let legacyHebrewCorpus: CorpusContextIndex?
     public let hebrewNativeSupplement: (any HebrewNativeSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
+    public let hebrewPredictionMode: HebrewPredictionMode
+    public let hebrewDomainLexicon: Lexicon?
+    var hebrewSystemCandidates: HebrewSystemCandidates?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
@@ -60,7 +63,10 @@ public final class Corrector {
     public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
                 corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
                 legacyHebrewCorpus: CorpusContextIndex? = nil,
-                hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil) {
+                hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
+                hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil) {
+        self.hebrewPredictionMode = hebrewPredictionMode
+        self.hebrewDomainLexicon = hebrewDomainLexicon
         self.hebrewValidity = hebrewValidity
         self.corpusContext = corpusContext
         self.legacyHebrewCorpus = legacyHebrewCorpus
@@ -75,7 +81,8 @@ public final class Corrector {
     func snapshot() -> Corrector {
         let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
                              corpusContext: corpusContext, hebrewValidity: hebrewValidity,
-                             legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement)
+                             legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
+                             hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -94,6 +101,7 @@ public final class Corrector {
 
     /// Keeps what a snapshot ranked, if this corrector's words, touches and grid haven't changed since.
     func adopt(_ snapshot: Corrector) {
+        guard source === snapshot.source, hebrewPredictionMode == snapshot.hebrewPredictionMode else { return }
         reading = snapshot.reading ?? reading
         unknown = unknown ?? snapshot.unknown
         guard snapshot.generation == generation else { return }
@@ -107,6 +115,9 @@ public final class Corrector {
     public func record(_ word: String, after previous: String?, earlier: String? = nil) {
         let total = memory.total
         memory.record(word, after: previous, earlier: earlier)
+        if usesWeightedHebrew, Self.isHebrewWord(word) {
+            memory.recordHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
+        }
         if let app {
             if memory.apps == nil { memory.apps = [:] }
             memory.apps?[app, default: AppWords()].record(Words.plain(word), after: previous.map(Words.plain))
@@ -123,6 +134,9 @@ public final class Corrector {
     public func forget(_ word: String, after previous: String?, earlier: String? = nil) {
         let total = memory.total
         memory.forget(word, after: previous, earlier: earlier)
+        if usesWeightedHebrew, Self.isHebrewWord(word) {
+            memory.forgetHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
+        }
         if let app { memory.apps?[app]?.forget(Words.plain(word), after: previous.map(Words.plain)) }
         recount(word, by: -1, since: total)
         typedIndex = nil
@@ -197,6 +211,7 @@ public final class Corrector {
             if source.isWord(word.text) || hebrewValidity?.contains(word.text) == true { return nil }
             let local = hebrewOrthographicAlternatives(word.text, context: context, previous: word.previous)
             if local.count == 1 { return local[0] }
+            if hebrewPredictionMode != .mixed { return nil }
         }
         // Rare theoretical Dicta forms may be legitimate; do not automatically replace them with common words.
         if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true { return nil }
