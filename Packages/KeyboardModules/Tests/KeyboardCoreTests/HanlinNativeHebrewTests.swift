@@ -44,7 +44,8 @@ struct HanlinNativeHebrewTests {
     }
 
     @Test func providerSurvivesSnapshotAndDoesNotChangeKnownWordsOrPredictions() throws {
-        let lexicon = Lexicon(counts: [("מקלדת", 10.0), ("מקלדות", 9.0), ("שלום", 15.0)])
+        let counts: [(word: String, count: Double)] = [("מקלדת", 10.0), ("מקלדות", 9.0), ("שלום", 15.0)]
+        let lexicon = Lexicon(counts: counts)
         func u32(_ n: Int) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: n >> (8 * $0)) } }
         let row = Array("@modern\t10000\t1".utf8)
         let index = try #require(CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
