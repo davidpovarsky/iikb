@@ -412,6 +412,17 @@ open class FullKeyboardViewController: UIInputViewController {
             EmojiSearch.english.held(
                 engine.settings.emojiGrid, custom: engine.settings.customEmoji, history: engine.emojiHistory)
         }
+        keyboardView.yieldTopReach = { [unowned self] point, event in
+            suggestionBar.containsSuggestionTouch(
+                at: keyboardView.convert(point, to: suggestionBar), event: event)
+        }
+        suggestionBar.selectionContext = { [unowned self] in
+            let target = document
+            return [
+                String(describing: ObjectIdentifier(target)), String(describing: engine.settings.letters),
+                target.textBeforeInput, target.textAfterInput, target.selectedText,
+            ]
+        }
         suggestionBar.onSelect = { [unowned self] in
             feedback(.input)
             engine.accept($0, in: document)

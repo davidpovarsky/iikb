@@ -34,6 +34,7 @@ public final class SuggestionBar: UIView {
     }
 
     public var onSelect: (Suggestion) -> Void = { _ in }
+    public var selectionContext: () -> [String?] = { [] }
     public var onEmoji: (String) -> Void = { _ in }
     public var onMic: () -> Void = {}
     /// A finger came down on the mic, before it's a tap.
@@ -76,6 +77,7 @@ public final class SuggestionBar: UIView {
 
     private let slots = (0..<3).map { SuggestionSlot(index: $0) }
     private let dividers = (0..<2).map { _ in UIView() }
+    private var deferredSuggestions: (words: [Suggestion], emoji: [String], theme: KeyboardTheme)?
     private var emoji: [EmojiPick] = []
     private let strip = ButtonScrollView()
     /// While a chat is read with the keys down, the chats as tabs in the suggestions' place.
@@ -137,14 +139,19 @@ public final class SuggestionBar: UIView {
     override public init(frame: CGRect) {
         super.init(frame: frame)
         for slot in slots {
-            slot.addAction(
-                UIAction { [unowned self, unowned slot] _ in
-                    if let suggestion = slot.suggestion { onSelect(suggestion) }
-                }, for: .touchUpInside)
+            slot.selectionContext = { [unowned self] in selectionContext() }
+            slot.canCommit = { [unowned self, unowned slot] in
+                !isHidden && !slot.isHidden && slot.alpha > 0.01 && slot.isUserInteractionEnabled
+            }
+            slot.onPick = { [unowned self] in onSelect($0) }
+            slot.onFinish = { [unowned self] in applyDeferredSuggestions() }
             slot.onHighlight = { [unowned self] in refreshDividers() }
             addSubview(slot)
         }
-        dividers.forEach(addSubview)
+        for divider in dividers {
+            divider.isUserInteractionEnabled = false
+            addSubview(divider)
+        }
         pasteOffer.addAction(UIAction { [unowned self] _ in onPaste() }, for: .touchUpInside)
         addSubview(pasteOffer)
         for (edit, button) in editButtons {
@@ -210,7 +217,29 @@ public final class SuggestionBar: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Only yield the keys' reach to a live suggestion, not to tools, panels or empty space.
+    public func containsSuggestionTouch(at point: CGPoint, event: UIEvent?) -> Bool {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled, bounds.contains(point),
+            let slot = hitTest(point, with: event) as? SuggestionSlot
+        else { return false }
+        return slot.suggestion != nil && slot.isEnabled
+    }
+
+    private func applyDeferredSuggestions() {
+        guard !slots.contains(where: { $0.hasPress }), let pending = deferredSuggestions else { return }
+        deferredSuggestions = nil
+        update(pending.words, emoji: pending.emoji, enabled: enabled, theme: pending.theme)
+    }
+
     public func update(_ suggestions: [Suggestion], emoji: [String], enabled: Bool, theme: KeyboardTheme) {
+        if enabled, slots.contains(where: { $0.hasPress }) {
+            deferredSuggestions = (suggestions, emoji, theme)
+            return
+        }
+        if !enabled {
+            deferredSuggestions = nil
+            slots.filter { $0.hasPress }.forEach { $0.cancelTracking(with: nil) }
+        }
         let shown = slots.indices.map { suggestions.indices.contains($0) ? suggestions[$0] : nil }
         if slots.map(\.suggestion) != shown { stylePicker.fold() }
         self.enabled = enabled
@@ -798,6 +827,19 @@ private final class EmojiPick: UIControl {
 private final class SuggestionSlot: UIControl {
     private(set) var suggestion: Suggestion?
     var onHighlight: () -> Void = {}
+    var onPick: (Suggestion) -> Void = { _ in }
+    var onFinish: () -> Void = {}
+    var selectionContext: () -> [String?] = { [] }
+    var canCommit: () -> Bool = { true }
+
+    private struct Press {
+        let suggestion: Suggestion
+        let origin: CGPoint
+        let context: [String?]
+        var cancelled = false
+    }
+    private var press: Press?
+    var hasPress: Bool { press != nil }
     private let index: Int
     private let label = UILabel()
     private let pill = UIView()
@@ -842,10 +884,65 @@ private final class SuggestionSlot: UIControl {
     func configure(_ suggestion: Suggestion?, theme: KeyboardTheme) {
         self.suggestion = suggestion
         self.theme = theme
+        isEnabled = suggestion != nil
         label.text = suggestion?.title
         accessibilityLabel = suggestion?.text
         refresh()
         setNeedsLayout()
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        guard press == nil, let suggestion, canCommit() else { return false }
+        press = Press(suggestion: suggestion, origin: touch.location(in: self), context: selectionContext())
+        isHighlighted = true
+        return true
+    }
+
+    private func accepts(_ point: CGPoint, from origin: CGPoint) -> Bool {
+        let drift: CGFloat = 18
+        return bounds.insetBy(dx: -10, dy: -12).contains(point)
+            && hypot(point.x - origin.x, point.y - origin.y) <= drift
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        guard var current = press else { return false }
+        if !accepts(touch.location(in: self), from: current.origin) {
+            current.cancelled = true
+            press = current
+        }
+        isHighlighted = !current.cancelled
+        return true
+    }
+
+    override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+        let current = press
+        let pick = current.flatMap { current -> Suggestion? in
+            guard !current.cancelled, let touch, accepts(touch.location(in: self), from: current.origin),
+                canCommit(), selectionContext() == current.context
+            else { return nil }
+            return current.suggestion
+        }
+        finishPress()
+        super.endTracking(touch, with: event)
+        if let pick { onPick(pick) }
+    }
+
+    override func cancelTracking(with event: UIEvent?) {
+        finishPress()
+        super.cancelTracking(with: event)
+    }
+
+    private func finishPress() {
+        guard press != nil else { return }
+        press = nil
+        isHighlighted = false
+        onFinish()
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard press == nil, let suggestion, canCommit() else { return false }
+        onPick(suggestion)
+        return true
     }
 
     private func refresh() {

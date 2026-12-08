@@ -1,0 +1,96 @@
+import XCTest
+
+final class NivSuggestionTouchTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var field: XCUIElement { app.textViews.firstMatch }
+    private var text: String { field.value as? String ?? "" }
+    private func key(_ id: String) -> XCUIElement {
+        app.keys.matching(identifier: "iikb." + id).firstMatch
+    }
+    private func expectText(_ expected: String) {
+        let e = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [e], timeout: 8), .completed, "Expected \(expected), received \(text)")
+    }
+    private func type(_ string: String) {
+        for c in string {
+            let k = key(c == " " ? "space" : String(c))
+            XCTAssertTrue(k.waitForExistence(timeout: 8))
+            k.tap()
+        }
+    }
+    private func start(hebrew: Bool) {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-iikbFocus", "YES"]
+        app.launch()
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        if !key("language").waitForExistence(timeout: 8) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.953)).press(forDuration: 1.2)
+            let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Niv Keyboard")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 10), app.debugDescription)
+            choice.tap()
+        }
+        XCTAssertTrue(key("language").waitForExistence(timeout: 15))
+        if !key(hebrew ? "ש" : "a").exists { key("language").tap() }
+        XCTAssertTrue(key(hebrew ? "ש" : "a").waitForExistence(timeout: 10))
+    }
+    private func suggestion(word: String) -> XCUIElement {
+        let s = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "iikb.suggestion.", word)).firstMatch
+        XCTAssertTrue(s.waitForExistence(timeout: 12), "Missing \(word): \(app.debugDescription)")
+        return s
+    }
+    func testHebrewEdgesSmallDriftAndCancelledDrag() {
+        start(hebrew: true)
+        type("מה הם ההרחבו")
+        let s = suggestion(word: "ההרחבות")
+        let before = text
+        let center = s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        center.press(forDuration: 0.05, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 35)))
+        expectText(before)
+        s.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.82)).tap()
+        expectText("מה הם ההרחבות ")
+        type("שיש באפליקצי")
+        let second = suggestion(word: "באפליקציה")
+        let p = second.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.82))
+        p.press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: 5, dy: 6)))
+        expectText("מה הם ההרחבות שיש באפליקציה ")
+        key("numbers").tap()
+        XCTAssertTrue(key("1").waitForExistence(timeout: 8))
+        key("1").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        expectText("מה הם ההרחבות שיש באפליקציה 1")
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "niv-hebrew-suggestion-touch-acceptance"
+        a.lifetime = .keepAlways
+        add(a)
+    }
+    func testHebrewNumericSuggestionsBottomEdge() {
+        start(hebrew: true)
+        key("numbers").tap()
+        XCTAssertTrue(key("1").waitForExistence(timeout: 8))
+        let s = app.descendants(matching: .any).matching(identifier: "iikb.suggestion.1").firstMatch
+        XCTAssertTrue(s.waitForExistence(timeout: 12))
+        let word = s.label
+        XCTAssertFalse(word.isEmpty)
+        s.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.82)).tap()
+        expectText(word + " ")
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "niv-hebrew-numeric-suggestion-acceptance"
+        a.lifetime = .keepAlways
+        add(a)
+    }
+    func testEnglishSuggestionEdges() {
+        start(hebrew: false)
+        type("hel")
+        let s = app.descendants(matching: .any).matching(identifier: "iikb.suggestion.2").firstMatch
+        XCTAssertTrue(s.waitForExistence(timeout: 12))
+        XCTAssertFalse(s.label.isEmpty)
+        let word = s.label
+        s.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.82)).tap()
+        expectText(word + " ")
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "niv-english-suggestion-touch-acceptance"
+        a.lifetime = .keepAlways
+        add(a)
+    }
+}
