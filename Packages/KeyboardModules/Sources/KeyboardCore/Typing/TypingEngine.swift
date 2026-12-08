@@ -290,6 +290,23 @@ public struct TypingEngine {
         suggestionsChanged()
     }
 
+    /// The layout stores the visible glyph, not a Unicode opening/closing semantic.
+    /// Apple’s Hebrew keyboard maps the right-facing glyph to the logical opening bracket.
+    /// Only real key events use this conversion: clipboard, snippets, dictated text and
+    /// programmatic logical text insertion must remain unchanged.
+    private func typedKeyGlyph(_ glyph: String) -> String {
+        guard settings.letters == .hebrew else { return glyph }
+        switch glyph {
+        case "(": return ")"
+        case ")": return "("
+        case "[": return "]"
+        case "]": return "["
+        case "{": return "}"
+        case "}": return "{"
+        default: return glyph
+        }
+    }
+
     /// Returns false for events the engine ignores, like a letter's touch down: those change nothing to redraw.
     @discardableResult
     public mutating func handle(_ event: KeyboardEvent, in document: some TextDocument) -> Bool {
@@ -322,12 +339,12 @@ public struct TypingEngine {
             perform(.character(tap.key), in: document)
             accent = tap.key
         case .type(let key, let tap):
-            perform(key.action == .space ? .space : .character(tap.key), in: document, tap: tap)
+            perform(key.action == .space ? .space : .character(typedKeyGlyph(tap.key)), in: document, tap: tap)
         case .swipe(let path):
             return swipe(path, in: document)
         case .slide(let text):
             let layer = self.layer
-            perform(.character(text), in: document)
+            perform(.character(typedKeyGlyph(text)), in: document)
             if self.layer == layer { perform(.layer(.letters), in: document) }
         case .trigger(let key) where key.action == .emoji:
             show(panel == .emoji ? nil : .emoji, in: document)
