@@ -18,6 +18,17 @@ struct LanguageFilesTests {
         try String(contentsOf: try #require(LanguageFiles.url(of: "de", in: folder)), encoding: .utf8)
     }
 
+    @Test func bundledHebrewUsesWeightedCorpusAndVendorData() throws {
+        let index = try #require(LanguageFiles.hebrewCorpus)
+        #expect(index.isWeighted)
+        #expect(index.count > 200_000)
+        #expect(LanguageFiles.hebrewLegacyCorpus?.count == 27_897)
+        #expect(LanguageFiles.lexicon("he")?.wordCount == 732_206)
+        #expect(LanguageFiles.hebrewValidity?.count == 2_899_079)
+        #expect(LanguageFiles.hebrewNetwork?.bytes.count == 1_272_168)
+        #expect(LanguageFiles.includesDictaWordlist)
+    }
+
     @Test func aListFromAnOlderManifestIsOutOfDateUntilTheNewOneIsIn() async throws {
         let old = try list("ein")
         let new = try list("zwei")

@@ -1,16 +1,21 @@
 /// Ranked corpus continuations in a mapped, immutable index. Each record is UTF-8:
-/// context, TAB, next words separated by TAB. Offsets are little-endian UInt32s.
+/// HXC1: context, TAB, next words. HXC2: domain|context, TAB, support, types, word/count pairs;
+/// @domain metadata stores token totals. Offsets are little-endian UInt32s.
 public struct CorpusContextIndex: Sendable {
     public let bytes: Bytes
     public let count: Int
     private let base: Int
+    public let isWeighted: Bool
 
     private static func u32(_ bytes: Bytes, _ at: Int) -> Int {
         (0..<4).reduce(0) { $0 | Int(bytes[at + $1]) << (8 * $1) }
     }
 
     public init?(bytes: Bytes) {
-        guard bytes.count >= 12, Array(bytes[0..<4]) == Array("HXC1".utf8) else { return nil }
+        guard bytes.count >= 12 else { return nil }
+        let header = Array(bytes[0..<4])
+        guard header == Array("HXC1".utf8) || header == Array("HXC2".utf8) else { return nil }
+        isWeighted = header == Array("HXC2".utf8)
         let count = Self.u32(bytes, 4)
         guard count > 0, count <= 1_000_000, 8 + (count + 1) * 4 <= bytes.count else { return nil }
         let base = 8 + (count + 1) * 4
@@ -60,7 +65,7 @@ public struct CorpusContextIndex: Sendable {
         return String(out)
     }
 
-    public func predictions(for context: String) -> [String] {
+    private func fields(for context: String) -> [String] {
         let key = Array(Self.normalized(context).utf8)
         var lo = 0
         var hi = count
@@ -73,5 +78,35 @@ public struct CorpusContextIndex: Sendable {
         guard let tab = row.first(where: { bytes[$0] == 9 }) else { return [] }
         return String(decoding: bytes[(tab + 1)..<row.upperBound], as: UTF8.self)
             .split(separator: "\t").map(String.init)
+    }
+
+    struct Evidence {
+        let support: Double
+        let types: Double
+        let counts: [(String, Double)]
+    }
+
+    func evidence(for context: String) -> Evidence? {
+        guard isWeighted else { return nil }
+        let values = fields(for: context)
+        guard values.count >= 2, let support = Double(values[0]), let types = Double(values[1]),
+            support.isFinite, types.isFinite, support > 0, types > 0, types <= support,
+            (values.count - 2).isMultiple(of: 2) else { return nil }
+        var counts: [(String, Double)] = []
+        var seen: Set<String> = []
+        var sum = 0.0
+        for i in stride(from: 2, to: values.count, by: 2) {
+            guard let count = Double(values[i + 1]), count.isFinite, count > 0,
+                seen.insert(values[i]).inserted else { return nil }
+            counts.append((values[i], count))
+            sum += count
+        }
+        guard sum <= support, Double(counts.count) <= types else { return nil }
+        return Evidence(support: support, types: types, counts: counts)
+    }
+
+    public func predictions(for context: String) -> [String] {
+        if !isWeighted { return fields(for: context) }
+        return evidence(for: context)?.counts.map { $0.0 } ?? []
     }
 }

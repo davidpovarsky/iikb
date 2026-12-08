@@ -113,6 +113,9 @@ extension Corrector {
     func continuation(after text: String) -> (String) -> Double {
         guard let lexicon else { return { _ in 0 } }
         let context = Words.context(before: text[text.endIndex...], in: text)
+        if usesWeightedHebrew {
+            return hebrewScoring(previous: context.previous, earlier: context.earlier, context: text).score
+        }
         return languageModel(lexicon).predictor(
             after: context.previous, earlier: context.earlier, expected: expected(after: text))
     }

@@ -1,0 +1,110 @@
+{
+  "schema": "hanlin-hebrew-neural-3",
+  "training": {
+    "modern": {
+      "trainLines": 175565,
+      "devLines": 6000,
+      "heldOutLines": 6000
+    },
+    "torah": {
+      "trainLines": 257155,
+      "devLines": 6000,
+      "heldOutLines": 6000
+    },
+    "aramaic": {
+      "trainLines": 56922,
+      "devLines": 3198,
+      "heldOutLines": 3257
+    }
+  },
+  "architecture": {
+    "vocab": 16000,
+    "width": 48,
+    "hidden": 112,
+    "steps": 3600
+  },
+  "baselineDev": {
+    "modern": {
+      "targets": 1877,
+      "coveredTargets": 1724,
+      "top3Hits": 381,
+      "top3": 0.20298348428343102
+    },
+    "torah": {
+      "targets": 1753,
+      "coveredTargets": 1509,
+      "top3Hits": 112,
+      "top3": 0.0638904734740445
+    },
+    "aramaic": {
+      "targets": 1879,
+      "coveredTargets": 1685,
+      "top3Hits": 169,
+      "top3": 0.08994145822245875
+    }
+  },
+  "chosenDev": {
+    "modern": {
+      "targets": 1877,
+      "coveredTargets": 1877,
+      "top3Hits": 407,
+      "top3": 0.21683537559936067
+    },
+    "torah": {
+      "targets": 1753,
+      "coveredTargets": 1753,
+      "top3Hits": 137,
+      "top3": 0.07815173987450086
+    },
+    "aramaic": {
+      "targets": 1879,
+      "coveredTargets": 1879,
+      "top3Hits": 189,
+      "top3": 0.10058541777541245
+    }
+  },
+  "baselineHeldOut": {
+    "modern": {
+      "targets": 2523,
+      "coveredTargets": 2295,
+      "top3Hits": 510,
+      "top3": 0.20214030915576695
+    },
+    "torah": {
+      "targets": 2272,
+      "coveredTargets": 1992,
+      "top3Hits": 169,
+      "top3": 0.0743838028169014
+    },
+    "aramaic": {
+      "targets": 2458,
+      "coveredTargets": 2220,
+      "top3Hits": 216,
+      "top3": 0.08787632221318145
+    }
+  },
+  "heldOut": {
+    "modern": {
+      "targets": 2523,
+      "coveredTargets": 2523,
+      "top3Hits": 533,
+      "top3": 0.21125644074514466
+    },
+    "torah": {
+      "targets": 2272,
+      "coveredTargets": 2272,
+      "top3Hits": 174,
+      "top3": 0.07658450704225352
+    },
+    "aramaic": {
+      "targets": 2458,
+      "coveredTargets": 2458,
+      "top3Hits": 247,
+      "top3": 0.10048820179007323
+    }
+  },
+  "baselineWeightedTop3": 0.1341679589667585,
+  "weightedTop3": 0.1412505053156839,
+  "gate": true,
+  "limitation": "Warm start from V2; same exact normalized line hash split, not document-disjoint. Target denominator is the same for both models, excluding specials and targets outside V3 vocabulary."
+}

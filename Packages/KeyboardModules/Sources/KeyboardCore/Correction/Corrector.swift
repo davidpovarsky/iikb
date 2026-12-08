@@ -4,6 +4,7 @@ public final class Corrector {
     /// Optional offline context candidates, kept separate from personal typing memory.
     public let contextCandidates: [String: [String]]
     public let corpusContext: CorpusContextIndex?
+    public let legacyHebrewCorpus: CorpusContextIndex?
     public let hebrewValidity: HebrewValidityIndex?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
@@ -56,9 +57,11 @@ public final class Corrector {
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
     public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
-                corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil) {
+                corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
+                legacyHebrewCorpus: CorpusContextIndex? = nil) {
         self.hebrewValidity = hebrewValidity
         self.corpusContext = corpusContext
+        self.legacyHebrewCorpus = legacyHebrewCorpus
         self.contextCandidates = contextCandidates
         self.source = source
         self.network = network
@@ -68,7 +71,8 @@ public final class Corrector {
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
         let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
-                             corpusContext: corpusContext, hebrewValidity: hebrewValidity)
+                             corpusContext: corpusContext, hebrewValidity: hebrewValidity,
+                             legacyHebrewCorpus: legacyHebrewCorpus)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -186,6 +190,11 @@ public final class Corrector {
             return word.text == name || word.text == word.text.uppercased() ? nil : name
         }
         guard guessing else { return nil }
+        if usesWeightedHebrew, Self.isHebrewWord(word.text) {
+            if source.isWord(word.text) || hebrewValidity?.contains(word.text) == true { return nil }
+            let local = hebrewOrthographicAlternatives(word.text, context: context, previous: word.previous)
+            if local.count == 1 { return local[0] }
+        }
         // Rare theoretical Dicta forms may be legitimate; do not automatically replace them with common words.
         if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true { return nil }
         if let (head, rest) = elided(word) {
@@ -224,6 +233,9 @@ public final class Corrector {
     func suggestions(
         for word: TypedWord, context: String? = nil, correcting: Bool, applying: Bool = true, guessing: Bool
     ) -> [Suggestion] {
+        if usesWeightedHebrew, Self.isHebrewWord(word.text) {
+            return hebrewSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing)
+        }
         let typed = Substring(word.text)
         var seen: Set<String> = [word.text.lowercased()]
         var alternatives: [Suggestion] = []
@@ -276,6 +288,10 @@ public final class Corrector {
     }
 
     func predictions(after previous: String?, earlier: String?, context: String) -> [Suggestion] {
+        if usesWeightedHebrew {
+            return hebrewNextRanked(previous: previous, earlier: earlier, context: context).prefix(3)
+                .map { Suggestion($0, .candidate) }
+        }
         var seen: Set<String> = []
         var words =
             TypingMemory.contexts(previous, earlier).reversed().flatMap(memory.predictions(after:))
@@ -328,7 +344,9 @@ public final class Corrector {
         let earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
         let expected = context.flatMap(expected(after:))
         let model = languageModel(lexicon)
-        let predict = model.predictor(after: typed.previous, earlier: earlier, expected: expected)
+        let predict = usesWeightedHebrew
+            ? hebrewScoring(previous: typed.previous, earlier: earlier, context: context ?? "").score
+            : model.predictor(after: typed.previous, earlier: earlier, expected: expected)
         let taps = evidence(for: typed, touches: memory.touches)
         let literal = typed.text.lowercased()
         var fits = Dictionary(ranked(typed).filter { !$0.isLiteral }.map { ($0.word, $0.logLikelihood) }) { first, _ in
@@ -477,9 +495,15 @@ extension Corrector {
     private func inContext(_ candidates: [Candidate], _ typed: TypedWord, context: String?, _ lexicon: Lexicon)
         -> [Candidate]
     {
-        guard let context, let expected = expected(after: context) else { return candidates }
+        guard let context else { return candidates }
         let earlier = Words.context(before: context[context.endIndex...], in: context).earlier
-        let predict = languageModel(lexicon).predictor(after: typed.previous, earlier: earlier, expected: expected)
+        let predict: (String) -> Double
+        if usesWeightedHebrew {
+            predict = hebrewScoring(previous: typed.previous, earlier: earlier, context: context).score
+        } else {
+            guard let expected = expected(after: context) else { return candidates }
+            predict = languageModel(lexicon).predictor(after: typed.previous, earlier: earlier, expected: expected)
+        }
         return candidates.map { candidate in
             var weighed = candidate
             weighed.logPosterior = candidate.logLikelihood + predict(candidate.word)

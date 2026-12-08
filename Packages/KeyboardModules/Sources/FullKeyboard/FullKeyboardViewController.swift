@@ -672,7 +672,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let here = engine.settings.languages.compactMap { language in
             LanguageFiles.lexicon(language.id).map { (language, $0) }
         }
-        let typed = here.isEmpty ? [(Language.english, Lexicon.english)] : here
+        let ordered = here.filter { $0.0 == active } + here.filter { $0.0 != active }
+        let typed = ordered.isEmpty ? [(Language.english, Lexicon.english)] : ordered
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
         guard list != typing else { return }
         typing = list
@@ -681,7 +682,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let corrector = Corrector(source: typed[0].1, network: network,
                                   contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:],
                                   corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
-                                  hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil)
+                                  hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
+                                  legacyHebrewCorpus: typed[0].0 == .hebrew ? LanguageFiles.hebrewLegacyCorpus : nil)
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements

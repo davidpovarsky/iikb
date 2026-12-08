@@ -77,12 +77,24 @@ nonisolated public enum LanguageFiles {
     }()
 
     public static let hebrewNetwork: Network? = {
+        if let url = Bundle.module.url(forResource: "he-network-v3", withExtension: "network", subdirectory: "Languages"),
+           let bytes = Bytes.mapped(url), let network = Network(bytes: bytes) {
+            return network
+        }
         guard let url = Bundle.module.url(forResource: "he", withExtension: "network", subdirectory: "Languages"),
               let bytes = Bytes.mapped(url) else { return nil }
         return Network(bytes: bytes)
     }()
 
     public static let hebrewCorpus: CorpusContextIndex? = {
+        if let url = Bundle.module.url(forResource: "he-context-v3", withExtension: "contexts", subdirectory: "Languages"),
+           let bytes = Bytes.mapped(url), let index = CorpusContextIndex(bytes: bytes), index.isWeighted {
+            return index
+        }
+        return hebrewLegacyCorpus
+    }()
+
+    public static let hebrewLegacyCorpus: CorpusContextIndex? = {
         guard let url = Bundle.module.url(forResource: "he", withExtension: "contexts", subdirectory: "Languages"),
               let bytes = Bytes.mapped(url) else { return nil }
         return CorpusContextIndex(bytes: bytes)
