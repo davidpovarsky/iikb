@@ -83,3 +83,7 @@ seeyou|see_you
 =its |its 
 =well |well 
 =2nd |2nd 
+=theres astrange |there's a strange 
+=well done |well done 
+=its color |its color 
+=we were |we were 

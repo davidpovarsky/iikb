@@ -1,5 +1,9 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
+
+/// The app's stage (the root Package.swift) draws FullKeyboard through its `STAGE` hook.
+let stage = ProcessInfo.processInfo.environment["IIKB_STAGE"] != nil
 
 let shipped: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 let onMain: [SwiftSetting] = shipped + [.defaultIsolation(MainActor.self)]
@@ -51,7 +55,7 @@ let package = Package(
                 "KeyboardCore", "KeyboardEnglish", "KeyboardStore", "KeyboardUI", "KeyboardArbiter", "VoiceCore",
             ],
             exclude: ["AGENTS.md"], resources: [.copy("Resources/Keys"), .copy("Resources/fields.json")],
-            swiftSettings: onMain),
+            swiftSettings: onMain + (stage ? [.define("STAGE")] : [])),
         .target(
             name: "VoiceCore",
             dependencies: [

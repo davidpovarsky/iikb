@@ -56,7 +56,7 @@ open class FullKeyboardViewController: UIInputViewController {
         panel.app = { [unowned self] in hostApp }
         panel.onCopied = { [unowned self] in clipboard.skip(changeCount: $0) }
         panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        panel.changed = { [unowned self] in noticed(panel.notice) }
+        panel.changed = { [unowned self, unowned panel] in noticed(panel.notice) }
         panel.clearSearch = { [unowned self] in handle(.panel(.gif)) }
         return panel
     }
@@ -65,7 +65,7 @@ open class FullKeyboardViewController: UIInputViewController {
         panel.fullAccess = { [unowned self] in hasFullAccess }
         panel.onPaste = { [unowned self] in paste($0) }
         panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        panel.changed = { [unowned self] in noticed(panel.notice) }
+        panel.changed = { [unowned self, unowned panel] in noticed(panel.notice) }
         panel.length = { [unowned self] in engine.settings.clipboardLength }
         return panel
     }()
@@ -467,7 +467,8 @@ open class FullKeyboardViewController: UIInputViewController {
                 fieldLines.check(app: hostApp, process: KeyboardHost.process(of: self), before: engine.text.before)
             }
         }
-        fieldLines.apply = { [unowned self] offset in
+        fieldLines.apply = { [weak self] offset in
+            guard let self else { return }
             if engine.handle(.cursor(offset: offset), in: document) { render() }
         }
         keyboardView.globeTarget = { [unowned self] control in
@@ -600,7 +601,7 @@ open class FullKeyboardViewController: UIInputViewController {
         KeyboardHealth.appeared(self, in: hostApp)
         syncWithDocument()
         fieldLines.check(app: hostApp, process: KeyboardHost.process(of: self), before: engine.text.before)
-        firstFrame.next { [unowned self] in drewFirstFrame() }
+        firstFrame.next { [weak self] in self?.drewFirstFrame() }
         stopSystemGesturesDelayingTouches()
         TouchTrace.shared.watch(view.window)
     }
@@ -1578,3 +1579,52 @@ extension FullKeyboardViewController: KeyboardSurface {
         if child.superview === view { child.removeFromSuperview() }
     }
 }
+
+#if STAGE
+    /// What the app's stage (App/Stage) does to the keyboard it draws, each as a finger would.
+    public enum StageStep: Sendable {
+        /// A key that acts as it goes down, like shift or a layer key, pressed and let go.
+        case press(KeyAction, taps: Int = 1)
+        /// Each character tapped at the middle of its key.
+        case type(String)
+        /// The More button.
+        case more
+        /// The open menu scrolled to its end, where Theme and Stop Animation are.
+        case menuEnd
+        /// A panel opened from the menu, or a chat from its shelf.
+        case panel(Panel)
+        /// A tap on the open panel's field, which brings the keys up.
+        case raiseKeys
+        /// A voice's loudness, with the seconds recorded so far, as the app publishes it.
+        case hear(Float, recorded: Double)
+    }
+
+    extension FullKeyboardViewController {
+        public func stage(_ step: StageStep) {
+            switch step {
+            case .press(let action, let taps):
+                handle(.down(Key(action), tapCount: taps))
+                handle(.up(Key(action)))
+            case .type(let text):
+                for character in text.map(String.init) {
+                    let key = character == " " ? Key(.space) : Key.character(character.lowercased())
+                    let frame = engine.corrector?.grid.rows.joined().first { $0.key.action == key.action }?.frame
+                    let center = frame.map { (x: $0.x + $0.width / 2, y: $0.y + $0.height / 2) } ?? (x: 0, y: 0)
+                    handle(.type(key, Tap(x: center.x, y: center.y, key: character)))
+                }
+            case .more:
+                toggleMenu()
+            case .menuEnd:
+                view.layoutIfNeeded()
+                menuView.scrollToEnd()
+            case .panel(let panel):
+                show(panel, backToMenu: true)
+            case .raiseKeys:
+                raiseKeys()
+            case .hear(let level, let recorded):
+                suggestionBar.hear(level, recorded: recorded)
+                keyMic.hear(level)
+            }
+        }
+    }
+#endif

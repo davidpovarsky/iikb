@@ -8,10 +8,6 @@ Autocapitalization (off until you turn it on in Settings › Keyboard › Typing
 
 Open the iikb app, tap the text field, and iikb is the keyboard.
 
-## Driving it with XCUITest
+## Tests
 
-`UITests/TypingTests.swift` launches the app with `-iikbFocus YES`, finds keys by accessibility identifier (`iikb.q`, `iikb.space`, `iikb.delete`, `iikb.numbers`, …) and reads the field's value. `scripts/ci scripts/uitest` runs it. Engine-level behavior (what each `KeyboardEvent` does) is pinned in `TypingEngineTests`. `UITests/OneHandedTests.swift` holds 123, picks each hand and taps the chevron (`iikb.expand`); `-iikbOneHanded left|right|off` sets the hand at launch for screenshots. `CAPTURE=menu scripts/capture` grabs frames of the open menu.
-
-## Gotchas
-
-Flicks exist only on iPad, so `testFlickDownTypesSecondaryOnPad` skips on iPhone. Run the iPad simulator to cover it.
+What each `KeyboardEvent` does is pinned in `TypingEngineTests`, `TypingDetailsTests`, `OneHandedTests`, `LinesTests` and `TrackpadDragTests` (`scripts/coretest`); what a touch on the keys sends (a hold's accents or digit, a tap that wanders, a flick on an iPad's key, the space bar's trackpad, sliding from delete, the emoji key's hold) in `KeyboardViewTouchTests`, and delete's speed-up in `holdingDeleteSpeedsUpToWholeWordsAfterTwentyCharacters` (KeyboardUITests, `scripts/ci scripts/test`). `-iikbOneHanded left|right|off` sets the hand at launch for screenshots; `CAPTURE=menu scripts/capture` grabs frames of the open menu.

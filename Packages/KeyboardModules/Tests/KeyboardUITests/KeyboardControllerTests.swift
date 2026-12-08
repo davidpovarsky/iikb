@@ -1,0 +1,229 @@
+import Testing
+import UIKit
+
+@testable import FullKeyboard
+@testable import KeyboardCore
+@testable import KeyboardUI
+
+/// The whole keyboard in this process, as iOS shows it in an app but over a field of the test's own (`Field`): the
+/// menu, the panels and the emoji keyboard taking the keys' place and giving it back, and the menu's edits.
+@MainActor
+struct KeyboardControllerTests {
+    @Test func theMenuTakesTheKeysPlaceAndMoreGivesThemBack() throws {
+        let keyboard = try Keyboard()
+        keyboard.bar.onMore()
+        #expect(keyboard.keys.isHidden && !keyboard.menu.isHidden, "More opens the menu in the keys' place")
+        keyboard.bar.onMore()
+        #expect(!keyboard.keys.isHidden && keyboard.menu.isHidden, "More again gives the keys back")
+    }
+
+    @Test func aPanelFromTheMenuSitsInTheKeysPlaceUntilItsSearchIsTapped() throws {
+        let keyboard = try Keyboard()
+        keyboard.bar.onMore()
+        keyboard.menu.onOpen(.transcripts)
+        #expect(keyboard.panelInKeysPlace, "a shelf's name opens its panel in the keys' place")
+
+        keyboard.panel.onField()
+        #expect(!keyboard.keys.isHidden && !keyboard.panel.isHidden, "tapping its search brings the keys up under it")
+        keyboard.panel.onClose()
+        #expect(keyboard.panelInKeysPlace, "back puts the keys down first and keeps the panel")
+        keyboard.panel.onClose()
+        #expect(!keyboard.menu.isHidden && keyboard.panel.isHidden, "back again returns to the menu")
+
+        keyboard.menu.onOpen(.transcripts)
+        keyboard.bar.onMore()
+        #expect(
+            !keyboard.keys.isHidden && keyboard.panel.isHidden, "More from a panel closes it and gives the keys back")
+    }
+
+    @Test func anActionInTheBarOpensItsPanel() throws {
+        let keyboard = try Keyboard()
+        keyboard.bar.onTool(.clipboard)
+        #expect(keyboard.panelInKeysPlace)
+    }
+
+    @Test func theEmojiKeyPutsTheEmojiKeyboardInTheKeysPlaceAndABCBringsThemBack() throws {
+        let keyboard = try Keyboard()
+        keyboard.keys.onEvent(.trigger(Key(.emoji)))
+        let emoji = try #require(Keyboard.find(EmojiPanel.self, in: keyboard.view))
+        #expect(keyboard.panelInKeysPlace && !emoji.isHidden)
+        emoji.onLetters()
+        #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+    }
+
+    /// What Paste reads from another app's copy only the installed keyboard can: iOS refuses this process the read.
+    @Test func theMenusCutTakesTheSelectionOutWithFullAccess() throws {
+        let keyboard = try Keyboard("hi Sightglass")
+        keyboard.allowsFullAccess = true
+        keyboard.field.select("Sightglass")
+        keyboard.textDidChange(nil)
+        keyboard.bar.onMore()
+        keyboard.bar.onEdit(.cut)
+        #expect(keyboard.field.text == "hi ", "Cut takes the selection out")
+        #expect(keyboard.menu.isHidden, "and the menu gives the keys back")
+    }
+
+    @Test func withoutFullAccessAnEditSaysWhy() throws {
+        let keyboard = try Keyboard("hi ")
+        keyboard.bar.onEdit(.paste)
+        #expect(keyboard.field.text == "hi ")
+        #expect(keyboard.notice?.contains("Allow Full Access") == true)
+    }
+
+    @Test func theMenuPicksAThemeAndAStopAnimationInPlace() throws {
+        let keyboard = try Keyboard()
+        keyboard.bar.onMore()
+        let picked = keyboard.tiles.filter(\.picked).compactMap(\.accessibilityIdentifier)
+        defer {
+            for id in picked {
+                if let theme = ThemeName(rawValue: id.replacing("iikb.look.theme.", with: "")) {
+                    keyboard.menu.onTheme(theme)
+                }
+                if let stop = StopAnimation(rawValue: id.replacing("iikb.look.stop.", with: "")) {
+                    keyboard.menu.onStop(stop)
+                }
+            }
+        }
+        keyboard.menu.onTheme(.mechanical)
+        keyboard.menu.onStop(.drain)
+        let now = keyboard.tiles.filter(\.picked).compactMap(\.accessibilityIdentifier)
+        #expect(Set(now) == ["iikb.look.theme.mechanical", "iikb.look.stop.drain"])
+        #expect(!keyboard.menu.isHidden, "the menu stays open")
+    }
+
+    /// iOS frees the keyboards it kept behind apps, now and then with a request of theirs still out: one freed while
+    /// KLIPY's trending GIFs are on their way leaves nothing behind for the answer to reach.
+    @Test func aFreedKeyboardLeavesNothingForItsRequestsToReach() async throws {
+        weak var freed: Keyboard?
+        weak var clipboard: UIView?
+        weak var gifs: UIView?
+        do {
+            let keyboard = try Keyboard()
+            keyboard.allowsFullAccess = true
+            keyboard.bar.onTool(.clipboard)
+            clipboard = Keyboard.find(ClipboardPanel.self, in: keyboard.view)
+            keyboard.bar.onTool(.gif)
+            gifs = try #require(Keyboard.find(GifPanel.self, in: keyboard.view), "the GIF panel needs the KLIPY key")
+            freed = keyboard
+        }
+        #expect(clipboard != nil)
+        for _ in 0..<600 where freed != nil || clipboard != nil || gifs != nil { await Frame.next() }
+        #expect(freed == nil && clipboard == nil && gifs == nil, "a freed keyboard's panels go with it")
+    }
+}
+
+/// The display's next frame, as a `CADisplayLink` sees it.
+@MainActor
+private final class Frame: NSObject {
+    private var drawn: CheckedContinuation<Void, Never>?
+
+    static func next() async {
+        let frame = Frame()
+        await withCheckedContinuation { frame.drawn = $0 }
+    }
+
+    private override init() {
+        super.init()
+        CADisplayLink(target: self, selector: #selector(drew)).add(to: .main, forMode: .common)
+    }
+
+    @objc private func drew(_ link: CADisplayLink) {
+        link.invalidate()
+        drawn?.resume()
+        drawn = nil
+    }
+}
+
+/// The keyboard, loaded and shown over a `Field`, with Full Access as the test sets it.
+@MainActor
+private final class Keyboard: FullKeyboardViewController {
+    let field: Field
+    var allowsFullAccess = false
+
+    override var textDocumentProxy: any UITextDocumentProxy { field }
+    override var hasFullAccess: Bool { allowsFullAccess }
+
+    init(_ text: String = "") throws {
+        field = Field(text)
+        super.init(nibName: nil, bundle: nil)
+        loadViewIfNeeded()
+        view.frame = CGRect(x: 0, y: 0, width: 402, height: 340)
+        beginAppearanceTransition(true, animated: false)
+        endAppearanceTransition()
+        textDidChange(nil)
+        view.layoutIfNeeded()
+        _ = try #require(Self.find(KeyboardView.self, in: view), "the keys are drawn")
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    var keys: KeyboardView { Self.find(KeyboardView.self, in: view)! }
+    var menu: MenuView { Self.find(MenuView.self, in: view)! }
+    var panel: PanelView { Self.find(PanelView.self, in: view)! }
+    var bar: SuggestionBar { Self.find(SuggestionBar.self, in: view)! }
+    var panelInKeysPlace: Bool { keys.isHidden && menu.isHidden && !panel.isHidden && panel.inKeysPlace }
+    var tiles: [LookTile] { Self.all(LookTile.self, in: menu) }
+
+    static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+        view.subviews.flatMap { subview in (subview as? View).map { [$0] } ?? all(type, in: subview) }
+    }
+
+    static func find<View: UIView>(_ type: View.Type, in view: UIView) -> View? {
+        for subview in view.subviews {
+            if let found = subview as? View ?? find(type, in: subview) { return found }
+        }
+        return nil
+    }
+}
+
+/// An app's text field as the keyboard's proxy reaches it: the text around the caret, a selection, and edits there.
+@MainActor
+private final class Field: NSObject, UITextDocumentProxy {
+    private(set) var text: String
+    private var caret: Int
+    private var selected = 0
+
+    init(_ text: String) {
+        self.text = text
+        caret = text.count
+    }
+
+    func select(_ word: String) {
+        caret = text.distance(from: text.startIndex, to: text.range(of: word)!.lowerBound)
+        selected = word.count
+    }
+
+    var documentContextBeforeInput: String? { String(text.prefix(caret)) }
+    var documentContextAfterInput: String? { String(text.dropFirst(caret + selected)) }
+    var selectedText: String? { selected == 0 ? nil : String(text.dropFirst(caret).prefix(selected)) }
+    var documentInputMode: UITextInputMode? { nil }
+    var documentIdentifier = UUID()
+    var hasText: Bool { !text.isEmpty }
+
+    func insertText(_ inserted: String) {
+        removeSelection()
+        text.insert(contentsOf: inserted, at: text.index(text.startIndex, offsetBy: caret))
+        caret += inserted.count
+    }
+
+    func deleteBackward() {
+        if selected > 0 { return removeSelection() }
+        guard caret > 0 else { return }
+        text.remove(at: text.index(text.startIndex, offsetBy: caret - 1))
+        caret -= 1
+    }
+
+    func adjustTextPosition(byCharacterOffset offset: Int) {
+        caret = min(max(caret + selected + offset, 0), text.count)
+        selected = 0
+    }
+
+    func setMarkedText(_ markedText: String, selectedRange: NSRange) {}
+    func unmarkText() {}
+
+    private func removeSelection() {
+        let start = text.index(text.startIndex, offsetBy: caret)
+        text.removeSubrange(start..<text.index(start, offsetBy: selected))
+        selected = 0
+    }
+}

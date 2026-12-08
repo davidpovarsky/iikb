@@ -15,11 +15,18 @@ people.txt     source, split, person, and one message they wrote, each person's 
                Fowler et al. 2015 to judge how a keyboard learns its owner's words, released for benchmarking, its own
                dev and test people kept), and the NUS SMS Corpus (Chen & Kan 2013, text messages Singaporean students
                typed on their phones, released for research), its people who wrote 2,000 words or more.
+sentences.txt  split, Tatoeba id, the sentence as written (capitals kept), the keys a typist hit for it, and each tap as
+               that key and where it landed from the key's center, in key pitches (the space bar's across in halves of
+               its width): Hex's held-out typing set (github.com/anomalyco/hex, MIT; android/benchmark/typing), 2,000
+               English Tatoeba sentences (CC BY 2.0 FR) with taps drawn from measured offsets on a 402 pt iPhone.
+suites.txt     split, suite, category, id, what is typed and what should come out: Hex's CC0 suites of words autocorrect
+               must leave (commands, handles, paths, camelCase, names, slang), missed spaces and contested words
+               (its/it's, then/than), tools/typing-lm/eval-suites.
 
-Each person is in one split: dev to tune against, test to report.
+Each person, or sentence or case, is in one split: dev to tune against, test to report.
 """
 
-import csv, hashlib, html, io, json, os, re, sys, tarfile, urllib.request, zipfile
+import csv, gzip, hashlib, html, io, json, os, re, sys, tarfile, urllib.request, zipfile
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 
@@ -29,6 +36,7 @@ ENRON = "https://github.com/google-research-datasets/EnronPersonalizationValidat
 NUS = "https://github.com/kite1988/nus-sms-corpus/raw/bf0a365170d324e61e4025edf363d400f1edd1a6/smsCorpus_en_xml_2015.03.09_all.zip"
 VERTANEN = "https://zenodo.org/records/24225302/files/vertanen_noisy_typing_iui2023.zip"
 ITE = "https://zenodo.org/records/12528163/files/ite_typing_dataset.zip"
+HEX = "https://raw.githubusercontent.com/anomalyco/hex/0866310d664a3e23c0c65f3f9e1f6ed928089d17/"
 SAMPLE = 3000
 csv.field_size_limit(1 << 30)
 
@@ -168,7 +176,7 @@ def words(text):
 
 
 def ite():
-    archive = zipfile.ZipFile(io.BufferedReader(Remote(ITE), buffer_size=1 << 20))
+    archive = None
     tables = {}
     for name, member in [
         ("participants", "processed2020/english/participants_labeled.csv"),
@@ -178,6 +186,7 @@ def ite():
     ]:
         path = os.path.join(folder, f"ite-{name}.csv")
         if not os.path.exists(path):
+            archive = archive or zipfile.ZipFile(io.BufferedReader(Remote(ITE), buffer_size=1 << 20))
             with archive.open(member) as source, open(path + ".part", "wb") as out:
                 while chunk := source.read(1 << 22):
                     out.write(chunk)
@@ -245,6 +254,40 @@ def nus():
     return lines
 
 
+def sentences():
+    """Hex's synthetic layout (its typing-gate.py): 39.5 pt keys 33.5 wide, rows 56 apart, the space bar's frame."""
+    rows, centers = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], {}
+    for r, letters in enumerate(rows):
+        for i, c in enumerate(letters):
+            centers[c] = (201 + (i - (len(letters) - 1) / 2) * 39.5, [66.5, 122.5, 178.5][r])
+    bar = (64.76 + 238.34 / 2, 212 + 45 / 2, 238.34 / 2)
+    lines = []
+    with gzip.open(fetch("hex-en.tsv.gz", HEX + "android/benchmark/typing/held-out/en.tsv.gz"), "rt") as rows_in:
+        for row in rows_in:
+            id, _, text, typed, points = row.rstrip("\n").split("\t")
+            taps = []
+            for key, point in zip(typed, points.split(" ")):
+                x, y = map(float, point.split(","))
+                k = key.lower()
+                if k == " ":
+                    taps.append(f"_:{(x - bar[0]) / bar[2]:.3f},{(y - bar[1]) / 56:.3f}")
+                elif k in centers:
+                    taps.append(f"{k}:{(x - centers[k][0]) / 39.5:.3f},{(y - centers[k][1]) / 56:.3f}")
+                else:
+                    taps.append(f"{k}:")
+            lines.append(f"{split('hex/' + id)}\t{id}\t{text}\t{typed}\t{' '.join(taps)}")
+    return lines
+
+
+def suites():
+    lines = []
+    for name in ["false-correction-traps", "missed-space", "contested-context"]:
+        for row in open(fetch(f"hex-{name}.jsonl", HEX + f"tools/typing-lm/eval-suites/{name}-en.jsonl")):
+            case = json.loads(row)
+            lines.append("\t".join([split("hex/" + case["id"]), name, case["category"], case["id"], case["typed"], case["expected"]]))
+    return lines
+
+
 def distance(a, b):
     """Damerau-Levenshtein (adjacent swaps)."""
     d = [[i + j if not i * j else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
@@ -263,6 +306,8 @@ for name, lines in [
     ("typed.txt", typed),
     ("autocorrect.txt", corrected),
     ("people.txt", enron() + nus()),
+    ("sentences.txt", sentences()),
+    ("suites.txt", suites()),
 ]:
     with open(os.path.join(folder, name), "w") as out:
         out.write("\n".join(lines) + "\n")

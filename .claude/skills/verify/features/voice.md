@@ -10,9 +10,9 @@ Keep Mic On (Settings: Off, 30 Seconds, 1 Minute, 5 Minutes (default), 15 Minute
 
 Tap the mic beside the suggestions, talk, tap it again.
 
-## Driving it with XCUITest
+## Tests
 
-`scripts/voicetest` runs `VoiceTests` with `scripts/voiceapp.py` standing in for the app (a simulator can't record): the mic shows Mic On, a tap starts listening, a tap stops it and the mic shows Writing, a tap then starts a second dictation while "hello from the mic" is typed, a tap types "and again" after it, a hold turns the microphone off and leaves the mic. On a phone: watch `Dictation`'s status with `xcrun devicectl device copy from --domain-type appGroupDataContainer --domain-identifier group.com.shahidy.iikb --source Library/dictation.json` (it lives under Library because devicectl reads only Library, Documents and tmp), and the app's return with `log stream --predicate 'subsystem == "com.shahidy.iikb"'`.
+What the keyboard does with a dictation is pinned in `KeyboardDictationTests`, `DictationDraftTests` and `DictationStyleTests` (`scripts/coretest`); how well it hears is checked on the iPhone, from its logs. No regular run uses the simulator's microphone. On demand, `scripts/voicetest` runs `VoiceTests` with `scripts/voiceapp.py` standing in for the app (a simulator can't record): the mic shows Mic On, a tap starts listening, a tap stops it and the mic shows Writing, a tap then starts a second dictation while "hello from the mic" is typed, a tap types "and again" after it, a hold turns the microphone off and leaves the mic. On a phone: watch `Dictation`'s status with `xcrun devicectl device copy from --domain-type appGroupDataContainer --domain-identifier group.com.shahidy.iikb --source Library/dictation.json` (it lives under Library because devicectl reads only Library, Documents and tmp), and the app's return with `log stream --predicate 'subsystem == "com.shahidy.iikb"'`.
 
 ## Gotchas
 

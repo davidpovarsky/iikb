@@ -293,6 +293,29 @@ struct AutocorrectTests {
     }
 }
 
+struct RealWordTests {
+    let corrector = Corrector(
+        source: Lexicon(
+            counts: [("not", 900), ("good", 600), ("food", 1), ("is", 900)].map { (word: $0.0, count: Double($0.1)) }))
+
+    func taps(_ word: String, f: Double = 0) -> [Tap] {
+        word.map { letter in
+            let frame = KeyGrid.standard.frame(of: String(letter))!
+            return Tap(x: frame.midX + (letter == "f" ? f * frame.width : 0), y: frame.midY, key: String(letter))
+        }
+    }
+
+    @Test func keepsARealWordTypedOnItsKeys() {
+        corrector.grid = .standard
+        #expect(corrector.correction(for: TypedWord("food", taps: taps("food"), previous: "not")) == nil)
+    }
+
+    @Test func replacesARealWordTypedNearAnotherFarLikelierOne() {
+        corrector.grid = .standard
+        #expect(corrector.correction(for: TypedWord("food", taps: taps("food", f: 0.45), previous: "not")) == "good")
+    }
+}
+
 struct MissedSpaceTests {
     let corrector = Corrector(
         source: Lexicon(

@@ -8,9 +8,9 @@ The app's Settings tab, in Raycast's look (docs/design.md, "The app"): one list 
 
 iikb app › Settings, or the keyboard's … menu › iikb Settings, or Settings › Apps › iikb. The iikb tab's cards open the settings reached for most.
 
-## Driving it with XCUITest
+## Tests
 
-`UITests/SettingsAppTests.swift` flips a switch in the Settings app and reads it in iikb; `SettingsAppTests.testKeepMicOnIsPickedInAppAndShownInSettings` picks a Keep Mic On value in iikb and finds it in Settings (screenshots with `TEST_RUNNER_IIKB_SHOTS=<folder>`); `SuggestionTests.testAutoCorrectionSettingIsSharedWithTheKeyboard` checks the keyboard follows it. `-iikbResetSettings YES` clears settings and the learned memory at launch; `-iikbSettings <page>` (appearance, typing, feedback, voice, writing, dictionary, sources, access) opens a page, and `scripts/ci 'scripts/sim duoapp <tag>'` screenshots every page on the Duo's screens.
+`UITests/SettingsAppTests.swift` flips a switch in the Settings app and reads it in iikb; `SettingsAppTests.testKeepMicOnIsPickedInAppAndShownInSettings` picks a Keep Mic On value in iikb and finds it in Settings (screenshots with `TEST_RUNNER_IIKB_SHOTS=<folder>`); `ExtensionTests.testTheAppsAutoCorrectionSettingReachesTheKeyboard` checks the keyboard follows it. `-iikbResetSettings YES` clears settings and the learned memory at launch; `-iikbSettings <page>` (appearance, typing, feedback, voice, writing, dictionary, sources, access) opens a page, and `scripts/ci 'scripts/sim duoapp <tag>'` screenshots every page on the Duo's screens.
 
 ## Gotchas
 

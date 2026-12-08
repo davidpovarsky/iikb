@@ -31,7 +31,7 @@ if [ "${1:-}" = owner ]; then
   export OWNER_DATA=$HOME/.local/share/iikb/owner
   [ -f "$OWNER_DATA/test/text.txt" ] || python3 -I "$root/scripts/owner.py" "$OWNER_DATA"
 fi
-case "${1:-real}" in real* | people) [ "$REAL_DATA/taps.txt" -nt "$root/scripts/realtyping.py" ] || python3 -I "$root/scripts/realtyping.py" "$REAL_DATA" ;; esac
+case "${1:-real}" in real* | people | sentences | suites) [ "$REAL_DATA/taps.txt" -nt "$root/scripts/realtyping.py" ] || python3 -I "$root/scripts/realtyping.py" "$REAL_DATA" ;; esac
 if [ "${1:-}" = languages ] || [ "${1:-}" = swipe ]; then
   export LANGUAGES=$root/build/languages
   python3 - "$root/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json" "$LANGUAGES" <<'PY'
@@ -91,6 +91,10 @@ SWIFT
         for source in enron nus; do for split in dev test; do for user in new learned; do
           PEOPLE="$source $split $user" "$runner" --testing-library swift-testing --filter 'Evaluation/people\(' > "$root/build/eval.part.people-$source-$split-$user.txt" 2>&1 &
         done; done; done
+      elif [ "$test" = sentences ]; then
+        for split in dev test; do
+          SPLIT=$split "$runner" --testing-library swift-testing --filter 'Evaluation/sentences\(' > "$root/build/eval.part.sentences-$split.txt" 2>&1 &
+        done
       else
         "$runner" --testing-library swift-testing --filter "Evaluation/$test\\(" > "$root/build/eval.part.$test.txt" 2>&1 &
       fi
@@ -98,7 +102,7 @@ SWIFT
     wait
     cat "$root"/build/eval.part.*.txt | grep -E "error:|EVAL|✘" | tee "$out"
   fi
-  scored='keyboard=(decoder|learning)|EVAL (emoji|predict|thumbs learned|strayKeys|real|people)'
+  scored='keyboard=(decoder|learning)|EVAL (emoji|predict|thumbs learned|strayKeys|real|people|heldout|suite)'
 fi
 if [ "${1:-}" = languages ]; then
   diff -u <(grep '^EVAL language' "$root/scripts/eval.expected") <(grep '^EVAL language' "$out") && echo "EVAL languages match eval.expected"

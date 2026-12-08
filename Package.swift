@@ -1,5 +1,10 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
+
+/// `IIKB_STAGE=1`, which only scripts/expo build sets, builds the app with the keyboard's stage (App/Stage): FullKeyboard
+/// linked into the app and `STAGE` defined. No build that ships has either.
+let stage = ProcessInfo.processInfo.environment["IIKB_STAGE"] != nil
 
 let settings: [SwiftSetting] = [
     .defaultIsolation(MainActor.self),
@@ -31,14 +36,14 @@ let package = Package(
                 .product(name: "VoiceCore", package: "KeyboardModules"),
                 .product(name: "VoiceCapture", package: "Voice"),
                 .product(name: "VoiceModels", package: "Voice"),
-            ],
+            ] + (stage ? [.product(name: "FullKeyboard", package: "KeyboardModules")] : []),
             path: "App",
             exclude: [
                 "AGENTS.md", "Voice/AGENTS.md", "Assets.xcassets", "Settings.bundle", "iikb.entitlements",
                 "PrivacyInfo.xcprivacy",
             ],
             resources: [.process("he.lproj")],
-            swiftSettings: settings
+            swiftSettings: settings + (stage ? [.define("STAGE")] : [])
         ),
         .target(
             name: "Keyboard",

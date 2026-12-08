@@ -1,0 +1,13 @@
+App
+Keyboard
+Packages/KeyboardModules/Sources
+project.yml
+scripts/stage
+scripts/parity
+scripts/sim
+scripts/clock.c
+scripts/screens.py
+scripts/screens.paths
+shots/demo
+.github/actions/mac
+.github/workflows/screens.yml

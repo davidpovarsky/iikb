@@ -13,6 +13,7 @@ The containing app, in Raycast's look (`AppStyle`, `Components`: black pages, ne
 - `UpdateToast`: a build from the install link shows a toast atop the app each time it comes forward while a newer build is there (`InstallLink`); a tap opens the link, its close button puts it away until a newer one.
 - `Settings.bundle` has the keyboard's switches in Settings › Apps › iikb.
 - `scripts/sim duoapp` screenshots every screen of it on the Duo's four screens.
+- `Stage/`, only in stage builds (`STAGE`, scripts/AGENTS.md "Simulators"), is the keyboard's stage: `-iikbStage <scene>` draws the real keyboard in the app's window in that scene instead of the tabs.
 
 Voice typing, the app's biggest part, has its own doc: Voice/AGENTS.md.
 

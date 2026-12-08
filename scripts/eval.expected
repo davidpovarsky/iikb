@@ -1,26 +1,26 @@
-EVAL aimShift keyboard=learning after: words=2714 raw=75.8% autocorrect=95.7% top3=95.6% next3=42.6% fixed=542 broken=1 ["cat→catc"]
-EVAL aimShift keyboard=learning per 100 words to 500, then per 500 (raw/final): 68.0%/89.0% 81.0%/95.0% 83.0%/97.0% 76.0%/92.0% 71.0%/95.0% 78.0%/96.4% 75.0%/97.2% 75.6%/95.0% 75.2%/96.8%
+EVAL aimShift keyboard=learning after: words=2714 raw=75.8% autocorrect=96.2% top3=95.6% next3=43.1% fixed=555 broken=1 ["cat→catc"]
+EVAL aimShift keyboard=learning per 100 words to 500, then per 500 (raw/final): 68.0%/90.0% 81.0%/97.0% 83.0%/97.0% 76.0%/92.0% 71.0%/95.0% 78.2%/96.8% 75.0%/97.4% 75.6%/95.2% 75.2%/98.0%
 EVAL emoji corpus=chat words=7233 withEmoji=26.7%
 EVAL emoji corpus=phrases words=2714 withEmoji=24.6%
-EVAL missedSpaces spaces=1 keyboard=decoder runs=500 withTypo=150 aSpaceReadAsSpace=53.6% allAsLetters: shown=84.5% firstAlternative=82.8%
-EVAL missedSpaces spaces=1 untyped keyboard=decoder runs=500 withTypo=191 aSpaceReadAsSpace=0.0% allAsLetters: shown=79.2% firstAlternative=72.4%
+EVAL missedSpaces spaces=1 keyboard=decoder runs=500 withTypo=150 aSpaceReadAsSpace=53.6% allAsLetters: shown=87.1% firstAlternative=84.5%
+EVAL missedSpaces spaces=1 untyped keyboard=decoder runs=500 withTypo=191 aSpaceReadAsSpace=0.0% allAsLetters: shown=86.8% firstAlternative=75.4%
 EVAL missedSpaces spaces=2 keyboard=decoder runs=500 withTypo=201 aSpaceReadAsSpace=63.0% allAsLetters: shown=89.2% firstAlternative=89.2%
-EVAL missedSpaces spaces=2 untyped keyboard=decoder runs=500 withTypo=293 aSpaceReadAsSpace=0.0% allAsLetters: shown=84.6% firstAlternative=84.6%
-EVAL missedSpaces spaces=3 keyboard=decoder runs=489 withTypo=260 aSpaceReadAsSpace=60.7% allAsLetters: shown=88.0% firstAlternative=88.0%
+EVAL missedSpaces spaces=2 untyped keyboard=decoder runs=500 withTypo=293 aSpaceReadAsSpace=0.0% allAsLetters: shown=85.4% firstAlternative=85.4%
+EVAL missedSpaces spaces=3 keyboard=decoder runs=489 withTypo=259 aSpaceReadAsSpace=60.7% allAsLetters: shown=88.0% firstAlternative=88.0%
 EVAL noise=0.0 keyboard=baseline words=2714 raw=100.0% autocorrect=99.9% top3=100.0% next3=9.5% fixed=0 broken=2 ["claus→class", "favourite→favorite"]
 EVAL noise=0.0 keyboard=decoder words=2714 raw=100.0% autocorrect=99.9% top3=100.0% next3=31.5% fixed=0 broken=2 ["ides→idea", "racketball→racket ball"]
 EVAL noise=0.0 keyboard=learning words=2714 raw=100.0% autocorrect=100.0% top3=100.0% next3=31.5% fixed=0 broken=1 ["racketball→racket ball"]
 EVAL noise=0.15 keyboard=baseline words=2714 raw=99.2% autocorrect=99.6% top3=99.7% next3=9.5% fixed=13 broken=2 ["claus→class", "favourite→favorite"]
-EVAL noise=0.15 keyboard=decoder words=2714 raw=99.4% autocorrect=99.7% top3=100.0% next3=31.4% fixed=12 broken=2 ["ides→idea", "racketball→racket ball"]
-EVAL noise=0.15 keyboard=learning words=2714 raw=99.7% autocorrect=99.8% top3=100.0% next3=31.4% fixed=3 broken=1 ["racketball→racket ball"]
+EVAL noise=0.15 keyboard=decoder words=2714 raw=99.4% autocorrect=99.8% top3=100.0% next3=31.5% fixed=14 broken=2 ["ides→idea", "racketball→racket ball"]
+EVAL noise=0.15 keyboard=learning words=2714 raw=99.7% autocorrect=99.9% top3=100.0% next3=31.4% fixed=4 broken=1 ["racketball→racket ball"]
 EVAL noise=0.25 keyboard=baseline words=2714 raw=72.0% autocorrect=89.3% top3=91.3% next3=8.7% fixed=472 broken=2 ["claus→class", "favourite→favorite"]
-EVAL noise=0.25 keyboard=decoder words=2714 raw=88.2% autocorrect=97.6% top3=99.3% next3=30.7% fixed=257 broken=2 ["ides→idea", "mind→kind"]
-EVAL noise=0.25 keyboard=learning words=2714 raw=88.8% autocorrect=97.3% top3=99.0% next3=30.7% fixed=234 broken=2 ["ides→idea", "mind→kind"]
+EVAL noise=0.25 keyboard=decoder words=2714 raw=88.2% autocorrect=98.3% top3=99.3% next3=31.0% fixed=276 broken=2 ["ides→idea", "mind→kind"]
+EVAL noise=0.25 keyboard=learning words=2714 raw=88.8% autocorrect=98.2% top3=98.9% next3=31.0% fixed=258 broken=2 ["ides→idea", "mind→kind"]
 EVAL noise=0.35 keyboard=baseline words=2714 raw=35.1% autocorrect=59.5% top3=62.8% next3=6.5% fixed=664 broken=1 ["claus→class"]
-EVAL noise=0.35 keyboard=decoder words=2714 raw=60.4% autocorrect=89.8% top3=96.3% next3=28.7% fixed=800 broken=3 ["prayer→prayed", "see→are", "took→tool"]
-EVAL noise=0.35 keyboard=learning words=2714 raw=60.7% autocorrect=92.3% top3=97.0% next3=29.7% fixed=860 broken=2 ["took→tool", "merger→meter"]
-EVAL owner split=dev sentences=1438 words=9285 raw=96.3% autocorrect=94.6% top3=98.2% fixed=203 broken=355: apostrophe=244 known=7 new=104
-EVAL owner split=test sentences=831 words=5149 raw=97.8% autocorrect=95.1% top3=98.7% fixed=53 broken=194: apostrophe=111 known=3 new=80
+EVAL noise=0.35 keyboard=decoder words=2714 raw=60.4% autocorrect=92.2% top3=96.3% next3=29.4% fixed=866 broken=3 ["prayer→prayed", "see→are", "took→tool"]
+EVAL noise=0.35 keyboard=learning words=2714 raw=60.8% autocorrect=93.8% top3=97.1% next3=30.0% fixed=899 broken=2 ["took→tool", "merger→meter"]
+EVAL owner split=dev sentences=1438 words=9285 raw=96.3% autocorrect=95.0% top3=98.3% fixed=244 broken=362: apostrophe=251 known=7 new=104
+EVAL owner split=test sentences=831 words=5149 raw=97.9% autocorrect=95.2% top3=98.7% fixed=61 broken=198: apostrophe=114 known=4 new=80
 EVAL people source=enron split=dev people=45 user=learned words=13494 next3=36.2% next1=23.4% letter=60.9%
 EVAL people source=enron split=dev people=45 user=new words=13494 next3=34.3% next1=21.6% letter=58.4%
 EVAL people source=enron split=test people=44 user=learned words=12806 next3=35.5% next1=22.4% letter=58.4%
@@ -33,26 +33,26 @@ EVAL predict corpus=chat user=learning words=7233 top1=23.6% top3=37.1%
 EVAL predict corpus=chat user=new words=7233 top1=19.6% top3=31.3%
 EVAL predict corpus=phrases user=learning words=2714 top1=18.2% top3=31.5%
 EVAL predict corpus=phrases user=new words=2714 top1=17.6% top3=30.5%
-EVAL real=phone split=dev words=3000 asMeant: typed=8.9% phone=84.5% iikb=74.8% inIikbsBar=88.4% brokeCorrect: phone=171 iikb=12 ["plauns→plains (plane)", "merchanjsed→merchandised (mechanised)", "widelut→widely (wideout)", "w→w (we)", "anu→anu (any)", "form→form (from)", "ne→ne (me)", "fling→fling (going)"]
-EVAL real=phone split=test words=3000 asMeant: typed=9.3% phone=84.5% iikb=74.9% inIikbsBar=88.9% brokeCorrect: phone=181 iikb=5 ["recieved→recieved (received)", "put→put (out)", "ate→ate (are)", "Vill→vill (bill)", "momentz→moments (moment)", "hun→hun (him)", "lovm→lovm (lock)", "whje→whje (when)"]
-EVAL real=taps source=tsi split=dev people=6 keyboard=decoder phrasesWer=10.4% words=2555 raw=87.8% autocorrect=89.4% top3=91.7% next3=25.1% fixed=176 broken=134 ["i→in", "the→then", "i→in", "i→in", "i→in", "provided→provides", "i→in", "i→in"]
-EVAL real=taps source=tsi split=dev people=6 keyboard=learning phrasesWer=4.9% words=2555 raw=92.1% autocorrect=94.5% top3=96.2% next3=26.7% fixed=121 broken=58 ["i→in", "racketball→racket ball", "a→ab", "good→goodb", "deed→deedb", "to→tob", "are→aren", "the→theb"]
-EVAL real=taps source=tsi split=test people=10 keyboard=decoder phrasesWer=12.1% words=4270 raw=86.3% autocorrect=88.8% top3=91.7% next3=24.8% fixed=272 broken=165 ["an→anx", "occasional→occasionalx", "to→toc", "i→in", "do→don", "did→didn", "that→thatb", "is→isn"]
-EVAL real=taps source=tsi split=test people=10 keyboard=learning phrasesWer=4.9% words=4270 raw=89.3% autocorrect=95.4% top3=97.6% next3=27.0% fixed=295 broken=36 ["an→anx", "occasional→occasionalx", "to→toc", "racketball→racket ball", "short→shortc", "that→thatx", "it→itc", "get→getx"]
-EVAL real=taps source=vertanen split=dev people=36 keyboard=decoder phrasesWer=6.4% words=4327 raw=83.2% autocorrect=94.1% top3=96.1% next3=34.9% fixed=472 broken=0 []
-EVAL real=taps source=vertanen split=dev people=36 keyboard=learning phrasesWer=5.9% words=4327 raw=85.1% autocorrect=94.6% top3=96.2% next3=35.1% fixed=412 broken=2 ["in→on", "undeliverable→un deliverable"]
-EVAL real=taps source=vertanen split=test people=26 keyboard=decoder phrasesWer=7.2% words=3115 raw=83.0% autocorrect=93.3% top3=96.1% next3=34.6% fixed=324 broken=3 ["shop→ship", "zainy→saint", "zainy→dainty"]
-EVAL real=taps source=vertanen split=test people=26 keyboard=learning phrasesWer=6.8% words=3115 raw=84.2% autocorrect=93.7% top3=95.8% next3=34.8% fixed=300 broken=3 ["zainy→zany", "undeliverable→un deliverable", "zainy→zany"]
-EVAL real=typed split=dev sentences=3000 words=23555 wer: typed=4.1% autocorrected=2.4% typos=872 fixed=55.2% inBar=72.9% broken=102 of 22612 ["matchup→ketchup", "chrebet→current", "acme→came", "brookins→brookings", "crestone→firestone", "cosworth→bosworth", "jonassaint→jonas saint", "fastow→castle"]
-EVAL real=typed split=test sentences=3000 words=23676 wer: typed=4.0% autocorrected=2.2% typos=865 fixed=60.8% inBar=77.5% broken=113 of 22750 ["oughta→ought", "eott→sort", "pioline→pipeline", "penskes→penises", "weil\'s→weill\'s", "westport\'s→west port\'s", "rivard→richard", "neuro→negro"]
+EVAL real=phone split=dev words=3000 asMeant: typed=8.9% phone=84.5% iikb=74.9% inIikbsBar=88.4% brokeCorrect: phone=171 iikb=12 ["plauns→plains (plane)", "merchanjsed→merchandised (mechanised)", "widelut→widely (wideout)", "w→w (we)", "anu→anu (any)", "form→form (from)", "ne→ne (me)", "fling→fling (going)"]
+EVAL real=phone split=test words=3000 asMeant: typed=9.3% phone=84.5% iikb=74.9% inIikbsBar=88.8% brokeCorrect: phone=181 iikb=5 ["recieved→recieved (received)", "put→put (out)", "ate→ate (are)", "Vill→vill (bill)", "momentz→moments (moment)", "hun→hun (him)", "lovm→lovm (lock)", "whje→whje (when)"]
+EVAL real=taps source=tsi split=dev people=6 keyboard=decoder phrasesWer=10.3% words=2555 raw=87.8% autocorrect=89.5% top3=91.7% next3=25.1% fixed=178 broken=134 ["i→in", "the→then", "i→in", "i→in", "i→in", "provided→provides", "i→in", "i→in"]
+EVAL real=taps source=tsi split=dev people=6 keyboard=learning phrasesWer=4.7% words=2555 raw=92.1% autocorrect=94.8% top3=96.2% next3=26.8% fixed=126 broken=58 ["i→in", "racketball→racket ball", "a→ab", "good→goodb", "deed→deedb", "to→tob", "are→aren", "the→theb"]
+EVAL real=taps source=tsi split=test people=10 keyboard=decoder phrasesWer=12.0% words=4270 raw=86.3% autocorrect=88.9% top3=91.7% next3=24.9% fixed=280 broken=165 ["an→anx", "occasional→occasionalx", "to→toc", "i→in", "do→don", "did→didn", "that→thatb", "is→isn"]
+EVAL real=taps source=tsi split=test people=10 keyboard=learning phrasesWer=4.5% words=4270 raw=89.3% autocorrect=95.7% top3=97.6% next3=27.1% fixed=307 broken=35 ["an→anx", "occasional→occasionalx", "to→toc", "racketball→racket ball", "short→shortc", "that→thatx", "it→itc", "get→getx"]
+EVAL real=taps source=vertanen split=dev people=36 keyboard=decoder phrasesWer=5.8% words=4327 raw=83.2% autocorrect=94.7% top3=96.1% next3=35.2% fixed=497 broken=0 []
+EVAL real=taps source=vertanen split=dev people=36 keyboard=learning phrasesWer=5.3% words=4327 raw=85.1% autocorrect=95.1% top3=96.2% next3=35.3% fixed=435 broken=2 ["in→on", "undeliverable→un deliverable"]
+EVAL real=taps source=vertanen split=test people=26 keyboard=decoder phrasesWer=6.4% words=3115 raw=83.0% autocorrect=94.1% top3=96.1% next3=34.8% fixed=351 broken=3 ["shop→ship", "zainy→saint", "zainy→dainty"]
+EVAL real=taps source=vertanen split=test people=26 keyboard=learning phrasesWer=6.3% words=3115 raw=84.3% autocorrect=94.3% top3=95.9% next3=34.9% fixed=314 broken=3 ["zainy→zany", "undeliverable→un deliverable", "zainy→zany"]
+EVAL real=typed split=dev sentences=3000 words=23555 wer: typed=4.1% autocorrected=2.4% typos=872 fixed=55.6% inBar=72.9% broken=102 of 22612 ["matchup→ketchup", "chrebet→current", "acme→came", "brookins→brookings", "crestone→firestone", "cosworth→bosworth", "jonassaint→jonas saint", "fastow→castle"]
+EVAL real=typed split=test sentences=3000 words=23676 wer: typed=4.0% autocorrected=2.2% typos=865 fixed=61.3% inBar=77.5% broken=113 of 22750 ["oughta→ought", "eott→sort", "pioline→pipeline", "penskes→penises", "weil\'s→weill\'s", "westport\'s→west port\'s", "rivard→richard", "neuro→negro"]
 EVAL strayKeys keyboard=folded runs=500 withTypo=184 readAsSpace=58.0% spelledRight: readAsSpace=91.8% meantTheKey: kept=0.9%
 EVAL strayKeys keyboard=split runs=500 withTypo=183 readAsSpace=36.2% spelledRight: readAsSpace=57.1% meantTheKey: kept=69.2%
 EVAL thumbs keyboard=baseline per 500 words (raw/final): 68.2%/83.2% 71.4%/85.4% 68.6%/85.0% 65.4%/83.4% 70.2%/85.4% 72.8%/87.4% 68.6%/84.8% 70.2%/86.6% 69.0%/85.8% 70.2%/83.6%
 EVAL thumbs keyboard=baseline total: words=5428 raw=69.6% autocorrect=85.2% top3=87.0% next3=11.4% fixed=851 broken=6 ["treat→treatc", "is→", "claus→class", "the→thec", "favourite→favorite", "all→call"]
-EVAL thumbs keyboard=decoder per 500 words (raw/final): 81.2%/94.2% 81.8%/95.2% 84.4%/96.0% 82.6%/95.2% 84.6%/97.4% 83.6%/96.0% 82.2%/92.8% 85.4%/95.2% 83.2%/95.0% 84.0%/97.8%
-EVAL thumbs keyboard=decoder total: words=5428 raw=83.3% autocorrect=95.5% top3=97.7% next3=36.3% fixed=668 broken=5 ["ides→idea", "house→ouse", "toes→ties", "shop→ship", "it→if"]
-EVAL thumbs keyboard=learning per 500 words (raw/final): 89.4%/96.8% 88.0%/97.4% 90.4%/97.4% 90.4%/97.4% 90.2%/97.6% 87.8%/97.6% 89.4%/97.4% 90.6%/98.0% 89.2%/97.6% 93.6%/99.0%
-EVAL thumbs keyboard=learning total: words=5428 raw=90.0% autocorrect=97.7% top3=98.7% next3=37.1% fixed=420 broken=4 ["house→ouse", "dine→done", "bus→busc", "racketball→racket ball"]
+EVAL thumbs keyboard=decoder per 500 words (raw/final): 81.2%/95.4% 81.8%/96.2% 84.4%/97.4% 82.6%/96.2% 84.6%/98.6% 83.6%/97.0% 82.2%/94.0% 85.4%/96.8% 83.2%/97.4% 84.0%/98.8%
+EVAL thumbs keyboard=decoder total: words=5428 raw=83.3% autocorrect=96.8% top3=97.7% next3=37.0% fixed=739 broken=6 ["ides→idea", "house→ouse", "toes→ties", "wrote→write", "shop→ship", "it→if"]
+EVAL thumbs keyboard=learning per 500 words (raw/final): 89.4%/98.0% 88.0%/98.4% 90.4%/98.8% 90.8%/98.4% 90.6%/98.2% 87.8%/98.6% 89.2%/98.8% 90.6%/99.2% 89.4%/99.2% 93.0%/99.0%
+EVAL thumbs keyboard=learning total: words=5428 raw=90.1% autocorrect=98.7% top3=98.7% next3=37.7% fixed=476 broken=5 ["house→ouse", "dine→done", "bus→busc", "racketball→racket ball", "rises→roses"]
 EVAL thumbs learned centers: m=(-0.41,+0.10) b=(-0.00,+0.57) o=(-0.44,+0.09) e=(+0.00,+0.09)
 EVAL swipe swipes=48355 inLexicon=96.89%
 EVAL swipe encoder lexicon=ours top1=88.61 top3=94.32 top10=95.70
@@ -109,6 +109,7 @@ EVAL swipe context test=48355 decoder alpha=0.0 lambda=0.31 beta=0.727: context 
 EVAL swipe context test=48355 before alpha=0.4 lambda=0.0 beta=0.85: context top1=92.15 top3=95.62 | empty top1=89.63 top3=95.15
 EVAL swipe context test=48355 old alpha=0.1 lambda=0.15 beta=0.6: context top1=91.64 top3=95.36 | empty top1=90.76 top3=95.16
 EVAL swipe context test=48355 new alpha=0.3 lambda=0.31 beta=0.727: context top1=92.07 top3=95.56 | empty top1=90.71 top3=95.28
+EVAL swipe howweswipe=test swipes=47302 inLexicon=92.63% empty top1=77.13 top3=84.70 top10=87.05 | context top1=77.82 top3=85.04 top10=87.15
 EVAL language=de layout=german noise=0.0 keyboard=decoder words=3187 raw=99.1% autocorrect=97.5% top3=100.0% next3=6.6% fixed=23 broken=75 ["rockerlegende→rocker legende", "lupft→luft", "trommelfellruptur→trommelfell ruptur", "tauchverletzung→tauch verletzung", "transparentpudding→transparent pudding", "damenfahrrad→damen fahrrad", "seitenschneider→seiten schneider", "humpe→humor"]
 EVAL language=de layout=german noise=0.15 keyboard=decoder words=3187 raw=98.5% autocorrect=97.3% top3=99.9% next3=6.6% fixed=39 broken=75 ["rockerlegende→rocker legende", "lupft→luft", "trommelfellruptur→trommelfell ruptur", "tauchverletzung→tauch verletzung", "transparentpudding→transparent pudding", "damenfahrrad→damen fahrrad", "seitenschneider→seiten schneider", "humpe→humor"]
 EVAL language=de layout=german noise=0.25 keyboard=decoder words=3187 raw=84.8% autocorrect=94.4% top3=98.0% next3=6.4% fixed=357 broken=50 ["rockerlegende→rocker legende", "lupft→luft", "trommelfellruptur→trommelfell ruptur", "tauchverletzung→tauch verletzung", "transparentpudding→transparent pudding", "an→am", "seitenschneider→seiten schneider", "berufsklischees→berufs klischees"]
@@ -157,3 +158,11 @@ EVAL language=sv layout=swedish noise=0.0 keyboard=learning words=2937 raw=100.0
 EVAL language=sv layout=swedish noise=0.15 keyboard=learning words=2937 raw=99.6% autocorrect=98.6% top3=99.9% next3=9.9% fixed=7 broken=36 ["dejt→det", "pissar→pissoar", "akvariefiskarna→akvariefiskar na", "pulsa→puls", "blaskigt→blaskig", "incitiament→incitament", "omsorgsmottagaren→omsorgs mottagaren", "herrgårdshus→herrgårds hus"]
 EVAL language=sv layout=swedish noise=0.25 keyboard=learning words=2937 raw=85.9% autocorrect=94.6% top3=98.2% next3=9.8% fixed=284 broken=29 ["dejt→det", "pissar→pussar", "akvariefiskarna→akvariefiskar na", "hopfälld→uppfälld", "pulsa→puls", "blaskigt→blaskig", "omsorgsmottagaren→omsorgs mottagaren", "papegojornas→papegojorna"]
 EVAL language=sv layout=swedish noise=0.35 keyboard=learning words=2937 raw=55.0% autocorrect=87.6% top3=93.7% next3=9.7% fixed=977 broken=17 ["räven→röven", "pulsa→puls", "ungern→intern", "ert→det", "blaskigt→blaskig", "röt→för", "raketbränslet→raketbränsle", "får→går"]
+EVAL heldout=hex split=dev sentences=1006 words=6988 noisy: raw=2277 errors=271 wer=3.88% clean: changed=15 (0.21%) ["rima\'s→rina\'s", "rima\'s→irma\'s", "counterinsurgents→insurgents", "skura\'s→laura\'s", "boldi→bold", "curveballs→curveball", "martino\'s→martin\'s", "farid→fraid"]
+EVAL heldout=hex split=test sentences=994 words=6882 noisy: raw=2412 errors=299 wer=4.34% clean: changed=9 (0.13%) ["rima\'s→irma\'s", "odes→does", "sweetfish→fish", "ziri→siri", "rima\'s→irma\'s", "rima\'s→irma\'s", "edmundo→edmund", "iq→i"]
+EVAL suite=false-correction-traps split=dev cases=83 right=72 wrong: all_caps_and_proper_names=2 camel_and_snake_case=1 chat_slang=3 dev_cli_tokens=4 emails_and_handles=1 ["fit anisotropic hxkg Gaussians from touch traces → fit an isotropic hxkg Gaussian\'s from touch traces", "never edit the generated lockfile by hand → never edit the generated lock file by hand", "compile the rust core as a minimal staticlib → compile the rust core as a minimal static lib", "verify hmac signatures on every incoming webhook → verify hmac signatures on every incoming web hook", "pushed the updated firewall tests ptal when free → pushed the updated firewall tests petal when free", "awesome catch on that boundary bug ty → awesome catch on that boundary bug Ty"]
+EVAL suite=false-correction-traps split=test cases=132 right=112 wrong: 20
+EVAL suite=contested-context split=dev cases=118 right=52 wrong: for_vs_from=5 form_vs_from=7 hell_vs_hell_contraction=1 in_vs_on=5 its_vs_its_contraction=9 lets_vs_lets_contraction=5 lose_vs_loose=5 of_vs_if=7 then_vs_than=6 there_their_theyre=6 to_too_two=4 wed_vs_wed_contraction=1 well_vs_well_contraction=1 were_vs_were_contraction=2 your_vs_youre=2 ["honestly its way colder outside this morning → honestly its way colder outside this morning", "grab an umbrella because its pouring downtown → grab an umbrella because its pouring downtown", "no worries at all its super easy to patch → no worries at all its super easy to patch", "check whether its still reproducible on main → check whether its still reproducible on main", "pretty sure its sitting on the middle shelf → pretty sure its sitting on the middle shelf", "if its broken we should revert right away → if its broken we should revert right away"]
+EVAL suite=contested-context split=test cases=107 right=47 wrong: 60
+EVAL suite=missed-space split=dev cases=97 right=77 wrong: join_alot=2 join_aswell=2 join_eachother=5 join_havea=1 join_infront=2 join_inthe=1 join_letme=1 join_noone=1 join_ofcourse=2 join_talkto=1 join_thankyou=1 join_withme=1 ["found a subtle bug inthe backoff calculation → found a subtle bug in the back off calculation", "thanks alot for reviewing that diff tonight → thanks alot for reviewing that diff tonight", "learned alot from profiling the cold start path → learned alot from profiling the cold start path", "yes ofcourse we can reschedule for Wednesday → yes ofcourse we can reschedule for Wednesday", "you are invited ofcourse bring whoever you want → you are invited ofcourse bring whoever you want", "walk down withme to grab afternoon matcha → walk down with me to grab afternoon match"]
+EVAL suite=missed-space split=test cases=113 right=89 wrong: 24

@@ -12,6 +12,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         guard !VoiceProbe.asked, !RankingProbe.asked, !JudgeProbe.asked else { return true }
+        #if STAGE
+            if Stage.requested != nil { return true }
+        #endif
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         Dictation.photosAllowed = photos == .authorized || photos == .limited
         if Transcriber.hasNeuralEngine { VoiceModel.shared.prepare() }
@@ -133,6 +136,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
+        #if STAGE
+            if let (_, stage) = Stage.requested {
+                stage.prepare()
+                window.overrideUserInterfaceStyle = LaunchOptions.appearance ?? .unspecified
+                window.rootViewController = StageViewController(stage)
+                window.makeKeyAndVisible()
+                self.window = window
+                return
+            }
+        #endif
         LaunchOptions.resetSettingsIfAsked()
         LaunchOptions.applySettings()
         LaunchOptions.applyLook()

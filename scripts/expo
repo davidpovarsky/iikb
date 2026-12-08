@@ -1,6 +1,7 @@
 #!/bin/bash
 # iikb on Expo's cloud iOS simulators, from this Linux box: no Mac, no CI. The simulator build is made here with xtool.
-#   scripts/expo build            the simulator build, in build/expo/iikb-sim.tar.gz
+#   scripts/expo build            the simulator build, with the keyboard's stage (App/Stage), in build/expo/iikb-sim.tar.gz
+#   scripts/expo shots <dir> <scene…|all>   starts a simulator, shoots each stage scene light and dark into <dir>, stops it
 #   scripts/expo start [arg…]     uploads that build and starts a simulator with it, launched with the args; prints its link
 #   scripts/expo keyboard         turns iikb on in Settings, with Full Access, and reopens iikb with start's args, on iikb's keys
 #   scripts/expo do <command…>    an agent-device command on the running simulator (agent-device help), e.g. screenshot x.png
@@ -16,7 +17,7 @@ build)
   copy=${IIKB_SIM_COPY:-$HOME/Developer/iikb-sim}
   mkdir -p "$copy" "$(dirname "$archive")"
   rsync -rlp --checksum --delete --exclude .git --exclude /build --exclude .build --exclude /xtool --exclude /shots ./ "$copy/"
-  (cd "$copy" && xtool dev build --triple arm64-apple-ios-simulator)
+  (cd "$copy" && IIKB_STAGE=1 xtool dev build --triple arm64-apple-ios-simulator)
   sdk=$(basename "$(ls -d ~/.config/swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator[0-9]*.sdk | sort -V | tail -1)" .sdk)
   /usr/bin/python3 - "$copy/xtool/iikb.app" "${sdk,,}" <<'PY'
 import glob, plistlib, sys
@@ -74,6 +75,24 @@ do)
   shift
   eas simulator:exec bunx agent-device@0.21.45 "$@"
   ;;
+shots)
+  out=${2:?usage: scripts/expo shots <dir> <scene…|all>}
+  shift 2
+  [ "${1:-}" != all ] || set -- $(perl -0ne 'print "$1\n" while /\(\s*"([a-z0-9-]+)",\s*Stage\(/g' App/Stage/Stage.swift)
+  [ $# -gt 0 ] || { echo "scripts/expo shots: name a scene, or all" >&2; exit 2; }
+  mkdir -p "$out"
+  trap '"$0" stop || true' EXIT
+  "$0" start -iikbStage "$1" >/dev/null
+  for scene; do
+    for look in light dark; do
+      "$0" do open com.shahidy.iikb --relaunch --launch-args=-iikbStage "--launch-args=$scene" \
+        --launch-args=-iikbAppearance "--launch-args=$look" >/dev/null
+      "$0" do wait 'id="iikb.stage.ready"' 30000 >/dev/null || echo "scripts/expo: $scene ($look) didn't settle" >&2
+      "$0" do screenshot "$out/$scene-$look.png" --pixel-density 3 --normalize-status-bar >/dev/null
+      echo "$out/$scene-$look.png"
+    done
+  done
+  ;;
 session)
   shift
   trap '"$0" stop || true' EXIT
@@ -86,7 +105,7 @@ stop)
   eas simulator:stop --id "$id" --non-interactive
   ;;
 *)
-  sed -n '2,9p' "$0"
+  sed -n '2,10p' "$0"
   exit 1
   ;;
 esac

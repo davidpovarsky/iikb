@@ -16,10 +16,3 @@ jobs:
         with:
           name: parity
           path: shots/raw/parity/*.png
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs
-          path: |
-            build/uitest/*.log
-            build/uitest/*.ips

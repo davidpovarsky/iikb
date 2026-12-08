@@ -8,9 +8,9 @@ Fast typing at 200 and 1,000 wpm with nothing lost, taps in the gaps between key
 
 Type fast and sloppily in any field.
 
-## Driving it with XCUITest
+## Tests
 
-`UITests/FastTypingTests.swift` types a passage with XCTest's HID synthesizer. `UITests/FirstTapTests.swift` taps between keys and right after launch. In the package tests, `TouchReplayTests` replays overlapping fingers frame by frame through `KeyboardView`, and `TextStateStressTests` checks 3,000 seeded runs against a host like iOS's.
+`TouchReplayTests` (KeyboardUITests) types a passage at 200 and 1,000 wpm with fingers overlapping, frame by frame through `KeyboardView`, and `TextStateStressTests` (`scripts/coretest`) checks 3,000 seeded runs against a host that reports late and cut off. What only iOS shows runs in `scripts/verify`: `UITests/FirstTapTests.swift` taps between keys and right after the keyboard opens.
 
 ## Gotchas
 

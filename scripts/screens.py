@@ -1,11 +1,10 @@
 # Which screens changed between two runs of scripts/parity with the clock stopped (IIKB_NOW): each <screen>.png in
 # <after> against the same in <before>, pixel for pixel but for what a run can't hold still, which each shot's outline
-# (<screen>.json, from UITests/ParityShots) places: GIF tiles, whose pictures are KLIPY's and play, and dictation's bar
+# (<screen>.json, which App/Stage writes) places: GIF tiles, whose pictures are KLIPY's and play, and dictation's bar
 # mid-recording, each with the glass around it that picks up its colors (LIVE), the caret blinking in a text field, with
-# its ghost in the glass below, and the swipe shot mid-trail (UNHELD). A pixel counts as changed when a channel moves
-# more than the glass's faint tint does. Each change is named by the elements whose frame or label differs where it is.
-# Writes <out>/report.md, a line per changed screen, and <out>/<screen>.png, before | after | after with the change in
-# red; prints the report.
+# its ghost in the glass below. A pixel counts as changed when a channel moves more than the glass's faint tint does.
+# Each change is named by the elements whose frame or label differs where it is. Writes <out>/report.md, a line per
+# changed screen, and <out>/<screen>.png, before | after | after with the change in red; prints the report.
 # uv run --with pillow --with numpy --with scipy scripts/screens.py <before> <after> <out> [width]
 # (the screen's width in points, for shots without an outline, like scripts/duoshots' from the iPhone)
 import filecmp
@@ -25,7 +24,6 @@ CARET = 8  # points: a narrower mark inside a text field is its caret
 NARROW, SMALL = 3, 16
 STATUS_BAR = 54  # points: iOS's, 9:41 in every shot (scripts/sim stop), but a screenshot draws the Dynamic Island or not
 LIVE = {'dictation-': 'iikb.mic'}
-UNHELD = ('keyboard-swipe-',)
 
 
 def outline(folder, screen):
@@ -99,7 +97,7 @@ def changes(before, after, box):
 def compare(before, after, screen, width):
     """The changed regions, each its box in points and what changed in it, and the pictures; no regions when the
     screen is the same."""
-    if screen.startswith(UNHELD) or filecmp.cmp(os.path.join(before, screen + '.png'), os.path.join(after, screen + '.png'), shallow=False):
+    if filecmp.cmp(os.path.join(before, screen + '.png'), os.path.join(after, screen + '.png'), shallow=False):
         return [], None
     a = np.asarray(Image.open(os.path.join(before, screen + '.png')).convert('RGB')).astype(np.int16)
     b = np.asarray(Image.open(os.path.join(after, screen + '.png')).convert('RGB')).astype(np.int16)

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Here, started by scripts/hooks/pre-push on each push to main: waits for the screens runs on main (.github/workflows/screens.yml)
-# and, for each that ends with screens changed, has a reviewer look at them beside the commits since the run before, and
+# Here, started by scripts/hooks/pre-push on each push to main: takes the nightly screens runs on main
+# (.github/workflows/screens.yml) it hasn't seen and, for each that ended with screens changed, has a reviewer look at them beside the commits since the run before, and
 # sends Config/notify (if set) the changes no commit's message accounts for. One watcher at a time; it stops once no
 # run is waiting, a few minutes after the push that started it. Each report stays in ~/.local/share/iikb/screens/<run>.
 # It runs from a copy in ~/.local/state/iikb, since the worktree that pushed may be gone before the runs end.
@@ -31,7 +31,7 @@ review() {
   [ -n "$before" ] || return 0
   git fetch -q origin main
   # Every commit that can change a screen, by the paths that start a run.
-  git log --format='%h %s%n%b' "$before..$head" -- $(sed -n '/^    paths:/,/^  workflow_dispatch/s|^      - \(.*\)|\1|p' .github/workflows/screens.yml | sed 's|/\*\*$||') >"$folder/commits.txt"
+  git log --format='%h %s%n%b' "$before..$head" -- $(cat scripts/screens.paths) >"$folder/commits.txt"
   verdict=$(cd "$folder" && claude -p --model sonnet --allowedTools Read 2>/dev/null <<<"Screens of iikb, an iOS keyboard and its app, changed on main. report.md has a line per changed screen, with where it changed in points and what moved, resized or reads differently there; <screen>.png is that screen before, after, and after with the change in red. commits.txt is every commit since the run before, subject and body. Look at each changed screen's picture and decide whether a commit says it would change it that way. Liquid Glass catches the light a little differently from run to run: a control's rim or highlight that differs by a hairline, with nothing else changed, is not a change. Answer with only a line per screen no commit accounts for, '<screen>: <what changed, in a few words>', or the single word none.") || return 0
   printf '%s\n' "$verdict" >"$folder/verdict.txt"
   [ "$verdict" = none ] && return 0

@@ -1,27 +1,15 @@
-# Which screens a push to main changed: scripts/parity's screens with the clock stopped, shot in parts side by side on
-# GitHub's Macs, then compared with the last run's by scripts/screens.py. Only a push that changes what a screen draws
-# runs it, and a change to the keyboard alone leaves the app's pages out (they carry over from the last run); a push waits for the run
-# before it, and a newer one replaces it in the wait. Run by hand on a branch, it compares the branch with main's last run.
+# Which screens main changed since the night before: scripts/parity's screens with the clock stopped (the keyboard's from
+# its stage, scripts/stage), shot in parts side
+# by side on GitHub's Macs, then compared with the last run's by scripts/screens.py. It runs each night, and only when
+# something in scripts/screens.paths changed; a change to the keyboard alone leaves the app's pages out (they carry
+# over from the last run). Run by hand on a branch, it compares the branch with main's last run.
 name: screens
 on:
-  push:
-    branches: [main]
-    paths:
-      - App/**
-      - Keyboard/**
-      - Packages/KeyboardModules/Sources/**
-      - project.yml
-      - UITests/ParityShots.swift
-      - scripts/parity
-      - scripts/sim
-      - scripts/clock.c
-      - scripts/screens.py
-      - shots/demo/**
-      - .github/actions/mac/**
-      - .github/workflows/screens.yml
+  schedule:
+    - cron: '0 10 * * *'
   workflow_dispatch:
 concurrency:
-  group: ${{ github.event_name == 'push' && 'screens' || github.run_id }}
+  group: ${{ github.event_name == 'schedule' && 'screens' || github.run_id }}
 env:
   IIKB_NOW: '1789494060'
 jobs:
@@ -42,18 +30,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh run list -w screens.yml -b main -s success -L 20 --json databaseId,headSha \
+          last=$(gh run list -w screens.yml -b main -s success -L 100 --json databaseId,headSha \
             --jq ".[] | select(.databaseId != ${{ github.run_id }}) | \"\(.databaseId) \(.headSha)\"" |
             while read -r run sha; do
               gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts" --jq '.artifacts[].name' | grep -qxE 'screens|shot-.*' &&
                 git cat-file -e "$sha^{commit}" 2>/dev/null && { echo "$run $sha"; break; }
             done || true)
-          parts='["light", "dark", "app", "chats"]'
+          parts='["light", "dark", "app"]'
           if [ -n "$last" ]; then
-            drawn=$(git diff --name-only "${last#* }" HEAD | grep -E '^(App|Keyboard|Packages/KeyboardModules/Sources|UITests/ParityShots|scripts/(parity|sim|clock|screens)|shots/demo|project.yml|\.github/(actions/mac|workflows/screens))' || true)
+            drawn=$(git diff --name-only "${last#* }" HEAD -- $(cat scripts/screens.paths))
+            if [ -z "$drawn" ] && [ "${{ github.event_name }}" = schedule ]; then
+              parts='[]'
             # The keyboard's shots have the app behind them, so only a change to the keyboard alone leaves the app's out.
-            if [ -n "$drawn" ] && ! grep -qvE '^(Keyboard|Packages/KeyboardModules/Sources/FullKeyboard)/' <<<"$drawn"; then
-              parts='["light", "dark", "chats"]'
+            elif [ -n "$drawn" ] && ! grep -qvE '^(Keyboard|Packages/KeyboardModules/Sources/FullKeyboard)/' <<<"$drawn"; then
+              parts='["light", "dark"]'
             fi
           fi
           echo "run=${last% *}" >>"$GITHUB_OUTPUT"
@@ -62,6 +52,7 @@ jobs:
           echo "since ${last#* }: $parts"
   shoot:
     needs: plan
+    if: needs.plan.outputs.parts != '[]'
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -80,17 +71,9 @@ jobs:
           name: shot-${{ matrix.part }}
           path: shots/raw/parity/
           if-no-files-found: ignore
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-${{ matrix.part }}
-          path: |
-            build/uitest/*.log
-            build/uitest/*.ips
-          if-no-files-found: ignore
   compare:
     needs: [plan, shoot]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.parts != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -136,7 +119,7 @@ jobs:
             echo
             cat report/report.md
             echo
-            [ -z "$BEFORE" ] || git log --format='- %h %s' "$BEFORE..$GITHUB_SHA" -- $(sed -n '/^    paths:/,/^  workflow_dispatch/s|^      - \(.*\)|\1|p' .github/workflows/screens.yml | sed 's|/\*\*$||')
+            [ -z "$BEFORE" ] || git log --format='- %h %s' "$BEFORE..$GITHUB_SHA" -- $(cat scripts/screens.paths)
           } >>"$GITHUB_STEP_SUMMARY"
           echo "$BEFORE" >report/before
       - uses: actions/upload-artifact@v4

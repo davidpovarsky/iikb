@@ -26,7 +26,7 @@ public final class DeleteRepeat {
         }
     }
 
-    private func fire() {
+    func fire() {
         count += 1
         let words = count > Self.charactersBeforeWords
         action(words)

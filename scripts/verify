@@ -1,12 +1,12 @@
 #!/bin/bash
-# Runs on a Mac. Everything a batch of changes needs, at once, on one simulator, the iPhone Duo folded unless named:
-# one build of the app and every test, KeyboardUI's package tests, every UI test with Full Access on the simulator and
-# shots/demo's made-up transcripts in the app (each test capped at 5 minutes, as GitHub's Macs need, a failure retried
-# once, and what iikb logged in the simulator kept beside the test log) but the five that need another setup, the voice
-# test with scripts/voiceapp.py standing in for the app, the update test with a newer build on the install link, and the
-# screenshot tests again in dark, into shots/raw/verify/. PARTS names the parts to run (package typing panels rest dark
-# voice update), so a push to main runs them side by side on four Macs.
-# scripts/verify ["iPhone 17"] [iPhone-17] (OPEN=1 unfolds; ORIENTATION=landscape; PARTS="typing dark")
+# Runs on a Mac, each night on main (sim.yml). What only the installed app and keyboard extension can show, on one
+# simulator, the iPhone Duo folded unless named, after KeyboardUI's package tests: one build of the app, Full Access on
+# and shots/demo's made-up transcripts in the app, then the keyboard coming up in an app, what reaches it through the
+# App Group, iOS and the clipboard (ExtensionTests and the few below), the app's pages, and a newer build on the
+# install link (each test capped at 5 minutes, as GitHub's Macs need, a failure retried once, and what iikb logged in
+# the simulator kept beside the test log). Behavior is tested in process: scripts/coretest on Linux, KeyboardUITests
+# in the package part.
+# scripts/verify ["iPhone 17"] [iPhone-17] (OPEN=1 unfolds; ORIENTATION=landscape; PARTS="package extension update")
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=${1:-iPhone Duo}
@@ -35,7 +35,6 @@ scripts/sim ready "$ID" iikb
 [ -n "${OPEN:-}" ] && scripts/sim unfold "$ID"
 python3 shots/demo/make.py build/demo
 TRANSCRIPTS=build/demo/transcripts.jsonl RECORDINGS=build/demo/recordings scripts/sim fill "$ID"
-group=$(xcrun simctl get_app_container "$ID" com.shahidy.iikb group.com.shahidy.iikb)
 
 uitest() {
   local log=$logs/$1.log start; shift
@@ -53,39 +52,17 @@ uitest() {
   summary "$log"
 }
 
-# Messages stops answering in a slim simulator once a conversation opens, before iikb comes into it.
-messages=AppUITests/ToolPanelTests/testAHeldGifDragsIntoTheMessage
-typing=(TypingTests FirstTapTests SwipeTests FastTypingTests SuggestionTests OneHandedTests)
-panels=(PanelTests ToolPanelTests)
-# The real iPhone's chats (scripts/chatdevice), Control Center with its widget services (scripts/controltest), a
-# recording said by a macOS voice (scripts/sharetest), and the keyboard's own capture hearing one (scripts/keyboardvoicetest);
-# the voice and update tests are parts of their own.
-apart=(VoiceTests UpdateTests ChatBoxDeviceTests MicControlTests RecordingShareTests KeyboardDictationTests)
+# The UI tests that run here; the others are tools their scripts run (scripts/AGENTS.md).
+extension=(ExtensionTests FirstTapTests HomeTests SettingsAppTests LanguageTests BackTests TranscriptEndTests
+  SnippetPagesTests)
 only() { printf -- '-only-testing:AppUITests/%s ' "$@"; }
-skip() { printf -- '-skip-testing:AppUITests/%s ' "$@"; }
-appearance() {
-  scripts/sim boot "$ID"
-  xcrun simctl ui "$ID" appearance "$1"
-  prefix=$shots/$1/iikb
-}
+prefix=$shots/iikb
 
-for part in ${PARTS:-package typing panels rest dark voice update}; do
+for part in ${PARTS:-package extension update}; do
   step "$part"
   case $part in
-    package) prefix=$shots/package; uitest package -only-testing:KeyboardUITests -skip-testing:KeyboardUITests/Evaluation ;;
-    typing) appearance light; uitest typing $(only "${typing[@]}") ;;
-    panels) appearance light; uitest panels $(only "${panels[@]}") -skip-testing:"$messages" ;;
-    rest) appearance light; uitest rest -only-testing:AppUITests $(skip "${typing[@]}" "${panels[@]}" "${apart[@]}") ;;
-    dark) appearance dark; uitest dark $(only "${panels[@]}" SuggestionShots) -skip-testing:"$messages" ;;
-    voice)
-      for look in light dark; do
-        appearance "$look"
-        /usr/bin/python3 scripts/voiceapp.py "$ID" "$group" &
-        app=$!
-        uitest "voice-$look" $(only VoiceTests)
-        kill "$app" 2>/dev/null || true
-        wait "$app" 2>/dev/null || true
-      done ;;
+    package) uitest package -only-testing:KeyboardUITests -skip-testing:KeyboardUITests/Evaluation ;;
+    extension) uitest extension $(only "${extension[@]}") ;;
     update)
       served=build/uitest/link
       mkdir -p "$served"
@@ -93,11 +70,8 @@ for part in ${PARTS:-package typing panels rest dark voice update}; do
       echo '<!doctype html><title>iikb 99999</title><a href="#">Install iikb 99999</a>' > "$served/index.html"
       /usr/bin/python3 -m http.server "$port" --bind 127.0.0.1 --directory "$served" > "$logs/link.log" 2>&1 &
       server=$!
-      for look in light dark; do
-        appearance "$look"
-        xcrun simctl terminate "$ID" com.apple.mobilesafari 2>/dev/null || true
-        TEST_RUNNER_IIKB_LINK_SERVED=1 uitest "update-$look" $(only UpdateTests)
-      done
+      xcrun simctl terminate "$ID" com.apple.mobilesafari 2>/dev/null || true
+      TEST_RUNNER_IIKB_LINK_SERVED=1 uitest update $(only UpdateTests)
       kill "$server" 2>/dev/null || true
       wait "$server" 2>/dev/null || true ;;
     *) echo "no part $part" >&2; exit 2 ;;

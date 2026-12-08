@@ -10,6 +10,6 @@ The emoji key beside space (on iPad, the bar's emoji tool) puts Apple's emoji ke
 
 Type "pizza" in any text field with iikb up; or tap the emoji key between 123 and space. Settings › Keyboard › Layout › Emoji Key takes the key away, leaving the bar's emoji.
 
-## Driving it with XCUITest
+## Tests
 
-`VoiceTests` types "pizza" and checks 🍕 sits left of the mic. `PanelTests` (UI, `scripts/looktest`) opens the emoji keyboard from its key, taps Food & Drink and its first emoji, 🍇, into the app, deletes it with the keyboard's delete, searches "pizza" with the keys its field brings up, and goes back to the pages and the letters, screenshotting each step. `AppleEmojiShots` (`scripts/appleemoji`) shoots Apple's own beside it. `EmojiTests` and `PanelTests` (package) pin the bar's matches, the pages, the search's ranking, skin tones, Apple's measured geometry, and what the keys do while a panel is open.
+`EmojiTests` and `PanelTests` (`scripts/coretest`) pin the bar's matches, the pages, the search's ranking, skin tones, Apple's measured geometry, and what the keys do while a panel is open. `KeyboardControllerTests` (KeyboardUITests) puts the emoji keyboard in the keys' place from its key and brings the letters back with ABC, and `lettingGoWhereAHoldAtTheRightEdgeBeganPicksTheOneHeld` pins the skin tones' hold. `AppleEmojiShots` (`scripts/appleemoji`) shoots Apple's own.

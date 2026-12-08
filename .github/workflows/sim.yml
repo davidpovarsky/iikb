@@ -1,28 +1,27 @@
-# A simulator check on GitHub's Macs: the command scripts/ci was given on one, or scripts/verify on each push to main,
-# its parts side by side on four, where a push waits for the run before it and a newer push replaces it in the wait.
-# Measured from the last run that passed, the dark part runs only when something that draws changed, and none runs
-# when only files no part reads changed.
+# A simulator check on GitHub's Macs: the command scripts/ci was given on one, or scripts/verify on main each night
+# (what only the installed app and keyboard can show, after KeyboardUI's package tests), which doesn't run when only files
+# it doesn't read changed since the last night that passed. No push starts it: a push's gate is check.
 name: sim
 run-name: ${{ inputs.run || 'scripts/verify' }}
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
       run:
         description: the command, as scripts/ci takes it
         required: true
 concurrency:
-  group: ${{ github.event_name == 'push' && 'verify' || github.run_id }}
+  group: ${{ github.event_name == 'schedule' && 'verify' || github.run_id }}
 jobs:
   plan:
-    if: github.event_name == 'push'
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
     outputs:
-      parts: ${{ steps.plan.outputs.parts }}
+      run: ${{ steps.plan.outputs.run }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -31,46 +30,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          parts='["typing", "panels", "package rest voice update", "dark"]'
-          last=$(gh run list -w sim.yml -b main -e push -s success -L 1 --json headSha --jq '.[0].headSha')
+          run=true
+          last=$(gh run list -w sim.yml -b main -s success -L 50 --json headSha,event --jq '[.[] | select(.event != "workflow_dispatch")][0].headSha // empty')
           if [ -n "$last" ] && changed=$(git diff --name-only "$last" HEAD); then
-            if ! grep -qvE '\.md$|^(docs|web|android|server|sources|extensions|copy|brand|TestFlight)/' <<<"$changed"; then
-              parts='[]'
-            elif ! grep -qE '^(App|Keyboard|Packages/KeyboardModules/Sources|UITests)/|^(project\.yml|scripts/(verify|sim)|\.github/(actions/mac/|workflows/sim\.yml))' <<<"$changed"; then
-              parts='["typing", "panels", "package rest voice update"]'
+            if [ -z "$changed" ] || ! grep -qvE '\.md$|^(docs|web|android|server|sources|extensions|copy|brand|TestFlight)/' <<<"$changed"; then
+              run=false
             fi
           fi
-          echo "parts=$parts" >>"$GITHUB_OUTPUT"
-          echo "since ${last:-nothing}: $parts"
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+          echo "since ${last:-nothing}: $run"
   sim:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.result != 'failure' && needs.plan.outputs.parts != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result != 'failure' && needs.plan.outputs.run != 'false' }}
     runs-on: xcode-27
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        parts: ${{ fromJSON(github.event_name == 'push' && needs.plan.outputs.parts || '[""]') }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/mac
         with:
           klipy-key: ${{ secrets.KLIPY_KEY }}
-          save: ${{ matrix.parts == 'typing' }}
+          save: ${{ github.event_name == 'schedule' }}
       - name: check
         run: bash -c "$RUN"
         env:
-          RUN: ${{ inputs.run || format('PARTS="{0}" scripts/verify', matrix.parts) }}
+          RUN: ${{ inputs.run || 'scripts/verify' }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.parts && format('shots-{0}', strategy.job-index) || 'shots' }}
+          name: shots
           path: shots/raw/
           if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.parts && format('logs-{0}', strategy.job-index) || 'logs' }}
+          name: logs
           path: |
             build/uitest/*.log
             build/uitest/**/*.log

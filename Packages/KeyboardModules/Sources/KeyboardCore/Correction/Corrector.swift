@@ -230,14 +230,16 @@ public final class Corrector {
             let ranked = inContext(ranked(word), word, context: context, lexicon)
             guard let best = ranked.first(where: { !$0.isCompletion }) else { return nil }
             if best.isLiteral || best.word.lowercased().filter({ $0 != "'" }) == lower,
-                let contraction = contraction(of: word, in: lexicon)
+                let contraction = contraction(of: word, in: lexicon, context: context)
             {
                 return Words.matchCase(contraction, to: text)
             }
             guard best.word != word.text else { return nil }
             if best.isLiteral { return lexicon.canonical(lower) == best.word && best.word != lower ? best.word : nil }
             if isKnown(word), let literal = ranked.first(where: \.isLiteral),
-                literal.logLikelihood >= best.logLikelihood
+                literal.logLikelihood >= best.logLikelihood,
+                literal.logLikelihood >= best.logLikelihood + Self.nearTouchLogOdds
+                    || best.logPosterior - literal.logPosterior < Self.contextLogOdds
             {
                 return nil
             }
@@ -531,9 +533,9 @@ extension Corrector {
     }
 
     /// The word typed without its apostrophe ("dont" → "don't"), when the lexicon and your touches find it far likelier
-    /// than the word as typed. What you've typed doesn't count, since a word autocorrect left alone is counted as you
-    /// typed it, and one you took back is kept.
-    private func contraction(of word: TypedWord, in lexicon: Lexicon) -> String? {
+    /// than the word as typed, alone or after the text before it ("Ill be" → "I'll be", "well done" stays). What you've
+    /// typed doesn't count, since a word autocorrect left alone is counted as you typed it, and one you took back is kept.
+    private func contraction(of word: TypedWord, in lexicon: Lexicon, context: String?) -> String? {
         let letters = Array(word.text.lowercased())
         guard !letters.contains("'"),
             letters.indices.dropFirst().contains(where: {
@@ -544,9 +546,17 @@ extension Corrector {
         guard let literal = alone.first(where: \.isLiteral),
             let added = alone.first(where: {
                 !$0.isCompletion && !$0.isLiteral && $0.word.lowercased().filter { $0 != "'" } == String(letters)
-            }),
-            added.logPosterior - literal.logPosterior >= Self.apostropheLogOdds
+            })
         else { return nil }
+        var odds = added.logPosterior - literal.logPosterior
+        if let context, let expected = expected(after: context) {
+            let earlier = Words.context(before: context[context.endIndex...], in: context).earlier
+            let model = LanguageModel(lexicon: lexicon, memory: TypingMemory(), letters: self.letters(lexicon).letters)
+            let predict = model.predictor(after: word.previous, earlier: earlier, expected: expected)
+            odds = max(
+                odds, added.logLikelihood + predict(added.word) - literal.logLikelihood - predict(literal.word))
+        }
+        guard odds >= Self.apostropheLogOdds else { return nil }
         return added.word
     }
 
@@ -865,9 +875,15 @@ extension Corrector {
         }
         let alone = spaced ? nil : numbered ? number(letters.indices) : ranked(typed).first { !$0.isCompletion }
         let whole = spaced ? nil : numbered ? alone : ranked(typed).first { isWord($0.word) }
-        let likely = finished.filter { $0.score > whole?.logPosterior ?? -.infinity }
         func scored(_ run: Run) -> Double { inContext(run, typed, context, unit: unitPrior) }
-        guard let (best, score) = likely.map({ ($0, scored($0)) }).max(by: { $0.1 < $1.1 }) else { return nil }
+        func scored(_ word: Candidate) -> Double {
+            scored(Run(words: [word.word], likelihood: word.logLikelihood, score: word.logPosterior))
+        }
+        let likely = finished.filter { $0.score > (whole?.logPosterior ?? -.infinity) - Self.wordsAroundLogOdds }
+        let wholeScore = likely.isEmpty ? -.infinity : whole.map(scored) ?? -.infinity
+        guard
+            let (best, score) = likely.map({ ($0, scored($0)) }).filter({ $0.1 > wholeScore }).max(by: { $0.1 < $1.1 })
+        else { return nil }
         let words = best.words.joined(separator: " ")
         guard words.lowercased() != typed.text.lowercased() else { return nil }
         let plain = letters.indices.filter { letters[$0] != "'" }
@@ -887,9 +903,7 @@ extension Corrector {
         guard spelledOut(best.words[...], at: 0) else {
             return (Words.matchCase(words, to: Substring(typed.text)), -.infinity)
         }
-        let one =
-            alone.map { scored(Run(words: [$0.word], likelihood: $0.logLikelihood, score: $0.logPosterior)) }
-            ?? -.infinity
+        let one = alone.map(scored) ?? -.infinity
         return (Words.matchCase(words, to: Substring(typed.text)), score - one)
     }
 
@@ -984,6 +998,13 @@ extension Corrector {
     static let longestWord = 20
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.
     static let splitLogOdds = Math.log(100)
+    /// How much less likely than the run as one word its split may be, after the word before, for the network to weigh
+    /// both on the text before ("theres astrange" → "there's a strange"); reading every split with it costs a key 40 ms.
+    static let wordsAroundLogOdds = Math.log(10)
+    /// How much less likely the touches may find a word than the word typed as itself, for it to replace that word when
+    /// the words around make it `contextLogOdds` likelier in all ("not food between" → "not good between").
+    static let nearTouchLogOdds = Math.log(20)
+    static let contextLogOdds = Math.log(150)
     /// How much likelier a word with an apostrophe ("don't") must be than a known word without it ("dont") for the space to add it.
     static let apostropheLogOdds = Math.log(10)
 }

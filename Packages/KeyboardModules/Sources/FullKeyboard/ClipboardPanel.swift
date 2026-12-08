@@ -84,7 +84,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
             }, for: .touchUpInside)
         list.addSubview(message)
         addSubview(list)
-        store.onChange = { [unowned self] in refresh() }
+        store.onChange = { [weak self] in self?.refresh() }
     }
 
     required init?(coder: NSCoder) { fatalError() }
