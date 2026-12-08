@@ -394,3 +394,13 @@
 "Modern Hebrew" = "עברית רגילה";
 "Combined Hebrew" = "משולב";
 "Torah and Aramaic" = "תורני וארמית";
+
+"Dictation follows the keyboard language. Hebrew uses Apple's on-device model; the selected model is used for English." = "שפת ההכתבה נקבעת לפי שפת המקלדת. עברית משתמשת במודל המקומי של אפל; המודל שנבחר משמש לאנגלית.";
+"Hebrew Dictation" = "הכתבה בעברית";
+"Apple — Hebrew" = "אפל — עברית";
+"Hebrew dictation ready" = "הכתבה בעברית מוכנה";
+"Prepare Hebrew dictation assets" = "הכנת מודל ההכתבה בעברית";
+
+"English dictation. Downloads once, about 500 MB." = "הכתבה באנגלית. הורדה חד־פעמית, כ־500 מ״ב.";
+"Built into iOS. Used automatically for Hebrew." = "מובנה ב־iOS. מופעל אוטומטית בעברית.";
+"English dictation. Each time iikb opens, it takes minutes to get ready. With the mic off, the keyboard uses v3 if it's downloaded." = "הכתבה באנגלית. ההכנה עשויה להימשך כמה דקות. כשהמיקרופון כבוי, המקלדת משתמשת ב־v3 אם הוא כבר הורד.";

@@ -56,8 +56,12 @@ import VoiceModels
     /// What the app's `DictationBar` shows, nil once nothing is being recorded or written down and nothing failed.
     var shown: DictationBar.State? {
         if isListening { return .listening }
-        if isWriting { return .writing(waiting: VoiceModel.shared.waiting) }
+        if isWriting { return .writing(waiting: modelWaiting) }
         return failure.map { .failed(title: $0.title, reason: $0.reason) }
+    }
+
+    private var modelWaiting: String? {
+        writing.first.map { VoiceModel.shared.waiting(for: $0.localeIdentifier) } ?? nil
     }
 
     func dismissFailure() {
@@ -73,14 +77,15 @@ import VoiceModels
             Listener.shared.onLevel?(level, recorded)
         }
         VoiceModel.shared.onState = {
-            guard Listener.shared.isWriting, VoiceModel.shared.waiting != Dictation.status.waiting else { return }
+            guard Listener.shared.isWriting, Listener.shared.modelWaiting != Dictation.status.waiting else { return }
             Listener.shared.publish()
         }
         tokens = [
             Dictation.observe(.finish) { keyboard in Task { await Listener.shared.finish(in: keyboard, closeAfter: true) } },
             Dictation.observe(.start) {
                 guard Listener.shared.microphone.isOn else { return }
-                Task { await Listener.shared.start(requiresOpenMic: true) }
+                let locale = Dictation.requestedLocale
+                Task { await Listener.shared.start(requiresOpenMic: true, localeIdentifier: locale) }
             },
             Dictation.observe(.cancel) { Listener.shared.cancel() },
             Dictation.observe(.micOff) { Task { await Listener.shared.turnMicOff() } },
@@ -101,13 +106,13 @@ import VoiceModels
     }
 
     /// Returns once the microphone is recording, which iOS starts only with the app in front.
-    func start(requiresOpenMic: Bool = false) async {
+    func start(requiresOpenMic: Bool = false, localeIdentifier: String? = nil) async {
         _ = await tail?.value
         guard recording == nil, !requiresOpenMic || (microphone.isOn && !micOffOnceWritten) else { return }
         micOff?.cancel()
         micOffOnceWritten = false
         failure = nil
-        let take = Take()
+        let take = Take(localeIdentifier: localeIdentifier ?? SettingsStore.load().dictationLocale)
         take.app = Dictation.host
         recording = take
         publish()
@@ -120,7 +125,10 @@ import VoiceModels
             try microphone.open()
             VoiceModel.shared.micIsOn = true
             take.mic = microphone.input
-            microphone.record(to: Transcripts.shared.recording(of: take.id))
+            let file = Transcripts.shared.recording(of: take.id)
+            microphone.record(to: file)
+            Recording.saveLocale(take.localeIdentifier, for: file)
+            VoiceModel.shared.prepareForDictation(localeIdentifier: take.localeIdentifier)
         } catch {
             recording = nil
             closeMic("it couldn't start")
@@ -202,14 +210,16 @@ import VoiceModels
         let silent = take.stopped.timeIntervalSince(take.started) >= 1 && !sounded
         deaf = silent
         do {
-            let written = try await VoiceModel.shared.write(samples, for: take.app)
+            let written = try await VoiceModel.shared.write(samples, for: take.app, localeIdentifier: take.localeIdentifier)
             writing.removeAll { $0 === take }
             Transcripts.shared.add(
                 written.text, heard: written.heard, id: take.id, at: take.started, seconds: seconds, typed: take.typed,
                 model: written.model, mic: take.mic, voiceProcessing: false, capture: take.capture,
-                unaimed: take.unaimed, levels: Recording.levels(samples), app: take.app, clean: written.clean)
+                unaimed: take.unaimed, levels: Recording.levels(samples), app: take.app, clean: written.clean,
+                localeIdentifier: take.localeIdentifier)
             if take.typed, !written.text.isEmpty {
-                Dictation.leave(.heard(written.text, plain: written.plain, keyboard: take.keyboard, id: take.id))
+                Dictation.leave(.heard(written.text, plain: written.plain, keyboard: take.keyboard, id: take.id,
+                    localeIdentifier: take.localeIdentifier))
             } else if take.typed, silent {
                 Dictation.leave(.notice("Mic gave no sound"))
             }
@@ -344,7 +354,7 @@ import VoiceModels
         var status = Dictation.Status()
         status.listening = isListening
         status.writing = writing.filter(\.typed).map(\.recorded)
-        status.waiting = VoiceModel.shared.waiting
+        status.waiting = modelWaiting
         Dictation.publish(status)
     }
 
@@ -362,6 +372,11 @@ import VoiceModels
 /// One dictation, from your tap to its transcript.
 private final class Take {
     let id = UUID()
+    let localeIdentifier: String
+
+    init(localeIdentifier: String) {
+        self.localeIdentifier = localeIdentifier
+    }
     let started = Date.now
     var stopped = Date.now
     var mic: String?

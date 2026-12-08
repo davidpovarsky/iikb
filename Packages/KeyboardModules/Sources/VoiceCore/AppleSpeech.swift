@@ -9,20 +9,18 @@ public nonisolated enum AppleSpeech {
     /// `recording` written down, listening for `vocabulary`'s words. The app downloads the model's assets when iOS
     /// hasn't yet; a keyboard (`installs` false) leaves that to the app and throws `NotInstalled`, since a download
     /// started there ends with the keyboard.
-    public static func write(_ recording: [Float], vocabulary: [String] = [], installs: Bool = true) async throws
+    public static func write(_ recording: [Float], vocabulary: [String] = [], installs: Bool = true,
+        localeIdentifier: String = Locale.current.identifier) async throws
         -> String
     {
-        let (module, heard) = try await transcriber()
+        let (module, heard) = try await transcriber(localeIdentifier: localeIdentifier)
         defer { heard.cancel() }
+        try await ensureAssets(module, installs: installs)
+        try Task.checkCancellation()
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else {
             throw Unconvertible()
         }
         guard let sound = Recording.converted(recording, to: format) else { throw Unconvertible() }
-        if !installs {
-            guard await AssetInventory.status(forModules: [module]) == .installed else { throw NotInstalled() }
-        } else if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
-            try await request.downloadAndInstall()
-        }
         let (stream, input) = AsyncStream<AnalyzerInput>.makeStream()
         let analyzer = SpeechAnalyzer(modules: [module])
         if !vocabulary.isEmpty {
@@ -30,15 +28,41 @@ public nonisolated enum AppleSpeech {
             context.contextualStrings[.general] = vocabulary
             try? await analyzer.setContext(context)
         }
-        try await analyzer.start(inputSequence: stream)
-        input.yield(AnalyzerInput(buffer: sound))
-        input.finish()
-        try await analyzer.finalizeAndFinishThroughEndOfInput()
-        return try await heard.value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await withTaskCancellationHandler {
+            try await analyzer.start(inputSequence: stream)
+            input.yield(AnalyzerInput(buffer: sound))
+            input.finish()
+            try await analyzer.finalizeAndFinishThroughEndOfInput()
+            let text = try await heard.value
+            let edges = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{200E}\u{200F}\u{061C}"))
+            return text.trimmingCharacters(in: edges)
+        } onCancel: {
+            input.finish()
+            heard.cancel()
+            Task { await analyzer.cancelAndFinishNow() }
+        }
     }
 
-    private static func transcriber() async throws -> (any SpeechModule, Task<String, any Error>) {
-        if SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: .current) {
+    /// Only the containing app may download speech assets. The extension checks readiness without installing.
+    public static func prepare(localeIdentifier: String, installs: Bool) async throws {
+        let (module, heard) = try await transcriber(localeIdentifier: localeIdentifier)
+        defer { heard.cancel() }
+        try await ensureAssets(module, installs: installs)
+    }
+
+    private static func ensureAssets(_ module: any SpeechModule, installs: Bool) async throws {
+        if await AssetInventory.status(forModules: [module]) == .installed { return }
+        guard installs else { throw NotInstalled() }
+        if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
+            try await request.downloadAndInstall()
+        }
+        try Task.checkCancellation()
+        guard await AssetInventory.status(forModules: [module]) == .installed else { throw NotInstalled() }
+    }
+
+    private static func transcriber(localeIdentifier: String) async throws -> (any SpeechModule, Task<String, any Error>) {
+        let requested = Locale(identifier: localeIdentifier)
+        if SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) {
             let module = SpeechTranscriber(locale: locale, preset: .transcription)
             return (
                 module,
@@ -51,8 +75,8 @@ public nonisolated enum AppleSpeech {
                 }
             )
         }
-        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: .current) else {
-            throw Unsupported()
+        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: requested) else {
+            throw Unsupported(language: localeIdentifier)
         }
         let module = DictationTranscriber(
             locale: locale, contentHints: [], transcriptionOptions: [.punctuation], reportingOptions: [],
@@ -68,8 +92,7 @@ public nonisolated enum AppleSpeech {
     }
 
     private struct Unsupported: LocalizedError {
-        var language =
-            Locale.current.localizedString(forIdentifier: Locale.current.identifier) ?? Locale.current.identifier
+        let language: String
         var errorDescription: String? { "Apple's model can't write \(language) on this device." }
     }
 

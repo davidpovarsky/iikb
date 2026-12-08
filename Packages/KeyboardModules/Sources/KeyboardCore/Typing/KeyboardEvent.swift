@@ -36,7 +36,7 @@ public enum KeyboardEvent: Codable, Hashable, Sendable {
     /// Text that dictation heard in its style, and as the model wrote it with the person's vocabulary (`plain`, which
     /// the field's reading takes: `DictationReading`), the same when nil. One with its transcript's `id` is followed
     /// until its field is sent or left, for what it became (`TypingEngine.takeDictations`).
-    case dictated(String, plain: String? = nil, id: String? = nil)
+    case dictated(String, plain: String? = nil, id: String? = nil, localeIdentifier: String? = nil)
     /// A snippet picked in the Snippets panel, typed at the caret once its arguments are filled in.
     case snippet(Snippet)
     /// A quicklink picked in the Quicklinks panel: its link typed at the caret, or opened, once its arguments are filled

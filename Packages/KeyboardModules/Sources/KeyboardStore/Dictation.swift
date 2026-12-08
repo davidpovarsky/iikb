@@ -33,7 +33,7 @@ public enum Dictation {
         /// is typed by the next keyboard to see it.
         /// `plain` is what the model wrote with your vocabulary, no style or lists, which a field of addresses or digits reads.
         /// `id` is its transcript's, which the keyboard leaves beside what the dictation became (`edits`).
-        case heard(String, plain: String, keyboard: UInt64?, id: UUID?)
+        case heard(String, plain: String, keyboard: UInt64?, id: UUID?, localeIdentifier: String? = nil)
         /// Something to tell you about a dictation: why it couldn't be made or written down, or where it went.
         case notice(String)
     }
@@ -64,12 +64,15 @@ public enum Dictation {
         public var app: String?
         /// The microphone that heard it, as WebKit names it.
         public var mic: String?
+        public var localeIdentifier: String?
 
         public init(
-            id: UUID, date: Date, seconds: Double, typed: Bool, written: Written?, app: String?, mic: String?
+            id: UUID, date: Date, seconds: Double, typed: Bool, written: Written?, app: String?, mic: String?,
+            localeIdentifier: String? = nil
         ) {
             (self.id, self.date, self.seconds, self.typed) = (id, date, seconds, typed)
             (self.written, self.app, self.mic) = (written, app, mic)
+            self.localeIdentifier = localeIdentifier
         }
     }
 
@@ -116,20 +119,26 @@ public enum Dictation {
     /// The link the keyboard opens the app with: dictate, then go back to `host`, the app you were typing in.
     public struct Request: Equatable, Sendable {
         public var host: String?
+        public var localeIdentifier: String?
 
-        public init(host: String?) {
+        public init(host: String?, localeIdentifier: String? = nil) {
             self.host = host
+            self.localeIdentifier = localeIdentifier
         }
 
         public init?(_ link: URL) {
             guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "dictate" else { return nil }
-            host =
-                URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "host" }?.value
+            let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems
+            host = items?.first { $0.name == "host" }?.value
+            localeIdentifier = items?.first { $0.name == "locale" }?.value
         }
 
         public var url: URL {
             let link = URL(string: "niv://dictate")!
-            return host.map { link.appending(queryItems: [URLQueryItem(name: "host", value: $0)]) } ?? link
+            var items: [URLQueryItem] = []
+            if let host { items.append(URLQueryItem(name: "host", value: host)) }
+            if let localeIdentifier { items.append(URLQueryItem(name: "locale", value: localeIdentifier)) }
+            return items.isEmpty ? link : link.appending(queryItems: items)
         }
     }
 
@@ -144,6 +153,14 @@ public enum Dictation {
     nonisolated private static var madeURL: URL? { AppGroup.library?.appending(path: "made") }
 
     private static var hostURL: URL? { AppGroup.library?.appending(path: "dictation-host.txt") }
+    private static var localeURL: URL? { AppGroup.library?.appending(path: "dictation-locale.txt") }
+
+    public static var requestedLocale: String? {
+        // file: dictation channel (the locale frozen by the keyboard before requesting start)
+        get { localeURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.flatMap { $0.isEmpty ? nil : $0 } }
+        // file: dictation channel (the locale frozen by the keyboard before requesting start)
+        set { if let localeURL { try? Data((newValue ?? "").utf8).write(to: localeURL, options: .atomic) } }
+    }
 
     private static var photosURL: URL? { AppGroup.library?.appending(path: "photos-allowed") }
 

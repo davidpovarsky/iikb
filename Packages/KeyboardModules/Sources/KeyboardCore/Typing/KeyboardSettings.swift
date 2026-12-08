@@ -100,6 +100,22 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
     /// The letters the languages are typed on.
     public var letters: LetterLayout { layouts.first { $0.id == layout } ?? languages[0].layouts[0] }
 
+    /// Freeze the language of the active letter layout when a dictation starts, even on its numeric layer.
+    public var dictationLocale: String {
+        let active = languages.first { $0.layouts.contains(letters) } ?? languages[0]
+        return switch active.id {
+        case "he": "he_IL"
+        case "en": "en_US"
+        case "es": "es_ES"
+        case "fr": "fr_FR"
+        case "de": "de_DE"
+        case "pt": "pt_PT"
+        case "it": "it_IT"
+        case "sv": "sv_SE"
+        default: active.id
+        }
+    }
+
     /// What iikb starts with before you change anything: Apple's keyboard, except that auto-capitalization and
     /// auto-correction are opt in.
     public static let initial: KeyboardSettings = {

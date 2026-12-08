@@ -13,6 +13,15 @@ public nonisolated enum SpeechModel: String, CaseIterable, Sendable {
         set { SettingsStore.voiceModel = newValue.rawValue }
     }
 
+    /// Niv's Parakeet path explicitly decodes English. Never route another language to that decoder.
+    public static func isEnglish(_ localeIdentifier: String) -> Bool {
+        Locale(identifier: localeIdentifier).language.languageCode?.identifier == "en"
+    }
+
+    public func usesApple(for localeIdentifier: String) -> Bool {
+        self == .apple || !Self.isEnglish(localeIdentifier)
+    }
+
     public var title: String {
         switch self {
         case .ultra: "Parakeet Ultra"
@@ -23,10 +32,10 @@ public nonisolated enum SpeechModel: String, CaseIterable, Sendable {
 
     public var detail: String {
         switch self {
-        case .v3: "Fast and accurate. Downloads once, about 500 MB."
+        case .v3: "English dictation. Downloads once, about 500 MB."
         case .ultra:
-            "A little more accurate. Each time iikb opens, it takes minutes to get ready and runs warm. With the mic off, the keyboard uses v3 if it's downloaded."
-        case .apple: "Built into iOS."
+            "English dictation. Each time iikb opens, it takes minutes to get ready. With the mic off, the keyboard uses v3 if it's downloaded."
+        case .apple: "Built into iOS. Used automatically for Hebrew."
         }
     }
 

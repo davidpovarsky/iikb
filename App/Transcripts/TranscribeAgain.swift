@@ -116,7 +116,8 @@ struct RecordingSection: View {
         defer { writing = false }
         do {
             again = try await VoiceModel.shared.write(
-                try Recording.read(Transcripts.shared.recording(of: transcript.id)), for: transcript.app)
+                try Recording.read(Transcripts.shared.recording(of: transcript.id)), for: transcript.app,
+                localeIdentifier: transcript.dictationLocale)
         } catch {
             failure = error.localizedDescription
         }
