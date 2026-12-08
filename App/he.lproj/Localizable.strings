@@ -385,3 +385,7 @@
 "Keyboard detected during last use." = "המקלדת זוהתה בשימוש האחרון.";
 
 "Hebrew dictionary data adapted from the original sources. Dicta data is for non-commercial use only." = "נתוני המילון העברי הותאמו ממקורותיהם המקוריים. נתוני דיקטה מיועדים לשימוש לא־מסחרי בלבד.";
+
+"Dictation Dictionary" = "מילון אישי להכתבה";
+"iikb needs the microphone. Turn it on in Settings › Apps › iikb." = "יש לאפשר גישה למיקרופון בהגדרות > יישומים > Hanlin iikb.";
+"Tap to see why" = "הקש לפרטים";

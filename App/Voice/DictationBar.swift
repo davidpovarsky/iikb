@@ -92,7 +92,7 @@ final class DictationBar: UIView {
             spinner.startAnimating()
         case .failed(let failed, _):
             title.text = failed
-            detail.text = "Tap to see why"
+            detail.text = LabL10n.text("Tap to see why")
         }
         let shown: [UIView] =
             switch state {

@@ -28,7 +28,7 @@ struct SettingsPage: View {
             case .quicklinks: "Quicklinks"
             case .voice: "Voice"
             case .writing: "Writing Style"
-            case .dictionary: "Dictionary"
+            case .dictionary: "Dictation Dictionary"
             case .chatAccounts: "Extensions"
             case .sources: "Sources"
             case .access: "Keyboard Access"

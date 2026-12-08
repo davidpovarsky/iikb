@@ -112,8 +112,10 @@ import VoiceModels
         recording = take
         publish()
         do {
-            Dictation.micAllowed = await AVAudioApplication.requestRecordPermission()
-            guard Dictation.micAllowed else { throw Failure.microphone }
+            let allowed = await AVAudioApplication.requestRecordPermission()
+            Dictation.micAllowed = allowed
+            // WARNING: the shared receipt may be unavailable even when iOS granted permission.
+            guard allowed else { throw Failure.microphone }
             guard recording === take else { return }
             try microphone.open()
             VoiceModel.shared.micIsOn = true
@@ -254,8 +256,10 @@ import VoiceModels
         micOff?.cancel()
         micOffOnceWritten = false
         if !microphone.isOn {
-            Dictation.micAllowed = await AVAudioApplication.requestRecordPermission()
-            guard Dictation.micAllowed else { throw Failure.microphone }
+            let allowed = await AVAudioApplication.requestRecordPermission()
+            Dictation.micAllowed = allowed
+            // WARNING: the shared receipt may be unavailable even when iOS granted permission.
+            guard allowed else { throw Failure.microphone }
             try microphone.open()
             VoiceModel.shared.micIsOn = true
         }
@@ -319,7 +323,7 @@ import VoiceModels
     }
 
     private func fail(_ title: String, _ reason: String, notice: String? = nil) {
-        failure = (title, reason)
+        failure = (LabL10n.text(title), LabL10n.text(reason))
         HostApp.log.error("\(title, privacy: .public): \(reason, privacy: .public)")
         Backup.syncAppAndVoiceLog()
         Dictation.leave(.notice(notice ?? title))
