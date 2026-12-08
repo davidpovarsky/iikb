@@ -55,6 +55,13 @@ public final class MicButton: UIControl {
     private var draining: CALayer?
     private var theme = KeyboardTheme.lightCurrent
     private var glyphSide: CGFloat = 0
+    var usesMicrophoneGlyph = false {
+        didSet {
+            guard usesMicrophoneGlyph != oldValue else { return }
+            glyphSide = 0
+            setNeedsLayout()
+        }
+    }
     private var voice: CGFloat = 0
 
     override public init(frame: CGRect) {
@@ -322,7 +329,7 @@ public final class MicButton: UIControl {
             y: (bounds.height - side) / 2, width: side, height: side)
         if glyphSide != side, side > 0 {
             glyphSide = side
-            glyph.image = Self.symbol("waveform", side: side, ratio: 0.54, largest: 17)
+            glyph.image = Self.symbol(usesMicrophoneGlyph ? "mic" : "waveform", side: side, ratio: 0.54, largest: 17)
             stop.image = Self.symbol("stop.fill", side: side, ratio: 0.43, largest: 13)
             check.image = Self.symbol("checkmark", side: side, ratio: 0.43, largest: 13)
         }

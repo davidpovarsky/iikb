@@ -882,6 +882,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let screen = Size(width: screenSize.width, height: screenSize.height)
         var inputLayout = engine.layout(on: device, screen: screen, showsGlobe: showsGlobe)
         inputLayout.showsLanguageSwitch = [.hebrew, .english].contains(inputLayout.languages[0])
+        if device != .phone, input == nil { inputLayout.showsMicKey = false }
         let keys = KeyboardGeometry(
             inputLayout, screen: screen,
             window: view.bounds.width, style: .current)

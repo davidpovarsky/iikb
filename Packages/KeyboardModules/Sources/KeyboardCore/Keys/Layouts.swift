@@ -96,6 +96,7 @@ public struct LayoutContext: Hashable, Sendable {
             globeIsSpacer: settings.globeKey == .spacer, showsMicKey: settings.micKey && settings.dictationButton,
             showsNumberRow: settings.numberRow, leadingButton: settings.leadingButton
         )
+        if device != .phone { showsMicKey = settings.dictationButton }
         order = settings.aroundSpace
         showsPeriodKey = settings.periodKey && device == .phone
         snippetPrefix = settings.snippetKey && device == .phone ? settings.snippetPrefix : ""
@@ -298,7 +299,8 @@ public enum Layouts {
         if context.layer == .letters, context.languages != [.english], context.languages[0] != .italian {
             local = local.accenting(context.letters)
         }
-        if context.showsLanguageSwitch && !local.keys.contains(where: { $0.action == .switchLanguage }) {
+        if context.showsLanguageSwitch && (context.device == .phone || context.layer == .letters)
+            && !local.keys.contains(where: { $0.action == .switchLanguage }) {
             var replaced = false
             if context.device != .phone && context.layer == .letters {
                 for row in local.rows.indices where !replaced {
@@ -320,6 +322,13 @@ public enum Layouts {
                 let width: Double = context.device == .phone ? 1.05 : 1.3
                 local.rows[row].insert(.key(Key(.switchLanguage, width: .pitch(width))), at: index)
             }
+        }
+        if context.device != .phone, context.showsMicKey, let row = local.rows.indices.last,
+            let space = local.rows[row].firstIndex(where: {
+                if case .key(let key) = $0 { return key.action == .space }
+                return false
+            }) {
+            local.rows[row].insert(.key(Key(.dictate, width: .pitch(1.05))), at: space)
         }
         if context.showsNumberHints { local = local.hinted() }
         if context.device == .phone, context.currency != "$" { local = local.priced(context.currency) }

@@ -132,6 +132,7 @@ public final class KeyboardView: UIView {
                 if view.key.action == .dictate, let micKey {
                     view.isHidden = true
                     if micKey.superview !== self { addSubview(micKey) }
+                    micKey.usesMicrophoneGlyph = faceContext.device != .phone
                     micKey.corner = metrics.cornerRadius
                     micKey.bounds.size = view.frame.size
                     micKey.center = CGPoint(x: view.frame.midX, y: view.frame.midY)

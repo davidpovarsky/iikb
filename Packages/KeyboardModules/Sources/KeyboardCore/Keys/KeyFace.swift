@@ -92,12 +92,15 @@ extension KeyFace {
         case .return:
             let kind = context.returnKind
             self.init(
-                content: kind.symbol.map { .symbol($0) } ?? .text(context.language == .hebrew ? Self.hebrewReturn(kind) : kind.title),
+                content: (kind == .default && context.language == .hebrew && context.device != .phone
+                    ? "return.right" : kind.symbol).map { .symbol($0) }
+                    ?? .text(context.language == .hebrew ? Self.hebrewReturn(kind) : kind.title),
                 alignment: edge,
                 isProminent: kind.isProminent && context.returnEnabled
             )
         case .tab:
-            self.init(content: .symbol("arrow.right.to.line"), alignment: edge)
+            self.init(content: .symbol(context.language == .hebrew && context.device != .phone
+                ? "arrow.left.to.line" : "arrow.right.to.line"), alignment: edge)
         case .layer(let layer):
             let title =
                 context.kind == .url && layer == .numbers && context.device == .phone
@@ -105,11 +108,11 @@ extension KeyFace {
             let small = context.device == .phone && context.layer != .letters && layer != .letters
             self.init(content: small ? .smallText(title) : .text(title), alignment: edge)
         case .switchLanguage:
-            self.init(content: .text(context.language == .hebrew ? "ABC" : "אבג"), alignment: edge)
+            self.init(content: .text(context.language == .hebrew ? (context.device == .phone ? "ABC" : "abc") : "אבג"), alignment: edge)
         case .nextKeyboard, .globeSpacer:
             self.init(content: .symbol("globe"), alignment: edge)
         case .dictate:
-            self.init(content: .symbol("waveform"), alignment: edge)
+            self.init(content: .symbol(context.device == .phone ? "waveform" : "mic"), alignment: edge)
         case .dismiss:
             self.init(content: .symbol("keyboard.chevron.compact.down"), alignment: edge)
         case .emoji:
