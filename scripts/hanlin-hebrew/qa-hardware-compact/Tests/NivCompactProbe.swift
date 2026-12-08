@@ -13,6 +13,8 @@ final class NivCompactProbe: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         field.tap()
+        let persistedExpand = element("expandKeys")
+        if persistedExpand.exists { persistedExpand.tap() }
         let language = element("language")
         if !language.waitForExistence(timeout: 5) {
             for _ in 0..<3 {

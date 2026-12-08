@@ -1,3 +1,4 @@
+import GameController
 import KeyboardCore
 import KeyboardEnglish
 import KeyboardStore
@@ -17,10 +18,12 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The menu is in the keys' place (docs/design.md, "The menu"), until something in it is used or the More button is
     /// tapped again.
     private var menuOpen = false
-    private var compactKeysRequested = false
+    private var physicalKeyboardConnected = false
+    private var hardwareRefresh: Task<Void, Never>?
     private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && !isFloating }
     private var compactKeys: Bool {
-        compactKeysRequested && compactKeysAvailable && !panelOpen && !menuOpen && !picking
+        engine.settings.padKeyboardPresentation.isCompact(hardwareConnected: physicalKeyboardConnected)
+            && compactKeysAvailable && !panelOpen && !menuOpen && !picking
     }
     /// A newer build is on the install link (`InstallLink`), as last read when the keyboard appeared.
     private var updateOffered = false
@@ -299,6 +302,7 @@ open class FullKeyboardViewController: UIInputViewController {
         observers.forEach(KeyboardSignal.stopObserving)
         observers = []
         if isViewLoaded { KeyboardHealth.closed(self) }
+        hardwareRefresh?.cancel()
         chats.stop()
         viewIfLoaded?.subviews.forEach { $0.removeFromSuperview() }
     }
@@ -312,6 +316,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(hostLeft), name: .NSExtensionHostDidEnterBackground, object: nil)
         center.addObserver(self, selector: #selector(hostCameBack), name: .NSExtensionHostDidBecomeActive, object: nil)
+        center.addObserver(self, selector: #selector(physicalKeyboardChanged), name: .GCKeyboardDidConnect, object: nil)
+        center.addObserver(self, selector: #selector(physicalKeyboardChanged), name: .GCKeyboardDidDisconnect, object: nil)
         [toolbarView, keyboardView, menuView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview($0)
@@ -350,12 +356,9 @@ open class FullKeyboardViewController: UIInputViewController {
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
         menuView.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
-        menuView.onCompactKeys = { [unowned self] in
-            guard compactKeysAvailable else { return }
-            compactKeysRequested = true
-            menuOpen = false
-            clearStuckInput()
-            render()
+        menuView.onCompactKeys = { [unowned self] in choosePadPresentation(.suggestionsOnly) }
+        menuView.onAutomaticKeys = { [unowned self] in
+            choosePadPresentation(engine.settings.padKeyboardPresentation == .automatic ? .full : .automatic)
         }
         menuView.onAppearance = { [unowned self] in
             feedback(.other)
@@ -540,6 +543,7 @@ open class FullKeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         appeared = true
         hostAway = false
+        physicalKeyboardConnected = traitCollection.userInterfaceIdiom == .pad && GCKeyboard.coalesced != nil
         KeyboardHost.appeared()
         updateHost()
         keyboard = .random(in: 1 ... .max)
@@ -609,6 +613,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     override open func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        physicalKeyboardChanged()
         updateHost()
         KeyboardHealth.appeared(self, in: hostApp)
         syncWithDocument()
@@ -635,7 +640,7 @@ open class FullKeyboardViewController: UIInputViewController {
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         appeared = false
-        compactKeysRequested = false
+        stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
         keepChat()
@@ -946,9 +951,11 @@ open class FullKeyboardViewController: UIInputViewController {
         if toolbarHeightConstraint.constant != ask { toolbarHeightConstraint.constant = ask }
         keyboardView.slidesToType = engine.settings.slideToType && engine.panel == nil && engine.swipeModel != nil
         keyboardView.menu = (context.menuKeys(in: layout), context.menu, context.menuPick)
-        keyboardView.update(
-            layout: layout, signature: context.signature, metrics: metrics, faces: engine.faces(on: device),
-            theme: theme)
+        if !compactKeys {
+            keyboardView.update(
+                layout: layout, signature: context.signature, metrics: metrics, faces: engine.faces(on: device),
+                theme: theme)
+        }
         renderToolbar(metrics, context: context)
         renderMenu(context, metrics: metrics)
         renderSuggestions()
@@ -958,6 +965,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         let minimum = compactKeys ? 0 : height
         if keysMinimumConstraint.constant != minimum { keysMinimumConstraint.constant = minimum }
+        updateHardwareRefresh()
     }
 
     /// The bar, or the open panel in its place, across the keys block.
@@ -1083,7 +1091,8 @@ open class FullKeyboardViewController: UIInputViewController {
         )
         menuView.show(settings: context.menu.isEmpty, theme: theme, metrics: metrics, block: block)
         let dark = traitCollection.userInterfaceStyle == .dark
-        menuView.show(look: engine.settings, dark: dark, theme: theme, compactKeysAvailable: compactKeysAvailable)
+        menuView.show(
+            look: engine.settings, dark: dark, theme: theme, compactKeysAvailable: compactKeysAvailable)
     }
 
     /// Chats' shelf, with Full Access and an extension added, where the keyboard is an iPhone's width or more.
@@ -1095,10 +1104,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private func toggleMenu() {
         feedback(.other)
         notice = nil
-        if compactKeys {
-            compactKeysRequested = false
-            return render()
-        }
+        if compactKeys { return choosePadPresentation(.full) }
         if panelInKeysPlace || line != nil {
             menuOpen = false
             return closePanel()
@@ -1285,6 +1291,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     @objc private func hostLeft() {
         hostAway = true
+        stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
         notify(.hostLeft)
@@ -1293,8 +1300,67 @@ open class FullKeyboardViewController: UIInputViewController {
     @objc private func hostCameBack() {
         hostAway = false
         guard appeared else { return }
+        physicalKeyboardChanged()
         KeyboardHealth.hostCameBack(self, in: hostApp)
         notify(.hostCameBack(field: field))
+        syncWithDocument()
+    }
+
+    private func choosePadPresentation(_ presentation: PadKeyboardPresentation) {
+        guard compactKeysAvailable else { return }
+        menuOpen = false
+        if line == nil { chats.stop() }
+        clearStuckInput()
+        engine.settings.padKeyboardPresentation = presentation
+        SettingsStore.set(presentation, for: \.padKeyboardPresentation, sharing: hasFullAccess)
+        render()
+    }
+
+    @objc private func physicalKeyboardChanged() {
+        let connected = traitCollection.userInterfaceIdiom == .pad && GCKeyboard.coalesced != nil
+        if connected != physicalKeyboardConnected {
+            physicalKeyboardConnected = connected
+            clearStuckInput()
+        }
+        if isShown { render() }
+    }
+
+    private var canRefreshHardwareContext: Bool {
+        isShown && viewIfLoaded?.window != nil && physicalKeyboardConnected && compactKeys
+            && !hostField.isPrivate && line == nil && field != nil && !trackpadHeld
+            && !engine.settings.sessionLog
+    }
+
+    private func stopHardwareRefresh() {
+        hardwareRefresh?.cancel()
+        hardwareRefresh = nil
+    }
+
+    private func updateHardwareRefresh() {
+        guard canRefreshHardwareContext else { return stopHardwareRefresh() }
+        guard hardwareRefresh == nil else { return }
+        // WARNING: iPadOS can omit text-change events for a hardware keyboard; only reconcile its active public proxy while our bar is visible.
+        hardwareRefresh = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                guard let self else { return }
+                self.refreshHardwareContext()
+            }
+        }
+    }
+
+    private func refreshHardwareContext() {
+        guard canRefreshHardwareContext else { return stopHardwareRefresh() }
+        let proxy = textDocumentProxy
+        guard proxy.field == field, !proxy.isPrivate, let before = proxy.documentContextBeforeInput else { return }
+        let after = proxy.documentContextAfterInput
+        let selected = proxy.selectedText ?? ""
+        let known = engine.text
+        let sameBefore = before.isEmpty ? known.before.isEmpty : known.before.hasSuffix(before)
+        guard !sameBefore || after != known.after || selected != known.selected else { return }
+        _ = engine.documentChanged(hostDocument)
+        hostField.selected = selected
+        renderSuggestions()
     }
 
     /// While the space bar trackpad is held the bar keeps what it showed, as Apple's does, and ranks once it's let go.
