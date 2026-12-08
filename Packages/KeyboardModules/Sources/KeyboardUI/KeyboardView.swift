@@ -8,6 +8,7 @@ public final class KeyboardView: UIView {
         grid.index(atX: point.x, y: point.y)
     }
     public var globeTarget: ((UIControl) -> Void)?
+    public var yieldTopReach: (CGPoint, UIEvent?) -> Bool = { _, _ in false }
     /// The record button, placed over the record key where the layout has one, in the key's shape.
     public var micKey: MicButton? {
         didSet {
@@ -175,6 +176,7 @@ public final class KeyboardView: UIView {
 
     /// The top row reaches over what's above the keyboard (`Toolbar.topRowReach`); this view is in front of it.
     override public func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.inset(by: UIEdgeInsets(top: -Toolbar.topRowReach, left: 0, bottom: 0, right: 0)).contains(point)
+        if point.y < -3, point.y >= -Toolbar.topRowReach, yieldTopReach(point, event) { return false }
+        return bounds.inset(by: UIEdgeInsets(top: -Toolbar.topRowReach, left: 0, bottom: 0, right: 0)).contains(point)
     }
 }
