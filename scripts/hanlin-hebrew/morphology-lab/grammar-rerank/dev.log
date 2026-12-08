@@ -1,0 +1,3 @@
+aramaic n 500 eligible 38 variants ["baseline", "pronoun-strict", "noun-strict", "both-strict"] top1 [54, 54, 54, 54] top3 [89, 89, 89, 89] changes [0, 0, 0, 0] wins [0, 0, 0, 0] losses [0, 0, 0, 0]
+modern n 500 eligible 108 variants ["baseline", "pronoun-strict", "noun-strict", "both-strict"] top1 [74, 74, 74, 74] top3 [118, 118, 118, 118] changes [0, 0, 0, 0] wins [0, 0, 0, 0] losses [0, 0, 0, 0]
+torah n 500 eligible 65 variants ["baseline", "pronoun-strict", "noun-strict", "both-strict"] top1 [52, 52, 52, 52] top3 [76, 76, 76, 76] changes [0, 0, 0, 0] wins [0, 0, 0, 0] losses [0, 0, 0, 0]
