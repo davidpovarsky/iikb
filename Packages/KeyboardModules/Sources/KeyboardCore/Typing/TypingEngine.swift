@@ -302,8 +302,8 @@ public struct TypingEngine {
         case "[": return "]"
         case "]": return "["
         case "{": return "}"
-        case "<" where layer == .symbols: return ">"
-        case ">" where layer == .symbols: return "<"
+        case "<" where layer != .letters: return ">"
+        case ">" where layer != .letters: return "<"
         case "}": return "{"
         default: return glyph
         }

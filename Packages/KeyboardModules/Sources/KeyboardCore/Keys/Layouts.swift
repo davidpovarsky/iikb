@@ -328,7 +328,11 @@ public enum Layouts {
                 if case .key(let key) = $0 { return key.action == .space }
                 return false
             }) {
-            local.rows[row].insert(.key(Key(.dictate, width: .pitch(1.05))), at: space)
+            let width = local.rows[row][..<space].compactMap { item -> KeyWidth? in
+                guard case .key(let key) = item, case .layer = key.action else { return nil }
+                return key.width
+            }.last ?? .pitch(1.05)
+            local.rows[row].insert(.key(Key(.dictate, width: width)), at: space)
         }
         if context.showsNumberHints { local = local.hinted() }
         if context.device == .phone, context.currency != "$" { local = local.priced(context.currency) }

@@ -168,4 +168,36 @@ struct NivPadParityTests {
         engine.handle(.paste("<literal>"), in: doc)
         #expect(doc.text == "שלום <><literal>")
     }
+
+    @Test func hebrewNumericFlicksMatchStockSecondaryRows() {
+        // Secondary glyphs are measured from the stock screenshot, not inferred from the English layout.
+        let primary = ["!@#₪_-׳״()", "%…&;:=+/?"]
+        let secondary = ["^$€£[]’”<>", "§|´*•{}\\~"]
+        let logical = ["[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"]
+        for smart in [true, false] {
+            var settings = KeyboardSettings()
+            settings.languages = [.hebrew]
+            settings.autoCorrection = false
+            settings.autoCapitalization = false
+            settings.smartPunctuation = smart
+            let context = LayoutContext(device: .pad, layer: .numbers, screen: Size(width: 820, height: 1180), settings: settings)
+            let layout = Layouts.layout(for: context)
+            for (a,b) in zip(primary,secondary) {
+                for (p,s) in zip(a,b) {
+                    let glyph = String(s)
+                    let key = layout.keys.first { $0.action == .character(String(p)) }!
+                    #expect(key.secondary == glyph)
+                    #expect(key.text(shifted: false, flicked: true) == glyph)
+                    var engine = TypingEngine()
+                    engine.settings = settings
+                    let doc = TestDocument("שלום ")
+                    engine.documentChanged(doc)
+                    engine.perform(.layer(.numbers), in: doc)
+                    engine.handle(.type(key, Tap(x: 0, y: 0, key: glyph)), in: doc)
+                    #expect(doc.text == "שלום " + (logical[glyph] ?? glyph))
+                    #expect(engine.layer == (glyph == "’" ? .letters : .numbers))
+                }
+            }
+        }
+    }
 }

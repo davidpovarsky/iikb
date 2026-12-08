@@ -28,12 +28,15 @@ enum PadLayouts {
 
     private static func hebrewNumberLayer(_ context: LayoutContext) -> KeyboardLayout {
         let symbols = context.layer == .symbols
+        let upper = "^$€£[]’”<>"
+        let lower = "§|´*•{}\\~"
         return KeyboardLayout(rows: [
             [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys("1234567890") + [delete],
             [.key(Key(symbols ? .redo : .undo, width: .pitch(1.5)))]
-                + RowItem.keys(symbols ? "^$€£[]’”<>" : "!@#₪_-׳״()") + [.spacer(.fill)],
+                + RowItem.keys(symbols ? upper : "!@#₪_-׳״()", secondaries: symbols ? "" : upper)
+                + [.spacer(.fill)],
             [.key(Key(.layer(symbols ? .numbers : .symbols), width: .pitch(2)))]
-                + RowItem.keys(symbols ? "§|´*•{}\\~" : "%…&;:=+/?") + [returnKey],
+                + RowItem.keys(symbols ? lower : "%…&;:=+/?", secondaries: symbols ? "" : lower) + [returnKey],
             bottomRow(context, layerKey: .letters),
         ])
     }
