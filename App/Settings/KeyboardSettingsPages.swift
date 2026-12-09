@@ -281,6 +281,7 @@ private struct ThemeSettings: View {
 
     static func detail(of theme: ThemeName) -> String {
         switch theme {
+        case .apple: "System-inspired keys that adapt to light and dark appearance."
         case .standard: "iikb’s own keys, flat, as iOS 27 draws them."
         case .clear: "Only the letters, no keys around them."
         case .physical: "Solid keys, dark or light."

@@ -69,7 +69,7 @@ public final class KeyboardPreviewView: UIView {
         bar.update(
             words.map { Suggestion($0, .candidate) }, emoji: [],
             enabled: true, theme: theme)
-        backgroundColor = (dark ? Self.card.dark : Self.card.light).ui
+        backgroundColor = (settings.theme == .apple ? theme.card : (dark ? Self.card.dark : Self.card.light)).ui
         setNeedsLayout()
     }
 

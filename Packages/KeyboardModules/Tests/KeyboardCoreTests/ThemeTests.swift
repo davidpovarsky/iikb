@@ -22,6 +22,30 @@ struct ThemeTests {
         #expect(dark.keyShape == .raycast && KeyboardTheme.dark(.ios27).keyShape == nil)
     }
 
+    @Test func appleStylePreservesSystemGeometryAndAdaptsToAppearance() {
+        for style in [KeyboardStyle.ios26, .ios27] {
+            let light = KeyboardTheme.named(.apple, dark: false, style: style)
+            let dark = KeyboardTheme.named(.apple, dark: true, style: style)
+            #expect(light == KeyboardTheme.light(style))
+            #expect(light.keyShape == nil && dark.keyShape == nil)
+            #expect(dark.label == .white && light.label == .black)
+            #expect(dark.functionKey == dark.letterKey)
+            #expect(KeyboardTheme.named(.apple, appearance: .light, dark: true, style: style) == dark)
+            #expect(KeyboardTheme.named(.apple, appearance: .dark, dark: false, style: style) == light)
+            #expect(dark.bubble.alpha == 1)
+            if style == .ios27 {
+                #expect(dark.letterKey.top.alpha == 0.16)
+                #expect(dark.letterKey.pressedTop.alpha > dark.letterKey.top.alpha)
+                #expect(dark.letterKey.top != KeyboardTheme.named(.standard, dark: true, style: style).letterKey.top)
+            }
+        }
+        #expect(ThemeName(rawValue: "apple") == .apple)
+        #expect(ThemeName(rawValue: "standard") == .standard)
+        #expect(ThemeName.allCases.count == 6)
+        #expect(KeyboardSettings.initial.theme == .standard)
+        #expect(!ThemeName.apple.hasAppearance)
+    }
+
     @Test func clearKeysHaveNoFillButTheirPreviewDoes() {
         let theme = KeyboardTheme.named(.clear, dark: true, style: .ios27)
         #expect(theme.letterKey.top.alpha == 0)

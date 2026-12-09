@@ -474,3 +474,6 @@
 "Couldn’t stop dictation. Check the mic in Niv." = "לא התקבל אישור עצירה. בדוק את המיקרופון בניב.";
 "Couldn’t start dictation. Turn on the mic in Niv." = "ההכתבה לא התחילה. הפעל את המיקרופון בניב.";
 "Open Niv to prepare dictation for this language" = "פתח את ניב להכנת ההכתבה בשפה זו";
+
+"Apple-style" = "בסגנון אפל";
+"System-inspired keys that adapt to light and dark appearance." = "מקשים בסגנון המערכת, המותאמים למראה בהיר וכהה.";
