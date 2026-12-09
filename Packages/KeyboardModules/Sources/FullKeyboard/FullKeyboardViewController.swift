@@ -1161,6 +1161,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// iOS answered iikb's ask for access to the photos: the grid shows what it now may.
     private func photosAnswered() {
         if picking { photos.shown?.show(theme: theme) }
+        if engine.panel == .clipboard { clipboardPanel.refreshMediaPhotos() }
     }
 
     /// Opens iikb to ask iOS for access to the photos, which the keyboard shares, and back to the app you're in, where

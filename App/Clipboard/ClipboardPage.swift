@@ -1,7 +1,9 @@
 import KeyboardCore
 import KeyboardStore
 import KeyboardUI
+import Photos
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What you copied, as the keyboard's clipboard panel keeps it (`ClipboardStore`, in the App Group): links on top as
 /// one-line badges, then the rest pinned first, then by day, newest first. A tap copies an item again; holding it pins,
@@ -15,6 +17,7 @@ struct ClipboardPage: View {
     @State private var copied: ClipboardHistory.Item.Content?
     @State private var picked: ClipboardHistory.Item.Content?
     @State private var linksOnly = false
+    @State private var showsMedia = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.arrangement) private var arrangement
     private let status = AppStatus.shared
@@ -74,6 +77,7 @@ struct ClipboardPage: View {
             .navigationTitle("Clipboard")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar { MicSwitchItem() }
+            .sheet(isPresented: $showsMedia) { KeyboardMediaLibraryPage() }
         }
         .task(id: query) { await search() }
         .onAppear(perform: catchUp)
@@ -85,6 +89,21 @@ struct ClipboardPage: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
                 if let missing { setup(missing) }
+                Box {
+                    Button { showsMedia = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "photo.on.rectangle.angled")
+                                .foregroundStyle(Color.appSecondary)
+                            RowText(title: LabL10n.text("Media"), detail: LabL10n.text("Photos and imported files"))
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.appSecondary)
+                        }
+                        .row()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("niv.app.media")
+                }
                 if items.isEmpty {
                     empty.frame(minHeight: 360)
                 } else {
@@ -584,4 +603,109 @@ private struct SiteIcon: View {
 extension ClipboardHistory.Item {
     fileprivate var isLink: Bool { link != nil }
     fileprivate var link: ClipLink? { if case .link(let link) = content.kind { link } else { nil } }
+}
+
+
+/// Native Files selection in the containing app, never a broad filesystem grant to the keyboard.
+private struct KeyboardMediaLibraryPage: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var entries: [MediaShelf.Entry] = []
+    @State private var importing = false
+    @State private var busy = false
+    @State private var message: String?
+    @State private var photoAccess = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    private let shelf = MediaShelf()
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button {
+                        Task {
+                            if photoAccess == .denied || photoAccess == .restricted {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    _ = await UIApplication.shared.open(url)
+                                }
+                            } else {
+                                photoAccess = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+                                Dictation.photosAllowed = photoAccess == .authorized || photoAccess == .limited
+                                Dictation.send(.photos)
+                            }
+                        }
+                    } label: {
+                        Label(LabL10n.text(photoAccess == .authorized || photoAccess == .limited
+                            ? "Photos enabled" : "Allow Photos"), systemImage: "photo.on.rectangle")
+                    }
+                    .disabled(photoAccess == .authorized || photoAccess == .limited)
+                } footer: {
+                    Text(LabL10n.text("Your allowed photos appear in the keyboard’s media menu."))
+                }
+                Section {
+                    Button { importing = true } label: {
+                        Label(LabL10n.text("Import file"), systemImage: "folder.badge.plus")
+                    }
+                    .disabled(busy || entries.count >= MediaShelf.maximumFiles)
+                    ForEach(entries) { entry in
+                        HStack {
+                            Image(systemName: "doc")
+                            VStack(alignment: .leading) {
+                                Text(entry.name).lineLimit(1)
+                                Text(ByteCountFormatter.string(fromByteCount: Int64(entry.bytes), countStyle: .file))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                do { try shelf.remove(entry); reload() }
+                                catch { message = LabL10n.text("Couldn’t remove that file.") }
+                            } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(LabL10n.text("Delete"))
+                        }
+                    }
+                } footer: {
+                    Text(LabL10n.text("Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard."))
+                }
+                if let message { Text(message).foregroundStyle(.secondary) }
+            }
+            .navigationTitle(LabL10n.text("Media"))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LabL10n.text("Done")) { dismiss() }
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+                do {
+                    guard let url = try result.get().first else { return }
+                    busy = true
+                    message = nil
+                    Task {
+                        let result = await Task.detached(priority: .userInitiated) {
+                            Result { try shelf.add(url) }
+                        }.value
+                        busy = false
+                        switch result {
+                        case .success: reload()
+                        case .failure:
+                            message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")
+                        }
+                    }
+                } catch {
+                    message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")
+                }
+            }
+            .onAppear(perform: reload)
+            .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
+        }
+    }
+
+    private func reload() {
+        entries = shelf.entries()
+        photoAccess = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        let allowed = photoAccess == .authorized || photoAccess == .limited
+        if Dictation.photosAllowed != allowed {
+            Dictation.photosAllowed = allowed
+            Dictation.send(.photos)
+        }
+    }
 }

@@ -166,6 +166,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     /// The picked photos' asset ids, in order.
     var picked: () -> [String] = { [] }
     var onAllow: () -> Void = {}
+    var permissionMessage = "Photos need their own permission to show here. Full Access doesn’t include them."
+    var permissionAction: String? = "Allow Photos"
 
     private let layout = UICollectionViewFlowLayout()
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -209,8 +211,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private func fill(_ status: PHAuthorizationStatus) {
         let allowed = status == .authorized || status == .limited
         notice.show(
-            allowed ? nil : "Photos need their own permission to show here. Full Access doesn’t include them.",
-            turnOn: !allowed, action: "Allow Photos", oneRow: false, theme: theme)
+            allowed ? nil : permissionMessage,
+            turnOn: !allowed && permissionAction != nil, action: permissionAction ?? "", oneRow: false, theme: theme)
         collection.isHidden = !allowed
         guard allowed else { return }
         let options = PHFetchOptions()

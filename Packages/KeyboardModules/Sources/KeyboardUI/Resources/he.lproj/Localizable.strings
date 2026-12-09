@@ -413,3 +413,24 @@
 "Keyboard Presentation" = "תצוגת המקלדת";
 
 "Full Keyboard" = "מקלדת מלאה";
+
+"Media" = "מדיה";
+"Photos" = "תמונות";
+"Files" = "קבצים";
+"Choose a photo" = "בחר תמונה";
+"Search imported files" = "חיפוש בקבצים שיובאו";
+"Enable Photos in Niv › Clipboard › Media." = "אפשר גישה לתמונות בניב › לוח › מדיה.";
+"Media needs Full Access." = "למדיה נדרשת גישה מלאה.";
+"Import files in Niv › Clipboard › Media." = "ייבא קבצים בניב › לוח › מדיה.";
+"No matching files." = "לא נמצאו קבצים מתאימים.";
+"Couldn’t copy that file." = "לא ניתן להעתיק את הקובץ.";
+"Couldn’t copy that image." = "לא ניתן להעתיק את התמונה.";
+"Copied. Paste in the other app." = "הועתק. הדבק באפליקציה האחרת.";
+"Photos enabled" = "הגישה לתמונות מופעלת";
+"Your allowed photos appear in the keyboard’s media menu." = "התמונות שאישרת יופיעו בתפריט המדיה של המקלדת.";
+"Import file" = "ייבוא קובץ";
+"Couldn’t remove that file." = "לא ניתן למחוק את הקובץ.";
+"Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard." = "עד 20 קבצים, 8 מ״ב לכל קובץ. רק קבצים שבחרת נשמרים מקומית עבור המקלדת.";
+"Couldn’t import. Choose a regular file up to 8 MB." = "הייבוא נכשל. בחר קובץ רגיל בגודל עד 8 מ״ב.";
+
+"Loading files…" = "טוען קבצים…";
