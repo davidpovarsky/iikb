@@ -2,6 +2,12 @@
 public protocol HebrewContextSupplement: Sendable {
     /// Nonnegative, bounded contextual lift in natural-log units.
     func lift(context: String, word: String) -> Double
+    /// Bounded direct continuation proposals from the same trained model.
+    func continuations(context: String, limit: Int) -> [String]
+}
+
+public extension HebrewContextSupplement {
+    func continuations(context: String, limit: Int) -> [String] { [] }
 }
 
 public protocol HebrewSpellingSupplement: Sendable {

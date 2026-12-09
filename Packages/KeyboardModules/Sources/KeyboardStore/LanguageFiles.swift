@@ -106,7 +106,9 @@ nonisolated public enum LanguageFiles {
     private static func loadKenLM(_ name: String) -> KenLMHebrew? {
         guard let url = Bundle.module.url(forResource: name, withExtension: "klm", subdirectory: "Languages")
         else { return nil }
-        return KenLMHebrew(url:url)
+        let proposals = Bundle.module.url(forResource: name + "-kenlm", withExtension: "contexts", subdirectory: "Languages")
+            .flatMap { Bytes.mapped($0) }.flatMap { CorpusContextIndex(bytes: $0) }
+        return KenLMHebrew(url:url, proposals: proposals)
     }
 
     public static func hebrewContextSupplement(for mode: HebrewPredictionMode) -> (any HebrewContextSupplement)? {

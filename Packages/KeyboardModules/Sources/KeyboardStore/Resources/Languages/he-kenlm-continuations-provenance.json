@@ -1,0 +1,30 @@
+[
+  {
+    "source": "modern.arpa",
+    "source_sha256": "f927fcf60e6e84edf2b4eb5796c8f4d065fec6e75d6823593c88ae52c71f9a90",
+    "contexts": 84534,
+    "eligible_ngrams": {
+      "2": 378158,
+      "3": 121326,
+      "4": 18845,
+      "5": 1910
+    },
+    "bytes": 3460485,
+    "sha256": "29f96d6acf4c5276ddf141a8ee3a007d4d61d29f530294e13d83afa5d6ed8d77",
+    "top_per_context": 12
+  },
+  {
+    "source": "sacred.arpa",
+    "source_sha256": "89d448897607024fbd2bc0c4bc9beeeb67ec01506dd199de6bfa6ed7b8bca5fc",
+    "contexts": 123344,
+    "eligible_ngrams": {
+      "2": 715579,
+      "3": 155080,
+      "4": 10728,
+      "5": 481
+    },
+    "bytes": 4718201,
+    "sha256": "5e623b771e906f1a9e69e092106c1cf73646ed223517c346b8213877f96ece2e",
+    "top_per_context": 12
+  }
+]

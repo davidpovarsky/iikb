@@ -6,10 +6,17 @@ import NivSymSpellSwift
 /// Original KenLM query engine on a lazily memory-mapped, quantized trie.
 nonisolated public final class KenLMHebrew: HebrewContextSupplement, @unchecked Sendable {
     private let handle: OpaquePointer
-    public init?(url: URL) {
+    public let proposalIndex: CorpusContextIndex?
+    public init?(url: URL, proposals: CorpusContextIndex? = nil) {
         guard let model = url.withUnsafeFileSystemRepresentation({ p in p.flatMap(niv_kenlm_open) })
         else { return nil }
         handle = model
+        proposalIndex = proposals?.isWeighted == false ? proposals : nil
+    }
+
+    public func continuations(context: String, limit: Int) -> [String] {
+        guard limit > 0, context.utf8.count <= 512 else { return [] }
+        return Array((proposalIndex?.predictions(for: context) ?? []).prefix(min(12, limit)))
     }
     deinit { niv_kenlm_close(handle) }
     public var order: Int { Int(niv_kenlm_order(handle)) }
@@ -27,6 +34,19 @@ nonisolated public struct MixedKenLMHebrew: HebrewContextSupplement {
     let sacred: KenLMHebrew?
     public init(modern: KenLMHebrew?, sacred: KenLMHebrew?) {
         self.modern=modern; self.sacred=sacred
+    }
+    public func continuations(context: String, limit: Int) -> [String] {
+        guard limit > 0 else { return [] }
+        let a = modern?.continuations(context: context, limit: limit) ?? []
+        let b = sacred?.continuations(context: context, limit: limit) ?? []
+        // Interleave so a long list from one register cannot starve the other.
+        var result: [String] = []
+        var seen: Set<String> = []
+        for i in 0..<max(a.count,b.count) {
+            if i < a.count, seen.insert(a[i]).inserted { result.append(a[i]) }
+            if i < b.count, seen.insert(b[i]).inserted { result.append(b[i]) }
+        }
+        return Array(result.prefix(min(24,limit)))
     }
     public func lift(context: String, word: String) -> Double {
         0.68*(modern?.lift(context:context,word:word) ?? 0)

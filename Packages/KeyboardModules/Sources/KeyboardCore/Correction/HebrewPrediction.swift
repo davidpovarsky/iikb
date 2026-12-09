@@ -61,7 +61,7 @@ extension Corrector {
         }
     }
 
-    private func hebrewKeys(previous: String?, earlier: String?, context: String) -> [String] {
+    func hebrewKeys(previous: String?, earlier: String?, context: String) -> [String] {
         guard let previous else { return [] }
         if previous.isEmpty { return ["<s>"] }
         guard Self.isHebrewWord(previous) else { return [] }
@@ -96,20 +96,23 @@ extension Corrector {
     // One scorer for completions, next words, touch correction and swipe context. No source can occupy the bar merely by
     // being concatenated ahead of another. Keep the literal and exact prefix behavior at the suggestion boundary.
     func hebrewScoring(previous: String?, earlier: String?, context: String)
-        -> (candidates: [String], score: (String) -> Double)
+        -> (candidates: [String], score: (String) -> Double, sources: [(HebrewFusionSource, [String])])
     {
-        guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }) }
+        guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }, []) }
         let keys = hebrewKeys(previous: previous, earlier: earlier, context: context)
         var corpus = corpusContext.hebrewDistribution(keys: keys, mode: hebrewPredictionMode)
+        let originalWords = Array(corpus.keys)
+        var additionalWords: [String] = []
         if let additional = hebrewAdditionalCorpus?.hebrewDistribution(keys: keys, mode: hebrewPredictionMode),
             !additional.isEmpty {
             // The independently counted corpus adds evidence without erasing the original contexts.
+            additionalWords = Array(additional.keys)
             let weight = corpus.isEmpty ? 0.65 : 0.40
             for word in Array(corpus.keys) { corpus[word]! *= 1 - weight }
             for (word, mass) in additional { corpus[word, default: 0] += weight * mass }
         }
         let strict = hebrewPredictionMode != .mixed
-        guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }) }
+        guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }, []) }
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let model = languageModel(lexicon)
         let next = strict ? nil : expected(after: context)
@@ -155,10 +158,14 @@ extension Corrector {
                 personalMass < 0.8 else { return base }
             let lift = supplement.lift(context: key, word: word)
             return lift.isFinite ? base + 0.25 * min(6, max(0, lift)) * (1 - personalMass) : base
-        })
+        }, [(.corpus, originalWords), (.additionalCorpus, additionalWords),
+            (.curated, Array(curated.keys)), (.personal, learned)])
     }
 
     func hebrewRanked(prefix: String = "", previous: String?, earlier: String?, context: String) -> [String] {
+        if hebrewFusionPolicy == .unified {
+            return hebrewPrefixEvidence(prefix: prefix, previous: previous, earlier: earlier, context: context).map(\.word)
+        }
         guard let lexicon else { return [] }
         let strict = hebrewPredictionMode != .mixed
         guard !strict || hebrewDomainLexicon != nil else { return [] }
@@ -219,7 +226,8 @@ extension Corrector {
             scores[word, default: 0] += 1 / Double(rank + 2)
         }
         for (rank, word) in legacy.prefix(12).enumerated() {
-            scores[word, default: 0] += 1.5 / Double(rank + 2)
+            let weight = hebrewFusionPolicy == .legacy ? 1.5 : 1.0
+            scores[word, default: 0] += weight / Double(rank + 2)
         }
         return scores.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
     }
@@ -257,6 +265,9 @@ extension Corrector {
     func hebrewSuggestions(for word: TypedWord, context: String?, correcting: Bool, applying: Bool, guessing: Bool)
         -> [Suggestion]
     {
+        if hebrewFusionPolicy == .unified {
+            return hebrewFusedSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing).suggestions
+        }
         let text = context ?? ""
         let preceding = Words.context(before: text[text.endIndex...], in: text)
         let previous = word.previous ?? preceding.previous

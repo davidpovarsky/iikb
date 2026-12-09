@@ -10,6 +10,7 @@ public final class Corrector {
     public let hebrewContextSupplement: (any HebrewContextSupplement)?
     public let hebrewSpellingSupplement: (any HebrewSpellingSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
+    public let hebrewFusionPolicy: HebrewFusionPolicy
     public let hebrewPredictionMode: HebrewPredictionMode
     public let hebrewDomainLexicon: Lexicon?
     var hebrewSystemCandidates: HebrewSystemCandidates?
@@ -73,7 +74,9 @@ public final class Corrector {
                 hebrewAdditionalCorpus: CorpusContextIndex? = nil,
                 hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
                 hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
-                hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil) {
+                hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil,
+                hebrewFusionPolicy: HebrewFusionPolicy = .unified) {
+        self.hebrewFusionPolicy = hebrewFusionPolicy
         self.hebrewPredictionMode = hebrewPredictionMode
         self.hebrewDomainLexicon = hebrewDomainLexicon
         self.hebrewValidity = hebrewValidity
@@ -98,7 +101,8 @@ public final class Corrector {
                              hebrewAdditionalCorpus: hebrewAdditionalCorpus,
                              hebrewContextSupplement: hebrewContextSupplement,
                              hebrewSpellingSupplement: hebrewSpellingSupplement,
-                             hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon)
+                             hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon,
+                             hebrewFusionPolicy: hebrewFusionPolicy)
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
