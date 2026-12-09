@@ -1,9 +1,10 @@
 /// Raycast's keyboard themes (docs/design.md, "Themes").
 public enum ThemeName: String, CaseIterable, Hashable, Sendable {
-    case standard, clear, physical, mechanical, classic
+    case apple, standard, clear, physical, mechanical, classic
 
     public var title: String {
         switch self {
+        case .apple: "Apple-style"
         case .standard: "Default"
         case .clear: "Clear"
         case .physical: "Physical"
@@ -170,6 +171,19 @@ extension KeyboardTheme {
         var theme = dark ? Self.dark(style) : Self.light(style)
         theme.keyShape = .raycast
         switch name {
+        case .apple:
+            // Public system keyboard card underneath; no private color lookup.
+            // A translucent key face lets the card's adaptive tint show through.
+            // Dark opacity is an initial calibration from actual iPad screenshots.
+            theme.keyShape = nil
+            if dark, style == .ios27 {
+                theme.key = .rgb(74, 74, 74)
+                theme.keyPressed = .rgb(99, 99, 99)
+                let fill = RGBA(white: 1, alpha: 0.16)
+                let down = RGBA(white: 1, alpha: 0.28)
+                theme.letterKey = .flat(fill, pressed: down, label: .white)
+                theme.functionKey = theme.letterKey
+            }
         case .standard:
             if dark {
                 theme.letterKey = .flat(.rgb(47, 47, 47), pressed: theme.keyPressed, label: .white)
@@ -247,7 +261,7 @@ extension KeyboardTheme {
 extension KeyboardTheme {
     /// What a pressed key's preview and a held key's accents are drawn in: the letter keys' face, or the plain key
     /// where the keys have none (Clear).
-    public var bubble: RGBA { letterKey.top.alpha > 0 ? letterKey.top : key }
+    public var bubble: RGBA { letterKey.top.alpha == 1 ? letterKey.top : key }
     public var bubbleLabel: RGBA { letterKey.top.alpha > 0 ? letterKey.label : label }
 }
 
