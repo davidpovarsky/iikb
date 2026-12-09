@@ -20,7 +20,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var menuOpen = false
     private var physicalKeyboardConnected = false
     private var hardwareRefresh: Task<Void, Never>?
-    private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && !isFloating }
+    private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && view.bounds.width >= 500 }
     private var compactKeys: Bool {
         engine.settings.padKeyboardPresentation.isCompact(hardwareConnected: physicalKeyboardConnected)
             && compactKeysAvailable && !panelOpen && !menuOpen && !picking
@@ -356,10 +356,8 @@ open class FullKeyboardViewController: UIInputViewController {
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
         menuView.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
-        menuView.onCompactKeys = { [unowned self] in choosePadPresentation(.suggestionsOnly) }
-        menuView.onAutomaticKeys = { [unowned self] in
-            choosePadPresentation(engine.settings.padKeyboardPresentation == .automatic ? .full : .automatic)
-        }
+        suggestionBar.onPresentation = { [unowned self] in choosePadPresentation($0) }
+        suggestionBar.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
         menuView.onAppearance = { [unowned self] in
             feedback(.other)
             menuOpen = false
@@ -462,7 +460,9 @@ open class FullKeyboardViewController: UIInputViewController {
         keyboardView.resolve = { [unowned self] grid, point in engine.key(atX: point.x, y: point.y, in: grid) }
         keyboardView.onGrid = { [unowned self] grid in
             engine.use(grid)
-            suggestionBar.keys = grid.barRow.map { (minX: $0.frame.x, maxX: $0.frame.x + $0.frame.width) }
+            if !compactKeys {
+                suggestionBar.keys = grid.barRow.map { (minX: $0.frame.x, maxX: $0.frame.x + $0.frame.width) }
+            }
             keyed = grid.rows.joined().contains { $0.key.action == .dictate }
             placeMic()
         }
@@ -951,7 +951,11 @@ open class FullKeyboardViewController: UIInputViewController {
         if toolbarHeightConstraint.constant != ask { toolbarHeightConstraint.constant = ask }
         keyboardView.slidesToType = engine.settings.slideToType && engine.panel == nil && engine.swipeModel != nil
         keyboardView.menu = (context.menuKeys(in: layout), context.menu, context.menuPick)
-        if !compactKeys {
+        if compactKeys {
+            // The bar must have its own geometry even when a new extension never renders the key grid.
+            let grid = keys.grid
+            suggestionBar.keys = grid.barRow.map { (minX: $0.frame.x, maxX: $0.frame.x + $0.frame.width) }
+        } else {
             keyboardView.update(
                 layout: layout, signature: context.signature, metrics: metrics, faces: engine.faces(on: device),
                 theme: theme)
@@ -1015,6 +1019,10 @@ open class FullKeyboardViewController: UIInputViewController {
         let leading = hasMore || line != nil
         suggestionBar.update(
             more: (line == nil || !keysUp) && leading, on: menuShown || inPlace, expandsKeys: compactKeys)
+        suggestionBar.update(
+            presentation: compactKeysAvailable && line == nil ? engine.settings.padKeyboardPresentation : nil,
+            prediction: compactKeysAvailable && line == nil && engine.settings.letters == .hebrew
+                ? engine.settings.hebrewPredictionMode : nil, theme: theme)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
@@ -1092,7 +1100,7 @@ open class FullKeyboardViewController: UIInputViewController {
         menuView.show(settings: context.menu.isEmpty, theme: theme, metrics: metrics, block: block)
         let dark = traitCollection.userInterfaceStyle == .dark
         menuView.show(
-            look: engine.settings, dark: dark, theme: theme, compactKeysAvailable: compactKeysAvailable)
+            look: engine.settings, dark: dark, theme: theme, predictionInToolbar: compactKeysAvailable)
     }
 
     /// Chats' shelf, with Full Access and an extension added, where the keyboard is an iPhone's width or more.

@@ -15,6 +15,7 @@
 public struct BarLayout: Hashable, Sendable {
     public var mic: Rect?
     public var tools: [Rect]
+    public var modeControls: [Rect]
     public var more: Rect?
     /// The button that splits the keys or joins them, where they can split.
     public var split: Rect?
@@ -46,7 +47,8 @@ public struct BarLayout: Hashable, Sendable {
     /// (Apple's iPad), the middle one is centered on the keys as Apple's is, or as near as the tools and mic leave room.
     public init(
         _ toolbar: Toolbar, keys: [(minX: Double, maxX: Double)], tools: Int, more: Bool = false, split: Bool = false,
-        mic: Bool = true, style: Bool = false, update: Bool = false, maximumSlot: Double = .infinity
+        mic: Bool = true, style: Bool = false, update: Bool = false, maximumSlot: Double = .infinity,
+        modeControls: Int = 0
     ) {
         let row = (y: toolbar.top, height: toolbar.bar)
         let side = toolbar.button
@@ -60,11 +62,12 @@ public struct BarLayout: Hashable, Sendable {
             Rect(x: x + inset, y: row.y + (row.height - side) / 2, width: side, height: side)
         }
         let held = (more ? 1 : 0) + (split ? 1 : 0)
-        let leading = (0..<(held + tools + (update ? 1 : 0))).map { button(at: left + Double($0) * pitch) }
+        let leading = (0..<(held + tools + modeControls + (update ? 1 : 0))).map { button(at: left + Double($0) * pitch) }
         self.more = more ? leading.first : nil
         self.split = split ? leading[held - 1] : nil
         self.update = update ? leading.last : nil
-        self.tools = Array(leading.dropFirst(held).dropLast(update ? 1 : 0))
+        self.tools = Array(leading.dropFirst(held).prefix(tools))
+        self.modeControls = Array(leading.dropFirst(held + tools).prefix(modeControls))
         self.mic = mic ? button(at: right - cell) : nil
         let rightHalf = zip(keys, keys.dropFirst()).first { $1.minX - $0.maxX > cell }?.1.minX
         minX = max(leading.last.map { $0.x + $0.width + inset + Self.gap } ?? left, rightHalf ?? left)

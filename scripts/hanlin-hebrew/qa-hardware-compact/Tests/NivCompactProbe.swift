@@ -57,10 +57,13 @@ final class NivCompactProbe: XCTestCase {
         XCTAssertTrue(fullBar.waitForExistence(timeout: 8))
         print("FULL_GEOMETRY|bar=\(fullBar.frame)|key=\(oldKey.frame)")
         screenshot("full-before")
-        fullBar.tap()
-        let button = element("menu.compactKeys")
+        let button = element("keyboardPresentation")
         XCTAssertTrue(button.waitForExistence(timeout: 8), app.debugDescription)
         button.tap()
+        let choice = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label IN %@", ["Suggestions Only", "הצעות בלבד"])).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 8), app.debugDescription)
+        choice.tap()
         let expand = element("expandKeys")
         XCTAssertTrue(expand.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertTrue(expand.isHittable)

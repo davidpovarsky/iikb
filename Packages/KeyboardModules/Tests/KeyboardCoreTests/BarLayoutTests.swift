@@ -61,6 +61,36 @@ struct BarLayoutTests {
         }
     }
 
+    @Test func ipadModeControlsReserveSpaceWithoutCoveringSuggestionsOrMic() {
+        for width in [500.0, 744, 834, 1032, 1180, 1376] {
+            let toolbar = Toolbar(top: 0, bar: 36, results: 46, field: 34, slot: 154.5)
+            let keyWidth = (width - 20) / 12
+            let keys = (0..<12).map { index in
+                (minX: 10 + Double(index) * keyWidth, maxX: 10 + Double(index + 1) * keyWidth - 4)
+            }
+            for count in 1...2 {
+                for tools in 0...3 {
+                    let layout = BarLayout(toolbar, keys: keys, tools: tools, more: true, mic: true,
+                                           update: true, maximumSlot: toolbar.slot, modeControls: count)
+                    #expect(layout.modeControls.count == count)
+                    let leading = (layout.more.map { [$0] } ?? []) + layout.tools + layout.modeControls
+                        + (layout.update.map { [$0] } ?? [])
+                    for (before, after) in zip(leading, leading.dropFirst()) {
+                        #expect(before.x + before.width <= after.x)
+                    }
+                    #expect(layout.slots.allSatisfy { $0.width > 0 })
+                    if let last = leading.last, let first = layout.slots.first {
+                        #expect(last.x + last.width <= first.x)
+                    }
+                    if let mic = layout.mic, let last = layout.slots.last {
+                        #expect(last.x + last.width <= mic.x)
+                    }
+                    #expect(layout.recording.width > 0)
+                }
+            }
+        }
+    }
+
     private func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.001 }
 
     /// Every button is the same circle, centered in the bar and in proportion with it, with as much room on its sides as

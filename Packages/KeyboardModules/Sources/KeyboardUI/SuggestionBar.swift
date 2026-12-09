@@ -45,6 +45,8 @@ public final class SuggestionBar: UIView {
     public var onNotice: () -> Void = {}
     public var onTool: (Panel) -> Void = { _ in }
     public var onMore: () -> Void = {}
+    public var onPresentation: (PadKeyboardPresentation) -> Void = { _ in }
+    public var onPrediction: (HebrewPredictionMode) -> Void = { _ in }
     public var onUpdate: () -> Void = {}
     /// The Split/Full button was tapped: whether the keys should split.
     public var onSplit: (Bool) -> Void = { _ in }
@@ -92,6 +94,14 @@ public final class SuggestionBar: UIView {
     public private(set) var chatMore = CGRect.zero
     private var tools: [(panel: Panel, button: BarButton)] = []
     private let more = BarButton("More", draw: Panel.moreGlyph)
+    private let presentationButton = BarButton(KeyboardL10n.text("Keyboard Presentation")) { Panel.symbol("keyboard", $0) }
+    private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) { Panel.symbol("text.bubble", $0) }
+    private var presentationMode: PadKeyboardPresentation?
+    private var predictionMode: HebrewPredictionMode?
+    private var modeButtons: [BarButton] {
+        guard chatNames == nil else { return [] }
+        return (presentationMode == nil ? [] : [presentationButton]) + (predictionMode == nil ? [] : [predictionButton])
+    }
     /// Split, shown while the keys are whole, and Full, while they're split.
     private let splitButtons = [true, false].map { split in
         BarButton(split ? "Split Keyboard" : "Full Keyboard") { keysGlyph($0, split: split) }
@@ -181,6 +191,13 @@ public final class SuggestionBar: UIView {
         more.isHidden = true
         more.accessibilityIdentifier = "iikb.more"
         addSubview(more)
+        for (button, id) in [(presentationButton, "keyboardPresentation"), (predictionButton, "hebrewPrediction")] {
+            button.accessibilityIdentifier = "iikb.\(id)"
+            button.showsMenuAsPrimaryAction = true
+            button.glassy = true
+            button.isHidden = true
+            addSubview(button)
+        }
         for (button, splits) in zip(splitButtons, [true, false]) {
             button.addAction(UIAction { [unowned self] _ in onSplit(splits) }, for: .touchUpInside)
             button.isHidden = true
@@ -424,6 +441,45 @@ public final class SuggestionBar: UIView {
         setNeedsLayout()
     }
 
+    private func presentationTitle(_ mode: PadKeyboardPresentation) -> String {
+        switch mode {
+        case .full: KeyboardL10n.text("Full Keyboard")
+        case .suggestionsOnly: KeyboardL10n.text("Suggestions Only")
+        case .automatic: KeyboardL10n.text("Automatic with Physical Keyboard")
+        }
+    }
+
+    public func update(presentation: PadKeyboardPresentation?, prediction: HebrewPredictionMode?, theme: KeyboardTheme) {
+        presentationButton.theme = theme
+        predictionButton.theme = theme
+        if presentation != presentationMode {
+            presentationMode = presentation
+            presentationButton.accessibilityValue = presentation.map { presentationTitle($0) }
+            presentationButton.menu = presentation.map { current in
+                UIMenu(title: KeyboardL10n.text("Keyboard Presentation"), children:
+                    PadKeyboardPresentation.allCases.map { mode in
+                        UIAction(title: presentationTitle(mode), state: mode == current ? .on : .off) { [weak self] _ in
+                            self?.onPresentation(mode)
+                        }
+                    })
+            }
+            setNeedsLayout()
+        }
+        if prediction != predictionMode {
+            predictionMode = prediction
+            predictionButton.accessibilityValue = prediction.map { KeyboardL10n.text($0.title) }
+            predictionButton.menu = prediction.map { current in
+                UIMenu(title: KeyboardL10n.text("Hebrew Prediction Mode"), children:
+                    HebrewPredictionMode.allCases.map { mode in
+                        UIAction(title: KeyboardL10n.text(mode.title), state: mode == current ? .on : .off) { [weak self] _ in
+                            self?.onPrediction(mode)
+                        }
+                    })
+            }
+            setNeedsLayout()
+        }
+    }
+
     /// Whether the keys are split, for the Split/Full button, or nil where they can't split and the bar has none.
     public func update(split: Bool?) {
         guard split != self.split else { return }
@@ -613,7 +669,7 @@ public final class SuggestionBar: UIView {
         more.isOn = out || moreOn
         let gap: CGFloat = 8
         let leading = splitShown ? splitButtons[0].frame : more.frame
-        let start = (updateShown ? updateButton.frame : tools.last?.button.frame ?? leading).maxX + gap
+        let start = (updateShown ? updateButton.frame : modeButtons.last?.frame ?? tools.last?.button.frame ?? leading).maxX + gap
         let width = max((end - start - gap * CGFloat(editButtons.count - 1)) / CGFloat(editButtons.count), 0)
         let height = min(toolbar.bar - 4, toolbar.button + 8)
         for (index, (_, button)) in editButtons.enumerated() {
@@ -639,7 +695,7 @@ public final class SuggestionBar: UIView {
         let side = CGFloat(toolbar.button)
         let pad = (side * 0.2).rounded()
         let gap = CGFloat(layout.pitch) - side - pad
-        let end = ((layout.update ?? layout.mic).map { CGRect($0).minX } ?? CGFloat(layout.maxX)) - gap - pad
+        let end = ((layout.modeControls.first ?? layout.update ?? layout.mic).map { CGRect($0).minX } ?? CGFloat(layout.maxX)) - gap - pad
         tools.forEach { $0.button.use(glyph: CGFloat(toolbar.glyph)) }
         let widths = tools.map { $0.button.titledWidth(side) }
         let spare = (end - first.minX - widths.reduce(0, +)) / CGFloat(tools.count)
@@ -709,9 +765,10 @@ public final class SuggestionBar: UIView {
         super.layoutSubviews()
         let scale = traitCollection.displayScale
         guard !keys.isEmpty else { return }
+        let controls = modeButtons
         let layout = BarLayout(
             toolbar, keys: keys, tools: tools.count, more: !more.isHidden, split: splitShown, mic: micInBar,
-            style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth)
+            style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth, modeControls: controls.count)
         let micPlace = CGRect(mic.phase == .listening ? layout.recording : layout.mic ?? layout.recording)
         mic.bounds.size = micPlace.size
         mic.center = CGPoint(x: micPlace.midX, y: micPlace.midY)
@@ -723,6 +780,13 @@ public final class SuggestionBar: UIView {
         )
         placeTools(layout, reach: reach)
         if let frame = layout.more { more.place(CGRect(frame), glyph: toolbar.glyph, reach: reach) }
+        for button in [presentationButton, predictionButton] {
+            button.isHidden = !controls.contains(where: { $0 === button })
+        }
+        for (button, frame) in zip(controls, layout.modeControls) {
+            button.glassSide = CGFloat(toolbar.button)
+            button.place(CGRect(frame), glyph: toolbar.glyph, reach: reach)
+        }
         for (button, splits) in zip(splitButtons, [true, false]) {
             button.isHidden = !splitShown || split == splits
             if let frame = layout.split { button.place(CGRect(frame), glyph: toolbar.glyph, reach: reach) }
