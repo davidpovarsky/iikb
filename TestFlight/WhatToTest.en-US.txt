@@ -1,3 +1,6 @@
+- Open Photos and Files directly from the keyboard toolbar. Switch between them, then tap the selected icon to return to typing. Test copying an allowed photo and an imported file into a compatible app.
+- On iPad, test the full keyboard and suggestion-only mode with a physical keyboard, and verify that keyboard controls remain available.
+- Swipe across the suggestion row and test Hebrew dictation, prediction modes, and restoring tabs.
 - Autocorrect can now fix a real word that's wrong for the sentence. Type "not good between us" and let your tap on g land on the edge of f: it should still come out "good". Words you type cleanly are left alone.
 - Missing apostrophes: type "Ill be there" or "lets not" without the apostrophe. iikb should add it when the sentence calls for it, and leave "its color" and "well done" as typed.
 - Missed spaces: type "theres astrange noise" and it should become "there's a strange noise". Typing should feel just as quick as before.
