@@ -32,10 +32,10 @@ private struct ActionSettings: View {
     var body: some View {
         Box(
             header: LabL10n.text("Actions"),
-            footer: model.settings.actionsInBar ? nil : "With Predictive Text off, they’re in the bar anyway."
+            footer: model.settings.actionsInBar ? nil : "With Predictive Text off, selected actions appear in the bar anyway."
         ) {
             ToggleRow(
-                title: LabL10n.text("Show in Bar"), detail: "Your actions as buttons at the bar’s left, beside the suggestions.",
+                title: "Show Other Actions in Bar", detail: "Photos and Files stay visible when enabled below. Other selected actions appear beside the suggestions.",
                 isOn: model.binding(\.actionsInBar))
         }
         Box(footer: LabL10n.text("Drag a chosen action to reorder it.")) {
@@ -43,7 +43,7 @@ private struct ActionSettings: View {
                 Toggle(isOn: chosen(panel)) {
                     HStack(spacing: 14) {
                         ToolGlyph(panel: panel)
-                        Text(panel.title).foregroundStyle(.primary)
+                        Text(LabL10n.text(panel.title)).foregroundStyle(.primary)
                     }
                 }
                 .tint(.blue)

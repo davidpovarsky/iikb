@@ -62,7 +62,8 @@ public final class KeyboardPreviewView: UIView {
         bar.keys = keys.grid.barRow.map { (minX: $0.frame.x, maxX: $0.frame.x + $0.frame.width) }
         bar.update(more: keys.context.showsMoreButton)
         bar.micInBar = settings.dictationButton && !keys.context.showsMicKey
-        bar.update(tools: settings.showsActions ? settings.actions : [], theme: theme)
+        let emoji: [Panel] = settings.emojiKey && keys.context.device != .phone ? [.emoji] : []
+        bar.update(tools: emoji + settings.toolbarActions.filter { !emoji.contains($0) }, theme: theme)
         bar.update(split: keys.context.allowsSplit ? keys.context.isSplit : nil)
         bar.update(mic: .off, recorded: 0, saved: [], waitingFor: nil, notice: nil, theme: theme)
         bar.update(

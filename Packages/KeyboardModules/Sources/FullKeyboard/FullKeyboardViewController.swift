@@ -23,6 +23,13 @@ open class FullKeyboardViewController: UIInputViewController {
         let panel = MediaPanel()
         panel.fullAccess = { [weak self] in self?.hasFullAccess == true }
         panel.onTurnOn = { [weak self] in self?.open(AppLink.settings) }
+        panel.onAllowPhotos = { [weak self] in
+            guard let self else { return }
+            self.updateHost()
+            // Use the containing app's existing explicit PhotoKit authorization flow.
+            self.open(AppLink.Photos(back: self.hostApp).url)
+        }
+        panel.onImportFiles = { [weak self] in self?.open(AppLink.media) }
         panel.onCopied = { [weak self] count in self?.clipboard.skip(changeCount: count) }
         return panel
     }()
@@ -49,6 +56,11 @@ open class FullKeyboardViewController: UIInputViewController {
     private var keyed = false
     private let panelView = PanelView()
     private let menuView = MenuView()
+    private lazy var mediaShortcuts: [Panel: MediaShortcutShelf] = [Panel.photos, .files].reduce(into: [:]) { result, panel in
+        let shortcut = MediaShortcutShelf(panel: panel)
+        shortcut.onOpen = { [weak self] in self?.open(panel) }
+        result[panel] = shortcut
+    }
     private let toolbarView = UIView()
     private var toolbar = KeyboardMetrics.phone(width: 390).toolbar
     private lazy var emojiPanel: EmojiPanel = {
@@ -930,7 +942,8 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func render() {
         guard isShown else { return }
-        if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil { closeMedia() }
+        if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil
+            || (mediaMode.map { !engine.settings.actions.contains($0.panel) } ?? false) { closeMedia() }
         tellSources(.keyboard)
         noteTyping()
         let device = device
@@ -1001,7 +1014,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         // 375 is the narrowest iPhone; only the iPad's floating keyboard is narrower.
         let narrow = width < 375
-        let tools = narrow ? [] : barTools(context)
+        let tools = narrow ? barTools(context).filter { $0.isMedia } : barTools(context)
         let panel = line != nil ? chatPanel : engine.panel.flatMap { panels[$0] }
         let inPlace = panelInKeysPlace
         panelView.focuses = hasFullAccess
@@ -1022,9 +1035,7 @@ open class FullKeyboardViewController: UIInputViewController {
         panelView.block = block
         suggestionBar.toolbar = toolbar
         suggestionBar.maximumSlotWidth = metrics.toolbar.slot
-        suggestionBar.update(tools: tools, open: engine.panel, theme: theme)
-        suggestionBar.update(media: line == nil && !hostField.isPrivate && width >= 300,
-            active: mediaMode, theme: theme)
+        suggestionBar.update(tools: tools, open: mediaMode?.panel ?? engine.panel, theme: theme)
         suggestionBar.update(split: !compactKeys && context.allowsSplit ? context.isSplit : nil)
         let fresh = line != nil ? seen.update(chats) : []
         chatPanel.fresh = fresh
@@ -1078,9 +1089,11 @@ open class FullKeyboardViewController: UIInputViewController {
     /// (`KeyboardSettings.showsActions`), outside a chat, whose tabs take that room.
     private func barTools(_ context: LayoutContext) -> [Panel] {
         let emoji: [Panel] = engine.settings.emojiKey && context.device != .phone ? [.emoji] : []
-        let actions =
-            engine.settings.showsActions && line == nil ? engine.settings.actions.filter { !emoji.contains($0) } : []
-        return (emoji + actions).filter { panels[$0] != nil }
+        let actions = line == nil ? engine.settings.toolbarActions.filter { !emoji.contains($0) } : []
+        return (emoji + actions).filter {
+            if $0.isMedia { return line == nil && !hostField.isPrivate && view.bounds.width >= 300 }
+            return panels[$0] != nil
+        }
     }
 
     /// Whether the open panel's Back returns to the menu: not for one opened from a key, nor from the bar without a
@@ -1104,10 +1117,14 @@ open class FullKeyboardViewController: UIInputViewController {
             if open {
                 let chats: [(Panel, PanelResults)] = hasChats ? [(.chats, chatShelf)] : []
                 let kept: [Panel] = [.snippets] + (quicklinks.isEmpty ? [] : [.quicklinks])
+                let media: [(Panel, PanelResults)] = hostField.isPrivate ? [] : [Panel.photos, .files].compactMap { (panel: Panel) -> (Panel, PanelResults)? in
+                    guard engine.settings.actions.contains(panel), let shelf = mediaShortcuts[panel] else { return nil }
+                    return (panel, shelf)
+                }
                 menuView.open(
                     ([Panel.clipboard, .transcripts, .gif] + kept).compactMap { panel in
                         panels[panel].map { (panel, $0) }
-                    } + chats + [(.textStyles, textStylesPanel), (.changeCase, changeCasePanel)])
+                    } + media + chats + [(.textStyles, textStylesPanel), (.changeCase, changeCasePanel)])
             }
         }
         guard open else { return }
@@ -1154,7 +1171,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func toggleMedia(_ mode: MediaToolbarMode) {
-        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300 else { return }
+        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300, engine.settings.actions.contains(mode.panel) else { return }
         feedback(.other)
         notice = nil
         clearStuckInput()
@@ -1286,6 +1303,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// Opens a panel without a tap of its own to feel, for a key that already played one as it went down. Its Back
     /// returns to the menu, or with `backToMenu` off, as from a key, to the letters.
     private func show(_ panel: Panel, backToMenu: Bool) {
+        if let mode = MediaToolbarMode(panel: panel) { return toggleMedia(mode) }
         closeMedia()
         keysUp = false
         self.backToMenu = backToMenu

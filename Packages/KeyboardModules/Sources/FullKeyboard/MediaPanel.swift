@@ -9,6 +9,8 @@ import UniformTypeIdentifiers
 final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
     var fullAccess: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
+    var onAllowPhotos: () -> Void = {}
+    var onImportFiles: () -> Void = {}
     var onCopied: (Int) -> Void = { _ in }
     private let shelf: MediaShelf
     private(set) var mode: MediaToolbarMode?
@@ -23,6 +25,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private var didLoadFiles = false
     private let notice = PanelNotice()
     private let status = UILabel()
+    private let addFiles = UIButton(type: .system)
     private let gridLayout = UICollectionViewFlowLayout()
     private lazy var files = UICollectionView(frame: .zero, collectionViewLayout: gridLayout)
     private var photos: PhotoGrid?
@@ -41,8 +44,16 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         gridLayout.minimumInteritemSpacing = 6
         gridLayout.minimumLineSpacing = 6
         addSubview(files)
-        notice.onTurnOn = { [weak self] in self?.onTurnOn() }
+        notice.onTurnOn = { [weak self] in
+            guard let self else { return }
+            if self.wasAllowed && self.mode == .files { self.onImportFiles() }
+            else { self.onTurnOn() }
+        }
         addSubview(notice)
+        addFiles.isHidden = true
+        addFiles.accessibilityIdentifier = "niv.media.importFiles"
+        addFiles.addAction(UIAction { [weak self] _ in self?.onImportFiles() }, for: .touchUpInside)
+        addSubview(addFiles)
         status.font = .systemFont(ofSize: 13, weight: .medium)
         status.textAlignment = .center
         status.adjustsFontSizeToFitWidth = true
@@ -83,6 +94,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         isHidden = next == nil
         files.isHidden = true
         notice.isHidden = true
+        addFiles.isHidden = true
         guard let next else { return }
         guard allowed else {
             notice.show(KeyboardL10n.text("Media needs Full Access."), turnOn: true, oneRow: false, theme: theme)
@@ -93,8 +105,9 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 let grid = PhotoGrid()
                 grid.mediaShelfStyle = true
                 grid.accessibilityIdentifier = "niv.media.photos.grid"
-                grid.permissionMessage = KeyboardL10n.text("Enable Photos in Niv › Clipboard › Media.")
-                grid.permissionAction = nil
+                grid.permissionMessage = KeyboardL10n.text("Allow access to your photo library once to browse it here.")
+                grid.permissionAction = KeyboardL10n.text("Allow Photos")
+                grid.onAllow = { [weak self] in self?.onAllowPhotos() }
                 grid.onTap = { [weak self] asset in self?.copyPhoto(asset) }
                 insertSubview(grid, belowSubview: notice)
                 photos = grid
@@ -131,8 +144,15 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
 
     private func displayFiles() {
         files.isHidden = entries.isEmpty
-        notice.show(entries.isEmpty ? KeyboardL10n.text("Import files in Niv › Clipboard › Media.") : nil,
-            turnOn: false, oneRow: false, theme: theme)
+        notice.show(entries.isEmpty ? KeyboardL10n.text("Choose files to show them directly here.") : nil,
+            turnOn: entries.isEmpty, action: KeyboardL10n.text("Add Files"), oneRow: false, theme: theme)
+        addFiles.isHidden = entries.isEmpty
+        var config = UIButton.Configuration.plain()
+        config.title = KeyboardL10n.text("Add Files")
+        config.image = UIImage(systemName: "plus.circle")
+        config.imagePadding = 6
+        config.baseForegroundColor = theme.label.ui
+        addFiles.configuration = config
         files.reloadData()
         setNeedsLayout()
     }
@@ -211,13 +231,16 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     override func layoutSubviews() {
         super.layoutSubviews()
         let area = bounds.insetBy(dx: 8, dy: 6)
-        files.frame = area
+        let fileArea = addFiles.isHidden ? area : CGRect(x: area.minX, y: area.minY + 34,
+            width: area.width, height: max(1, area.height - 34))
+        addFiles.frame = CGRect(x: area.minX, y: area.minY, width: min(area.width, 180), height: 32)
+        files.frame = fileArea
         photos?.frame = area
         notice.frame = area
         // Wide iPads show four cards per row; narrow windows show two.
         let columns = max(1, min(4, Int(area.width / 185)))
         let width = max(1, floor((area.width - 6 * CGFloat(columns - 1)) / CGFloat(columns)))
-        let height = max(48, floor((area.height - 6) / 2))
+        let height = max(48, floor((fileArea.height - 6) / 2))
         let size = CGSize(width: width, height: height)
         if gridLayout.itemSize != size { gridLayout.itemSize = size }
         let statusWidth = min(area.width, 280)
@@ -299,5 +322,35 @@ private final class MediaFileCell: UICollectionViewCell {
         size.textAlignment = name.textAlignment
         name.frame = CGRect(x: x, y: area.midY - 19, width: width, height: 20)
         size.frame = CGRect(x: x, y: area.midY + 2, width: width, height: 16)
+    }
+}
+
+final class MediaShortcutShelf: UIView, PanelResults {
+    var onOpen: () -> Void = {}
+    private let button = UIButton(type: .system)
+    private let panel: Panel
+
+    init(panel: Panel) {
+        self.panel = panel
+        super.init(frame: .zero)
+        button.addAction(UIAction { [weak self] _ in self?.onOpen() }, for: .touchUpInside)
+        button.accessibilityIdentifier = "niv.media.shortcut." + panel.rawValue
+        addSubview(button)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    func reset() {}
+    func show(query: String, theme: KeyboardTheme, metrics: KeyboardMetrics) {
+        var config = UIButton.Configuration.plain()
+        config.title = KeyboardL10n.text(panel == .photos ? "Open photos" : "Open files")
+        config.image = panel.icon(18)
+        config.imagePadding = 8
+        config.baseForegroundColor = theme.label.ui
+        button.configuration = config
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        button.frame = bounds
     }
 }

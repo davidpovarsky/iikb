@@ -1,5 +1,5 @@
 "About" = "אודות";
-"About iikb" = "אודות iikb";
+"About iikb" = "אודות ניב";
 "Accuracy" = "דיוק";
 "Actions" = "פעולות";
 "Active days" = "ימים פעילים";
@@ -300,7 +300,7 @@
 "deleted" = "נמחקו";
 "emoji" = "אימוג׳י";
 "iOS 5" = "iOS 5";
-"iikb Settings" = "הגדרות iikb";
+"iikb Settings" = "הגדרות ניב";
 "iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays." = "המקלדת תשכח את המילים ואת דפוסי המגע שלמדה בכל היישומים. המילון האישי יישמר.";
 "iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license." = "iikb מחקה את מקלדת Apple ולומדת את דפוסי המגע. הקוד פתוח ברישיון MIT.";
 "iikb will forget the words it learned and everything it learned about your taps." = "המילים שנלמדו וכל דפוסי ההקשות שנלמדו יימחקו.";
@@ -437,3 +437,39 @@
 
 "Copying…" = "מעתיק…";
 "No photos available." = "אין תמונות זמינות.";
+
+"Navigation" = "ניווט";
+"Niv" = "ניב";
+"Text Styles" = "סגנונות טקסט";
+"Change Case" = "שינוי רישיות";
+"Allow Photos" = "אפשר גישה לתמונות";
+"Turn On" = "הפעל";
+"Open photos" = "פתח תמונות";
+"Open files" = "פתח קבצים";
+"Allow access to your photo library once to browse it here." = "אפשר גישה לספריית התמונות פעם אחת כדי לעיין בה כאן.";
+"Choose files to show them directly here." = "בחר קבצים כדי להציג אותם כאן ישירות.";
+"Add Files" = "הוסף קבצים";
+"Photo Library" = "ספריית התמונות";
+"Your allowed photos appear directly in the keyboard." = "התמונות שאישרת יופיעו ישירות בתוך המקלדת.";
+"Manage Photo Access" = "ניהול גישה לתמונות";
+"Full Photo Access" = "גישה מלאה לתמונות";
+"Selected Photos" = "תמונות נבחרות בלבד";
+"Not allowed" = "לא אושר";
+"Not yet requested" = "טרם התבקשה הרשאה";
+"Some files could not be imported. Check the size and file limit." = "לא ניתן לייבא חלק מהקבצים. בדוק את גודל הקבצים ואת הכמות המרבית.";
+"Show Other Actions in Bar" = "הצג פעולות נוספות בסרגל";
+"Photos and Files stay visible when enabled below. Other selected actions appear beside the suggestions." = "תמונות וקבצים מופיעים בסרגל כשהם מופעלים ברשימה. יתר הפעולות הנבחרות יופיעו לצד ההשלמות.";
+"With Predictive Text off, selected actions appear in the bar anyway." = "כאשר חיזוי הטקסט כבוי, הפעולות הנבחרות מופיעות בסרגל בכל מקרה.";
+"Your actions as buttons at the bar’s left, beside the suggestions." = "הפעולות שלך מופיעות ככפתורים בסרגל, לצד הצעות המילים.";
+"With Predictive Text off, they’re in the bar anyway." = "כאשר חיזוי הטקסט כבוי, הפעולות מופיעות בסרגל בכל מקרה.";
+"iikb’s own keys, flat, as iOS 27 draws them." = "מקשי ניב שטוחים, במראה של iOS 27.";
+"Only the letters, no keys around them." = "האותיות בלבד, ללא מסגרות מקשים.";
+"Solid keys, dark or light." = "מקשים מלאים, כהים או בהירים.";
+"Raised keycaps you can almost press." = "מקשים בולטים המדמים מקלדת פיזית.";
+"The glossy keyboard of 2011." = "המקלדת המבריקה בעיצוב 2011.";
+"The bars rush into the mic, which circles while it writes." = "פסי הקול מתכווצים אל המיקרופון, שמוקף בטבעת בזמן התמלול.";
+"The red drains into the mic, which glows while it writes." = "הצבע האדום זורם לתוך המיקרופון, שזוהר בזמן התמלול.";
+"The recording folds into a card and lifts away." = "ההקלטה מתקפלת לכרטיס ומתרוממת.";
+"Every emoji, from beside the space bar. Without it, a word’s emoji still show in the suggestions." = "גישה לכל האימוג׳ים לצד מקש הרווח. גם בלעדיו, אימוג׳ים תואמים יופיעו בהשלמות.";
+"The record button left of 123, in the globe’s place, instead of at the right of the bar. The globe goes to the keyboard’s menu." = "כפתור ההקלטה משמאל ל־123 במקום הגלובוס, ולא בקצה הסרגל. הגלובוס עובר לתפריט המקלדת.";
+"iikb" = "ניב";

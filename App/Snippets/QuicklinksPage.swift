@@ -53,7 +53,7 @@ private struct QuicklinkRow: View {
                     .truncationMode(.middle)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.appSecondary)
                 .accessibilityHidden(true)

@@ -55,7 +55,7 @@ struct VocabularyView: View {
             RowText(
                 title: term.term,
                 detail: term.heardAs.isEmpty ? nil : "Written as " + term.heardAs.joined(separator: ", "))
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.appSecondary)
                 .accessibilityHidden(true)

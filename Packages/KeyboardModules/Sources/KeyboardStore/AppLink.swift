@@ -8,6 +8,7 @@ public enum AppLink {
     public static let keyboard = URL(string: "niv://keyboard")!
     /// Opens iikb's app on its Appearance settings, from the keyboard menu's Theme and Stop Animation.
     public static let appearance = URL(string: "niv://keyboard/appearance")!
+    public static let media = URL(string: "niv://keyboard/media")!
     /// Opens iikb with its microphone on, from Control Center's iikb Mic.
     public static let mic = URL(string: "niv://mic")!
     /// Opens iikb's Snippets settings, on the snippet with `id` when there is one, as holding one in the keyboard's Edit

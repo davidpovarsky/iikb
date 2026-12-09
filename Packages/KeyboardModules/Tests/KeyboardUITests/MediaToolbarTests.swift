@@ -17,11 +17,10 @@ struct MediaToolbarTests {
             (minX: 8 + Double(index) * pitch, maxX: 8 + Double(index + 1) * pitch - 4)
         }
         bar.update(more: true)
-        bar.update(tools: [.emoji, .gif, .transcripts, .clipboard], theme: .lightCurrent)
+        bar.update(tools: [.emoji, .gif, .transcripts, .clipboard, .photos, .files], open: .photos, theme: .lightCurrent)
         if width >= 500 {
             bar.update(presentation: .automatic, prediction: .mixed, theme: .lightCurrent)
         }
-        bar.update(media: true, active: .photos, theme: .lightCurrent)
         bar.update([Suggestion("שלום", .candidate), Suggestion("אני", .candidate), Suggestion("של", .candidate)],
             emoji: [], enabled: true, theme: .lightCurrent)
         bar.setNeedsLayout()
@@ -48,8 +47,8 @@ struct MediaToolbarTests {
         photos.sendActions(for: .touchUpInside)
         files.sendActions(for: .touchUpInside)
         #expect(tapped == [.photos, .files])
-        bar.update(media: false, active: nil, theme: .darkCurrent)
+        bar.update(tools: [.emoji], theme: .darkCurrent)
         bar.layoutIfNeeded()
-        #expect(photos.isHidden && files.isHidden)
+        #expect(photos.superview == nil && files.superview == nil)
     }
 }

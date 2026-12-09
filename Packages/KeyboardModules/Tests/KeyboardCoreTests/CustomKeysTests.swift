@@ -19,6 +19,21 @@ struct CustomKeysTests {
         (geometry.grid.rows.last ?? []).map(\.key.action)
     }
 
+    @Test func mediaActionsAreMigratedOnceAndRespectSelectionAndOrder() {
+        #expect(KeyboardSettings.migratedMediaActions([.clipboard, .gif, .clipboard]) == [.clipboard, .gif, .photos, .files])
+        #expect(KeyboardSettings.migratedMediaActions([.files, .photos]) == [.files, .photos])
+        var settings = KeyboardSettings.initial
+        settings.actions = [.gif, .files, .clipboard, .photos]
+        settings.actionsInBar = false
+        #expect(settings.toolbarActions == [.files, .photos])
+        settings.actions.removeAll { $0 == .files }
+        #expect(settings.toolbarActions == [.photos])
+        settings.actionsInBar = true
+        #expect(settings.toolbarActions == [.gif, .clipboard, .photos])
+        settings.actions = []
+        #expect(settings.toolbarActions.isEmpty)
+    }
+
     @Test func untouchedSettingsLayOutTheKeysAsBefore() {
         let settings = KeyboardSettings.initial
         for screen in Duo.Screen.allCases {

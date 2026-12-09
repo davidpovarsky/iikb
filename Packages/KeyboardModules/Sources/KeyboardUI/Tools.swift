@@ -197,6 +197,8 @@ extension Panel {
         case .emoji: "Emoji"
         case .gif: "GIFs"
         case .clipboard: "Clipboard"
+        case .photos: "Photos"
+        case .files: "Files"
         case .transcripts: "Transcripts"
         case .chats: "Chats"
         case .snippets: "Snippets"
@@ -213,6 +215,8 @@ extension Panel {
         case .emoji: Self.symbol("face.smiling.inverse", side)
         case .gif: Self.gifGlyph(side, filled: true)
         case .clipboard: Self.symbol("list.clipboard.fill", side)
+        case .photos: Self.symbol("photo", side)
+        case .files: Self.symbol("folder", side)
         case .transcripts: Self.symbol("text.bubble.fill", side)
         case .chats: Self.symbol("bubble.left.and.bubble.right.fill", side)
         case .snippets: Self.symbol("text.quote", side)

@@ -8,19 +8,21 @@ import VoiceModels
 /// takes the first pane and the picked page the second; elsewhere a page opens on its own.
 struct SettingsPage: View {
     enum Page: String, CaseIterable, Hashable {
-        case appearance, customKeys, languages, typing, feedback, snippets, quicklinks, voice, writing, dictionary,
+        case appearance, customKeys, languages, typing, feedback, snippets, quicklinks, media, voice, writing, dictionary,
             chatAccounts, sources, access, tabBar, privacy, changelog, about
 
         static let sections: [(title: String, pages: [Page])] = [
-            ("Keyboard", [.appearance, .customKeys, .languages, .typing, .feedback, .snippets, .quicklinks]),
+            ("Navigation", [.tabBar]),
+            ("Keyboard", [.appearance, .customKeys, .media, .languages, .typing, .feedback, .snippets, .quicklinks]),
             ("Voice Typing", [.voice, .writing, .dictionary]),
-            ("iikb", [.chatAccounts, .sources, .access, .tabBar, .privacy, .changelog, .about]),
+            ("Niv", [.chatAccounts, .sources, .access, .privacy, .changelog, .about]),
         ]
 
         var title: String {
             switch self {
             case .appearance: "Appearance"
             case .customKeys: "Custom Keys"
+            case .media: "Media"
             case .languages: "Languages"
             case .typing: "Typing"
             case .feedback: ThisDevice.hasHaptics ? "Sound & Haptics" : "Sound"
@@ -43,6 +45,7 @@ struct SettingsPage: View {
             switch self {
             case .appearance: ("paintpalette.fill", .purple)
             case .customKeys: ("keyboard.fill", .mint)
+            case .media: ("photo.on.rectangle", .blue)
             case .languages: ("globe", .blue)
             case .typing: ("character.cursor.ibeam", .cyan)
             case .feedback: (ThisDevice.hasHaptics ? "hand.tap.fill" : "speaker.wave.2.fill", .pink)
@@ -70,7 +73,7 @@ struct SettingsPage: View {
             case .appearance: settings.theme.title
             case .languages: settings.languages.map(\.name).joined(separator: ", ")
             case .typing: settings.autoCorrection ? "Auto-Correction On" : "Auto-Correction Off"
-            case .customKeys, .tabBar, .privacy, .changelog: nil
+            case .customKeys, .media, .tabBar, .privacy, .changelog: nil
             case .feedback: ThisDevice.hasHaptics ? settings.haptics.title : settings.sound ? "On" : "Off"
             case .snippets: model.snippets.isEmpty ? "None" : model.snippets.count.formatted()
             case .quicklinks: model.quicklinks.isEmpty ? "None" : model.quicklinks.count.formatted()
@@ -173,7 +176,7 @@ private struct SettingsList: View {
                     .lineLimit(1)
             }
             if picked == nil {
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.appSecondary)
                     .accessibilityHidden(true)
@@ -197,6 +200,7 @@ struct SettingsContent: View {
             switch page {
             case .appearance: AppearanceSettings()
             case .customKeys: CustomKeysSettings()
+            case .media: KeyboardMediaSettings()
             case .languages: LanguageSettings()
             case .typing: TypingSettings()
             case .feedback: FeedbackSettings()

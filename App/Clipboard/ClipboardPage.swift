@@ -95,7 +95,7 @@ struct ClipboardPage: View {
                             Image(systemName: "photo.on.rectangle.angled")
                                 .foregroundStyle(Color.appSecondary)
                             RowText(title: LabL10n.text("Media"), detail: LabL10n.text("Photos and imported files"))
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Color.appSecondary)
                         }
@@ -192,7 +192,7 @@ struct ClipboardPage: View {
             } label: {
                 HStack {
                     RowText(title: LabL10n.text("Keyboard Access"), detail: text)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.appSecondary)
                 }
@@ -606,9 +606,27 @@ extension ClipboardHistory.Item {
 }
 
 
-/// Native Files selection in the containing app, never a broad filesystem grant to the keyboard.
-private struct KeyboardMediaLibraryPage: View {
+/// Native permission and import controls are shared by the Clipboard sheet and Settings.
+struct KeyboardMediaLibraryPage: View {
     @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 24) { KeyboardMediaSettings() }
+                    .padding(16)
+            }
+            .navigationTitle(LabL10n.text("Media"))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LabL10n.text("Done")) { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct KeyboardMediaSettings: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var entries: [MediaShelf.Entry] = []
     @State private var importing = false
@@ -618,84 +636,80 @@ private struct KeyboardMediaLibraryPage: View {
     private let shelf = MediaShelf()
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Button {
-                        Task {
-                            if photoAccess == .denied || photoAccess == .restricted {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    _ = await UIApplication.shared.open(url)
-                                }
-                            } else {
-                                photoAccess = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-                                Dictation.photosAllowed = photoAccess == .authorized || photoAccess == .limited
-                                Dictation.send(.photos)
-                            }
-                        }
-                    } label: {
-                        Label(LabL10n.text(photoAccess == .authorized || photoAccess == .limited
-                            ? "Photos enabled" : "Allow Photos"), systemImage: "photo.on.rectangle")
-                    }
-                    .disabled(photoAccess == .authorized || photoAccess == .limited)
-                } footer: {
-                    Text(LabL10n.text("Your allowed photos appear in the keyboard’s media menu."))
-                }
-                Section {
-                    Button { importing = true } label: {
-                        Label(LabL10n.text("Import file"), systemImage: "folder.badge.plus")
-                    }
-                    .disabled(busy || entries.count >= MediaShelf.maximumFiles)
-                    ForEach(entries) { entry in
-                        HStack {
-                            Image(systemName: "doc")
-                            VStack(alignment: .leading) {
-                                Text(entry.name).lineLimit(1)
-                                Text(ByteCountFormatter.string(fromByteCount: Int64(entry.bytes), countStyle: .file))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button(role: .destructive) {
-                                do { try shelf.remove(entry); reload() }
-                                catch { message = LabL10n.text("Couldn’t remove that file.") }
-                            } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(LabL10n.text("Delete"))
-                        }
-                    }
-                } footer: {
-                    Text(LabL10n.text("Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard."))
-                }
-                if let message { Text(message).foregroundStyle(.secondary) }
+        Box(header: "Photos", footer: "Your allowed photos appear directly in the keyboard.") {
+            HStack {
+                RowText(title: "Photo Library", detail: photoStatus)
+                Image(systemName: photoAccess == .authorized || photoAccess == .limited ? "checkmark.circle.fill" : "photo")
+                    .foregroundStyle(Color.appSecondary)
             }
-            .navigationTitle(LabL10n.text("Media"))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(LabL10n.text("Done")) { dismiss() }
+            .row()
+            ActionRow(title: photoAccess == .authorized || photoAccess == .limited ? "Manage Photo Access" : "Allow Photos",
+                symbol: "photo.on.rectangle") {
+                Task {
+                    if photoAccess == .notDetermined {
+                        photoAccess = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+                        reload()
+                    } else if let url = URL(string: UIApplication.openSettingsURLString) {
+                        _ = await UIApplication.shared.open(url)
+                    }
                 }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
-                do {
-                    guard let url = try result.get().first else { return }
-                    busy = true
-                    message = nil
-                    Task {
-                        let result = await Task.detached(priority: .userInitiated) {
-                            Result { try shelf.add(url) }
-                        }.value
-                        busy = false
-                        switch result {
-                        case .success: reload()
-                        case .failure:
-                            message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")
-                        }
+        }
+        Box(header: "Files", footer: "Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard.") {
+            ActionRow(title: "Add Files", symbol: "folder.badge.plus") { importing = true }
+                .disabled(busy || entries.count >= MediaShelf.maximumFiles)
+            ForEach(entries) { entry in
+                HStack {
+                    Image(systemName: "doc")
+                    VStack(alignment: .leading) {
+                        Text(entry.name).lineLimit(1)
+                        Text(ByteCountFormatter.string(fromByteCount: Int64(entry.bytes), countStyle: .file))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
-                } catch {
-                    message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")
-                }
+                    Spacer()
+                    Button(role: .destructive) {
+                        do { try shelf.remove(entry); reload() }
+                        catch { message = LabL10n.text("Couldn’t remove that file.") }
+                    } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(LabL10n.text("Delete"))
+                }.row()
             }
-            .onAppear(perform: reload)
-            .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
+            if let message { Text(message).foregroundStyle(.secondary).row() }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+            do {
+                let urls = try result.get()
+                guard !urls.isEmpty else { return }
+                busy = true
+                message = nil
+                Task {
+                    let failures = await Task.detached(priority: .userInitiated) {
+                        var failures = 0
+                        for url in urls {
+                            do { try shelf.add(url) } catch { failures += 1 }
+                        }
+                        return failures
+                    }.value
+                    busy = false
+                    reload()
+                    if failures > 0 { message = LabL10n.text("Some files could not be imported. Check the size and file limit.") }
+                }
+            } catch {
+                message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")
+            }
+        }
+        .onAppear(perform: reload)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
+    }
+
+    private var photoStatus: String {
+        switch photoAccess {
+        case .authorized: "Full Photo Access"
+        case .limited: "Selected Photos"
+        case .restricted, .denied: "Not allowed"
+        case .notDetermined: "Not yet requested"
+        @unknown default: "Not allowed"
         }
     }
 

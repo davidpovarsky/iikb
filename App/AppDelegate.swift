@@ -188,7 +188,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         RankingProbe.runIfAsked()
         JudgeProbe.runIfAsked()
         let items: [UITab] = [
-            UITab(title: "iikb", image: UIImage(systemName: "house"), identifier: Router.Destination.home.rawValue) {
+            UITab(title: LabL10n.text("Niv"), image: UIImage(systemName: "house"), identifier: Router.Destination.home.rawValue) {
                 _ in HomeViewController()
             },
             UITab(
@@ -245,6 +245,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        let allowed = photos == .authorized || photos == .limited
+        if Dictation.photosAllowed != allowed {
+            Dictation.photosAllowed = allowed
+            Dictation.send(.photos)
+        }
         UpdateToast.show(in: window)
     }
 
@@ -262,6 +268,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         if contexts.contains(where: { $0.url == AppLink.settings }) { return AppStatus.openPasteSetting() }
         if let edit = contexts.lazy.compactMap({ EditLink($0.url) }).first { return Router.shared.show(edit) }
+        if contexts.contains(where: { $0.url == AppLink.media }) {
+            return Router.shared.show(.settings, settings: .media)
+        }
         if contexts.contains(where: { $0.url == AppLink.keyboard }) { return Router.shared.show(.settings) }
         if contexts.contains(where: { $0.url == AppLink.appearance }) {
             return Router.shared.show(.settings, settings: .appearance)

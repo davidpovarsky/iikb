@@ -53,7 +53,7 @@ public enum SettingsStore {
     /// WHY: a key of its own, not Keyboard Menu's, whose Hold 123 never hid the More button on iOS, so no one who picked
     /// it loses the menu.
     private static let leadingButton = Choice(key: "leadingButton", path: \.leadingButton)
-    private static let actions = Order(key: "actions", path: \.actions)
+    private static let actions = Order(key: "actionsV2", path: \.actions)
     private static let aroundSpace = Order(key: "aroundSpace", path: \.aroundSpace)
     private static let clipboardLength = Choice(key: "clipboardLength", path: \.clipboardLength)
     private static let currency = Choice(key: "currency", path: \.currency)
@@ -100,6 +100,12 @@ public enum SettingsStore {
         settings.languages = languages.isEmpty ? [.hebrew] : languages
         if let prefix = value(forKey: snippetPrefixKey, sharing: sharing) as? String { settings.snippetPrefix = prefix }
         settings.layout = (value(forKey: layoutKey, sharing: sharing) as? String).flatMap { $0.isEmpty ? nil : $0 }
+        if value(forKey: actions.key, sharing: sharing) == nil {
+            let old = (value(forKey: "actions", sharing: sharing) as? [String])?.compactMap(Panel.init(rawValue:))
+                ?? Panel.standardActions
+            let migrated = KeyboardSettings.migratedMediaActions(old)
+            set(migrated.map(\.rawValue), forKey: actions.key, sharing: sharing)
+        }
         for choice in choices { choice.load(into: &settings, sharing: sharing) }
         settings.skinTone = (value(forKey: skinToneKey, sharing: sharing) as? String).flatMap(SkinTone.init)
         settings.customEmoji = value(forKey: customEmojiKey, sharing: sharing) as? [String] ?? []

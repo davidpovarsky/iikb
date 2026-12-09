@@ -120,6 +120,8 @@ extension Panel {
         switch self {
         case .emoji: .systemYellow
         case .clipboard: .systemOrange
+        case .photos: .systemBlue
+        case .files: .systemTeal
         case .transcripts: .systemPink
         case .gif: .systemPurple
         case .chats: .systemIndigo

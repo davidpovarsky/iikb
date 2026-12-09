@@ -38,4 +38,16 @@ extension KeyboardSettings {
     public var showsActions: Bool {
         actionsInBar || !predictiveText
     }
+
+    /// The two explicit media switches preserve direct access independently of the other action-row preference.
+    public var toolbarActions: [Panel] {
+        var seen = Set<Panel>()
+        return actions.filter { Panel.tools.contains($0) && (showsActions || $0.isMedia) && seen.insert($0).inserted }
+    }
+
+    /// Older builds had no media entries, because the two media icons were always visible.
+    public static func migratedMediaActions(_ legacy: [Panel]) -> [Panel] {
+        var seen = Set<Panel>()
+        return (legacy + [.photos, .files]).filter { Panel.tools.contains($0) && seen.insert($0).inserted }
+    }
 }

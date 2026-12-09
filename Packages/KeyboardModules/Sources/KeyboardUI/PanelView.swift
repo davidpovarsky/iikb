@@ -94,7 +94,7 @@ public final class PanelView: UIView {
         back.accessibilityLabel = KeyboardL10n.text("Back")
         back.setImage(
             UIImage(
-                systemName: "chevron.left",
+                systemName: "chevron.backward",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .regular)), for: .normal)
         back.addAction(UIAction { [unowned self] _ in onClose() }, for: .touchUpInside)
         search.onClear = { [unowned self] in onClear() }

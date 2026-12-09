@@ -247,7 +247,7 @@ private struct Summary: View {
                     Spacer()
                     HStack(spacing: 3) {
                         Text("Stats")
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
                     }
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.appSecondary)

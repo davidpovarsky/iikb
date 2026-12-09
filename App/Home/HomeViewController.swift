@@ -156,7 +156,7 @@ struct HomeView: View {
             if !state.typing { bars = page[1] }
         }
         .appPage()
-        .navigationTitle("iikb")
+        .navigationTitle(LabL10n.text("Niv"))
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             if state.typing {

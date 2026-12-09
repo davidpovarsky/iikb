@@ -108,7 +108,7 @@ private struct SnippetRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !snippet.keyword.isEmpty { Keyword(snippet.keyword) }
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.appSecondary)
                 .accessibilityHidden(true)

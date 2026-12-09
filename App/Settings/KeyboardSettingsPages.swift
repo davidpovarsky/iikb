@@ -260,7 +260,7 @@ private struct ThemeSettings: View {
                             } label: {
                                 VStack(spacing: 8) {
                                     Swatch(theme: theme, appearance: appearance)
-                                    Text(appearance.title).font(.subheadline)
+                                    Text(LabL10n.text(appearance.title)).font(.subheadline)
                                     Radio(picked: model.settings.themeAppearance == appearance)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -519,7 +519,7 @@ private struct CharacterPreviewPicker: View {
                     } label: {
                         VStack(spacing: 10) {
                             PreviewDrawing(preview: preview)
-                            Text(preview.title).font(.subheadline)
+                            Text(LabL10n.text(preview.title)).font(.subheadline)
                             Radio(picked: model.settings.characterPreview == preview)
                         }
                         .frame(maxWidth: .infinity)
