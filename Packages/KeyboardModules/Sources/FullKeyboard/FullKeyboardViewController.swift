@@ -18,12 +18,20 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The menu is in the keys' place (docs/design.md, "The menu"), until something in it is used or the More button is
     /// tapped again.
     private var menuOpen = false
+    private var mediaMode: MediaToolbarMode?
+    private lazy var mediaPanel: MediaPanel = {
+        let panel = MediaPanel()
+        panel.fullAccess = { [weak self] in self?.hasFullAccess == true }
+        panel.onTurnOn = { [weak self] in self?.open(AppLink.settings) }
+        panel.onCopied = { [weak self] count in self?.clipboard.skip(changeCount: count) }
+        return panel
+    }()
     private var physicalKeyboardConnected = false
     private var hardwareRefresh: Task<Void, Never>?
     private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && view.bounds.width >= 500 }
     private var compactKeys: Bool {
         engine.settings.padKeyboardPresentation.isCompact(hardwareConnected: physicalKeyboardConnected)
-            && compactKeysAvailable && !panelOpen && !menuOpen && !picking
+            && compactKeysAvailable && !panelOpen && !menuOpen && !picking && mediaMode == nil
     }
     /// A newer build is on the install link (`InstallLink`), as last read when the keyboard appeared.
     private var updateOffered = false
@@ -324,6 +332,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         toolbarView.addSubview(suggestionBar)
         view.addSubview(panelView)
+        view.addSubview(mediaPanel)
         keysMinimumConstraint.priority = .required - 1
         toolbarHeightConstraint.priority = .required - 2
         keyboardHeightConstraint.priority = .defaultHigh
@@ -364,6 +373,7 @@ open class FullKeyboardViewController: UIInputViewController {
             open(AppLink.appearance)
         }
         suggestionBar.onMore = { [unowned self] in toggleMenu() }
+        suggestionBar.onMedia = { [unowned self] in toggleMedia($0) }
         suggestionBar.onUpdate = { [unowned self] in
             feedback(.other)
             if let page = InstallLink.page { open(page) }
@@ -438,11 +448,13 @@ open class FullKeyboardViewController: UIInputViewController {
             ]
         }
         suggestionBar.onSelect = { [unowned self] in
+            closeMedia()
             feedback(.input)
             engine.accept($0, in: document)
             render()
         }
         suggestionBar.onEmoji = { [unowned self] in
+            closeMedia()
             feedback(.input)
             engine.accept(emoji: $0, in: document)
             render()
@@ -524,6 +536,7 @@ open class FullKeyboardViewController: UIInputViewController {
                     ? CGRect(x: 0, y: 0, width: width, height: max(room - toolbar.height, 0))
                     : CGRect(
                         x: 0, y: max(room - bar - toolbar.panelHeight, 0), width: width, height: toolbar.panelHeight)
+        mediaPanel.frame = keyboardView.frame
         if picking {
             let keys = keyboardView.frame
             photos.shown?.frame = CGRect(
@@ -640,6 +653,7 @@ open class FullKeyboardViewController: UIInputViewController {
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         appeared = false
+        closeMedia()
         stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
@@ -796,6 +810,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let proxy = textDocumentProxy
         hostField = HostField(
             isPrivate: proxy.isPrivate, selected: proxy.selectedText ?? "")
+        if hostField.isPrivate || proxy.field != field { closeMedia() }
         if hostField.isPrivate, engine.log != nil {
             keepLog()
             engine.log = nil
@@ -915,6 +930,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func render() {
         guard isShown else { return }
+        if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil { closeMedia() }
         tellSources(.keyboard)
         noteTyping()
         let device = device
@@ -1007,6 +1023,8 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.toolbar = toolbar
         suggestionBar.maximumSlotWidth = metrics.toolbar.slot
         suggestionBar.update(tools: tools, open: engine.panel, theme: theme)
+        suggestionBar.update(media: line == nil && !hostField.isPrivate && width >= 300,
+            active: mediaMode, theme: theme)
         suggestionBar.update(split: !compactKeys && context.allowsSplit ? context.isSplit : nil)
         let fresh = line != nil ? seen.update(chats) : []
         chatPanel.fresh = fresh
@@ -1050,7 +1068,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The one mic: the Record Key while it's on screen, the bar's otherwise, and none without the dictation button,
     /// where a dictation started in the app still shows in the bar.
     private func placeMic() {
-        let keysShown = !compactKeys && !panelInKeysPlace && !menuShown
+        let keysShown = !compactKeys && !panelInKeysPlace && !menuShown && mediaMode == nil
         let showsInput = input != nil && engine.settings.dictationButton
         suggestionBar.micInBar = showsInput && !(keyed && keysShown)
         keyMic.isHidden = !(keyed && showsInput)
@@ -1078,7 +1096,8 @@ open class FullKeyboardViewController: UIInputViewController {
     /// More button offers.
     private func renderMenu(_ context: LayoutContext, metrics: KeyboardMetrics) {
         let open = menuShown
-        keyboardView.isHidden = compactKeys || open || panelInKeysPlace || picking
+        keyboardView.isHidden = compactKeys || open || panelInKeysPlace || picking || mediaMode != nil
+        mediaPanel.show(mediaMode, theme: theme)
         photos.shown?.isHidden = !picking
         if open != !menuView.isHidden {
             menuView.isHidden = !open
@@ -1112,6 +1131,10 @@ open class FullKeyboardViewController: UIInputViewController {
     private func toggleMenu() {
         feedback(.other)
         notice = nil
+        if mediaMode != nil {
+            closeMedia()
+            return render()
+        }
         if compactKeys { return choosePadPresentation(.full) }
         if panelInKeysPlace || line != nil {
             menuOpen = false
@@ -1122,6 +1145,30 @@ open class FullKeyboardViewController: UIInputViewController {
         if menuOpen, hasChats { chats.start(opening: false) }
         if !menuOpen, line == nil { chats.stop() }
         render()
+    }
+
+    private func closeMedia() {
+        guard mediaMode != nil else { return }
+        mediaMode = nil
+        mediaPanel.close()
+    }
+
+    private func toggleMedia(_ mode: MediaToolbarMode) {
+        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300 else { return }
+        feedback(.other)
+        notice = nil
+        clearStuckInput()
+        if mediaMode == mode {
+            closeMedia()
+        } else {
+            menuOpen = false
+            closePanels(in: document)
+            keysUp = false
+            chats.stop()
+            mediaMode = mode
+        }
+        render()
+        view.setNeedsLayout()
     }
 
     /// Back steps out one level: the keys down, then the panel to the menu it was opened from. The emoji keyboard has
@@ -1161,7 +1208,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// iOS answered iikb's ask for access to the photos: the grid shows what it now may.
     private func photosAnswered() {
         if picking { photos.shown?.show(theme: theme) }
-        if engine.panel == .clipboard { clipboardPanel.refreshMediaPhotos() }
+        mediaPanel.refreshPhotos()
     }
 
     /// Opens iikb to ask iOS for access to the photos, which the keyboard shares, and back to the app you're in, where
@@ -1239,6 +1286,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// Opens a panel without a tap of its own to feel, for a key that already played one as it went down. Its Back
     /// returns to the menu, or with `backToMenu` off, as from a key, to the letters.
     private func show(_ panel: Panel, backToMenu: Bool) {
+        closeMedia()
         keysUp = false
         self.backToMenu = backToMenu
         if panel == .chats { return openChat() }
@@ -1300,6 +1348,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     @objc private func hostLeft() {
         hostAway = true
+        closeMedia()
         stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
@@ -1317,6 +1366,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func choosePadPresentation(_ presentation: PadKeyboardPresentation) {
         guard compactKeysAvailable else { return }
+        closeMedia()
         menuOpen = false
         if line == nil { chats.stop() }
         clearStuckInput()
@@ -1448,6 +1498,7 @@ open class FullKeyboardViewController: UIInputViewController {
         case .settings:
             open(AppLink.keyboard)
         case .panel:
+            closeMedia()
             menuOpen = false
         case .nextKeyboard:
             advanceToNextInputMode()

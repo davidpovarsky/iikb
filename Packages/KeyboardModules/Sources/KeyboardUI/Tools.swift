@@ -11,6 +11,7 @@ public final class BarButton: UIButton {
         }
     }
     var isOn = false { didSet { if isOn != oldValue { refresh() } } }
+    var accentSelection = false { didSet { refresh() } }
     /// Set on a circle of the bar's glass `glassSide` tall, in place of the on circle.
     public var glassy = false {
         didSet {
@@ -96,9 +97,10 @@ public final class BarButton: UIButton {
     }
 
     private func refresh() {
-        icon.tintColor = theme.label.ui
+        icon.tintColor = accentSelection && isOn ? UIColor.systemBlue : theme.label.ui
         label.textColor = theme.label.ui
-        backgroundColor = !glassy && (isHighlighted || isOn) ? theme.candidatePill.ui : .clear
+        backgroundColor = !glassy && (isHighlighted || isOn)
+            ? (accentSelection && isOn ? UIColor.systemBlue.withAlphaComponent(0.15) : theme.candidatePill.ui) : .clear
         icon.alpha = glassy && isHighlighted ? 0.55 : 1
     }
 

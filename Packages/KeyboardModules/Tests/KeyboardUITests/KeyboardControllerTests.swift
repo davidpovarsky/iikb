@@ -9,6 +9,43 @@ import UIKit
 /// menu, the panels and the emoji keyboard taking the keys' place and giving it back, and the menu's edits.
 @MainActor
 struct KeyboardControllerTests {
+    @Test func mediaButtonsOpenDirectlySwitchAndRestoreTheOriginalField() throws {
+        let keyboard = try Keyboard("שלום עולם")
+        let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
+        let photo = try #require(keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.photos" } as? UIButton)
+        let file = try #require(keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.files" } as? UIButton)
+        keyboard.view.layoutIfNeeded()
+        #expect(!photo.isHidden && !file.isHidden)
+        #expect(photo.menu == nil && file.menu == nil)
+        photo.sendActions(for: .touchUpInside)
+        keyboard.view.layoutIfNeeded()
+        #expect(media.mode == .photos && !media.isHidden)
+        #expect(keyboard.keys.isHidden && keyboard.menu.isHidden && keyboard.panel.isHidden)
+        #expect(photo.accessibilityTraits.contains(.selected))
+        file.sendActions(for: .touchUpInside)
+        keyboard.view.layoutIfNeeded()
+        #expect(media.mode == .files && keyboard.keys.isHidden && !media.isHidden)
+        #expect(!photo.accessibilityTraits.contains(.selected) && file.accessibilityTraits.contains(.selected))
+        file.sendActions(for: .touchUpInside)
+        keyboard.view.layoutIfNeeded()
+        #expect(media.mode == nil && media.isHidden && !keyboard.keys.isHidden)
+        #expect(keyboard.field.text == "שלום עולם")
+    }
+
+    @Test func changingFieldOrOpeningOriginalPanelClosesMedia() throws {
+        let keyboard = try Keyboard("hello")
+        let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
+        keyboard.bar.onMedia(.files)
+        #expect(media.mode == .files)
+        keyboard.field.documentIdentifier = UUID()
+        keyboard.textDidChange(nil)
+        #expect(media.isHidden && media.mode == nil && !keyboard.keys.isHidden)
+        keyboard.bar.onMedia(.photos)
+        keyboard.bar.onTool(.clipboard)
+        #expect(media.isHidden && keyboard.panelInKeysPlace)
+        #expect(keyboard.field.text == "hello")
+    }
+
     @Test func theMenuTakesTheKeysPlaceAndMoreGivesThemBack() throws {
         let keyboard = try Keyboard()
         keyboard.bar.onMore()

@@ -168,6 +168,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     var onAllow: () -> Void = {}
     var permissionMessage = "Photos need their own permission to show here. Full Access doesn’t include them."
     var permissionAction: String? = "Allow Photos"
+    /// Media toolbar uses the same PhotoKit-backed cells, without chat-selection rings.
+    var mediaShelfStyle = false
 
     private let layout = UICollectionViewFlowLayout()
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -214,12 +216,25 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
             allowed ? nil : permissionMessage,
             turnOn: !allowed && permissionAction != nil, action: permissionAction ?? "", oneRow: false, theme: theme)
         collection.isHidden = !allowed
-        guard allowed else { return }
+        guard allowed else {
+            assets = nil
+            collection.reloadData()
+            return
+        }
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.fetchLimit = Self.newest
         assets = PHAsset.fetchAssets(with: .image, options: options)
         collection.reloadData()
+        if mediaShelfStyle && assets?.count == 0 {
+            notice.show(KeyboardL10n.text("No photos available."), turnOn: false, oneRow: false, theme: theme)
+        }
+    }
+
+    func clearLibrary() {
+        assets = nil
+        collection.reloadData()
+        collection.contentOffset = .zero
     }
 
     /// Redraws the numbers on the picked photos.
@@ -235,9 +250,14 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         super.layoutSubviews()
         collection.frame = bounds
         notice.frame = bounds.insetBy(dx: 24, dy: 0)
-        let across = max(3, (bounds.width / 110).rounded())
-        let side = ((bounds.width - Self.gap * (across - 1)) / across).rounded(.down)
-        if layout.itemSize.width != side { layout.itemSize = CGSize(width: side, height: side) }
+        let gap: CGFloat = mediaShelfStyle ? 6 : Self.gap
+        layout.minimumInteritemSpacing = gap
+        layout.minimumLineSpacing = gap
+        let across = max(3, (bounds.width / (mediaShelfStyle ? 125 : 110)).rounded())
+        let side = max(1, ((bounds.width - gap * (across - 1)) / across).rounded(.down))
+        let height = mediaShelfStyle ? max(44, ((bounds.height - gap) / 2).rounded(.down)) : side
+        let size = CGSize(width: side, height: height)
+        if layout.itemSize != size { layout.itemSize = size }
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -250,7 +270,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let scale = window?.screen.scale ?? 3
         let size = CGSize(width: layout.itemSize.width * scale, height: layout.itemSize.height * scale)
         cell.show(asset, from: images, size: size, theme: theme)
-        cell.accessibilityIdentifier = "iikb.chat.photos.\(path.item)"
+        cell.accessibilityIdentifier = mediaShelfStyle ? "niv.media.photo.\(path.item)" : "iikb.chat.photos.\(path.item)"
+        cell.mediaStyle(mediaShelfStyle)
         let picked = picked()
         cell.number(
             picked.firstIndex(of: asset.localIdentifier).map { $0 + 1 }, full: picked.count >= ChatPhotos.most,
@@ -273,6 +294,7 @@ private final class PhotoCell: UICollectionViewCell {
     private let ring = UIView()
     private var request: PHImageRequestID?
     private static let badgeSize: CGFloat = 24
+    private var media = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -315,14 +337,21 @@ private final class PhotoCell: UICollectionViewCell {
     }
 
     /// Its number once picked, ringed in white like the empty circle; with `full`, ten picked, the rest dim.
+    func mediaStyle(_ enabled: Bool) {
+        media = enabled
+        contentView.layer.cornerRadius = enabled ? 9 : 0
+        contentView.layer.cornerCurve = .continuous
+        contentView.clipsToBounds = enabled
+    }
+
     func number(_ number: Int?, full: Bool, theme: KeyboardTheme) {
-        badge.isHidden = number == nil
+        badge.isHidden = media || number == nil
         badge.text = number.map(String.init)
         badge.backgroundColor = theme.prominent.ui
         badge.textColor = theme.prominentLabel.ui
         badge.layer.borderWidth = 1.5
         badge.layer.borderColor = UIColor.white.cgColor
-        ring.isHidden = number == nil && full
+        ring.isHidden = media || (number == nil && full)
         picture.alpha = number == nil ? (full ? 0.4 : 1) : 0.8
         accessibilityTraits = number == nil ? .button : [.button, .selected]
     }

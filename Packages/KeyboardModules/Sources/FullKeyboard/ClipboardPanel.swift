@@ -1,9 +1,7 @@
 import KeyboardCore
 import KeyboardStore
 import KeyboardUI
-import Photos
 import UIKit
-import UniformTypeIdentifiers
 
 /// The clipboard panel's results (docs/design.md, "Clipboard"): what you copied, pinned items first, as rows scrolling
 /// up and down (cards in one row scrolling sideways in the compact layout), with copied links out of them in a section of
@@ -19,63 +17,11 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     /// The search row's notice changed.
     var changed: () -> Void = {}
     var field: PanelField {
-        let title: String
-        let symbol: String
-        switch mediaMode {
-        case .clipboard:
-            title = linksOnly ? "Search links" : "Search clipboard"
-            symbol = "list.clipboard"
-        case .photos:
-            title = "Choose a photo"
-            symbol = "photo"
-        case .files:
-            title = "Search imported files"
-            symbol = "folder"
-        }
-        return .search(.init(KeyboardL10n.text(title), glyph: UIImage(systemName: symbol),
-            accessories: mediaMode == .clipboard ? [linksButton, mediaButton] : [mediaButton], notice: notice))
+        .search(
+            .init(
+                linksOnly ? "Search links" : "Search clipboard", glyph: UIImage(systemName: "list.clipboard"),
+                accessories: [linksButton], notice: notice))
     }
-
-    private enum MediaMode: CaseIterable {
-        case clipboard, photos, files
-        var title: String {
-            switch self {
-            case .clipboard: "Clipboard"
-            case .photos: "Photos"
-            case .files: "Files"
-            }
-        }
-        var symbol: String {
-            switch self {
-            case .clipboard: "list.clipboard"
-            case .photos: "photo.on.rectangle"
-            case .files: "folder"
-            }
-        }
-    }
-    private var mediaMode = MediaMode.clipboard
-    private let mediaButton = UIButton(type: .system)
-    private let mediaNotice = PanelNotice()
-    private lazy var mediaPhotos: PhotoGrid = {
-        let grid = PhotoGrid()
-        grid.permissionMessage = KeyboardL10n.text("Enable Photos in Niv › Clipboard › Media.")
-        grid.permissionAction = nil
-        grid.onTap = { [weak self] asset in self?.copyPhoto(asset) }
-        return grid
-    }()
-    private let fileScroll = UIScrollView()
-    private let fileRows = UIStackView()
-    private let mediaShelf = MediaShelf()
-    private var mediaGeneration = 0
-    private var mediaRequest: PHImageRequestID?
-    private var mediaTask: Task<Void, Never>?
-    private var mediaLoadTask: Task<Void, Never>?
-    private var mediaFilesLoaded = false
-    private var mediaAppearance: KeyboardTheme?
-    private var mediaQuery: String?
-    private var mediaAccess: Bool?
-    private var mediaFiles: [MediaShelf.Entry] = []
-
     private(set) var notice: String?
     /// Whether only links show, the search row's link button on.
     private var linksOnly = false
@@ -136,39 +82,14 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
                 notice = nil
                 changed()
             }, for: .touchUpInside)
-        mediaButton.accessibilityIdentifier = "niv.clipboard.media"
-        mediaButton.accessibilityLabel = KeyboardL10n.text("Media")
-        mediaButton.showsMenuAsPrimaryAction = true
-        mediaButton.setImage(UIImage(systemName: "photo.on.rectangle.angled"), for: .normal)
-        updateMediaMenu()
-        fileRows.axis = .vertical
-        fileRows.spacing = 5
-        fileScroll.addSubview(fileRows)
-        fileScroll.isHidden = true
-        mediaNotice.isHidden = true
-        addSubview(list)
         list.addSubview(message)
-        addSubview(fileScroll)
-        addSubview(mediaNotice)
-        mediaNotice.onTurnOn = { [weak self] in self?.onTurnOn() }
+        addSubview(list)
         store.onChange = { [weak self] in self?.refresh() }
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     func reset() {
-        cancelMedia()
-        stopMediaLoading()
-        mediaMode = .clipboard
-        mediaAppearance = nil
-        mediaQuery = nil
-        mediaAccess = nil
-        mediaFiles = []
-        updateMediaMenu()
-        list.isHidden = false
-        fileScroll.isHidden = true
-        mediaNotice.isHidden = true
-        if mediaPhotos.superview != nil { mediaPhotos.removeFromSuperview() }
         search += 1
         if fullAccess() { store.catchUp() }
         linksOnly = false
@@ -178,11 +99,6 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     }
 
     func show(query: String, theme: KeyboardTheme, metrics: KeyboardMetrics) {
-        mediaButton.tintColor = mediaMode == .clipboard ? theme.candidate.ui : theme.prominent.ui
-        if mediaMode != .clipboard {
-            showMedia(query: query, theme: theme)
-            return
-        }
         linksButton.tintColor = linksOnly ? theme.prominent.ui : theme.candidate.ui
         let next = Shown(
             query: query, compact: metrics.toolbar.isCompact, theme: theme, length: length(), linksOnly: linksOnly)
@@ -192,190 +108,9 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         refresh()
     }
 
-    private func updateMediaMenu() {
-        mediaButton.accessibilityValue = KeyboardL10n.text(mediaMode.title)
-        mediaButton.menu = UIMenu(children: MediaMode.allCases.map { mode in
-            UIAction(title: KeyboardL10n.text(mode.title), image: UIImage(systemName: mode.symbol),
-                state: mode == mediaMode ? .on : .off) { [weak self] _ in self?.switchMedia(mode) }
-        })
-    }
-
-    private func cancelMedia() {
-        mediaGeneration += 1
-        mediaTask?.cancel()
-        mediaTask = nil
-        if let request = mediaRequest { PHImageManager.default().cancelImageRequest(request) }
-        mediaRequest = nil
-    }
-
-    private func stopMediaLoading() {
-        mediaLoadTask?.cancel()
-        mediaLoadTask = nil
-        mediaFilesLoaded = false
-    }
-
-    func refreshMediaPhotos() {
-        guard mediaMode == .photos else { return }
-        mediaAppearance = nil
-        changed()
-    }
-
-    private func switchMedia(_ mode: MediaMode) {
-        guard mode != mediaMode else { return }
-        cancelMedia()
-        stopMediaLoading()
-        search += 1
-        mediaMode = mode
-        notice = nil
-        shown = nil
-        mediaAppearance = nil
-        mediaQuery = nil
-        mediaAccess = nil
-        mediaFiles = []
-        updateMediaMenu()
-        list.isHidden = mode != .clipboard
-        fileScroll.isHidden = true
-        mediaNotice.isHidden = true
-        if mediaPhotos.superview != nil { mediaPhotos.removeFromSuperview() }
-        changed()
-    }
-
-    private func showMedia(query: String, theme: KeyboardTheme) {
-        let access = fullAccess()
-        if !access {
-            cancelMedia()
-            stopMediaLoading()
-            mediaFiles = []
-            mediaAppearance = nil
-            if mediaPhotos.superview != nil { mediaPhotos.removeFromSuperview() }
-            fileScroll.isHidden = true
-            mediaNotice.show(KeyboardL10n.text("Media needs Full Access."), turnOn: true, oneRow: false, theme: theme)
-            setNeedsLayout()
-            return
-        }
-        if mediaMode == .photos {
-            mediaNotice.isHidden = true
-            fileScroll.isHidden = true
-            if mediaPhotos.superview == nil { insertSubview(mediaPhotos, belowSubview: mediaNotice) }
-            if mediaAppearance != theme || mediaAccess != access {
-                mediaPhotos.show(theme: theme)
-            }
-            mediaAppearance = theme
-            mediaAccess = access
-            setNeedsLayout()
-            return
-        }
-        if !mediaFilesLoaded {
-            fileScroll.isHidden = true
-            mediaNotice.show(KeyboardL10n.text("Loading files…"), turnOn: false, oneRow: false, theme: theme)
-            if mediaLoadTask == nil {
-                let shelf = mediaShelf
-                mediaLoadTask = Task { [weak self] in
-                    let entries = await Task.detached(priority: .userInitiated) { shelf.entries() }.value
-                    guard let self, !Task.isCancelled, mediaMode == .files, fullAccess() else { return }
-                    mediaFiles = entries
-                    mediaFilesLoaded = true
-                    mediaLoadTask = nil
-                    mediaAppearance = nil
-                    changed()
-                }
-            }
-            return
-        }
-        if mediaAppearance == theme && mediaQuery == query && mediaAccess == access { return }
-        mediaAppearance = theme
-        mediaQuery = query
-        mediaAccess = access
-        let entries = mediaFiles
-        let filtered = query.isEmpty ? entries : entries.filter { $0.name.localizedCaseInsensitiveContains(query) }
-        for row in fileRows.arrangedSubviews { fileRows.removeArrangedSubview(row); row.removeFromSuperview() }
-        for entry in filtered {
-            var config = UIButton.Configuration.plain()
-            config.title = entry.name
-            config.subtitle = ByteCountFormatter.string(fromByteCount: Int64(entry.bytes), countStyle: .file)
-            config.image = UIImage(systemName: "doc")
-            config.imagePadding = 9
-            config.baseForegroundColor = theme.label.ui
-            config.titleLineBreakMode = .byTruncatingMiddle
-            let row = UIButton(configuration: config)
-            row.contentHorizontalAlignment = .leading
-            row.accessibilityIdentifier = "niv.media.file." + entry.id.uuidString
-            row.accessibilityLabel = entry.name
-            row.addAction(UIAction { [weak self] _ in self?.copyFile(entry) }, for: .touchUpInside)
-            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-            fileRows.addArrangedSubview(row)
-        }
-        fileScroll.isHidden = filtered.isEmpty
-        mediaNotice.show(filtered.isEmpty ? KeyboardL10n.text(entries.isEmpty
-            ? "Import files in Niv › Clipboard › Media." : "No matching files.") : nil,
-            turnOn: false, oneRow: false, theme: theme)
-        setNeedsLayout()
-    }
-
-    private func copyFile(_ entry: MediaShelf.Entry) {
-        guard fullAccess(), mediaMode == .files else { return }
-        cancelMedia()
-        let generation = mediaGeneration
-        let shelf = mediaShelf
-        mediaTask = Task { [weak self] in
-            let data = await Task.detached(priority: .userInitiated) { try? shelf.data(entry) }.value
-            guard let self, !Task.isCancelled, generation == mediaGeneration,
-                mediaMode == .files, window != nil, fullAccess() else { return }
-            guard let data else {
-                notice = KeyboardL10n.text("Couldn’t copy that file.")
-                changed()
-                return
-            }
-            writeMedia(data, type: entry.type)
-        }
-    }
-
-    private func copyPhoto(_ asset: PHAsset) {
-        guard fullAccess(), mediaMode == .photos else { return }
-        cancelMedia()
-        let generation = mediaGeneration
-        let options = PHImageRequestOptions()
-        options.isNetworkAccessAllowed = true
-        options.deliveryMode = .highQualityFormat
-        options.resizeMode = .exact
-        mediaRequest = PHImageManager.default().requestImage(for: asset,
-            targetSize: CGSize(width: 2048, height: 2048), contentMode: .aspectFit, options: options
-        ) { [weak self] image, info in
-            if info?[PHImageResultIsDegradedKey] as? Bool == true { return }
-            Task { @MainActor [weak self] in
-                guard let self, generation == mediaGeneration, mediaMode == .photos,
-                    window != nil, fullAccess() else { return }
-                mediaRequest = nil
-                guard let data = image?.jpegData(compressionQuality: 0.88), !data.isEmpty else {
-                    notice = KeyboardL10n.text("Couldn’t copy that image.")
-                    changed()
-                    return
-                }
-                writeMedia(data, type: UTType.jpeg.identifier)
-            }
-        }
-    }
-
-    private func writeMedia(_ data: Data, type: String) {
-        UIPasteboard.general.setItems([[type: data, "org.nspasteboard.TransientType": Data([1])]], options: [
-            .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
-        ])
-        store.skip(changeCount: UIPasteboard.general.changeCount)
-        notice = KeyboardL10n.text("Copied. Paste in the other app.")
-        changed()
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window == nil {
-            cancelMedia()
-            stopMediaLoading()
-        }
-    }
-
     /// Runs only when the search, the look or the history changed, never on a keystroke that changed none of them.
     private func refresh() {
-        guard mediaMode == .clipboard, let shown, window != nil else { return }
+        guard let shown, window != nil else { return }
         search += 1
         let request = search
         Task {
@@ -647,15 +382,6 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     override func layoutSubviews() {
         super.layoutSubviews()
         list.frame = bounds
-        if mediaPhotos.superview != nil { mediaPhotos.frame = bounds }
-        fileScroll.frame = bounds
-        let fileWidth = max(bounds.width - 12, 0)
-        let fileHeight = fileRows.systemLayoutSizeFitting(
-            CGSize(width: fileWidth, height: UIView.layoutFittingCompressedSize.height),
-            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
-        fileRows.frame = CGRect(x: 6, y: 0, width: fileWidth, height: fileHeight)
-        fileScroll.contentSize = CGSize(width: bounds.width, height: fileHeight)
-        mediaNotice.frame = bounds.insetBy(dx: 12, dy: 0)
         let compact = shown?.compact == true
         let found = badges > 0 || !items.isEmpty
         message.frame = found ? CGRect(x: 0, y: 0, width: bounds.width, height: compact ? bounds.height : 44) : bounds

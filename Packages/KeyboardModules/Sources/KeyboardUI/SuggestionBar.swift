@@ -1,6 +1,13 @@
 import KeyboardCore
 import UIKit
 
+/// Independent media tabs in the existing suggestion toolbar.
+public enum MediaToolbarMode: String, CaseIterable, Sendable {
+    case photos, files
+    var title: String { self == .photos ? "Photos" : "Files" }
+    var symbol: String { self == .photos ? "photo" : "folder" }
+}
+
 /// Apple's three suggestions with the word's emoji (as many as fit, and the rest a swipe left away), a round mic at the
 /// right end that starts and stops dictation, and the tools at the left end, all placed on the top row's keys by
 /// `BarLayout`. While the app listens, the mic grows into a red capsule over the suggestions holding the time so far and
@@ -44,6 +51,7 @@ public final class SuggestionBar: UIView {
     public var onCancel: () -> Void = {}
     public var onNotice: () -> Void = {}
     public var onTool: (Panel) -> Void = { _ in }
+    public var onMedia: (MediaToolbarMode) -> Void = { _ in }
     public var onMore: () -> Void = {}
     public var onPresentation: (PadKeyboardPresentation) -> Void = { _ in }
     public var onPrediction: (HebrewPredictionMode) -> Void = { _ in }
@@ -96,11 +104,18 @@ public final class SuggestionBar: UIView {
     private let more = BarButton("More", draw: Panel.moreGlyph)
     private let presentationButton = BarButton(KeyboardL10n.text("Keyboard Presentation")) { Panel.symbol("keyboard", $0) }
     private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) { Panel.symbol("text.bubble", $0) }
+    private let mediaButtons: [(mode: MediaToolbarMode, button: BarButton)] = MediaToolbarMode.allCases.map { mode in
+        (mode, BarButton(KeyboardL10n.text(mode.title)) { Panel.symbol(mode.symbol, $0) })
+    }
+    private var mediaAvailable = false
+    private var activeMedia: MediaToolbarMode?
     private var presentationMode: PadKeyboardPresentation?
     private var predictionMode: HebrewPredictionMode?
     private var modeButtons: [BarButton] {
         guard chatNames == nil else { return [] }
-        return (presentationMode == nil ? [] : [presentationButton]) + (predictionMode == nil ? [] : [predictionButton])
+        return (mediaAvailable ? mediaButtons.map(\.button) : [])
+            + (presentationMode == nil ? [] : [presentationButton])
+            + (predictionMode == nil ? [] : [predictionButton])
     }
     /// Split, shown while the keys are whole, and Full, while they're split.
     private let splitButtons = [true, false].map { split in
@@ -191,6 +206,13 @@ public final class SuggestionBar: UIView {
         more.isHidden = true
         more.accessibilityIdentifier = "iikb.more"
         addSubview(more)
+        for (mode, button) in mediaButtons {
+            button.accessibilityIdentifier = "niv.media.\(mode.rawValue)"
+            button.accentSelection = true
+            button.isHidden = true
+            button.addAction(UIAction { [unowned self] _ in onMedia(mode) }, for: .touchUpInside)
+            addSubview(button)
+        }
         for (button, id) in [(presentationButton, "keyboardPresentation"), (predictionButton, "hebrewPrediction")] {
             button.accessibilityIdentifier = "iikb.\(id)"
             button.showsMenuAsPrimaryAction = true
@@ -480,6 +502,19 @@ public final class SuggestionBar: UIView {
         }
     }
 
+    public func update(media available: Bool, active: MediaToolbarMode?, theme: KeyboardTheme) {
+        if mediaAvailable != available || activeMedia != active {
+            mediaAvailable = available
+            activeMedia = active
+            setNeedsLayout()
+        }
+        for (mode, button) in mediaButtons {
+            button.theme = theme
+            button.isOn = active == mode
+            button.accessibilityTraits = active == mode ? [.button, .selected] : .button
+        }
+    }
+
     /// Whether the keys are split, for the Split/Full button, or nil where they can't split and the bar has none.
     public func update(split: Bool?) {
         guard split != self.split else { return }
@@ -689,26 +724,28 @@ public final class SuggestionBar: UIView {
     /// The tools in their glass capsule, which reaches a fifth of a button past them: on BarLayout's places, or, where no
     /// suggestions show and their titles fit, each titled, sharing out the spare room evenly so every gap between them is one size, in a capsule that runs on to the mic, as far
     /// from it as from More, so the bar has no empty stretch at any width.
-    private func placeTools(_ layout: BarLayout, reach: UIEdgeInsets) {
-        toolGlass.isHidden = tools.isEmpty
+    private func placeTools(_ layout: BarLayout, reach: UIEdgeInsets, count: Int) {
+        let visible = Array(tools.prefix(count))
+        for (index, tool) in tools.enumerated() { tool.button.isHidden = index >= count }
+        toolGlass.isHidden = visible.isEmpty
         guard let first = layout.tools.first.map({ CGRect($0) }) else { return }
         let side = CGFloat(toolbar.button)
         let pad = (side * 0.2).rounded()
         let gap = CGFloat(layout.pitch) - side - pad
         let end = ((layout.modeControls.first ?? layout.update ?? layout.mic).map { CGRect($0).minX } ?? CGFloat(layout.maxX)) - gap - pad
-        tools.forEach { $0.button.use(glyph: CGFloat(toolbar.glyph)) }
-        let widths = tools.map { $0.button.titledWidth(side) }
-        let spare = (end - first.minX - widths.reduce(0, +)) / CGFloat(tools.count)
+        visible.forEach { $0.button.use(glyph: CGFloat(toolbar.glyph)) }
+        let widths = visible.map { $0.button.titledWidth(side) }
+        let spare = (end - first.minX - widths.reduce(0, +)) / CGFloat(visible.count)
         let titled = !enabled && !recording && edits == nil && !noticed && spare >= 0
         var x = first.minX
-        for (index, (tool, frame)) in zip(tools, layout.tools).enumerated() {
+        for (index, (tool, frame)) in zip(visible, layout.tools).enumerated() {
             tool.button.titled = titled
             let place =
                 titled ? CGRect(x: x, y: first.minY, width: widths[index] + spare, height: side) : CGRect(frame)
             tool.button.place(place, glyph: CGFloat(toolbar.glyph), reach: reach)
             x = place.maxX
         }
-        let last = tools.last?.button.frame ?? first
+        let last = visible.last?.button.frame ?? first
         toolGlass.frame = CGRect(x: first.minX, y: first.minY, width: last.maxX - first.minX, height: side)
             .insetBy(dx: -pad, dy: 0)
     }
@@ -766,9 +803,19 @@ public final class SuggestionBar: UIView {
         let scale = traitCollection.displayScale
         guard !keys.isEmpty else { return }
         let controls = modeButtons
-        let layout = BarLayout(
-            toolbar, keys: keys, tools: tools.count, more: !more.isHidden, split: splitShown, mic: micInBar,
-            style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth, modeControls: controls.count)
+        func fitted(_ count: Int) -> BarLayout {
+            BarLayout(toolbar, keys: keys, tools: count, more: !more.isHidden, split: splitShown, mic: micInBar,
+                style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth, modeControls: controls.count)
+        }
+        var toolCount = tools.count
+        var layout = fitted(toolCount)
+        // Keep both direct media controls and the three suggestion slots. Optional customized tools remain in More.
+        if mediaAvailable && chatNames == nil {
+            while toolCount > 0 && (layout.slots.first?.width ?? 0) < 48 {
+                toolCount -= 1
+                layout = fitted(toolCount)
+            }
+        }
         let micPlace = CGRect(mic.phase == .listening ? layout.recording : layout.mic ?? layout.recording)
         mic.bounds.size = micPlace.size
         mic.center = CGPoint(x: micPlace.midX, y: micPlace.midY)
@@ -778,9 +825,9 @@ public final class SuggestionBar: UIView {
             top: -(toolbar.top + (toolbar.bar - toolbar.button) / 2), left: -around,
             bottom: -(toolbar.bar - toolbar.button) / 2, right: -around
         )
-        placeTools(layout, reach: reach)
+        placeTools(layout, reach: reach, count: toolCount)
         if let frame = layout.more { more.place(CGRect(frame), glyph: toolbar.glyph, reach: reach) }
-        for button in [presentationButton, predictionButton] {
+        for button in mediaButtons.map(\.button) + [presentationButton, predictionButton] {
             button.isHidden = !controls.contains(where: { $0 === button })
         }
         for (button, frame) in zip(controls, layout.modeControls) {
@@ -861,7 +908,7 @@ public final class SuggestionBar: UIView {
         }
         let waits = layout.mic.map { CGFloat($0.x) - 6 } ?? span.maxX
         stack.frame = CGRect(x: span.minX, y: row.minY, width: max(waits - span.minX, 0), height: row.height)
-        notice.frame = row.insetBy(dx: 4, dy: 0)
+        notice.frame = CGRect(x: layout.minX, y: row.minY, width: max(layout.maxX - layout.minX, 0), height: row.height).insetBy(dx: 4, dy: 0)
     }
 }
 
