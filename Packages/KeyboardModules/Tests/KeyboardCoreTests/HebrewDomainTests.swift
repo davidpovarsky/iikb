@@ -28,6 +28,16 @@ struct HebrewDomainTests {
         return Corrector(source:full,contextCandidates:["אמר":["רבא"]],corpusContext:try corpus(),
             hebrewPredictionMode:mode,hebrewDomainLexicon:mode == .modern ? modern : mode == .sacred ? sacred : nil)
     }
+    @Test func additionalCorpusCanAddContextWithoutLeakingAcrossModes() throws {
+        let base = try make(.modern)
+        let extra = try corpus()
+        let c = Corrector(source: base.source, corpusContext: try corpus(),
+            hebrewAdditionalCorpus: extra, hebrewPredictionMode: .modern, hebrewDomainLexicon: base.hebrewDomainLexicon)
+        #expect(c.predictions(after: "אמר", earlier: nil, context: "אמר ").first?.text == "היום")
+        #expect(!c.predictions(after: "אמר", earlier: nil, context: "אמר ").contains { $0.text == "אביי" })
+        #expect(c.snapshot().hebrewAdditionalCorpus?.count == extra.count)
+    }
+
     @Test func domainWeightsAndRanking() throws {
         let index=try corpus()
         let modern=index.hebrewDistribution(keys:["אמר"],mode:.modern)

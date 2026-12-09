@@ -5,6 +5,7 @@ public final class Corrector {
     public let contextCandidates: [String: [String]]
     public let corpusContext: CorpusContextIndex?
     public let legacyHebrewCorpus: CorpusContextIndex?
+    public let hebrewAdditionalCorpus: CorpusContextIndex?
     public let hebrewNativeSupplement: (any HebrewNativeSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
     public let hebrewPredictionMode: HebrewPredictionMode
@@ -67,12 +68,14 @@ public final class Corrector {
                 corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
                 legacyHebrewCorpus: CorpusContextIndex? = nil,
                 hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
+                hebrewAdditionalCorpus: CorpusContextIndex? = nil,
                 hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil) {
         self.hebrewPredictionMode = hebrewPredictionMode
         self.hebrewDomainLexicon = hebrewDomainLexicon
         self.hebrewValidity = hebrewValidity
         self.corpusContext = corpusContext
         self.legacyHebrewCorpus = legacyHebrewCorpus
+        self.hebrewAdditionalCorpus = hebrewAdditionalCorpus
         self.hebrewNativeSupplement = hebrewNativeSupplement
         self.contextCandidates = contextCandidates
         self.source = source
@@ -86,6 +89,7 @@ public final class Corrector {
         let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
                              corpusContext: corpusContext, hebrewValidity: hebrewValidity,
                              legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
+                             hebrewAdditionalCorpus: hebrewAdditionalCorpus,
                              hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon)
         copy.reading = reading
         copy.unknown = unknown

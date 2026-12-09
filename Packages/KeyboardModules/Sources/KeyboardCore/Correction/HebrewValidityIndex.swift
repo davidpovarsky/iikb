@@ -70,4 +70,44 @@ public struct HebrewValidityIndex: Sendable {
         }
         return false
     }
+
+    /// Lookup in the complete sorted index, not an in-memory expansion of millions of spellings.
+    /// The caller decides when unranked, theoretical forms may fill empty manual suggestion slots.
+    public func completions(startingWith prefix: String, limit: Int = 2) -> [String] {
+        let normalized = CorpusContextIndex.normalized(prefix)
+        let target = Array(normalized.utf8)
+        guard normalized.count >= 4, !target.isEmpty, target.count <= 192, limit > 0 else { return [] }
+        let limit = min(limit, 8)
+        // Lower bound of the first words of the blocks; a matching prefix may start in the preceding block.
+        var lo = 0, hi = blocks
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            let range = bounds(mid)
+            var at = range.lowerBound
+            guard let first = read([], at: &at, end: range.upperBound) else { return [] }
+            if first.lexicographicallyPrecedes(target) { lo = mid + 1 } else { hi = mid }
+        }
+        var result: [String] = []
+        // Only the boundary block and the following block are needed for up to eight candidates.
+        let firstBlock = max(0, lo - 1)
+        for block in firstBlock..<min(blocks, firstBlock + 2) {
+            let range = bounds(block)
+            var at = range.lowerBound
+            var previous: [UInt8] = []
+            for _ in 0..<Self.blockSize where at < range.upperBound {
+                guard let candidate = read(previous, at: &at, end: range.upperBound) else { return result }
+                previous = candidate
+                if candidate.lexicographicallyPrecedes(target) { continue }
+                guard candidate.starts(with: target) else { return result }
+                if candidate.count > target.count {
+                    let word = String(decoding: candidate, as: UTF8.self)
+                    guard Array(word.utf8) == candidate else { return result }
+                    result.append(word)
+                    if result.count == limit { return result }
+                }
+            }
+        }
+        return result
+    }
+
 }

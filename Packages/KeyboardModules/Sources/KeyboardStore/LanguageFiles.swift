@@ -57,7 +57,9 @@ nonisolated public enum LanguageFiles {
     /// The words the keyboard types for `id`: English's for English, a downloaded language's read in place, or nil when
     /// it isn't here or isn't a lexicon.
     /// Mapped read-only data keeps the keyboard's resident memory small.
+    /// All three expanded resources are distinct versioned files; retain the previous packs as fallback.
     private static let hebrew: Lexicon? = {
+        if let expanded = domainLexicon("he-mixed-expanded") { return expanded }
         if let url = Bundle.module.url(forResource: "he-dicta-noncommercial", withExtension: "lexicon", subdirectory: "Languages"),
            let bytes = Bytes.mapped(url), let lexicon = Lexicon(bytes: bytes) { return lexicon }
         guard let url = Bundle.module.url(forResource: "he", withExtension: "lexicon", subdirectory: "Languages"),
@@ -75,8 +77,14 @@ nonisolated public enum LanguageFiles {
         return Lexicon(bytes: bytes)
     }
 
-    private static let modernHebrew = domainLexicon("he-modern")
-    private static let sacredHebrew = domainLexicon("he-sacred")
+    private static let modernHebrew = domainLexicon("he-modern-expanded") ?? domainLexicon("he-modern")
+    private static let sacredHebrew = domainLexicon("he-sacred-expanded") ?? domainLexicon("he-sacred")
+
+    public static let hebrewAdditionalCorpus: CorpusContextIndex? = {
+        guard let url = Bundle.module.url(forResource: "he-context-expanded", withExtension: "contexts", subdirectory: "Languages"),
+              let bytes = Bytes.mapped(url), let index = CorpusContextIndex(bytes: bytes), index.isWeighted else { return nil }
+        return index
+    }()
 
     public static func hebrewLexicon(for mode: HebrewPredictionMode) -> Lexicon? {
         switch mode {

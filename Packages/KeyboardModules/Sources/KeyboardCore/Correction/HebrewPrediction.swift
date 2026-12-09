@@ -100,7 +100,14 @@ extension Corrector {
     {
         guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }) }
         let keys = hebrewKeys(previous: previous, earlier: earlier, context: context)
-        let corpus = corpusContext.hebrewDistribution(keys: keys, mode: hebrewPredictionMode)
+        var corpus = corpusContext.hebrewDistribution(keys: keys, mode: hebrewPredictionMode)
+        if let additional = hebrewAdditionalCorpus?.hebrewDistribution(keys: keys, mode: hebrewPredictionMode),
+            !additional.isEmpty {
+            // The independently counted corpus adds evidence without erasing the original contexts.
+            let weight = corpus.isEmpty ? 0.65 : 0.40
+            for word in Array(corpus.keys) { corpus[word]! *= 1 - weight }
+            for (word, mass) in additional { corpus[word, default: 0] += weight * mass }
+        }
         let strict = hebrewPredictionMode != .mixed
         guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }) }
         let history = memory.hebrewHistory(hebrewPredictionMode)
@@ -283,6 +290,12 @@ extension Corrector {
         }
         if guessing && result.count < 3 && hebrewPredictionMode == .mixed {
             for candidate in completions(for: word, context: context) { add(candidate, .candidate) }
+        }
+        if result.count < 3, exact.isEmpty, hebrewPredictionMode == .mixed, prefix.count >= 4,
+            let validity = hebrewValidity {
+            for candidate in validity.completions(startingWith: prefix, limit: 4) {
+                if Self.isHebrewWord(candidate) { add(candidate, .candidate) }
+            }
         }
         if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
             replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,

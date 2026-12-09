@@ -1,0 +1,151 @@
+{
+  "schema": "Niv completion expansion 1",
+  "base": {
+    "modern": 64146,
+    "sacred": 209363,
+    "mixed": 732206,
+    "validity": 2899079
+  },
+  "dicta": {
+    "revision": "070dbcf1cfaeeb65fdaef14a6694351dc7570536",
+    "attested_rows": 695870,
+    "normalized_all": 366707,
+    "modern": 245258,
+    "sacred": 203092
+  },
+  "latinime": 94733,
+  "cc0_list": 196227,
+  "corpora": {
+    "modern": {
+      "observed_types": 450324,
+      "known_types": 281332,
+      "excluded_unverified": 168992,
+      "observed_tokens": 89700252,
+      "known_tokens": 88802824
+    },
+    "sacred": {
+      "observed_types": 966237,
+      "known_types": 424095,
+      "excluded_unverified": 542142,
+      "observed_tokens": 131385188,
+      "known_tokens": 127059043
+    },
+    "literary": {
+      "observed_types": 137550,
+      "known_types": 110112,
+      "excluded_unverified": 27438,
+      "observed_tokens": 1896580,
+      "known_tokens": 1842897
+    }
+  },
+  "corpus_lock": [
+    {
+      "id": "knesset-transcription",
+      "repo": "htext-knesset-plenary",
+      "rev": "daf44afc2737942acd57f77ea3299a6bc1b5e2e1",
+      "file": "data/knesset_plenary_lines_transcription_v1.txt",
+      "size": 992225164,
+      "sha256": "85d24964ef03a22db8c2971ddf07069bc12f30190fdca86296c20ce94fbebeda",
+      "domain": "modern",
+      "license": "CC0-1.0; official Knesset text, transcription only"
+    },
+    {
+      "id": "sefaria-plain",
+      "repo": "htext-sefaria",
+      "rev": "4f4f9a46548af8a6c21c139249a8b353376512ef",
+      "file": "releases/sefaria-v3.1-cc0/sefaria_cc0_lines_plain_he_v3.txt",
+      "size": 1327890111,
+      "sha256": "0fc14122293f549c285c6be0e44b55f88ce38ac51009e8ddb3a8a7e9ed89f98b",
+      "domain": "torah",
+      "license": "CC0/public-domain editions, preserve source attribution"
+    },
+    {
+      "id": "ben-yehuda-il-us",
+      "repo": "htext-pby",
+      "rev": "dd2b84061c50dba037ac33739385487b52e31e2e",
+      "file": "releases/pby-v3.3/pby_lines_il_us_plain_v3.3.txt",
+      "size": 19804632,
+      "sha256": "5d17d2bc038359780f115355000335fcb905c22c8f4cdeb40e1df1a1b0b2f8f0",
+      "domain": "literary",
+      "license": "CC0, source public domain both IL and US; credit Project Ben-Yehuda volunteers"
+    }
+  ],
+  "statistics": {
+    "modern": {
+      "lines": 20796832,
+      "train_lines": 18715993,
+      "tokens": 89700252,
+      "distinct": 450324,
+      "sampled_context_lines": 4683647,
+      "context_prunes": 2,
+      "dev": 783,
+      "test": 764
+    },
+    "sacred": {
+      "lines": 28003015,
+      "train_lines": 25203998,
+      "tokens": 131385188,
+      "distinct": 966237,
+      "sampled_context_lines": 6301320,
+      "context_prunes": 8,
+      "dev": 1124,
+      "test": 1199
+    },
+    "pby": {
+      "lines": 425430,
+      "train_lines": 382937,
+      "tokens": 1896580,
+      "distinct": 137550,
+      "sampled_context_lines": 95921,
+      "context_prunes": 0,
+      "dev": 19,
+      "test": 11
+    }
+  },
+  "packs": {
+    "he-modern-expanded.lexicon": {
+      "words": 473960,
+      "nodes": 722757,
+      "bytes": 5782160,
+      "sha256": "c955c41b18638d6f0fab46ff00f376d91e05b7539ce98c14fa2c3fdd817c8e45"
+    },
+    "he-sacred-expanded.lexicon": {
+      "words": 491157,
+      "nodes": 698189,
+      "bytes": 5585616,
+      "sha256": "3c3e1b7565437ffe882bcf35b94aa14d79093bcb091645c7c855299b5e54c09d"
+    },
+    "he-mixed-expanded.lexicon": {
+      "words": 881299,
+      "nodes": 1280600,
+      "bytes": 10244904,
+      "sha256": "35c74aabbd546602ff63359ca08a84be9bf6ea95166967b64dfca9555f49462c"
+    },
+    "he-context-expanded.contexts": {
+      "rows": 282617,
+      "bytes": 24349335,
+      "sha256": "ca159598d4cb011f81ada17dd4dde46cc9c9bc29c5d71f2a4eb01307d1867701"
+    }
+  },
+  "weights": {
+    "modern": {
+      "baseline": 0.5,
+      "knesset": 0.3,
+      "AOSP": 0.12,
+      "Dicta-attestation": 0.05,
+      "PBY": 0.02,
+      "CC0": 0.01
+    },
+    "sacred": {
+      "baseline": 0.42,
+      "Sefaria": 0.53,
+      "Dicta-attestation": 0.05
+    },
+    "mixed": {
+      "baseline": 0.68,
+      "expanded-modern": 0.23,
+      "expanded-sacred": 0.09
+    }
+  },
+  "scope": "Complete eligible unigram counting; deterministic 10% line holdout, quarter-sampled bounded context counts, never infer ngrams across line boundaries. Unverified strings excluded. No model training. Noncommercial Dicta data remains CC BY-NC 4.0; other source terms preserved."
+}

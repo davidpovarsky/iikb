@@ -32,6 +32,18 @@ struct HanlinVendorLexiconTests {
         #expect(HebrewValidityIndex(bytes: Bytes(Array(packed(words).dropLast()))) == nil)
     }
 
+    @Test func completeIndexCanFillManualPrefixSlotsAcrossBlocks() throws {
+        let words = (0..<35).map { "אברהם" + String(repeating: "א", count: $0 + 1) }
+            + ["השתלשלות", "השתלשלותו", "השתלשלויות", "השתלשלותם", "התרחבות"]
+        let index = try #require(HebrewValidityIndex(bytes: packed(words)))
+        #expect(index.completions(startingWith: "השתלשל").count == 2)
+        #expect(index.completions(startingWith: "השתלשל", limit: 8).count == 4)
+        #expect(index.completions(startingWith: "השתלשלות", limit: 8).allSatisfy { $0 != "השתלשלות" })
+        #expect(index.completions(startingWith: "אברהם", limit: 100).count == 8)
+        #expect(index.completions(startingWith: "ה").isEmpty)
+        #expect(index.completions(startingWith: "תתתת").isEmpty)
+    }
+
     @Test func theoreticalWordNotAutoReplaced() throws {
         let index = try #require(HebrewValidityIndex(bytes: packed(["במקומן"])))
         let counts: [(word: String, count: Double)] = [("במקום",100),("במקומו",50)]

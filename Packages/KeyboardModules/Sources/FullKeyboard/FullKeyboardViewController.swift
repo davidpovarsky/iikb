@@ -751,6 +751,7 @@ open class FullKeyboardViewController: UIInputViewController {
                                   hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
                                   legacyHebrewCorpus: typed[0].0 == .hebrew ? LanguageFiles.hebrewLegacyCorpus : nil,
                                   hebrewNativeSupplement: hebrew && mode != .sacred ? LanguageFiles.hebrewNativeSupplement : nil,
+                                  hebrewAdditionalCorpus: hebrew ? LanguageFiles.hebrewAdditionalCorpus : nil,
                                   hebrewPredictionMode: mode,
                                   hebrewDomainLexicon: hebrew ? LanguageFiles.hebrewLexicon(for: mode) : nil)
         if let old = engine.corrector {
