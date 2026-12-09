@@ -48,11 +48,10 @@ final class TestController: UIViewController {
     override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); field.becomeFirstResponder() }
     @objc func advance() { index = min(index+1,samples.count-1); showSample() }
     @objc func showSample() {
-        // New edit session for each synthetic context; the actual typed portion is entered with keyboard taps.
-        field.resignFirstResponder()
+        // Keep one focused field for all synthetic contexts; the typed portion still uses actual keyboard taps.
         field.text = samples[index].context
         field.selectedRange = NSRange(location:(field.text as NSString).length,length:0)
         info.text = samples[index].id
-        field.becomeFirstResponder()
+        if !field.isFirstResponder { field.becomeFirstResponder() }
     }
 }

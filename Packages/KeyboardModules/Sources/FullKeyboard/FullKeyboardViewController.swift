@@ -34,7 +34,6 @@ open class FullKeyboardViewController: UIInputViewController {
         return panel
     }()
     private var physicalKeyboardConnected = false
-    private var hardwareRefresh: Task<Void, Never>?
     private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && view.bounds.width >= 500 }
     private var compactKeys: Bool {
         engine.settings.padKeyboardPresentation.isCompact(hardwareConnected: physicalKeyboardConnected)
@@ -322,7 +321,6 @@ open class FullKeyboardViewController: UIInputViewController {
         observers.forEach(KeyboardSignal.stopObserving)
         observers = []
         if isViewLoaded { KeyboardHealth.closed(self) }
-        hardwareRefresh?.cancel()
         chats.stop()
         viewIfLoaded?.subviews.forEach { $0.removeFromSuperview() }
     }
@@ -672,7 +670,6 @@ open class FullKeyboardViewController: UIInputViewController {
         appeared = false
         suggestionBar.dismissModeMenus()
         closeMedia()
-        stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
         keepChat()
@@ -1006,7 +1003,6 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         let minimum = compactKeys ? 0 : height
         if keysMinimumConstraint.constant != minimum { keysMinimumConstraint.constant = minimum }
-        updateHardwareRefresh()
     }
 
     /// The bar, or the open panel in its place, across the keys block.
@@ -1377,7 +1373,6 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.dismissModeMenus()
         hostAway = true
         closeMedia()
-        stopHardwareRefresh()
         clearStuckInput()
         KeyboardHealth.hidden(self)
         notify(.hostLeft)
@@ -1411,44 +1406,6 @@ open class FullKeyboardViewController: UIInputViewController {
             clearStuckInput()
         }
         if isShown { render() }
-    }
-
-    private var canRefreshHardwareContext: Bool {
-        isShown && viewIfLoaded?.window != nil && physicalKeyboardConnected && compactKeys
-            && !hostField.isPrivate && line == nil && field != nil && !trackpadHeld
-            && !engine.settings.sessionLog
-    }
-
-    private func stopHardwareRefresh() {
-        hardwareRefresh?.cancel()
-        hardwareRefresh = nil
-    }
-
-    private func updateHardwareRefresh() {
-        guard canRefreshHardwareContext else { return stopHardwareRefresh() }
-        guard hardwareRefresh == nil else { return }
-        // WARNING: iPadOS can omit text-change events for a hardware keyboard; only reconcile its active public proxy while our bar is visible.
-        hardwareRefresh = Task { [weak self] in
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                guard let self else { return }
-                self.refreshHardwareContext()
-            }
-        }
-    }
-
-    private func refreshHardwareContext() {
-        guard canRefreshHardwareContext else { return stopHardwareRefresh() }
-        let proxy = textDocumentProxy
-        guard proxy.field == field, !proxy.isPrivate, let before = proxy.documentContextBeforeInput else { return }
-        let after = proxy.documentContextAfterInput
-        let selected = proxy.selectedText ?? ""
-        let known = engine.text
-        let sameBefore = before.isEmpty ? known.before.isEmpty : known.before.hasSuffix(before)
-        guard !sameBefore || after != known.after || selected != known.selected else { return }
-        _ = engine.documentChanged(hostDocument)
-        hostField.selected = selected
-        renderSuggestions()
     }
 
     /// While the space bar trackpad is held the bar keeps what it showed, as Apple's does, and ranks once it's let go.

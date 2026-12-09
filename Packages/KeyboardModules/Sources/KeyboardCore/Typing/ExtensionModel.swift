@@ -104,6 +104,15 @@ public struct VoiceInput: Equatable, Sendable {
     private var appStartRequested = false
     private var appStopRequested = false
     private var appStopSawListening = false
+    private var appStopBaselineWritingCount = 0
+
+    public enum AppCommand: Equatable, Sendable { case start, stop }
+
+    public var pendingAppCommand: AppCommand? {
+        if appStopRequested { return .stop }
+        if appStartRequested { return .start }
+        return nil
+    }
 
     public init() {}
 
@@ -144,7 +153,10 @@ public struct VoiceInput: Equatable, Sendable {
         }
         if app.listening || appStartRequested || appStopRequested {
             appStartRequested = false
-            if !appStopRequested { appStopSawListening = app.listening }
+            if !appStopRequested {
+                appStopSawListening = app.listening
+                appStopBaselineWritingCount = app.writing.count
+            }
             appStopRequested = true
             actions.append(.finishApp)
             actions.append(.redraw)
@@ -182,11 +194,15 @@ public struct VoiceInput: Equatable, Sendable {
             appStartRequested = false
             appStopRequested = false
             appStopSawListening = false
+            appStopBaselineWritingCount = 0
         } else if appStopRequested {
             if status.listening { appStopSawListening = true }
-            if !status.listening && (appStopSawListening || !status.writing.isEmpty) {
+            // A previous dictation still being written is not acknowledgement of this stop.
+            let newWriting = status.writing.count > appStopBaselineWritingCount
+            if !status.listening && (appStopSawListening || newWriting) {
                 appStopRequested = false
                 appStopSawListening = false
+                appStopBaselineWritingCount = 0
             }
         } else if status.listening {
             appStartRequested = false
@@ -207,7 +223,7 @@ public struct VoiceInput: Equatable, Sendable {
         [.say("Turn on the mic in Niv first"), .redraw]
     }
 
-    public var awaitsAppCommand: Bool { appStartRequested || appStopRequested }
+    public var awaitsAppCommand: Bool { pendingAppCommand != nil }
 
     /// The app may be suspended or interrupted before acknowledging a command.
     public mutating func appCommandTimedOut() -> [Action] {
@@ -216,6 +232,7 @@ public struct VoiceInput: Equatable, Sendable {
         appStartRequested = false
         appStopRequested = false
         appStopSawListening = false
+        appStopBaselineWritingCount = 0
         // Stop/cancel a request that might still be delivered; never restart recording automatically.
         return [.cancelApp, .say(wasStopping ? "Couldn’t stop dictation. Check the mic in Niv." :
             "Couldn’t start dictation. Turn on the mic in Niv."), .redraw]

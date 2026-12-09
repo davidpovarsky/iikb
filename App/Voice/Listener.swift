@@ -20,6 +20,8 @@ import VoiceModels
     private var micOff: Task<Void, Never>?
     private var tokens: [Int32] = []
     private var recording: Take?
+    /// Published only after the audio feed has actually begun.
+    private var captureStarted = false
     /// The last words of `recording`, still coming in after you stopped.
     private var tail: Task<[Float], Never>?
     /// Recorded and not yet written, oldest first.
@@ -50,7 +52,7 @@ import VoiceModels
     var isMicOn: Bool { microphone.isOn }
     /// Turned off, and on only till what's being said and written is done.
     var isTurningMicOff: Bool { microphone.isOn && micOffOnceWritten }
-    var isListening: Bool { recording != nil && tail == nil }
+    var isListening: Bool { captureStarted && recording != nil && tail == nil }
     var isWriting: Bool { !writing.isEmpty }
 
     /// What the app's `DictationBar` shows, nil once nothing is being recorded or written down and nothing failed.
@@ -73,6 +75,7 @@ import VoiceModels
         microphone.onInterrupted = { Task { await Listener.shared.lose(comingBack: true) } }
         microphone.onFreed = { Listener.shared.comeBack() }
         microphone.onLevel = { level, recorded in
+            guard Listener.shared.captureStarted else { return }
             Listener.shared.recording?.recorded = recorded
             Listener.shared.onLevel?(level, recorded)
         }
@@ -114,23 +117,27 @@ import VoiceModels
         failure = nil
         let take = Take(localeIdentifier: localeIdentifier ?? SettingsStore.load().dictationLocale)
         take.app = Dictation.host
+        captureStarted = false
         recording = take
         publish()
         do {
             let allowed = await AVAudioApplication.requestRecordPermission()
             Dictation.micAllowed = allowed
             // WARNING: the shared receipt may be unavailable even when iOS granted permission.
-            guard allowed else { throw Failure.microphone }
             guard recording === take else { return }
+            guard allowed else { throw Failure.microphone }
             try microphone.open()
             VoiceModel.shared.micIsOn = true
             take.mic = microphone.input
             let file = Transcripts.shared.recording(of: take.id)
             microphone.record(to: file)
+            captureStarted = true
             publish()
             Recording.saveLocale(take.localeIdentifier, for: file)
             VoiceModel.shared.prepareForDictation(localeIdentifier: take.localeIdentifier)
         } catch {
+            guard recording === take else { return }
+            captureStarted = false
             recording = nil
             closeMic("it couldn't start")
             fail(
@@ -149,12 +156,22 @@ import VoiceModels
             micOffOnceWritten = true
         }
         if let take = recording, tail == nil {
+            guard captureStarted else {
+                // A stop during permission preparation cancels the pending request without
+                // manufacturing an empty recording or leaving the state in writing.
+                captureStarted = false
+                recording = nil
+                keepMicOn()
+                publish()
+                return
+            }
             take.keyboard = keyboard
             if keyboard != nil { take.app = Dictation.host }
             let tail = Task {
                 let sound = await microphone.stop()
                 take.capture = microphone.heard
                 take.unaimed = microphone.unaimed
+                captureStarted = false
                 (recording, self.tail) = (nil, nil)
                 return sound
             }
@@ -172,9 +189,17 @@ import VoiceModels
     /// Types nothing of the dictation being recorded: it's kept in Transcripts only.
     func cancel() {
         guard let take = recording, tail == nil else { return }
+        guard captureStarted else {
+            captureStarted = false
+            recording = nil
+            keepMicOn()
+            publish()
+            return
+        }
         let sound = microphone.cut()
         take.capture = microphone.heard
         take.unaimed = microphone.unaimed
+        captureStarted = false
         recording = nil
         take.typed = false
         write(take, Task { sound })

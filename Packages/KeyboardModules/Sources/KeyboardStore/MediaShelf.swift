@@ -30,8 +30,7 @@ nonisolated public struct MediaShelf: Sendable {
         else { return [] }
         return dirs.compactMap { dir in
             guard let id = UUID(uuidString: dir.lastPathComponent),
-                let record = try? Data(contentsOf: dir.appending(path: "entry.json")),
-                let entry = try? JSONDecoder().decode(Entry.self, from: record),
+                let entry = StoredFile<Entry>(dir.appending(path: "entry.json")).read().value,
                 entry.id == id, entry.bytes > 0, entry.bytes <= Self.maximumBytes
             else { return nil }
             return entry
@@ -50,6 +49,7 @@ nonisolated public struct MediaShelf: Sendable {
                 let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentTypeKey])
                 guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure.invalidFile }
                 guard (values.fileSize ?? 0) <= Self.maximumBytes else { throw Failure.tooLarge }
+                // file: user-selected security-scoped source, bounded binary read
                 let input = try FileHandle(forReadingFrom: url)
                 defer { try? input.close() }
                 let data = try input.read(upToCount: Self.maximumBytes + 1) ?? Data()
@@ -71,8 +71,10 @@ nonisolated public struct MediaShelf: Sendable {
         let stage = folder.appending(path: ".stage-" + entry.id.uuidString)
         try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: stage) }
+        // file: immutable staged binary payload, atomically written with complete protection
         try data.write(to: stage.appending(path: "payload"), options: [.atomic, .completeFileProtection])
-        try JSONEncoder().encode(entry).write(to: stage.appending(path: "entry.json"), options: [.atomic, .completeFileProtection])
+        guard StoredFile<Entry>(stage.appending(path: "entry.json")).save(entry, completeProtection: true)
+        else { throw Failure.invalidFile }
         try FileManager.default.moveItem(at: stage, to: folder.appending(path: entry.id.uuidString))
         return entry
     }
@@ -80,6 +82,7 @@ nonisolated public struct MediaShelf: Sendable {
     public func data(_ entry: Entry) throws -> Data {
         guard let folder, entries().contains(entry) else { throw Failure.missing }
         let file = folder.appending(path: entry.id.uuidString).appending(path: "payload")
+        // file: bounded read of imported immutable binary payload
         let input = try FileHandle(forReadingFrom: file)
         defer { try? input.close() }
         let bytes = try input.read(upToCount: Self.maximumBytes + 1) ?? Data()

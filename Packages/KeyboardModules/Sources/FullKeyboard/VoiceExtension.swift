@@ -19,6 +19,7 @@ import UIKit
     private var observers: [Int32] = []
     private var superseded = false
     private var commandTimeout: Task<Void, Never>?
+    private var timeoutCommand: VoiceInput.AppCommand?
 
     private lazy var transcriptsPanel: TranscriptsPanel = {
         let panel = TranscriptsPanel()
@@ -183,6 +184,9 @@ import UIKit
     }
 
     private func stopObserving() {
+        commandTimeout?.cancel()
+        commandTimeout = nil
+        timeoutCommand = nil
         observers.forEach(Dictation.stopObserving)
         observers = []
     }
@@ -228,17 +232,25 @@ import UIKit
     }
 
     private func reconcileCommandTimeout() {
-        guard voice.awaitsAppCommand else {
+        guard let pending = voice.pendingAppCommand else {
             commandTimeout?.cancel()
             commandTimeout = nil
+            timeoutCommand = nil
             return
         }
-        guard commandTimeout == nil else { return }
+        // Start and stop have separate acknowledgement windows. A rapid stop must not inherit
+        // the remainder of the previous start timer.
+        guard timeoutCommand != pending || commandTimeout == nil else { return }
+        commandTimeout?.cancel()
+        timeoutCommand = pending
         commandTimeout = Task { [weak self] in
+            // timer: a stalled dictation
             do { try await Task.sleep(for: .seconds(8)) } catch { return }
-            guard let self else { return }
+            guard let self, self.timeoutCommand == pending else { return }
             self.commandTimeout = nil
+            self.timeoutCommand = nil
             self.syncApp()
+            guard self.voice.pendingAppCommand == pending else { return }
             self.perform(self.voice.appCommandTimedOut())
         }
     }

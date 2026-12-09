@@ -45,7 +45,7 @@ nonisolated public struct StoredFile<Value: Codable>: Sendable {
     }
 
     /// Whether `value` was written.
-    @discardableResult public func save(_ value: Value) -> Bool {
+    @discardableResult public func save(_ value: Value, completeProtection: Bool = false) -> Bool {
         do {
             let data = try encoded(value)
             try FileManager.default.createDirectory(
@@ -57,7 +57,7 @@ nonisolated public struct StoredFile<Value: Codable>: Sendable {
                     at: url,
                     to: url.deletingLastPathComponent().appending(path: name).appendingPathExtension(url.pathExtension))
             }
-            try data.write(to: url, options: .atomic)
+            try data.write(to: url, options: completeProtection ? [.atomic, .completeFileProtection] : .atomic)
             return true
         } catch {
             log.fault(

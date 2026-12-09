@@ -133,6 +133,25 @@ struct ExtensionModelTests {
         #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.startApp))
     }
 
+    @Test func previousWritingCannotAcknowledgeTheNewStop() {
+        var voice = VoiceInput()
+        voice.appUpdated(micIsOn: true, status: .init(writing: [3.0]), recorded: 0)
+        #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.startApp))
+        #expect(voice.pendingAppCommand == .start)
+        #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.finishApp))
+        #expect(voice.pendingAppCommand == .stop)
+        voice.appUpdated(micIsOn: true, status: .init(writing: [3.0]), recorded: 0)
+        #expect(voice.pendingAppCommand == .stop)
+        voice.appUpdated(micIsOn: true, status: .init(), recorded: 0)
+        #expect(voice.pendingAppCommand == .stop)
+        voice.appUpdated(micIsOn: true, status: .init(listening: true), recorded: 0.1)
+        #expect(voice.status.phase == .writing)
+        voice.appUpdated(micIsOn: true, status: .init(writing: [0.1]), recorded: 0.1)
+        #expect(voice.pendingAppCommand == nil)
+        voice.appUpdated(micIsOn: false, status: .init(), recorded: 0)
+        #expect(voice.status.phase == .off)
+    }
+
     @Test func unacknowledgedMicCommandEndsWithoutOpeningAnApp() {
         var voice = VoiceInput()
         voice.appUpdated(micIsOn: true, status: .init(), recorded: 0)
