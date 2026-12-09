@@ -1,0 +1,261 @@
+[
+  {
+    "id": "prefix-want",
+    "kind": "prefix",
+    "context": "אני ",
+    "typed": "רו",
+    "expected": "רוצה"
+  },
+  {
+    "id": "prefix-hope",
+    "kind": "prefix",
+    "context": "אני מאוד ",
+    "typed": "מק",
+    "expected": "מקווה"
+  },
+  {
+    "id": "prefix-check",
+    "kind": "prefix",
+    "context": "האם אפשר ",
+    "typed": "לב",
+    "expected": "לבדוק"
+  },
+  {
+    "id": "prefix-thanks",
+    "kind": "prefix",
+    "context": "תודה ",
+    "typed": "ר",
+    "expected": "רבה"
+  },
+  {
+    "id": "prefix-week",
+    "kind": "prefix",
+    "context": "שבוע ",
+    "typed": "ט",
+    "expected": "טוב"
+  },
+  {
+    "id": "prefix-way",
+    "kind": "prefix",
+    "context": "אני כבר ",
+    "typed": "בדר",
+    "expected": "בדרך"
+  },
+  {
+    "id": "next-thanks",
+    "kind": "next",
+    "context": "תודה",
+    "typed": " ",
+    "expected": "רבה"
+  },
+  {
+    "id": "next-morning",
+    "kind": "next",
+    "context": "בוקר",
+    "typed": " ",
+    "expected": "טוב"
+  },
+  {
+    "id": "next-want",
+    "kind": "next",
+    "context": "אני רוצה",
+    "typed": " ",
+    "expected": "לדעת"
+  },
+  {
+    "id": "next-torah",
+    "kind": "next",
+    "context": "אמר רב",
+    "typed": " ",
+    "expected": "הונא"
+  },
+  {
+    "id": "typo-final",
+    "kind": "typo",
+    "context": "אני ",
+    "typed": "צריכ",
+    "expected": "צריך"
+  },
+  {
+    "id": "typo-repeat",
+    "kind": "typo",
+    "context": "אני כותב עם ",
+    "typed": "מקלדתת",
+    "expected": "מקלדת"
+  },
+  {
+    "id": "typo-omit",
+    "kind": "typo",
+    "context": "זו ",
+    "typed": "אפלקציה",
+    "expected": "אפליקציה"
+  },
+  {
+    "id": "typo-repeat2",
+    "kind": "typo",
+    "context": "אני ",
+    "typed": "רוצהה",
+    "expected": "רוצה"
+  },
+  {
+    "id": "typo-context",
+    "kind": "typo",
+    "context": "אפשר ",
+    "typed": "לבדק",
+    "expected": "לבדוק"
+  },
+  {
+    "id": "typo-final2",
+    "kind": "typo",
+    "context": "שלום מה ",
+    "typed": "שלומכ",
+    "expected": "שלומך"
+  },
+  {
+    "id": "sentence",
+    "kind": "sentence",
+    "context": "",
+    "typed": "אני רוצה לדעת מה קורה",
+    "expected": "אני רוצה לדעת מה קורה"
+  },
+  {
+    "id": "prefix-message",
+    "kind": "prefix",
+    "context": "שלחתי לך ",
+    "typed": "הו",
+    "expected": "הודעה"
+  },
+  {
+    "id": "prefix-tomorrow",
+    "kind": "prefix",
+    "context": "נתראה ",
+    "typed": "מח",
+    "expected": "מחר"
+  },
+  {
+    "id": "prefix-possible",
+    "kind": "prefix",
+    "context": "אני רוצה לדעת ",
+    "typed": "אי",
+    "expected": "איך"
+  },
+  {
+    "id": "prefix-settings",
+    "kind": "prefix",
+    "context": "פתח את ",
+    "typed": "הגד",
+    "expected": "ההגדרות"
+  },
+  {
+    "id": "prefix-update",
+    "kind": "prefix",
+    "context": "תוכל ",
+    "typed": "לעד",
+    "expected": "לעדכן"
+  },
+  {
+    "id": "prefix-problem",
+    "kind": "prefix",
+    "context": "יש לי ",
+    "typed": "בע",
+    "expected": "בעיה"
+  },
+  {
+    "id": "prefix-family",
+    "kind": "prefix",
+    "context": "כל ",
+    "typed": "המשפ",
+    "expected": "המשפחה"
+  },
+  {
+    "id": "next-good",
+    "kind": "next",
+    "context": "לילה",
+    "typed": " ",
+    "expected": "טוב"
+  },
+  {
+    "id": "next-holiday",
+    "kind": "next",
+    "context": "חג",
+    "typed": " ",
+    "expected": "שמח"
+  },
+  {
+    "id": "next-where",
+    "kind": "next",
+    "context": "אני לא",
+    "typed": " ",
+    "expected": "יודע"
+  },
+  {
+    "id": "next-how",
+    "kind": "next",
+    "context": "מה",
+    "typed": " ",
+    "expected": "שלומך"
+  },
+  {
+    "id": "next-contact",
+    "kind": "next",
+    "context": "תודה רבה",
+    "typed": " ",
+    "expected": "על"
+  },
+  {
+    "id": "typo-missing",
+    "kind": "typo",
+    "context": "אני ",
+    "typed": "מחפשש",
+    "expected": "מחפש"
+  },
+  {
+    "id": "typo-swap",
+    "kind": "typo",
+    "context": "אני ",
+    "typed": "רוצא",
+    "expected": "רוצה"
+  },
+  {
+    "id": "typo-letter",
+    "kind": "typo",
+    "context": "יש לי ",
+    "typed": "בעייה",
+    "expected": "בעיה"
+  },
+  {
+    "id": "typo-final3",
+    "kind": "typo",
+    "context": "בבקשה ",
+    "typed": "תעדכנ",
+    "expected": "תעדכן"
+  },
+  {
+    "id": "typo-delete",
+    "kind": "typo",
+    "context": "אני לא ",
+    "typed": "מצליחח",
+    "expected": "מצליח"
+  },
+  {
+    "id": "typo-missing2",
+    "kind": "typo",
+    "context": "איפה ",
+    "typed": "ההגדורת",
+    "expected": "ההגדרות"
+  },
+  {
+    "id": "sentence2",
+    "kind": "sentence",
+    "context": "",
+    "typed": "תודה רבה על כל העזרה",
+    "expected": "תודה רבה על כל העזרה"
+  },
+  {
+    "id": "sentence3",
+    "kind": "sentence",
+    "context": "",
+    "typed": "אני רוצה לבדוק את המקלדת",
+    "expected": "אני רוצה לבדוק את המקלדת"
+  }
+]
