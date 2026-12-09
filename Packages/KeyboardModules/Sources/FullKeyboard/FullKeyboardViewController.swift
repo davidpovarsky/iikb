@@ -329,6 +329,11 @@ open class FullKeyboardViewController: UIInputViewController {
 
     override open func viewDidLoad() {
         super.viewDidLoad()
+        // Observe only touches in our own view, without cancelling the intended key/button action.
+        (view as? KeyboardInputView)?.onTouchInside = { [weak self] point in
+            guard let self else { return }
+            self.suggestionBar.dismissModeMenus(unlessInside: self.view.convert(point, to: self.suggestionBar))
+        }
         KeyboardHealth.loaded()
         if hasFullAccess, SettingsStore.load(sharing: true).sessionLog {
             engine.log = SessionLog(build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
@@ -665,6 +670,7 @@ open class FullKeyboardViewController: UIInputViewController {
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         appeared = false
+        suggestionBar.dismissModeMenus()
         closeMedia()
         stopHardwareRefresh()
         clearStuckInput()
@@ -797,12 +803,14 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     override open func selectionDidChange(_ textInput: UITextInput?) {
+        suggestionBar.dismissModeMenus()
         hostAway = false
         updateHost()
         syncWithDocument()
     }
 
     override open func textDidChange(_ textInput: UITextInput?) {
+        suggestionBar.dismissModeMenus()
         hostAway = false
         updateHost()
         syncWithDocument()
@@ -1044,14 +1052,14 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.update(
             chats: line != nil && !keysUp ? chats.list.map(\.name) : nil,
             open: chats.list.firstIndex { $0 == chats.open }, fresh: fresh, theme: theme)
-        hasMore = compactKeys || context.showsMoreButton
+        hasMore = !compactKeys && context.showsMoreButton
         let leading = hasMore || line != nil
         suggestionBar.update(
-            more: (line == nil || !keysUp) && leading, on: menuShown || inPlace, expandsKeys: compactKeys)
+            more: (line == nil || !keysUp) && leading, on: menuShown || inPlace)
         suggestionBar.update(
             presentation: compactKeysAvailable && line == nil ? engine.settings.padKeyboardPresentation : nil,
             prediction: compactKeysAvailable && line == nil && engine.settings.letters == .hebrew
-                ? engine.settings.hebrewPredictionMode : nil, theme: theme)
+                ? engine.settings.hebrewPredictionMode : nil, theme: theme, compact: compactKeys)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
@@ -1082,7 +1090,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let keysShown = !compactKeys && !panelInKeysPlace && !menuShown && mediaMode == nil
         let showsInput = input != nil && engine.settings.dictationButton
         suggestionBar.micInBar = showsInput && !(keyed && keysShown)
-        keyMic.isHidden = !(keyed && showsInput)
+        keyMic.isHidden = !(keyed && showsInput && keysShown)
     }
 
     /// The bar's tools: on iPad the emoji's, where the emoji key is on, then your actions where the bar shows them
@@ -1146,6 +1154,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// More opens the menu, and closes it, a chat, or a panel out in the keys' place, giving the keys back.
     private func toggleMenu() {
+        suggestionBar.dismissModeMenus()
         feedback(.other)
         notice = nil
         if mediaMode != nil {
@@ -1365,6 +1374,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var hostAway = false
 
     @objc private func hostLeft() {
+        suggestionBar.dismissModeMenus()
         hostAway = true
         closeMedia()
         stopHardwareRefresh()
@@ -1383,6 +1393,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func choosePadPresentation(_ presentation: PadKeyboardPresentation) {
+        suggestionBar.dismissModeMenus()
         guard compactKeysAvailable else { return }
         closeMedia()
         menuOpen = false

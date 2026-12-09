@@ -2,6 +2,12 @@ import UIKit
 
 public final class KeyboardInputView: UIInputView, UIInputViewAudioFeedback {
     public var enableInputClicksWhenVisible: Bool { true }
+    public var onTouchInside: ((CGPoint) -> Void)?
+
+    override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if event?.type == .touches && bounds.contains(point) { onTouchInside?(point) }
+        return super.hitTest(point, with: event)
+    }
 
     /// iOS drops touches on fully transparent pixels of a third-party keyboard, so without this fill, too faint to
     /// show, taps between keys never arrive (`FirstTapTests`).

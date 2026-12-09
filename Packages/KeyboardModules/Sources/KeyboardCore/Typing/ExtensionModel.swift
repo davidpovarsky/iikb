@@ -103,6 +103,7 @@ public struct VoiceInput: Equatable, Sendable {
     public var recorded: Double = 0
     private var appStartRequested = false
     private var appStopRequested = false
+    private var appStopSawListening = false
 
     public init() {}
 
@@ -143,6 +144,7 @@ public struct VoiceInput: Equatable, Sendable {
         }
         if app.listening || appStartRequested || appStopRequested {
             appStartRequested = false
+            if !appStopRequested { appStopSawListening = app.listening }
             appStopRequested = true
             actions.append(.finishApp)
             actions.append(.redraw)
@@ -179,6 +181,13 @@ public struct VoiceInput: Equatable, Sendable {
         if !micIsOn {
             appStartRequested = false
             appStopRequested = false
+            appStopSawListening = false
+        } else if appStopRequested {
+            if status.listening { appStopSawListening = true }
+            if !status.listening && (appStopSawListening || !status.writing.isEmpty) {
+                appStopRequested = false
+                appStopSawListening = false
+            }
         } else if status.listening {
             appStartRequested = false
         }
@@ -193,10 +202,22 @@ public struct VoiceInput: Equatable, Sendable {
         self.recorded = recorded
     }
 
+    /// A failed start must not switch apps without the user's separate action.
     public func startFailed(canReturn: Bool) -> [Action] {
-        guard canReturn else {
-            return [.say("Turn on the mic in iikb first"), .redraw]
-        }
-        return [.redraw, .openApp]
+        [.say("Turn on the mic in Niv first"), .redraw]
+    }
+
+    public var awaitsAppCommand: Bool { appStartRequested || appStopRequested }
+
+    /// The app may be suspended or interrupted before acknowledging a command.
+    public mutating func appCommandTimedOut() -> [Action] {
+        guard awaitsAppCommand else { return [] }
+        let wasStopping = appStopRequested
+        appStartRequested = false
+        appStopRequested = false
+        appStopSawListening = false
+        // Stop/cancel a request that might still be delivered; never restart recording automatically.
+        return [.cancelApp, .say(wasStopping ? "Couldn’t stop dictation. Check the mic in Niv." :
+            "Couldn’t start dictation. Turn on the mic in Niv."), .redraw]
     }
 }

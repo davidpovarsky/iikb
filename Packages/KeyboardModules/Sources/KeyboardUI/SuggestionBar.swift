@@ -114,6 +114,88 @@ public final class SuggestionBar: UIView {
     private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) { Panel.symbol("text.bubble", $0) }
     private var presentationMode: PadKeyboardPresentation?
     private var predictionMode: HebrewPredictionMode?
+    private var compactPresentation = false
+    private enum ModeChoice { case presentation, prediction }
+    private var modeChoice: ModeChoice?
+    private let modeChoices = UIStackView()
+    private var choiceButtons: [UIButton] = []
+
+    public var hasOpenModeMenu: Bool { modeChoice != nil }
+    public func dismissModeMenus() {
+        guard modeChoice != nil else { return }
+        modeChoice = nil
+        modeChoices.isHidden = true
+        presentationButton.isOn = false
+        predictionButton.isOn = false
+        refresh()
+        setNeedsLayout()
+    }
+
+    /// A non-modal, inline menu is contained in our extension's own view; no remote popover can remain stuck.
+    /// The controller calls this for taps anywhere in the keyboard, and when host text/selection changes.
+    public func dismissModeMenus(unlessInside point: CGPoint) {
+        guard modeChoice != nil else { return }
+        let inside = modeChoices.frame.contains(point)
+            || (modeChoice == .presentation ? presentationButton.frame : predictionButton.frame).contains(point)
+        if !inside { dismissModeMenus() }
+    }
+
+    private func toggleModeMenu(_ choice: ModeChoice) {
+        if modeChoice == choice { return dismissModeMenus() }
+        modeChoice = choice
+        presentationButton.isOn = choice == .presentation
+        predictionButton.isOn = choice == .prediction
+        rebuildModeChoices()
+        modeChoices.isHidden = false
+        refresh()
+        setNeedsLayout()
+    }
+
+    private func rebuildModeChoices() {
+        for button in choiceButtons { modeChoices.removeArrangedSubview(button); button.removeFromSuperview() }
+        choiceButtons = []
+        guard let modeChoice else { return }
+        let options: [(String, String, Bool, () -> Void)]
+        switch modeChoice {
+        case .presentation:
+            options = PadKeyboardPresentation.allCases.map { mode in
+                let title: String = switch mode {
+                case .full: "Full Keyboard"
+                case .suggestionsOnly: "Suggestions Only"
+                case .automatic: "Automatic"
+                }
+                return (KeyboardL10n.text(title), mode.rawValue, mode == presentationMode, { [weak self] in
+                    self?.dismissModeMenus()
+                    self?.onPresentation(mode)
+                })
+            }
+        case .prediction:
+            options = HebrewPredictionMode.allCases.map { mode in
+                (KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode, { [weak self] in
+                    self?.dismissModeMenus()
+                    self?.onPrediction(mode)
+                })
+            }
+        }
+        for (title, value, selected, action) in options {
+            let button = UIButton(type: .system)
+            button.setTitle(title, for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 13, weight: selected ? .semibold : .regular)
+            button.titleLabel?.numberOfLines = 2
+            button.titleLabel?.textAlignment = .center
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.65
+            button.tintColor = selected ? .systemBlue : theme.label.ui
+            button.backgroundColor = selected ? UIColor.systemBlue.withAlphaComponent(0.12) : theme.key.ui
+            button.layer.cornerRadius = 9
+            button.layer.cornerCurve = .continuous
+            button.accessibilityIdentifier = "niv.mode." + (modeChoice == .presentation ? "presentation." : "prediction.") + value
+            button.accessibilityTraits = selected ? [.button, .selected] : .button
+            button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+            choiceButtons.append(button)
+            modeChoices.addArrangedSubview(button)
+        }
+    }
     private var modeButtons: [BarButton] {
         guard chatNames == nil else { return [] }
         return (presentationMode == nil ? [] : [presentationButton])
@@ -210,11 +292,25 @@ public final class SuggestionBar: UIView {
         addSubview(more)
         for (button, id) in [(presentationButton, "keyboardPresentation"), (predictionButton, "hebrewPrediction")] {
             button.accessibilityIdentifier = "iikb.\(id)"
-            button.showsMenuAsPrimaryAction = true
             button.glassy = true
             button.isHidden = true
             addSubview(button)
         }
+        presentationButton.addAction(UIAction { [unowned self] _ in
+            if compactPresentation {
+                dismissModeMenus()
+                onPresentation(.full)
+            } else {
+                toggleModeMenu(.presentation)
+            }
+        }, for: .touchUpInside)
+        predictionButton.addAction(UIAction { [unowned self] _ in toggleModeMenu(.prediction) }, for: .touchUpInside)
+        modeChoices.axis = .horizontal
+        modeChoices.distribution = .fillEqually
+        modeChoices.spacing = 4
+        modeChoices.accessibilityIdentifier = "niv.mode.choices"
+        modeChoices.isHidden = true
+        addSubview(modeChoices)
         for (button, splits) in zip(splitButtons, [true, false]) {
             button.addAction(UIAction { [unowned self] _ in onSplit(splits) }, for: .touchUpInside)
             button.isHidden = true
@@ -332,7 +428,7 @@ public final class SuggestionBar: UIView {
             x: self.mic.center.x - self.mic.bounds.width / 2, y: self.mic.center.y - self.mic.bounds.height / 2,
             width: self.mic.bounds.width, height: self.mic.bounds.height)
         if mic == .listening { heard = recorded }
-        if mic == .starting || mic == .listening || mic == .writing { stylePicker.fold() }
+        if mic == .starting || mic == .listening || mic == .writing { stylePicker.fold(); dismissModeMenus() }
         if mic == .listening { cancel.isHidden = false }
         self.mic.show(mic, theme: theme)
         cancel.paint(theme)
@@ -471,33 +567,21 @@ public final class SuggestionBar: UIView {
         }
     }
 
-    public func update(presentation: PadKeyboardPresentation?, prediction: HebrewPredictionMode?, theme: KeyboardTheme) {
+    public func update(presentation: PadKeyboardPresentation?, prediction: HebrewPredictionMode?, theme: KeyboardTheme,
+        compact: Bool = false
+    ) {
         presentationButton.theme = theme
         predictionButton.theme = theme
-        if presentation != presentationMode {
+        let changed = presentation != presentationMode || prediction != predictionMode || compact != compactPresentation
+        if changed {
+            dismissModeMenus()
             presentationMode = presentation
-            presentationButton.accessibilityValue = presentation.map { presentationTitle($0) }
-            presentationButton.menu = presentation.map { current in
-                UIMenu(title: KeyboardL10n.text("Keyboard Presentation"), children:
-                    PadKeyboardPresentation.allCases.map { mode in
-                        UIAction(title: presentationTitle(mode), state: mode == current ? .on : .off) { [weak self] _ in
-                            self?.onPresentation(mode)
-                        }
-                    })
-            }
-            setNeedsLayout()
-        }
-        if prediction != predictionMode {
             predictionMode = prediction
+            compactPresentation = compact
+            presentationButton.accessibilityLabel = KeyboardL10n.text(compact ? "Show Full Keyboard" : "Keyboard Presentation")
+            presentationButton.accessibilityIdentifier = compact ? "iikb.expandKeys" : "iikb.keyboardPresentation"
+            presentationButton.accessibilityValue = presentation.map { presentationTitle($0) }
             predictionButton.accessibilityValue = prediction.map { KeyboardL10n.text($0.title) }
-            predictionButton.menu = prediction.map { current in
-                UIMenu(title: KeyboardL10n.text("Hebrew Prediction Mode"), children:
-                    HebrewPredictionMode.allCases.map { mode in
-                        UIAction(title: KeyboardL10n.text(mode.title), state: mode == current ? .on : .off) { [weak self] _ in
-                            self?.onPrediction(mode)
-                        }
-                    })
-            }
             setNeedsLayout()
         }
     }
@@ -756,7 +840,7 @@ public final class SuggestionBar: UIView {
     private var recording: Bool { mic.phase == .listening || mic.phase == .writing }
 
     private func refresh() {
-        let quiet = !enabled || noticed || recording
+        let quiet = !enabled || noticed || recording || hasOpenModeMenu
         notice.isHidden = !noticed || recording
         cancel.shows = mic.phase == .listening
         let chatting = chatNames != nil
@@ -768,6 +852,7 @@ public final class SuggestionBar: UIView {
         strip.isHidden = quiet || chatting || pastes || emoji.isEmpty
         emoji.forEach { $0.isHidden = quiet }
         if !emoji.isEmpty { slots[slots.count - 1].isHidden = true }
+        modeChoices.isHidden = !hasOpenModeMenu
         refreshDividers()
     }
 
@@ -896,6 +981,13 @@ public final class SuggestionBar: UIView {
         let waits = layout.mic.map { CGFloat($0.x) - 6 } ?? span.maxX
         stack.frame = CGRect(x: span.minX, y: row.minY, width: max(waits - span.minX, 0), height: row.height)
         notice.frame = CGRect(x: layout.minX, y: row.minY, width: max(layout.maxX - layout.minX, 0), height: row.height).insetBy(dx: 4, dy: 0)
+        modeChoices.frame = slots[0].frame.union(slots[slots.count - 1].frame).insetBy(dx: 3, dy: 2)
+        if hasOpenModeMenu {
+            stylePicker.isHidden = true
+            pasteOffer.isHidden = true
+            notice.isHidden = true
+            bringSubviewToFront(modeChoices)
+        }
     }
 }
 

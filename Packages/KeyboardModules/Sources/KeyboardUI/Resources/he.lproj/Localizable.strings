@@ -473,3 +473,7 @@
 "Every emoji, from beside the space bar. Without it, a word’s emoji still show in the suggestions." = "גישה לכל האימוג׳ים לצד מקש הרווח. גם בלעדיו, אימוג׳ים תואמים יופיעו בהשלמות.";
 "The record button left of 123, in the globe’s place, instead of at the right of the bar. The globe goes to the keyboard’s menu." = "כפתור ההקלטה משמאל ל־123 במקום הגלובוס, ולא בקצה הסרגל. הגלובוס עובר לתפריט המקלדת.";
 "iikb" = "ניב";
+
+"Turn on the mic in Niv first" = "הפעל תחילה את המיקרופון בניב";
+"Couldn’t stop dictation. Check the mic in Niv." = "לא התקבל אישור עצירה. בדוק את המיקרופון בניב.";
+"Couldn’t start dictation. Turn on the mic in Niv." = "ההכתבה לא התחילה. הפעל את המיקרופון בניב.";

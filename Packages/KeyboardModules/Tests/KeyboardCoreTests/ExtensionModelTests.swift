@@ -96,8 +96,8 @@ struct ExtensionModelTests {
         #expect(voice.status == InputStatus(phase: .writing, recorded: 0, writing: [4.0], waiting: "Model loading…"))
         #expect(voice.hasActiveDictation)
 
-        #expect(voice.startFailed(canReturn: false) == [.say("Turn on the mic in iikb first"), .redraw])
-        #expect(voice.startFailed(canReturn: true) == [.redraw, .openApp])
+        #expect(voice.startFailed(canReturn: false) == [.say("Turn on the mic in Niv first"), .redraw])
+        #expect(voice.startFailed(canReturn: true) == [.say("Turn on the mic in Niv first"), .redraw])
     }
 
     @Test func twoRapidAppMicTapsStopEvenBeforeStartAcknowledgement() {
@@ -118,6 +118,33 @@ struct ExtensionModelTests {
         voice.appUpdated(micIsOn: false, status: .init(), recorded: 0)
         #expect(voice.status.phase == .off)
         #expect(voice.tap(fullAccess: true, micIsOn: false).contains(.startLocal))
+    }
+
+    @Test func appStopAcknowledgesWhileMicrophoneIsStillOn() {
+        var voice = VoiceInput()
+        voice.appUpdated(micIsOn: true, status: .init(listening: true), recorded: 2)
+        #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.finishApp))
+        #expect(voice.awaitsAppCommand)
+        voice.appUpdated(micIsOn: true, status: .init(writing: [2]), recorded: 2)
+        #expect(!voice.awaitsAppCommand)
+        #expect(voice.status.phase == .writing)
+        voice.appUpdated(micIsOn: true, status: .init(), recorded: 0)
+        #expect(voice.status.phase == .on)
+        #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.startApp))
+    }
+
+    @Test func unacknowledgedMicCommandEndsWithoutOpeningAnApp() {
+        var voice = VoiceInput()
+        voice.appUpdated(micIsOn: true, status: .init(), recorded: 0)
+        #expect(voice.tap(fullAccess: true, micIsOn: true).contains(.startApp))
+        #expect(voice.awaitsAppCommand)
+        let timeout = voice.appCommandTimedOut()
+        #expect(timeout.contains(.cancelApp))
+        #expect(!timeout.contains(.openApp))
+        #expect(!voice.awaitsAppCommand)
+        #expect(voice.status.phase == .on)
+        #expect(voice.appCommandTimedOut().isEmpty)
+        #expect(!voice.startFailed(canReturn: true).contains(.openApp))
     }
 
     @Test func aSecondTapDuringLocalTailCannotRestartCapture() {

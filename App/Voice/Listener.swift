@@ -127,6 +127,7 @@ import VoiceModels
             take.mic = microphone.input
             let file = Transcripts.shared.recording(of: take.id)
             microphone.record(to: file)
+            publish()
             Recording.saveLocale(take.localeIdentifier, for: file)
             VoiceModel.shared.prepareForDictation(localeIdentifier: take.localeIdentifier)
         } catch {
@@ -162,7 +163,8 @@ import VoiceModels
         }
         _ = await tail?.value
         if closeAfter, micOffOnceWritten, recording == nil {
-            closeMic("keyboard stopped dictating")
+            // Let the final transcription finish; keepMicOn closes the session once no writing remains.
+            keepMicOn()
             publish()
         }
     }
@@ -284,6 +286,7 @@ import VoiceModels
             VoiceModel.shared.micIsOn = true
         }
         held = true
+        publish()
     }
 
     /// The mic switch, or Control Center's iikb Mic, off: what you're saying is kept, for the next keyboard to show to
@@ -338,6 +341,7 @@ import VoiceModels
         guard microphone.isOn else { return }
         microphone.close()
         VoiceModel.shared.micIsOn = false
+        publish()
         HostApp.log.notice("the microphone is off: \(why, privacy: .public)")
         Backup.syncAppAndVoiceLog()
     }

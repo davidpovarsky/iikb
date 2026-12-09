@@ -18,6 +18,7 @@ import UIKit
     private var appearance = UInt64.random(in: 1 ... .max)
     private var observers: [Int32] = []
     private var superseded = false
+    private var commandTimeout: Task<Void, Never>?
 
     private lazy var transcriptsPanel: TranscriptsPanel = {
         let panel = TranscriptsPanel()
@@ -53,7 +54,7 @@ import UIKit
         }
         local.onStartFailure = { [weak self] in
             guard let self, let surface = self.surface else { return }
-            if self.local.needsApplePreparation(for: surface.settings.dictationLocale), !surface.host.canReturn {
+            if self.local.needsApplePreparation(for: surface.settings.dictationLocale) {
                 surface.say("Open Niv to prepare dictation for this language")
                 surface.changed()
                 return
@@ -72,6 +73,7 @@ import UIKit
     }
 
     isolated deinit {
+        commandTimeout?.cancel()
         stopObserving()
     }
 
@@ -138,6 +140,8 @@ import UIKit
             }
             stopObserving()
         case .gone(let field, let draft, let outcomes):
+            commandTimeout?.cancel()
+            commandTimeout = nil
             Dictation.leave(outcomes)
             local.keyboardWillHide()
             stopObserving()
@@ -220,6 +224,23 @@ import UIKit
             }
         }
         syncLocal()
+        reconcileCommandTimeout()
+    }
+
+    private func reconcileCommandTimeout() {
+        guard voice.awaitsAppCommand else {
+            commandTimeout?.cancel()
+            commandTimeout = nil
+            return
+        }
+        guard commandTimeout == nil else { return }
+        commandTimeout = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(8)) } catch { return }
+            guard let self else { return }
+            self.commandTimeout = nil
+            self.syncApp()
+            self.perform(self.voice.appCommandTimedOut())
+        }
     }
 
     private func syncApp() {
@@ -233,6 +254,7 @@ import UIKit
 
     private func changed() {
         syncApp()
+        reconcileCommandTimeout()
         for (file, note) in Dictation.notes where Dictation.take(file) {
             switch note {
             case .heard(let text, let plain, let keyboard, let id, let localeIdentifier)
