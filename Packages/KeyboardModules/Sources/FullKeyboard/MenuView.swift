@@ -13,6 +13,10 @@ final class MenuView: UIView {
     var onStop: (StopAnimation) -> Void = { _ in }
     var onPrediction: (HebrewPredictionMode) -> Void = { _ in }
     private let prediction = UIButton(configuration: .plain())
+    var onCompactKeys: () -> Void = {}
+    private let compactKeys = UIButton(configuration: .tinted())
+    var onAutomaticKeys: () -> Void = {}
+    private let automaticKeys = UIButton(configuration: .tinted())
     var onAppearance: () -> Void = {}
     /// iikb Settings, where there's no holding 123 to open it from (iPad).
     private let settings = UIButton(configuration: .plain())
@@ -54,6 +58,14 @@ final class MenuView: UIView {
         prediction.showsMenuAsPrimaryAction = true
         prediction.isHidden = true
         scroll.addSubview(prediction)
+        compactKeys.accessibilityIdentifier = "iikb.menu.compactKeys"
+        compactKeys.addAction(UIAction { [unowned self] _ in onCompactKeys() }, for: .touchUpInside)
+        compactKeys.isHidden = true
+        scroll.addSubview(compactKeys)
+        automaticKeys.accessibilityIdentifier = "iikb.menu.automaticKeys"
+        automaticKeys.addAction(UIAction { [unowned self] _ in onAutomaticKeys() }, for: .touchUpInside)
+        automaticKeys.isHidden = true
+        scroll.addSubview(automaticKeys)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -103,7 +115,25 @@ final class MenuView: UIView {
     }
 
     /// The theme and stop animation as the keyboard has them, `dark` the host's appearance, which the swatches follow.
-    func show(look settings: KeyboardSettings, dark: Bool, theme: KeyboardTheme) {
+    func show(look settings: KeyboardSettings, dark: Bool, theme: KeyboardTheme, compactKeysAvailable: Bool = false) {
+        if compactKeys.isHidden == compactKeysAvailable { setNeedsLayout() }
+        compactKeys.isHidden = !compactKeysAvailable
+        automaticKeys.isHidden = !compactKeysAvailable
+        var compactConfig = UIButton.Configuration.tinted()
+        compactConfig.title = KeyboardL10n.text("Suggestions Only")
+        compactConfig.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        compactConfig.imagePadding = 7
+        compactConfig.baseForegroundColor = theme.candidate.ui
+        compactKeys.configuration = compactConfig
+        compactKeys.accessibilityLabel = KeyboardL10n.text("Suggestions Only")
+        var automaticConfig = UIButton.Configuration.tinted()
+        automaticConfig.title = KeyboardL10n.text("Automatic with Physical Keyboard")
+        automaticConfig.image = UIImage(systemName: settings.padKeyboardPresentation == .automatic ? "checkmark.circle.fill" : "keyboard")
+        automaticConfig.imagePadding = 7
+        automaticConfig.baseForegroundColor = theme.candidate.ui
+        automaticKeys.configuration = automaticConfig
+        automaticKeys.accessibilityLabel = KeyboardL10n.text("Automatic with Physical Keyboard")
+        automaticKeys.accessibilityValue = KeyboardL10n.text(settings.padKeyboardPresentation == .automatic ? "On" : "Off")
         themeShelf.show(theme)
         stopShelf.show(theme)
         themes.show(picked: settings.theme, theme: theme) { name, tile in
@@ -160,6 +190,12 @@ final class MenuView: UIView {
         CATransaction.commit()
         let width = block.maxX - block.minX
         var y = Self.gap
+        if !compactKeys.isHidden {
+            compactKeys.frame = CGRect(x: block.minX, y: y, width: width, height: 44)
+            y += 44 + Self.gap
+            automaticKeys.frame = CGRect(x: block.minX, y: y, width: width, height: 44)
+            y += 44 + Self.gap
+        }
         if !prediction.isHidden {
             prediction.frame = CGRect(x: block.minX, y: y, width: width, height: 36)
             y += 36 + Self.gap

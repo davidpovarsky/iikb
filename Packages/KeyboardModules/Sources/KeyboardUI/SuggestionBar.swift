@@ -110,6 +110,7 @@ public final class SuggestionBar: UIView {
     private var copied: Copied?
     /// Something the More button opened is out in the keys' place, the menu or a panel from it.
     private var moreOn = false
+    private var moreExpandsKeys = false
     private let editButtons: [(edit: Edit, button: EditPill)] = Edit.allCases.map { edit in
         let button = EditPill(title: edit.title, symbol: edit.symbol)
         button.accessibilityIdentifier = "iikb.edit.\(edit)"
@@ -391,7 +392,16 @@ public final class SuggestionBar: UIView {
 
     /// The More button at the far left, before the tools, which opens the menu in the keys' place, and shows `on` while
     /// what it opened is out.
-    public func update(more shown: Bool, on: Bool = false) {
+    public func update(more shown: Bool, on: Bool = false, expandsKeys: Bool = false) {
+        if expandsKeys != moreExpandsKeys {
+            moreExpandsKeys = expandsKeys
+            more.accessibilityIdentifier = expandsKeys ? "iikb.expandKeys" : "iikb.more"
+            if expandsKeys {
+                more.presentation(title: KeyboardL10n.text("Show Full Keyboard")) { Panel.symbol("keyboard", $0) }
+            } else {
+                more.presentation(title: "More")
+            }
+        }
         if on != moreOn {
             moreOn = on
             setNeedsLayout()

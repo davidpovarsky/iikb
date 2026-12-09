@@ -20,6 +20,11 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
         get { hebrewMode ?? .mixed }
         set { hebrewMode = newValue == .mixed ? nil : newValue }
     }
+    private var padPresentation: PadKeyboardPresentation?
+    public var padKeyboardPresentation: PadKeyboardPresentation {
+        get { padPresentation ?? .full }
+        set { padPresentation = newValue == .full ? nil : newValue }
+    }
     public var sessionLog = false
     /// Swiping over the letters types a word.
     public var slideToType = true
@@ -135,6 +140,18 @@ public enum HebrewPredictionMode: String, Codable, CaseIterable, Hashable, Senda
         case .modern: "Modern Hebrew"
         case .mixed: "Combined Hebrew"
         case .sacred: "Torah and Aramaic"
+        }
+    }
+}
+
+public enum PadKeyboardPresentation: String, Codable, CaseIterable, Hashable, Sendable {
+    case full, suggestionsOnly, automatic
+
+    public func isCompact(hardwareConnected: Bool) -> Bool {
+        switch self {
+        case .full: false
+        case .suggestionsOnly: true
+        case .automatic: hardwareConnected
         }
     }
 }
