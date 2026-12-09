@@ -1,0 +1,35 @@
+name: NivTabRecoveryQA
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  QAHarness:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.qa.tabrecovery
+  QAHarnessUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: QAHarness
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.itorah.niv.qa.tabrecovery.tests
+        TEST_TARGET_NAME: QAHarness
+schemes:
+  NivTabRecoveryQA:
+    build:
+      targets:
+        QAHarness: all
+    test:
+      targets:
+        - QAHarnessUITests

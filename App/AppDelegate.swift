@@ -61,6 +61,13 @@ enum Probe {
         tabs?.selectedTab = tabs?.tab(forIdentifier: destination.rawValue)
     }
 
+    @discardableResult
+    func restoreAllTabs() -> Bool {
+        guard let tabs = tabs as? Tabs else { return false }
+        tabs.restoreAllTabs()
+        return true
+    }
+
     func show(_ section: StatsPage.Section) {
         stats = section
         show(.stats)
@@ -99,6 +106,32 @@ struct EditLink {
 private final class Tabs: UITabBarController {
     private let dictation = DictationBar()
     private lazy var accessory = UITabAccessory(contentView: dictation)
+    private var originalTabs: [UITab] = []
+
+    // A new persistence namespace recovers installations whose former editable tabs were all removed.
+    private static let layoutKey = "niv.tabBar.layout"
+    private static let initialLayout = "niv.tabBar.v2"
+
+    func configure(_ items: [UITab]) {
+        originalTabs = items
+        customizationIdentifier = UserDefaults.standard.string(forKey: Self.layoutKey) ?? Self.initialLayout
+        setTabs(items, animated: false)
+    }
+
+    func restoreAllTabs() {
+        let selection = selectedTab?.identifier
+        let identifier = Self.initialLayout + "." + UUID().uuidString
+        UserDefaults.standard.set(identifier, forKey: Self.layoutKey)
+        customizationIdentifier = identifier
+        for tab in originalTabs {
+            tab.isHidden = false
+        }
+        setTabs(originalTabs, animated: true)
+        setTabBarHidden(false, animated: true)
+        if let selection, let tab = tab(forIdentifier: selection) {
+            selectedTab = tab
+        }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -154,7 +187,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         VoiceProbe.runIfAsked(then: Probe.end)
         RankingProbe.runIfAsked()
         JudgeProbe.runIfAsked()
-        let tabs = Tabs(tabs: [
+        let items: [UITab] = [
             UITab(title: "iikb", image: UIImage(systemName: "house"), identifier: Router.Destination.home.rawValue) {
                 _ in HomeViewController()
             },
@@ -182,7 +215,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             ) { _ in
                 Self.hosting(SettingsPage())
             },
-        ])
+        ]
+        for tab in items {
+            switch tab.identifier {
+            case Router.Destination.home.rawValue:
+                tab.preferredPlacement = .fixed
+            case Router.Destination.settings.rawValue:
+                tab.preferredPlacement = .pinned
+            default:
+                tab.preferredPlacement = .default
+            }
+            tab.allowsHiding = false
+            tab.isHiddenByDefault = false
+        }
+        let tabs = Tabs()
+        tabs.configure(items)
         Router.shared.tabs = tabs
         LaunchOptions.route()
         window.rootViewController = tabs

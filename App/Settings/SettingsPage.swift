@@ -9,12 +9,12 @@ import VoiceModels
 struct SettingsPage: View {
     enum Page: String, CaseIterable, Hashable {
         case appearance, customKeys, languages, typing, feedback, snippets, quicklinks, voice, writing, dictionary,
-            chatAccounts, sources, access, privacy, changelog, about
+            chatAccounts, sources, access, tabBar, privacy, changelog, about
 
         static let sections: [(title: String, pages: [Page])] = [
             ("Keyboard", [.appearance, .customKeys, .languages, .typing, .feedback, .snippets, .quicklinks]),
             ("Voice Typing", [.voice, .writing, .dictionary]),
-            ("iikb", [.chatAccounts, .sources, .access, .privacy, .changelog, .about]),
+            ("iikb", [.chatAccounts, .sources, .access, .tabBar, .privacy, .changelog, .about]),
         ]
 
         var title: String {
@@ -32,6 +32,7 @@ struct SettingsPage: View {
             case .chatAccounts: "Extensions"
             case .sources: "Sources"
             case .access: "Keyboard Access"
+            case .tabBar: "Tab Bar"
             case .privacy: "Privacy & Data"
             case .changelog: "Changelog"
             case .about: "About iikb"
@@ -53,6 +54,7 @@ struct SettingsPage: View {
             case .chatAccounts: ("bubble.left.and.bubble.right.fill", .green)
             case .sources: ("antenna.radiowaves.left.and.right", .teal)
             case .access: ("switch.2", .indigo)
+            case .tabBar: ("rectangle.split.3x1", .indigo)
             case .privacy: ("hand.raised.fill", .blue)
             case .changelog: ("clock.arrow.circlepath", .orange)
             case .about: ("info", .gray)
@@ -68,7 +70,7 @@ struct SettingsPage: View {
             case .appearance: settings.theme.title
             case .languages: settings.languages.map(\.name).joined(separator: ", ")
             case .typing: settings.autoCorrection ? "Auto-Correction On" : "Auto-Correction Off"
-            case .customKeys, .privacy, .changelog: nil
+            case .customKeys, .tabBar, .privacy, .changelog: nil
             case .feedback: ThisDevice.hasHaptics ? settings.haptics.title : settings.sound ? "On" : "Off"
             case .snippets: model.snippets.isEmpty ? "None" : model.snippets.count.formatted()
             case .quicklinks: model.quicklinks.isEmpty ? "None" : model.quicklinks.count.formatted()
@@ -206,6 +208,7 @@ struct SettingsContent: View {
             case .chatAccounts: ServicesPage<ChatAccount>()
             case .sources: ServicesPage<Source>()
             case .access: SetupPage()
+            case .tabBar: TabBarSettings()
             case .privacy: PrivacyPage()
             case .changelog: ChangelogPage()
             case .about: AboutPage()

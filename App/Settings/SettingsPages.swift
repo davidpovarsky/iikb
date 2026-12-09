@@ -410,3 +410,21 @@ private struct AlignedLabel: LabelStyle {
 extension LabelStyle where Self == AlignedLabel {
     fileprivate static var aligned: AlignedLabel { AlignedLabel() }
 }
+
+
+/// The app's navigation, separate from the keyboard's Appearance and Custom Keys.
+struct TabBarSettings: View {
+    @State private var restored = false
+
+    var body: some View {
+        Box(footer: restored
+            ? "All tabs restored. Your data and keyboard settings are unchanged."
+            : "Restore the original tab order and show every tab. Home and Settings are always available. This does not change your data or keyboard settings."
+        ) {
+            ActionRow(title: "Restore All Tabs", symbol: restored ? "checkmark" : "arrow.counterclockwise") {
+                restored = Router.shared.restoreAllTabs()
+            }
+            .accessibilityIdentifier("niv.restoreTabs")
+        }
+    }
+}
