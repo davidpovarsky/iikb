@@ -142,7 +142,20 @@ public final class SuggestionBar: UIView {
         for slot in slots {
             slot.selectionContext = { [unowned self] in selectionContext() }
             slot.canCommit = { [unowned self, unowned slot] in
-                !isHidden && !slot.isHidden && slot.alpha > 0.01 && slot.isUserInteractionEnabled
+                !isHidden && alpha > 0.01 && isUserInteractionEnabled && !slot.isHidden
+                    && slot.alpha > 0.01 && slot.isUserInteractionEnabled && slot.isEnabled
+            }
+            slot.canStart = { [unowned self] in !slots.contains(where: { $0.hasPress }) }
+            slot.resolveTarget = { [unowned self, unowned slot] point in
+                let position = slot.convert(point, to: self)
+                let rowPoint = CGPoint(x: position.x, y: slot.frame.midY)
+                guard let target = hitTest(rowPoint, with: nil) as? SuggestionSlot,
+                    target.canCommit(), target.suggestion != nil
+                else { return nil }
+                return target
+            }
+            slot.highlightTarget = { [unowned self] target in
+                for candidate in slots { candidate.isHighlighted = candidate === target }
             }
             slot.onPick = { [unowned self] in onSelect($0) }
             slot.onFinish = { [unowned self] in applyDeferredSuggestions() }
@@ -841,10 +854,11 @@ private final class SuggestionSlot: UIControl {
     var onFinish: () -> Void = {}
     var selectionContext: () -> [String?] = { [] }
     var canCommit: () -> Bool = { true }
+    var canStart: () -> Bool = { true }
+    var resolveTarget: (CGPoint) -> SuggestionSlot? = { _ in nil }
+    var highlightTarget: (SuggestionSlot?) -> Void = { _ in }
 
     private struct Press {
-        let suggestion: Suggestion
-        let origin: CGPoint
         let context: [String?]
         var cancelled = false
     }
@@ -902,35 +916,38 @@ private final class SuggestionSlot: UIControl {
     }
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        guard press == nil, let suggestion, canCommit() else { return false }
-        press = Press(suggestion: suggestion, origin: touch.location(in: self), context: selectionContext())
-        isHighlighted = true
+        guard press == nil, suggestion != nil, canCommit(), canStart() else { return false }
+        press = Press(context: selectionContext())
+        highlightTarget(self)
         return true
     }
 
-    private func accepts(_ point: CGPoint, from origin: CGPoint) -> Bool {
-        let drift: CGFloat = 18
-        return bounds.insetBy(dx: -10, dy: -12).contains(point)
-            && hypot(point.x - origin.x, point.y - origin.y) <= drift
+    private func target(at point: CGPoint) -> SuggestionSlot? {
+        let verticalTolerance: CGFloat = 12
+        guard canCommit(), point.y >= bounds.minY - verticalTolerance,
+            point.y < bounds.maxY + verticalTolerance
+        else { return nil }
+        return resolveTarget(point)
     }
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
         guard var current = press else { return false }
-        if !accepts(touch.location(in: self), from: current.origin) {
+        let next = current.cancelled || selectionContext() != current.context
+            ? nil : target(at: touch.location(in: self))
+        if next == nil {
             current.cancelled = true
             press = current
         }
-        isHighlighted = !current.cancelled
+        highlightTarget(next)
         return true
     }
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
-        let current = press
-        let pick = current.flatMap { current -> Suggestion? in
-            guard !current.cancelled, let touch, accepts(touch.location(in: self), from: current.origin),
-                canCommit(), selectionContext() == current.context
+        let pick = press.flatMap { current -> Suggestion? in
+            guard !current.cancelled, let touch, selectionContext() == current.context,
+                let target = target(at: touch.location(in: self))
             else { return nil }
-            return current.suggestion
+            return target.suggestion
         }
         finishPress()
         super.endTracking(touch, with: event)
@@ -945,12 +962,12 @@ private final class SuggestionSlot: UIControl {
     private func finishPress() {
         guard press != nil else { return }
         press = nil
-        isHighlighted = false
+        highlightTarget(nil)
         onFinish()
     }
 
     override func accessibilityActivate() -> Bool {
-        guard press == nil, let suggestion, canCommit() else { return false }
+        guard press == nil, let suggestion, canCommit(), canStart() else { return false }
         onPick(suggestion)
         return true
     }

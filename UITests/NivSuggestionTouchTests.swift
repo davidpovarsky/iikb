@@ -64,6 +64,35 @@ final class NivSuggestionTouchTests: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
     }
+    func testHebrewFastSwipeInsideSuggestion() {
+        start(hebrew: true)
+        type("אני רו")
+        let s = suggestion(word: "רוצה")
+        XCTAssertGreaterThan(s.frame.width * 0.7, 18)
+        let left = s.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        let right = s.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.6))
+        right.press(forDuration: 0.01, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0)
+        expectText("אני רוצה ")
+    }
+
+    func testHebrewSwipeToAdjacentSuggestion() {
+        start(hebrew: true)
+        type("אני רו")
+        let target = suggestion(word: "רוצה")
+        let candidates = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "iikb.suggestion."))
+        let neighbors = candidates.allElementsBoundByIndex.filter {
+            $0.exists && !$0.label.isEmpty && $0.label != target.label
+        }
+        guard let from = neighbors.min(by: {
+            abs($0.frame.midX - target.frame.midX) < abs($1.frame.midX - target.frame.midX)
+        }) else { return XCTFail("No adjacent suggestion") }
+        let start = from.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.01, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        expectText("אני רוצה ")
+    }
+
     func testHebrewNumericSuggestionsBottomEdge() {
         start(hebrew: true)
         key("numbers").tap()
