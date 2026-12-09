@@ -1,0 +1,12 @@
+{
+  "url": "https://github.com/gdetari/SymSpellSwift",
+  "commit": "88c49ac41624cd69ce7bcb14ce5a3164aaf417b4",
+  "license": "MIT",
+  "source_sha256": {
+    "SymSpell.swift": "ccf5d577f882f5bda4ab778ff43caf5a92d27f0d4c21ca8bf6efc95c9d9e96c5",
+    "DeleteIndex.swift": "72b33ea066e36c91ad18846035c50acfd7c332bc380ee70c820716018d89106a",
+    "LinearSpaceDamerauLevenshtein.swift": "984ae9054aa940fda3db1cff7e6307cab6060895c37c2549e921581c21a832d7",
+    "SuggestItem.swift": "0b70e5ada7474b48ecb393253ed8372fe9e04ade224c78cac51e00bc170a23f7",
+    "String+Extension.swift": "6eabea6026ed843d187cf4de247cacbda7e006bf9902a5ea97892051ad7d7bfb"
+  }
+}

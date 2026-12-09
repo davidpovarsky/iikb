@@ -101,6 +101,28 @@ nonisolated public enum LanguageFiles {
         return HebrewValidityIndex(bytes: bytes)
     }()
 
+    private static let modernKenLM = loadKenLM("he-modern")
+    private static let sacredKenLM = loadKenLM("he-sacred")
+    private static func loadKenLM(_ name: String) -> KenLMHebrew? {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "klm", subdirectory: "Languages")
+        else { return nil }
+        return KenLMHebrew(url:url)
+    }
+
+    public static func hebrewContextSupplement(for mode: HebrewPredictionMode) -> (any HebrewContextSupplement)? {
+        switch mode {
+        case .modern: modernKenLM
+        case .sacred: sacredKenLM
+        case .mixed: MixedKenLMHebrew(modern:modernKenLM,sacred:sacredKenLM)
+        }
+    }
+
+    public static let hebrewSpellingSupplement: SymSpellHebrew? = {
+        guard let url = Bundle.module.url(forResource:"he-symspell",withExtension:"nss",subdirectory:"Languages"),
+              let bytes = Bytes.mapped(url), let index = HebrewDeleteIndex(bytes:bytes) else { return nil }
+        return SymSpellHebrew(index:index)
+    }()
+
     public static let hebrewNativeSupplement: LatinIMESuggestions? = {
         guard let url = Bundle.module.url(forResource: "iw-native", withExtension: "dict", subdirectory: "Languages")
         else { return nil }

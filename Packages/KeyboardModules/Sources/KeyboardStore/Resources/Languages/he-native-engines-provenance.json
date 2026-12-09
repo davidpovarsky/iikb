@@ -1,0 +1,50 @@
+{
+  "kenlm": {
+    "source": "https://github.com/kpu/kenlm",
+    "revision": "4cb443e60b7bf2c0ddf3c745378f76cb59e254e5",
+    "order": 5,
+    "training": {
+      "modern": {
+        "lines": 20796832,
+        "selected_lines": 1170169,
+        "segments": 2004891,
+        "tokens": 5606902
+      },
+      "sacred": {
+        "lines": 28003015,
+        "selected_lines": 1574333,
+        "segments": 2157787,
+        "tokens": 8207416
+      }
+    },
+    "training_sha256": [
+      "90de0ca905e7988d653052a8bdbd19abd44f301f732ae41ed17d6f791c324b03  modern-train.txt",
+      "b7b4d0519770820fcf4468ee9af1ae2d7c6c6bb0ddb72505bc27b81a7b5b18cf  sacred-train.txt"
+    ],
+    "method": "original lmplz modified Kneser-Ney, prune 0 1 2 3 4; build_binary -q 8 -b 8 -a 64 trie. Frozen 1/16 sample of training lines, hash-partition excludes previous dev/test lines. Query-only native runtime; host process usage excluded from iOS."
+  },
+  "symspell": {
+    "source": "https://github.com/gdetari/SymSpellSwift",
+    "revision": "88c49ac41624cd69ce7bcb14ce5a3164aaf417b4",
+    "license": "MIT",
+    "word_count": 876798,
+    "excluded_non_hebrew_or_overlong": 4501,
+    "delete_keys": 6048970,
+    "method": "Actual upstream Swift lookup, 1-edit bounded mapped candidate router; prefixLength=7. Up to 192 frequency-ranked candidates, no automatic replacement. Dictionary retains all original forms in prior lexicon."
+  },
+  "files": {
+    "he-modern.klm": {
+      "bytes": 9546340,
+      "sha256": "36f05a7b422f7aa3ec4ba5811ef7ca6482bf2bc9ad2869a7c3fc72d827c24cbb"
+    },
+    "he-sacred.klm": {
+      "bytes": 16014462,
+      "sha256": "c33ddde4e39f35e402455e3d76278994ec9beb808dfd0462d8eb8e79dcb585af"
+    },
+    "he-symspell.nss": {
+      "bytes": 66449576,
+      "sha256": "f9c0f01cbc3f2cffd450402f39216b55a2c1a9587ea6a32633a743ac51f991fb"
+    }
+  },
+  "data_rights": "Existing source corpus lock and noncommercial Dicta terms apply. KenLM LGPL-2.1-or-later and component licenses; review LGPL distribution/relinking obligations before distribution."
+}

@@ -148,7 +148,13 @@ extension Corrector {
             let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
             let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
             let probability = (1 - personalMass) * fromCurated + personal[word, default: 0]
-            return Math.log(max(1e-20, probability))
+            let base = Math.log(max(1e-20, probability))
+            // Only contextual evidence above the model's unigram prior can adjust the rank.
+            // Personal typing history retains precedence; no added automatic edit authority.
+            guard let key = keys.last, let supplement = self.hebrewContextSupplement,
+                personalMass < 0.8 else { return base }
+            let lift = supplement.lift(context: key, word: word)
+            return lift.isFinite ? base + 0.25 * min(6, max(0, lift)) * (1 - personalMass) : base
         })
     }
 
@@ -296,6 +302,19 @@ extension Corrector {
             for candidate in validity.completions(startingWith: prefix, limit: 4) {
                 if Self.isHebrewWord(candidate) { add(candidate, .candidate) }
             }
+        }
+        if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
+            replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,
+            let spelling = hebrewSpellingSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix) {
+            let rank = hebrewScoring(previous: previous, earlier: preceding.earlier, context: text).score
+            let candidates = spelling.candidates(for: prefix).sorted {
+                let a = rank($0.text), b = rank($1.text)
+                return a == b ? $0.score > $1.score : a > b
+            }
+            result = HebrewNativeFusion.merge(result, word: prefix, native: candidates, isValid: { candidate in
+                self.source.isWord(candidate) && (self.hebrewPredictionMode == .mixed ||
+                    self.hebrewDomainLexicon?.isWord(candidate) == true)
+            })
         }
         if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
             replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,

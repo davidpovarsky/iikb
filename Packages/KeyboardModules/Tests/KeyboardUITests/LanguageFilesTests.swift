@@ -35,6 +35,23 @@ struct LanguageFilesTests {
         #expect(native.probability(of: "באפליקציה") == nil)
     }
 
+    @Test func bundledNativeHebrewEnginesLoadAndQuery() throws {
+        let modern = try #require(LanguageFiles.hebrewContextSupplement(for: .modern) as? KenLMHebrew)
+        let sacred = try #require(LanguageFiles.hebrewContextSupplement(for: .sacred) as? KenLMHebrew)
+        #expect(modern.order == 5)
+        #expect(sacred.order == 5)
+        #expect(modern.lift(context: "חברי", word: "הכנסת") > 0)
+        #expect(sacred.lift(context: "אמר", word: "רב") > 0)
+        #expect(modern.lift(context: "", word: "שלום") == 0)
+        #expect(sacred.lift(context: "אמר", word: "zzzzunknown") == 0)
+        let spelling = try #require(LanguageFiles.hebrewSpellingSupplement)
+        #expect(spelling.index.wordCount == 876_798)
+        #expect(spelling.index.entryCount == 6_048_970)
+        #expect(spelling.candidates(for: "מקלדט").contains { $0.text == "מקלדת" })
+        #expect(spelling.candidates(for: "helllo").isEmpty)
+        #expect(spelling.candidates(for: "א").isEmpty)
+    }
+
     @Test func aListFromAnOlderManifestIsOutOfDateUntilTheNewOneIsIn() async throws {
         let old = try list("ein")
         let new = try list("zwei")

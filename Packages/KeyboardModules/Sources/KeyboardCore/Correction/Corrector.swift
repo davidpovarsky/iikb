@@ -7,6 +7,8 @@ public final class Corrector {
     public let legacyHebrewCorpus: CorpusContextIndex?
     public let hebrewAdditionalCorpus: CorpusContextIndex?
     public let hebrewNativeSupplement: (any HebrewNativeSupplement)?
+    public let hebrewContextSupplement: (any HebrewContextSupplement)?
+    public let hebrewSpellingSupplement: (any HebrewSpellingSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
     public let hebrewPredictionMode: HebrewPredictionMode
     public let hebrewDomainLexicon: Lexicon?
@@ -69,6 +71,8 @@ public final class Corrector {
                 legacyHebrewCorpus: CorpusContextIndex? = nil,
                 hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
                 hebrewAdditionalCorpus: CorpusContextIndex? = nil,
+                hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
+                hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
                 hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil) {
         self.hebrewPredictionMode = hebrewPredictionMode
         self.hebrewDomainLexicon = hebrewDomainLexicon
@@ -77,6 +81,8 @@ public final class Corrector {
         self.legacyHebrewCorpus = legacyHebrewCorpus
         self.hebrewAdditionalCorpus = hebrewAdditionalCorpus
         self.hebrewNativeSupplement = hebrewNativeSupplement
+        self.hebrewContextSupplement = hebrewContextSupplement
+        self.hebrewSpellingSupplement = hebrewSpellingSupplement
         self.contextCandidates = contextCandidates
         self.source = source
         let strict = corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed
@@ -90,6 +96,8 @@ public final class Corrector {
                              corpusContext: corpusContext, hebrewValidity: hebrewValidity,
                              legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
                              hebrewAdditionalCorpus: hebrewAdditionalCorpus,
+                             hebrewContextSupplement: hebrewContextSupplement,
+                             hebrewSpellingSupplement: hebrewSpellingSupplement,
                              hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon)
         copy.reading = reading
         copy.unknown = unknown
