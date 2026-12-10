@@ -426,6 +426,7 @@
 "Couldn’t copy that file." = "לא ניתן להעתיק את הקובץ.";
 "Couldn’t copy that image." = "לא ניתן להעתיק את התמונה.";
 "Copied. Paste in the other app." = "הועתק. הדבק באפליקציה האחרת.";
+"Hold and drag, or tap to copy." = "לחיצה ממושכת וגרירה, או הקשה להעתקה.";
 "Photos enabled" = "הגישה לתמונות מופעלת";
 "Your allowed photos appear in the keyboard’s media menu." = "התמונות שאישרת יופיעו בתפריט המדיה של המקלדת.";
 "Import file" = "ייבוא קובץ";

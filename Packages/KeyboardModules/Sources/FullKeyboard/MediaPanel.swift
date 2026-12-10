@@ -6,7 +6,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// The approved direct media surface occupies the key grid, not a separate screen or a menu.
-final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, UICollectionViewDragDelegate {
     var fullAccess: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
@@ -26,6 +26,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private let notice = PanelNotice()
     private let status = UILabel()
     private let addFiles = UIButton(type: .system)
+    private let dragHint = UILabel()
     private let gridLayout = UICollectionViewFlowLayout()
     private lazy var files = UICollectionView(frame: .zero, collectionViewLayout: gridLayout)
     private var photos: PhotoGrid?
@@ -40,6 +41,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         files.alwaysBounceVertical = true
         files.dataSource = self
         files.delegate = self
+        files.dragDelegate = self
+        files.dragInteractionEnabled = false
         files.register(MediaFileCell.self, forCellWithReuseIdentifier: "file")
         gridLayout.minimumInteritemSpacing = 6
         gridLayout.minimumLineSpacing = 6
@@ -54,6 +57,14 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         addFiles.accessibilityIdentifier = "niv.media.importFiles"
         addFiles.addAction(UIAction { [weak self] _ in self?.onImportFiles() }, for: .touchUpInside)
         addSubview(addFiles)
+        dragHint.font = .systemFont(ofSize: 12, weight: .medium)
+        dragHint.text = KeyboardL10n.text("Hold and drag, or tap to copy.")
+        dragHint.textAlignment = .natural
+        dragHint.adjustsFontSizeToFitWidth = true
+        dragHint.minimumScaleFactor = 0.75
+        dragHint.isHidden = true
+        dragHint.accessibilityIdentifier = "niv.media.dragHint"
+        addSubview(dragHint)
         status.font = .systemFont(ofSize: 13, weight: .medium)
         status.textAlignment = .center
         status.adjustsFontSizeToFitWidth = true
@@ -95,6 +106,9 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         files.isHidden = true
         notice.isHidden = true
         addFiles.isHidden = true
+        dragHint.isHidden = true
+        files.dragInteractionEnabled = allowed && next == .files
+        dragHint.textColor = theme.candidate.ui
         guard let next else { return }
         guard allowed else {
             notice.show(KeyboardL10n.text("Media needs Full Access."), turnOn: true, oneRow: false, theme: theme)
@@ -109,6 +123,17 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 grid.permissionAction = KeyboardL10n.text("Allow Photos")
                 grid.onAllow = { [weak self] in self?.onAllowPhotos() }
                 grid.onTap = { [weak self] asset in self?.copyPhoto(asset) }
+                grid.onDrag = { [weak self] asset in
+                    guard let self, self.fullAccess(), self.mode == .photos, self.window != nil, !self.isHidden
+                    else { return [] }
+                    self.cancelCopy()
+                    return MediaDragPayload.photo(asset).map { [UIDragItem(itemProvider: $0)] } ?? []
+                }
+                grid.onAvailability = { [weak self] available in
+                    guard let self, self.mode == .photos else { return }
+                    self.dragHint.isHidden = !available
+                    self.setNeedsLayout()
+                }
                 insertSubview(grid, belowSubview: notice)
                 photos = grid
             }
@@ -147,6 +172,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         notice.show(entries.isEmpty ? KeyboardL10n.text("Choose files to show them directly here.") : nil,
             turnOn: entries.isEmpty, action: KeyboardL10n.text("Add Files"), oneRow: false, theme: theme)
         addFiles.isHidden = entries.isEmpty
+        dragHint.isHidden = entries.isEmpty
         var config = UIButton.Configuration.plain()
         config.title = KeyboardL10n.text("Add Files")
         config.image = UIImage(systemName: "plus.circle")
@@ -231,11 +257,18 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     override func layoutSubviews() {
         super.layoutSubviews()
         let area = bounds.insetBy(dx: 8, dy: 6)
-        let fileArea = addFiles.isHidden ? area : CGRect(x: area.minX, y: area.minY + 34,
-            width: area.width, height: max(1, area.height - 34))
-        addFiles.frame = CGRect(x: area.minX, y: area.minY, width: min(area.width, 180), height: 32)
+        let headerHeight: CGFloat = !addFiles.isHidden ? 34 : (!dragHint.isHidden ? 20 : 0)
+        let fileArea = CGRect(x: area.minX, y: area.minY + headerHeight,
+            width: area.width, height: max(1, area.height - headerHeight))
+        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let buttonWidth = min(180, area.width * 0.45)
+        addFiles.frame = CGRect(x: rtl ? area.maxX - buttonWidth : area.minX,
+            y: area.minY, width: buttonWidth, height: 32)
+        let hintInset = addFiles.isHidden ? 0 : buttonWidth + 8
+        dragHint.frame = CGRect(x: rtl ? area.minX : area.minX + hintInset,
+            y: area.minY, width: max(0, area.width - hintInset), height: headerHeight)
         files.frame = fileArea
-        photos?.frame = area
+        photos?.frame = fileArea
         notice.frame = area
         // Wide iPads show four cards per row; narrow windows show two.
         let columns = max(1, min(4, Int(area.width / 185)))
@@ -261,8 +294,21 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: false)
-        guard entries.indices.contains(indexPath.item) else { return }
+        guard !collectionView.hasActiveDrag, entries.indices.contains(indexPath.item) else { return }
         copyFile(entries[indexPath.item])
+    }
+
+    func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
+        at indexPath: IndexPath) -> [UIDragItem]
+    {
+        guard fullAccess(), mode == .files, window != nil, !isHidden, entries.indices.contains(indexPath.item)
+        else { return [] }
+        cancelCopy()
+        return [UIDragItem(itemProvider: MediaDragPayload.file(entries[indexPath.item], shelf: shelf))]
+    }
+
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 }
 
@@ -308,6 +354,7 @@ private final class MediaFileCell: UICollectionViewCell {
         accessibilityIdentifier = "niv.media.file." + entry.id.uuidString
         accessibilityLabel = entry.name
         accessibilityValue = size.text
+        accessibilityHint = KeyboardL10n.text("Hold and drag, or tap to copy.")
     }
 
     override func layoutSubviews() {

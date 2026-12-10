@@ -1,0 +1,71 @@
+import Foundation
+import KeyboardStore
+import Testing
+import UniformTypeIdentifiers
+
+@testable import FullKeyboard
+
+@MainActor
+struct MediaDragPayloadTests {
+    @Test func draggedFilePreservesNameTypeAndBytes() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let source = root.appending(path: "דוח original.pdf")
+        let bytes = Data("%PDF-1.7\\nNiv drag test\\n%%EOF".utf8)
+        try bytes.write(to: source)
+        let shelf = MediaShelf(folder: root.appending(path: "shelf"))
+        let entry = try shelf.add(source)
+        let provider = MediaDragPayload.file(entry, shelf: shelf)
+        #expect(provider.suggestedName == entry.name)
+        #expect(provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier))
+        let dropped = try await fileData(provider, type: entry.type)
+        #expect(dropped == bytes)
+        let direct = try await data(provider, type: entry.type)
+        #expect(direct == bytes)
+        #expect(shelf.entries() == [entry])
+    }
+
+    @Test func removingAnItemBeforeDropDoesNotExportStaleBytes() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let source = root.appending(path: "gone.txt")
+        try Data("removed".utf8).write(to: source)
+        let shelf = MediaShelf(folder: root.appending(path: "shelf"))
+        let entry = try shelf.add(source)
+        let provider = MediaDragPayload.file(entry, shelf: shelf)
+        try shelf.remove(entry)
+        await #expect(throws: (any Error).self) { try await fileData(provider, type: entry.type) }
+    }
+
+    @Test func filenamesRemainReadableButCannotEscapeTheExportFolder() {
+        #expect(MediaDragPayload.safeName("דוח.pdf", fallback: "File") == "דוח.pdf")
+        #expect(MediaDragPayload.safeName("report 2.pdf", fallback: "File") == "report 2.pdf")
+        for unsafe in ["", ".", "..", "../escape", "/absolute", "a/b", "a\\\\b", "a\\0b"] {
+            #expect(MediaDragPayload.safeName(unsafe, fallback: "File") == "File")
+        }
+    }
+
+    private func fileData(_ provider: NSItemProvider, type: String) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: type) { url, error in
+                do {
+                    guard let url else { throw error ?? CocoaError(.fileReadUnknown) }
+                    continuation.resume(returning: try Data(contentsOf: url))
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    private func data(_ provider: NSItemProvider, type: String) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
+                if let data { continuation.resume(returning: data) }
+                else { continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown)) }
+            }
+        }
+    }
+}

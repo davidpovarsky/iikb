@@ -161,8 +161,12 @@ final class ChatPhotos: NSObject {
 
 /// Your newest photos, about 110 points each across the width, drawn at the size they're shown so the grid costs the
 /// keyboard little memory; each picked one shows its number. Without access to the library it says so, and Allow Photos opens iikb to ask.
-final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
+final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDragDelegate {
     var onTap: (PHAsset) -> Void = { _ in }
+    var onDrag: ((PHAsset) -> [UIDragItem])? {
+        didSet { collection.dragInteractionEnabled = onDrag != nil }
+    }
+    var onAvailability: (Bool) -> Void = { _ in }
     /// The picked photos' asset ids, in order.
     var picked: () -> [String] = { [] }
     var onAllow: () -> Void = {}
@@ -189,6 +193,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         collection.backgroundColor = .clear
         collection.dataSource = self
         collection.delegate = self
+        collection.dragDelegate = self
+        collection.dragInteractionEnabled = false
         collection.register(PhotoCell.self, forCellWithReuseIdentifier: "photo")
         collection.accessibilityIdentifier = "iikb.chat.photos"
         notice.onTurnOn = { [unowned self] in onAllow() }
@@ -219,6 +225,7 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         guard allowed else {
             assets = nil
             collection.reloadData()
+            onAvailability(false)
             return
         }
         let options = PHFetchOptions()
@@ -226,6 +233,7 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         options.fetchLimit = Self.newest
         assets = PHAsset.fetchAssets(with: .image, options: options)
         collection.reloadData()
+        onAvailability((assets?.count ?? 0) > 0)
         if mediaShelfStyle && assets?.count == 0 {
             notice.show(KeyboardL10n.text("No photos available."), turnOn: false, oneRow: false, theme: theme)
         }
@@ -281,8 +289,21 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt path: IndexPath) {
         collectionView.deselectItem(at: path, animated: false)
-        guard let asset = assets?.object(at: path.item) else { return }
-        onTap(asset)
+        guard !collectionView.hasActiveDrag, let assets, path.item < assets.count else { return }
+        onTap(assets.object(at: path.item))
+    }
+
+    func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
+        at indexPath: IndexPath) -> [UIDragItem]
+    {
+        guard mediaShelfStyle, let onDrag, let assets, indexPath.item < assets.count else { return [] }
+        let access = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        guard access == .authorized || access == .limited else { return [] }
+        return onDrag(assets.object(at: indexPath.item))
+    }
+
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 }
 
@@ -339,6 +360,7 @@ private final class PhotoCell: UICollectionViewCell {
     /// Its number once picked, ringed in white like the empty circle; with `full`, ten picked, the rest dim.
     func mediaStyle(_ enabled: Bool) {
         media = enabled
+        accessibilityHint = enabled ? KeyboardL10n.text("Hold and drag, or tap to copy.") : nil
         contentView.layer.cornerRadius = enabled ? 9 : 0
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = enabled
