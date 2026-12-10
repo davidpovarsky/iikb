@@ -1,47 +1,65 @@
 import Foundation
 import Security
 
-/// The app and extension share only this pilot access code via the existing App Group Keychain.
+nonisolated public struct NivCloudSession: Codable, Sendable {
+    public let token: String
+    public let expiresAt: Date
+
+    public init(token: String, expiresAt: Date) {
+        self.token = token
+        self.expiresAt = expiresAt
+    }
+
+    public var isValid: Bool {
+        token.utf8.count == 43 && token.utf8.allSatisfy {
+            (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
+        } && expiresAt.timeIntervalSinceNow > 0
+    }
+}
+
+/// Installation-scoped credential, available to the containing app and extension only.
 nonisolated public enum NivCloudAccess {
-    private static var query: [String: Any] {
+    private static func query(account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: "com.itorah.niv.cloud-prediction",
-         kSecAttrAccount as String: "pilot",
+         kSecAttrAccount as String: account,
          kSecAttrAccessGroup as String: AppGroup.id,
          kSecAttrSynchronizable as String: false]
     }
 
-    public static func valid(_ code: String) -> Bool {
-        code.utf8.count == 43 && code.utf8.allSatisfy {
-            (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
-        }
-    }
-
-    public static func load() -> String? {
-        var attributes = query
+    public static func session() -> NivCloudSession? {
+        var attributes = query(account: "installation-v2")
         attributes[kSecReturnData as String] = true
         attributes[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         guard SecItemCopyMatching(attributes as CFDictionary, &result) == errSecSuccess,
-            let data = result as? Data, let code = String(data: data, encoding: .utf8), valid(code)
+            let data = result as? Data, let session = try? JSONDecoder().decode(NivCloudSession.self, from: data),
+            session.isValid
         else { return nil }
-        return code
+        return session
     }
 
+    public static func load() -> String? { session()?.token }
+
     @discardableResult
-    public static func save(_ code: String) -> Bool {
-        guard valid(code) else { return false }
-        let values: [String: Any] = [kSecValueData as String: Data(code.utf8),
+    public static func save(_ session: NivCloudSession) -> Bool {
+        guard session.isValid, let data = try? JSONEncoder().encode(session) else { return false }
+        let key = query(account: "installation-v2")
+        let values: [String: Any] = [kSecValueData as String: data,
                                     kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-        let status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
+        let status = SecItemUpdate(key as CFDictionary, values as CFDictionary)
         if status == errSecSuccess { return true }
         guard status == errSecItemNotFound else { return false }
-        return SecItemAdd(query.merging(values) { _, new in new } as CFDictionary, nil) == errSecSuccess
+        return SecItemAdd(key.merging(values) { _, new in new } as CFDictionary, nil) == errSecSuccess
     }
 
     @discardableResult
     public static func remove() -> Bool {
-        let status = SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query(account: "installation-v2") as CFDictionary)
         return status == errSecSuccess || status == errSecItemNotFound
+    }
+
+    public static func removeLegacyCode() {
+        SecItemDelete(query(account: "pilot") as CFDictionary)
     }
 }

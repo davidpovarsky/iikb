@@ -245,6 +245,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        NivCloudRegistration.shared.sync()
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         let allowed = photos == .authorized || photos == .limited
         if Dictation.photosAllowed != allowed {
