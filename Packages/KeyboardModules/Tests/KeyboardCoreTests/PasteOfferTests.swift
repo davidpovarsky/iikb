@@ -39,6 +39,31 @@ struct PasteOfferTests {
         #expect(engine.pasteOffer == nil)
     }
 
+    @Test func plainPastePreservesUnicodeWhitespaceAndRepeatedMentions() {
+        var (engine, document) = engine()
+        let original = "שלום  @SentinelX @SentinelX\nEnglish\t🖼️ "
+        engine.handle(.paste(original), in: document)
+        #expect(document.text == original)
+        #expect(engine.pasteOffer == nil)
+    }
+
+    @Test func imageFileAndFormattedOffersAreNeverPlainText() {
+        var (engine, _) = engine()
+        for kind in [Copied.Kind.image, .file, .formattedText, .other] {
+            engine.copied = Copied(text: nil, kind: kind)
+            #expect(engine.pasteOffer?.kind == kind)
+            #expect(kind.requiresSystemPaste)
+        }
+        #expect(!Copied.Kind.text.requiresSystemPaste)
+        #expect(!Copied.Kind.link.requiresSystemPaste)
+    }
+
+    @Test func privateFieldsNeverOfferClipboardContent() {
+        var (engine, _) = engine()
+        engine.update(.init(isPrivate: true))
+        #expect(engine.pasteOffer == nil)
+    }
+
     @Test func anOpenPanelOffersNothing() {
         var (engine, document) = engine()
         engine.handle(.panel(.clipboard), in: document)

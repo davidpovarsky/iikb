@@ -67,6 +67,7 @@ public final class SuggestionBar: UIView {
     public var onSplit: (Bool) -> Void = { _ in }
     public var onEdit: (Edit) -> Void = { _ in }
     public var onPaste: () -> Void = {}
+    public var onPasteDrag: () -> [UIDragItem] = { [] }
     /// A chat's pill was tapped, by its index.
     public var onChat: (Int) -> Void = { _ in }
     /// A writing style was picked in the bar, by its index, or nil to follow the default again.
@@ -251,6 +252,7 @@ public final class SuggestionBar: UIView {
             addSubview(divider)
         }
         pasteOffer.addAction(UIAction { [unowned self] _ in onPaste() }, for: .touchUpInside)
+        pasteOffer.onDrag = { [weak self] in self?.onPasteDrag() ?? [] }
         addSubview(pasteOffer)
         for (edit, button) in editButtons {
             button.addAction(UIAction { [unowned self] _ in onEdit(edit) }, for: .touchUpInside)
@@ -479,8 +481,8 @@ public final class SuggestionBar: UIView {
         refresh()
     }
 
-    public func update(paste copied: Copied?, theme: KeyboardTheme) {
-        if let copied { pasteOffer.configure(copied, theme: theme) }
+    public func update(paste copied: Copied?, theme: KeyboardTheme, thumbnail: UIImage? = nil) {
+        if let copied { pasteOffer.configure(copied, theme: theme, thumbnail: thumbnail) }
         guard copied != self.copied else { return }
         self.copied = copied
         refresh()

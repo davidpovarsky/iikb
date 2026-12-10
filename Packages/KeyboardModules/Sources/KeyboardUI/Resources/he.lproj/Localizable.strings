@@ -482,3 +482,11 @@
 "System-inspired keys that adapt to light and dark appearance." = "מקשים בסגנון המערכת, המותאמים למראה בהיר וכהה.";
 
 "Back to Keyboard" = "חזרה למקלדת";
+
+"Formatted Text" = "מלל מעוצב";
+"File" = "קובץ";
+"Clipboard Content" = "תוכן מלוח ההעתקה";
+"System Paste" = "הדבקת מערכת";
+"Clipboard empty or unavailable. Use the app’s Paste menu." = "לוח ההעתקה ריק או אינו זמין. השתמש בתפריט ההדבקה של היישום.";
+"Use the app’s Paste menu or ⌘V to keep the original format." = "לשמירת הפורמט המקורי, השתמש בתפריט ההדבקה של היישום או ב־⌘V.";
+"Drag to a supported app or use its Paste menu." = "גרור ליישום תומך או השתמש בתפריט ההדבקה שלו.";

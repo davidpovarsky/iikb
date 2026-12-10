@@ -63,6 +63,36 @@ public final class ClipboardStore {
         return unread >= 2 || (unread == 1 && history.items.isEmpty)
     }
 
+    /// Inspect representations only. Never retrieve or persist data to decide whether to show the paste affordance.
+    public static func pasteOffer(_ pasteboard: UIPasteboard = .general) -> Copied? {
+        let identifiers = pasteboard.types(forItemSet: nil)?.flatMap { $0 } ?? pasteboard.types
+        guard !identifiers.contains(where: concealed.contains) else { return nil }
+        let types = identifiers.compactMap { UTType($0) }
+        if pasteboard.numberOfItems > 1 { return .init(text: nil, kind: .other) }
+        if types.contains(where: {
+            $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
+                || $0.conforms(to: .audiovisualContent)
+        }) { return .init(text: nil, kind: .file) }
+        if pasteboard.hasImages || types.contains(where: { $0.conforms(to: .image) }) {
+            return .init(text: nil, kind: .image)
+        }
+        if types.contains(where: {
+            $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .html)
+        }) { return .init(text: nil, kind: .formattedText) }
+        // App-specific representations (e.g. mentions or rich links) must not be flattened to their string fallback.
+        let hasOther = identifiers.contains { identifier in
+            guard let type = UTType(identifier) else { return true }
+            return !type.conforms(to: .plainText) && !type.conforms(to: .url)
+        }
+        if pasteboard.hasURLs {
+            return .init(text: nil, kind: hasOther ? .formattedText : .link)
+        }
+        if pasteboard.hasStrings {
+            return .init(text: nil, kind: hasOther ? .formattedText : .text)
+        }
+        return identifiers.isEmpty ? nil : .init(text: nil, kind: .other)
+    }
+
     /// Keeps what's on the clipboard if it changed since the keyboard last looked, then says whether it had, with what it
     /// kept of it.
     public func catchUp(

@@ -1,7 +1,10 @@
 import KeyboardCore
 import UIKit
 
-final class PasteOffer: UIControl {
+final class PasteOffer: UIControl, UIDragInteractionDelegate {
+    var onDrag: () -> [UIDragItem] = { [] }
+    private lazy var drag = UIDragInteraction(delegate: self)
+    private let image = UIImageView()
     private let title = UILabel()
     private let subtitle = UILabel()
     private let pill = UIView()
@@ -20,7 +23,13 @@ final class PasteOffer: UIControl {
         subtitle.font = .systemFont(ofSize: 13)
         subtitle.textAlignment = .center
         subtitle.text = KeyboardL10n.text("Paste")
-        [pill, title, subtitle].forEach(addSubview)
+        image.contentMode = .scaleAspectFit
+        image.clipsToBounds = true
+        image.layer.cornerRadius = 4
+        image.isUserInteractionEnabled = false
+        [pill, image, title, subtitle].forEach(addSubview)
+        drag.isEnabled = false
+        addInteraction(drag)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -29,17 +38,38 @@ final class PasteOffer: UIControl {
         didSet { pill.isHidden = !isHighlighted }
     }
 
-    func configure(_ copied: Copied, theme: KeyboardTheme) {
+    func configure(_ copied: Copied, theme: KeyboardTheme, thumbnail: UIImage? = nil) {
         self.theme = theme
         let text = copied.text.map { $0.split(whereSeparator: \.isNewline).joined(separator: " ") }
-        title.text = text?.trimmingCharacters(in: .whitespaces)
-        title.isHidden = text == nil
-        subtitle.font = .systemFont(ofSize: text == nil ? 17 : 13)
+        let rich = copied.kind.requiresSystemPaste
+        let kind: (name: String?, symbol: String?)
+        switch copied.kind {
+        case .text: kind = (nil, nil)
+        case .link: kind = ("Link", "link")
+        case .formattedText: kind = ("Formatted Text", "doc.richtext")
+        case .image: kind = ("Image", "photo")
+        case .file: kind = ("File", "doc")
+        case .other: kind = ("Clipboard Content", "list.clipboard")
+        }
+        title.text = text?.trimmingCharacters(in: .whitespaces) ?? kind.name.map(KeyboardL10n.text)
+        title.isHidden = title.text == nil
+        image.image = (copied.kind == .image ? thumbnail : nil)
+            ?? kind.symbol.flatMap { UIImage(systemName: $0) }
+        image.tintColor = theme.label.ui
+        image.isHidden = image.image == nil
+        subtitle.text = KeyboardL10n.text(rich ? "System Paste" : "Paste")
+        subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
-        subtitle.textColor = text == nil ? theme.label.ui : theme.candidate.ui
+        subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
         pill.backgroundColor = theme.candidatePill.ui
-        accessibilityLabel = title.text.map { "Paste \($0.prefix(100))" } ?? "Paste"
+        drag.isEnabled = rich
+        accessibilityLabel = [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
+        accessibilityHint = rich ? KeyboardL10n.text("Drag to a supported app or use its Paste menu.") : nil
         setNeedsLayout()
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        onDrag()
     }
 
     override func layoutSubviews() {
@@ -47,7 +77,17 @@ final class PasteOffer: UIControl {
         let scale = traitCollection.displayScale
         pill.frame = bounds.insetBy(dx: 8 / 3, dy: 2)
         pill.layer.cornerRadius = pill.bounds.height / 2
-        let inset = bounds.insetBy(dx: 12, dy: 0)
+        var inset = bounds.insetBy(dx: 12, dy: 0)
+        if !image.isHidden {
+            let side = min(30, max(0, inset.height - 6))
+            let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let x = rtl ? inset.maxX - side : inset.minX
+            image.frame = CGRect(x: x, y: inset.midY - side / 2, width: side, height: side)
+            if !rtl { inset.origin.x += side + 6 }
+            inset.size.width = max(0, inset.width - side - 6)
+        } else {
+            image.frame = .zero
+        }
         guard !title.isHidden, let top = title.font, let bottom = subtitle.font else {
             subtitle.frame = inset
             return
