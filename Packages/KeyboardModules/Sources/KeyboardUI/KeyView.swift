@@ -30,7 +30,11 @@ final class KeyView: UIView {
         didSet {
             guard isFlicked != oldValue, let secondary = shown.secondary, case .letter(let primary) = shown.content
             else { return }
-            label.text = isFlicked ? secondary : primary
+            let text = isFlicked ? secondary : primary
+            label.text = text
+            if let metrics, metrics.hebrewLetterScale != 1, shown.secondaryIsDimmed {
+                label.font = KeyboardFont.letter(metrics.letterSize(for: text) * (theme.keyShape?.letterScale ?? 1))
+            }
             secondaryLabel.isHidden = isFlicked
             setNeedsLayout()
         }
@@ -88,7 +92,7 @@ final class KeyView: UIView {
         switch shown.content {
         case .letter(let text):
             label.text = text
-            label.font = KeyboardFont.letter(metrics.letterSize * (shape?.letterScale ?? 1))
+            label.font = KeyboardFont.letter(metrics.letterSize(for: text) * (shape?.letterScale ?? 1))
             icon.image = nil
         case .text(let text):
             label.text = text
@@ -184,7 +188,7 @@ final class KeyView: UIView {
     }
 
     /// The symbol in its light appearance's shape, since iOS draws some filled in dark (`face.smiling`); the key tints it.
-    private static func symbol(_ name: String, size: CGFloat) -> UIImage? {
+    static func symbol(_ name: String, size: CGFloat) -> UIImage? {
         let light = UITraitCollection(userInterfaceStyle: .light)
         let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: .regular).withTraitCollection(light)
         guard let image = UIImage(systemName: name, withConfiguration: configuration) else { return nil }

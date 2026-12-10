@@ -135,6 +135,13 @@ public final class KeyboardView: UIView {
                     if micKey.superview !== self { addSubview(micKey) }
                     micKey.usesMicrophoneGlyph = faceContext.device != .phone
                     micKey.corner = metrics.cornerRadius
+                    micKey.padGlyphPlacement =
+                        faceContext.device == .pad && faceContext.language == .hebrew
+                        ? MicButton.PadGlyphPlacement(
+                            symbolSize: metrics.symbolSize,
+                            edgeInset: CGSize(width: metrics.edgeInset.width, height: metrics.edgeInset.height),
+                            trailing: view.center.x > bounds.midX)
+                        : nil
                     micKey.bounds.size = view.frame.size
                     micKey.center = CGPoint(x: view.frame.midX, y: view.frame.midY)
                 }
