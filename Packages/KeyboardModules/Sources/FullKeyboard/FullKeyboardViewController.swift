@@ -12,6 +12,8 @@ open class FullKeyboardViewController: UIInputViewController {
     private let keyboardView = KeyboardView()
     private var observers: [Int32] = []
     private var pasteboardObservers: [NSObjectProtocol] = []
+    // Production uses the system clipboard. In-process tests use a private named pasteboard.
+    var clipboardBoard: UIPasteboard { .general }
     private var offeredClipboardChange: Int?
     private var pasteThumbnail: UIImage?
     private var explicitMedia: (change: Int, offer: Copied)?
@@ -446,7 +448,7 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.onEdit = { [unowned self] in edit($0) }
         suggestionBar.onPaste = { [unowned self] in
             guard hasFullAccess, !textDocumentProxy.isPrivate,
-                offeredClipboardChange == UIPasteboard.general.changeCount
+                offeredClipboardChange == clipboardBoard.changeCount
             else {
                 refreshPasteOffer()
                 return render()
@@ -628,7 +630,7 @@ open class FullKeyboardViewController: UIInputViewController {
         clicks.refresh()
         if hasFullAccess, !textDocumentProxy.isPrivate {
             refreshPasteOffer()
-            clipboard.catchUp { [weak self] _, kept in
+            clipboard.catchUp(clipboardBoard) { [weak self] _, kept in
                 guard let self, isShown else { return }
                 if kept != nil { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true) }
                 else if clipboard.refused { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false) }
@@ -1219,7 +1221,7 @@ open class FullKeyboardViewController: UIInputViewController {
             return closePanel()
         }
         menuOpen.toggle()
-        if menuOpen, hasFullAccess { clipboard.catchUp() }
+        if menuOpen, hasFullAccess { clipboard.catchUp(clipboardBoard) }
         if menuOpen, hasChats { chats.start(opening: false) }
         if !menuOpen, line == nil { chats.stop() }
         render()
@@ -1380,7 +1382,7 @@ open class FullKeyboardViewController: UIInputViewController {
             explicitMedia = nil
             return
         }
-        let board = UIPasteboard.general
+        let board = clipboardBoard
         let change = board.changeCount
         guard offeredClipboardChange != change else { return }
         offeredClipboardChange = change
@@ -1403,7 +1405,7 @@ open class FullKeyboardViewController: UIInputViewController {
         guard isShown, hasFullAccess, !textDocumentProxy.isPrivate,
             engine.pasteOffer?.kind.requiresSystemPaste == true
         else { return [] }
-        let board = UIPasteboard.general
+        let board = clipboardBoard
         guard offeredClipboardChange == board.changeCount,
             explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
         else { return [] }
@@ -1417,8 +1419,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let selected = !(hostField.selected.isEmpty && engine.text.selected.isEmpty)
         return .init(
             cut: selected, copy: selected,
-            paste: !textDocumentProxy.isPrivate && (ClipboardStore.pasteOffer() != nil
-                || explicitMedia?.change == UIPasteboard.general.changeCount))
+            paste: !textDocumentProxy.isPrivate && (ClipboardStore.pasteOffer(clipboardBoard) != nil
+                || explicitMedia?.change == clipboardBoard.changeCount))
     }
 
     private var selection: String {
@@ -1436,7 +1438,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         if edit == .paste {
             guard !textDocumentProxy.isPrivate else { return render() }
-            let board = UIPasteboard.general
+            let board = clipboardBoard
             guard let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
                 ?? ClipboardStore.pasteOffer(board)
             else {
@@ -1460,8 +1462,8 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         let text = selection
         if !text.isEmpty {
-            UIPasteboard.general.string = text
-            clipboard.catchUp()
+            clipboardBoard.string = text
+            clipboard.catchUp(clipboardBoard)
             if edit == .cut { engine.perform(.delete, in: document) }
         }
         render()

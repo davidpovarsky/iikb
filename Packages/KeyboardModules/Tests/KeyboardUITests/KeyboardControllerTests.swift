@@ -12,14 +12,14 @@ import UniformTypeIdentifiers
 struct KeyboardControllerTests {
     /// Exercise the actual controller, bar and input proxy in a dedicated simulator.
     @Test func clipboardOfferRecoversTextInsertionAndShowsAnActualImage() async throws {
-        let board = UIPasteboard.general
+        let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
         board.setItems([[
             UTType.utf8PlainText.identifier: text,
             "com.example.mention": Data([1, 2, 3]),
         ]])
-        let keyboard = try Keyboard()
+        let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
         let original = board.changeCount
@@ -35,7 +35,7 @@ struct KeyboardControllerTests {
             context.fill(CGRect(x: 0, y: 0, width: 320, height: 200))
         }
         board.setData(png, forPasteboardType: UTType.png.identifier)
-        let imageKeyboard = try Keyboard()
+        let imageKeyboard = try Keyboard(pasteboard: board)
         imageKeyboard.allowsFullAccess = true
         imageKeyboard.textDidChange(nil)
         let imageOffer = try #require(Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
@@ -223,12 +223,15 @@ private final class Frame: NSObject {
 @MainActor
 private final class Keyboard: FullKeyboardViewController {
     let field: Field
+    private let testPasteboard: UIPasteboard
+    override var clipboardBoard: UIPasteboard { testPasteboard }
     var allowsFullAccess = false
 
     override var textDocumentProxy: any UITextDocumentProxy { field }
     override var hasFullAccess: Bool { allowsFullAccess }
 
-    init(_ text: String = "") throws {
+    init(_ text: String = "", pasteboard: UIPasteboard = .withUniqueName()) throws {
+        testPasteboard = pasteboard
         field = Field(text)
         super.init(nibName: nil, bundle: nil)
         loadViewIfNeeded()
