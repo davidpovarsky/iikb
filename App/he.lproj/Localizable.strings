@@ -474,3 +474,10 @@
 "Couldn’t stop dictation. Check the mic in Niv." = "לא התקבל אישור עצירה. בדוק את המיקרופון בניב.";
 "Couldn’t start dictation. Turn on the mic in Niv." = "ההכתבה לא התחילה. הפעל את המיקרופון בניב.";
 "Open Niv to prepare dictation for this language" = "פתח את ניב להכנת ההכתבה בשפה זו";
+
+"Apple-style" = "בסגנון אפל";
+"System-inspired keys that adapt to light and dark appearance." = "מקשים בסגנון המערכת, המותאמים למראה בהיר וכהה.";
+
+"Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses." = "ניב היא בקוד פתוח. הקוד שלה ברישיון MIT; לספריות ולנתונים ממקורות אחרים יש רישיונות נפרדים.";
+"KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "KenLM ברישיון LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
+"Source and Third-Party Licenses" = "קוד מקור ורישיונות צד שלישי";
