@@ -19,6 +19,7 @@ public struct KeyboardMetrics: Hashable, Sendable {
     public var cornerRadius: Double
     public var roundness = KeyRoundness.standard
     public var letterSize: Double
+    public var hebrewLetterScale: Double = 1
     public var labelSize: Double
     public var secondarySize: Double
     public var symbolSize: Double
@@ -49,6 +50,11 @@ public struct KeyboardMetrics: Hashable, Sendable {
     /// on an iPad they sit in the same rows as tab, shift and return, and smaller they read as a size off.
     public var wordsAsGlyphs = false
     public var toolbar = Toolbar.phone
+
+    public func letterSize(for glyph: String) -> Double {
+        let isHebrewLetter = glyph.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
+        return isHebrewLetter ? letterSize * hebrewLetterScale : letterSize
+    }
 
     public var grid: GridMetrics {
         GridMetrics(
@@ -105,6 +111,15 @@ extension KeyboardMetrics {
             split: context.isSplit)
         if context.device == .phone, !context.isLandscape {
             metrics = metrics.fitted(screen: screen.width, window: window)
+        }
+        if (context.device == .pad || context.device == .compactPad),
+            context.letters == .hebrew, context.layer == .letters
+        {
+            let scale = metrics.letterSize / 22
+            metrics.hebrewLetterScale = 25.0 / 22.0
+            metrics.secondarySize += scale
+            metrics.secondaryCapTop -= 0.5 * scale
+            metrics.letterBaselineInset += 1.5 * scale
         }
         metrics.roundness = context.keyRoundness
         let layout = Layouts.layout(for: context)

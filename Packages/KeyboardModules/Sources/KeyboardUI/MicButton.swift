@@ -62,6 +62,19 @@ public final class MicButton: UIControl {
             setNeedsLayout()
         }
     }
+    struct PadGlyphPlacement: Equatable {
+        var symbolSize: CGFloat
+        var edgeInset: CGSize
+        var trailing: Bool
+    }
+
+    var padGlyphPlacement: PadGlyphPlacement? {
+        didSet {
+            guard padGlyphPlacement != oldValue else { return }
+            glyphSide = 0
+            setNeedsLayout()
+        }
+    }
     private var voice: CGFloat = 0
     private var nativePadKey: Bool { corner != nil && usesMicrophoneGlyph }
 
@@ -337,13 +350,25 @@ public final class MicButton: UIControl {
             y: (bounds.height - side) / 2, width: side, height: side)
         if glyphSide != side, side > 0 {
             glyphSide = side
-            glyph.image = Self.symbol(usesMicrophoneGlyph ? "mic" : "waveform", side: side, ratio: 0.54, largest: 17)
+            if let placement = padGlyphPlacement, nativePadKey {
+                glyph.image = KeyView.symbol("mic", size: placement.symbolSize)
+            } else {
+                glyph.image = Self.symbol(usesMicrophoneGlyph ? "mic" : "waveform", side: side, ratio: 0.54, largest: 17)
+            }
             stop.image = Self.symbol("stop.fill", side: side, ratio: 0.43, largest: 13)
             check.image = Self.symbol("checkmark", side: side, ratio: 0.43, largest: 13)
         }
         for view in [glyph, stop] {
             view.bounds.size = end.size
             view.center = CGPoint(x: end.midX, y: end.midY)
+        }
+        if let placement = padGlyphPlacement, nativePadKey, let image = glyph.image {
+            let size = image.size
+            let x = placement.trailing ? bounds.width - placement.edgeInset.width - size.width : placement.edgeInset.width
+            let y = bounds.height - placement.edgeInset.height - size.height
+            let frame = CGRect(x: x, y: y, width: size.width, height: size.height).rounded(scale: traitCollection.displayScale)
+            glyph.bounds.size = size
+            glyph.center = CGPoint(x: frame.midX, y: frame.midY)
         }
         spinner.center = CGPoint(x: end.midX, y: end.midY)
         for view in [ring, check] {
