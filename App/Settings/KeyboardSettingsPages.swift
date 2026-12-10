@@ -320,6 +320,13 @@ struct TypingSettings: View {
             }
             ToggleRow(title: LabL10n.text("Slide to Type"), isOn: model.binding(\.slideToType))
         }
+        if ThisDevice.isPad {
+            Box(footer: LabL10n.text("With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard.")) {
+                ToggleRow(title: LabL10n.text("Suggestions with Physical Keyboard"),
+                    isOn: model.binding(\.showSuggestionsWithHardwareKeyboard))
+                    .accessibilityIdentifier("niv.hardwareSuggestions")
+            }
+        }
         Box(footer: LabL10n.text("Smart Punctuation curls quotes and turns two hyphens into a dash.")) {
             ToggleRow(title: LabL10n.text("Smart Punctuation"), isOn: model.binding(\.smartPunctuation))
             ToggleRow(title: LabL10n.text("Enable Caps Lock"), detail: "Double-tap shift.", isOn: model.binding(\.capsLock))

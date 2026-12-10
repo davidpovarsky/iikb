@@ -1,3 +1,5 @@
-# Niv compact keyboard acceptance
+# Niv hardware keyboard and toolbar acceptance
 
-Independent iOS host app and XCUITest probe for the iPad suggestions-only experiment. Generate the harness project with XcodeGen, install and enable the Niv extension on a dedicated iPad simulator, then run the NivCompactProbe tests. The external text-entry scenario uses XCTest synthetic input, not a connected physical keyboard. A real iPad hardware-keyboard test remains necessary. This harness is not part of the shipping app.
+Generate this independent iOS host with XcodeGen and install Niv on a dedicated iPad simulator with Full Access enabled through Settings. NivCompactProbe verifies the dynamic More / Back to Keyboard control, absence of the old presentation selector, preference persistence and full keyboard recovery when no physical keyboard is connected. The host displays its public GCKeyboard connection observation; a skipped test is not a pass.
+
+Physical iPad acceptance is separate: connect a hardware keyboard with the new Typing setting disabled and verify Niv is dismissed without losing usable hardware input; enable it and verify the suggestions-only row when iPadOS actually presents the extension; disconnect in both states and verify the normal keyboard when iPadOS presents it. Test typing and selecting a suggestion. Public keyboard extensions cannot force iPadOS to launch their UI, and host dismissal behavior must be verified on the device. Synthetic text entry is not proof of a physical keyboard connection.

@@ -6,103 +6,101 @@ final class NivCompactProbe: XCTestCase {
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "iikb." + id).firstMatch
     }
-    private func start(hebrew: Bool) {
+
+    private func start() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launch()
-        XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(field.waitForExistence(timeout: 15))
+        let hardware = app.staticTexts["qa.hardwareState"]
+        XCTAssertTrue(hardware.exists)
+        try XCTSkipIf(hardware.label != "No physical keyboard", "This simulator check requires a disconnected physical keyboard.")
         field.tap()
-        let persistedExpand = element("expandKeys")
-        if persistedExpand.exists { persistedExpand.tap() }
         let language = element("language")
-        if !language.waitForExistence(timeout: 5) {
-            for _ in 0..<3 {
-                let globe = app.buttons.matching(identifier: "emoji").firstMatch
-                guard globe.waitForExistence(timeout: 5) else { break }
-                globe.tap()
-                if language.waitForExistence(timeout: 5) { break }
-            }
+        if !language.waitForExistence(timeout: 4) {
+            let globe = app.buttons.matching(identifier: "emoji").firstMatch
+            if globe.exists && globe.isHittable { globe.tap() }
         }
         XCTAssertTrue(language.waitForExistence(timeout: 10), app.debugDescription)
-        if !element(hebrew ? "ש" : "a").exists { language.tap() }
-        XCTAssertTrue(element(hebrew ? "ש" : "a").waitForExistence(timeout: 10))
+        if !element("ש").exists { language.tap() }
+        XCTAssertTrue(element("ש").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("keyboardPresentation").exists)
+        XCTAssertFalse(element("expandKeys").exists)
     }
-    private func typeKeys(_ s: String) {
-        for c in s {
-            let key = element(c == " " ? "space" : String(c))
-            XCTAssertTrue(key.waitForExistence(timeout: 5))
-            key.tap()
-        }
-    }
-    private func expectText(_ text: String) {
-        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 10), .completed, "Expected \(text); got \(field.value ?? "")")
-    }
+
     private func screenshot(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
     }
-    private func suggestions() -> [String] {
-        (0..<3).compactMap {
-            let slot = element("suggestion.\($0)")
-            return slot.exists && !slot.label.isEmpty ? slot.label : nil
+
+    func testMoreAndMediaReturnToKeyboard() throws {
+        try start()
+        let more = element("more")
+        let letter = element("ש")
+        XCTAssertTrue(more.waitForExistence(timeout: 8))
+        let original = more.label
+        screenshot("normal-toolbar")
+        more.tap()
+        let returnLabel = NSPredicate(format: "label IN %@", ["Back to Keyboard", "חזרה למקלדת"])
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returnLabel, object: more)], timeout: 8), .completed)
+        XCTAssertFalse(letter.exists && letter.isHittable)
+        XCTAssertEqual(app.descendants(matching:.any).matching(identifier:"iikb.more").count, 1)
+        screenshot("extensions-return-icon")
+        more.tap()
+        XCTAssertTrue(letter.waitForExistence(timeout: 8))
+        XCTAssertTrue(letter.isHittable)
+        XCTAssertEqual(more.label, original)
+        let files = app.descendants(matching:.any).matching(identifier:"niv.media.files").firstMatch
+        XCTAssertTrue(files.exists && files.isHittable)
+        files.tap()
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returnLabel, object: more)], timeout: 8), .completed)
+        XCTAssertFalse(letter.exists && letter.isHittable)
+        screenshot("files-return-icon")
+        more.tap()
+        XCTAssertTrue(letter.waitForExistence(timeout: 8) && letter.isHittable)
+        XCTAssertEqual(more.label, original)
+        screenshot("keyboard-restored")
+        print("NIV_DYNAMIC_RETURN_PASS")
+    }
+
+    func testPreferencePersistsAndNeverHidesDisconnectedKeyboard() throws {
+        let niv=XCUIApplication(bundleIdentifier:"com.itorah.niv")
+        XCUIDevice.shared.orientation = .portrait
+        niv.launchArguments=["-iikbSettings","typing","-AppleLanguages","(en)"]
+        niv.launch()
+        let option=niv.switches.matching(identifier:"niv.hardwareSuggestions").firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 12),niv.debugDescription)
+        let initial=option.value as? String
+        XCTAssertTrue(["0","1"].contains(initial ?? ""))
+        func choose(_ value:String) {
+            if (option.value as? String) != value { option.tap() }
+            XCTAssertEqual(option.value as? String,value)
         }
-    }
-    private func collapse(_ letter: String) {
-        let fullBar = element("more")
-        let oldKey = element(letter)
-        XCTAssertTrue(fullBar.waitForExistence(timeout: 8))
-        print("FULL_GEOMETRY|bar=\(fullBar.frame)|key=\(oldKey.frame)")
-        screenshot("full-before")
-        let button = element("keyboardPresentation")
-        XCTAssertTrue(button.waitForExistence(timeout: 8), app.debugDescription)
-        button.tap()
-        let choice = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label IN %@", ["Suggestions Only", "הצעות בלבד"])).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 8), app.debugDescription)
-        choice.tap()
-        let expand = element("expandKeys")
-        XCTAssertTrue(expand.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(expand.isHittable)
-        XCTAssertFalse(oldKey.exists && oldKey.isHittable)
-        print("COMPACT_GEOMETRY|bar=\(expand.frame)|suggestions=\(suggestions())")
-        screenshot("compact")
-    }
-    private func expand(_ letter: String) {
-        element("expandKeys").tap()
-        XCTAssertTrue(element(letter).waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(element(letter).isHittable)
-        XCTAssertFalse(element("expandKeys").exists)
-        screenshot("expanded")
-    }
-    func testHebrewCollapseAndSuggestionInsertion() {
-        start(hebrew: true)
-        typeKeys("אני רו")
-        expectText("אני רו")
-        let word = app.descendants(matching:.any).matching(NSPredicate(format:"identifier BEGINSWITH %@ AND label == %@","iikb.suggestion.","רוצה")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 12), app.debugDescription)
-        collapse("ש")
-        XCTAssertTrue(word.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(word.isHittable)
-        word.tap()
-        expectText("אני רוצה ")
-        expand("ש")
-        print("NIV_COMPACT_HEBREW_PASS")
-    }
-    func testSyntheticExternalTypingInCompactMode() {
-        start(hebrew: false)
-        collapse("a")
-        field.typeText("hel")
-        expectText("hel")
-        let word = app.descendants(matching:.any).matching(NSPredicate(format:"identifier BEGINSWITH %@ AND label == %@","iikb.suggestion.","hello")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 12), "Synthetic input accepted by host but Niv suggestions: \(suggestions())")
-        screenshot("synthetic-external-input")
-        word.tap()
-        expectText("hello ")
-        expand("a")
-        print("NIV_COMPACT_SYNTHETIC_INPUT_PASS")
+        choose("1")
+        screenshot("hardware-suggestions-enabled")
+        niv.terminate()
+        niv.launch()
+        XCTAssertTrue(option.waitForExistence(timeout:12))
+        XCTAssertEqual(option.value as? String,"1")
+        niv.terminate()
+        try start()
+        screenshot("full-keyboard-disconnected-enabled")
+        app.terminate()
+        niv.launch()
+        XCTAssertTrue(option.waitForExistence(timeout:12))
+        choose("0")
+        screenshot("hardware-suggestions-disabled")
+        niv.terminate()
+        try start()
+        screenshot("full-keyboard-disconnected-disabled")
+        app.terminate()
+        niv.launch()
+        XCTAssertTrue(option.waitForExistence(timeout:12))
+        choose(initial ?? "0")
+        niv.terminate()
+        print("NIV_HARDWARE_PREFERENCE_PERSISTENCE_PASS")
     }
 }

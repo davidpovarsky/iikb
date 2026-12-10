@@ -34,10 +34,15 @@ open class FullKeyboardViewController: UIInputViewController {
         return panel
     }()
     private var physicalKeyboardConnected = false
+    private var hardwareDismissalRequested = false
+    private var hardwareCanDismiss = false
+    private var hardwarePresentation: HardwareKeyboardPresentation {
+        engine.settings.hardwareKeyboardPresentation(connected: physicalKeyboardConnected)
+    }
     private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && view.bounds.width >= 500 }
     private var compactKeys: Bool {
-        engine.settings.padKeyboardPresentation.isCompact(hardwareConnected: physicalKeyboardConnected)
-            && compactKeysAvailable && !panelOpen && !menuOpen && !picking && mediaMode == nil
+        hardwarePresentation == .suggestions
+            && !panelOpen && !menuOpen && !picking && mediaMode == nil
     }
     /// A newer build is on the install link (`InstallLink`), as last read when the keyboard appeared.
     private var updateOffered = false
@@ -380,7 +385,6 @@ open class FullKeyboardViewController: UIInputViewController {
         menuView.onTheme = { [unowned self] in pick(\.theme, $0) }
         menuView.onStop = { [unowned self] in pick(\.stopAnimation, $0) }
         menuView.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
-        suggestionBar.onPresentation = { [unowned self] in choosePadPresentation($0) }
         suggestionBar.onPrediction = { [unowned self] in pick(\.hebrewPredictionMode, $0) }
         menuView.onAppearance = { [unowned self] in
             feedback(.other)
@@ -571,6 +575,8 @@ open class FullKeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         appeared = true
         hostAway = false
+        hardwareDismissalRequested = false
+        hardwareCanDismiss = false
         physicalKeyboardConnected = traitCollection.userInterfaceIdiom == .pad && GCKeyboard.coalesced != nil
         KeyboardHost.appeared()
         updateHost()
@@ -641,6 +647,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     override open func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        hardwareCanDismiss = true
         physicalKeyboardChanged()
         updateHost()
         KeyboardHealth.appeared(self, in: hostApp)
@@ -668,6 +675,8 @@ open class FullKeyboardViewController: UIInputViewController {
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         appeared = false
+        hardwareCanDismiss = false
+        hardwareDismissalRequested = false
         suggestionBar.dismissModeMenus()
         closeMedia()
         clearStuckInput()
@@ -950,6 +959,16 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func render() {
         guard isShown else { return }
+        if hardwarePresentation == .hidden, hardwareCanDismiss {
+            // The system owns keyboard visibility; request dismissal once per appearance, never force a zero-height view.
+            if !hardwareDismissalRequested {
+                hardwareDismissalRequested = true
+                clearStuckInput()
+                dismissKeyboard()
+            }
+            return
+        }
+        if hardwarePresentation != .hidden { hardwareDismissalRequested = false }
         if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil
             || (mediaMode.map { !engine.settings.actions.contains($0.panel) } ?? false) { closeMedia() }
         tellSources(.keyboard)
@@ -1051,14 +1070,15 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.update(
             chats: line != nil && !keysUp ? chats.list.map(\.name) : nil,
             open: chats.list.firstIndex { $0 == chats.open }, fresh: fresh, theme: theme)
-        hasMore = !compactKeys && context.showsMoreButton
+        let returnsToKeyboard = menuShown || inPlace || mediaMode != nil || picking
+        hasMore = context.showsMoreButton || returnsToKeyboard
         let leading = hasMore || line != nil
         suggestionBar.update(
-            more: (line == nil || !keysUp) && leading, on: menuShown || inPlace)
+            more: (line == nil || !keysUp) && leading, on: returnsToKeyboard,
+            returnsToKeyboard: returnsToKeyboard)
         suggestionBar.update(
-            presentation: compactKeysAvailable && line == nil ? engine.settings.padKeyboardPresentation : nil,
             prediction: compactKeysAvailable && line == nil && engine.settings.letters == .hebrew
-                ? engine.settings.hebrewPredictionMode : nil, theme: theme, compact: compactKeys)
+                ? engine.settings.hebrewPredictionMode : nil, theme: theme)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(paste: menuShown ? nil : engine.pasteOffer, theme: theme)
@@ -1160,7 +1180,6 @@ open class FullKeyboardViewController: UIInputViewController {
             closeMedia()
             return render()
         }
-        if compactKeys { return choosePadPresentation(.full) }
         if panelInKeysPlace || line != nil {
             menuOpen = false
             return closePanel()
@@ -1388,18 +1407,6 @@ open class FullKeyboardViewController: UIInputViewController {
         KeyboardHealth.hostCameBack(self, in: hostApp)
         notify(.hostCameBack(field: field))
         syncWithDocument()
-    }
-
-    private func choosePadPresentation(_ presentation: PadKeyboardPresentation) {
-        suggestionBar.dismissModeMenus()
-        guard compactKeysAvailable else { return }
-        closeMedia()
-        menuOpen = false
-        if line == nil { chats.stop() }
-        clearStuckInput()
-        engine.settings.padKeyboardPresentation = presentation
-        SettingsStore.set(presentation, for: \.padKeyboardPresentation, sharing: hasFullAccess)
-        render()
     }
 
     @objc private func physicalKeyboardChanged() {
