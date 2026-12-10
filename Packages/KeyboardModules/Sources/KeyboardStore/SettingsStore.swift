@@ -15,6 +15,7 @@ public enum SettingsStore {
         ("smartPunctuation", \.smartPunctuation),
         ("periodShortcut", \.periodShortcut),
         ("predictiveText", \.predictiveText),
+        ("cloudHebrewPrediction", \.cloudHebrewPrediction),
         ("sessionLog", \.sessionLog),
         ("slideToType", \.slideToType),
         ("sound", \.sound),

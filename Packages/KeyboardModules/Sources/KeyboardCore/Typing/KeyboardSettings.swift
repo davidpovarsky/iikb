@@ -15,6 +15,11 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
     public var smartPunctuation = true
     public var periodShortcut = true
     public var predictiveText = true
+    private var cloudHebrew: Bool?
+    public var cloudHebrewPrediction: Bool {
+        get { cloudHebrew ?? false }
+        set { cloudHebrew = newValue ? true : nil }
+    }
     private var hebrewMode: HebrewPredictionMode?
     public var hebrewPredictionMode: HebrewPredictionMode {
         get { hebrewMode ?? .mixed }

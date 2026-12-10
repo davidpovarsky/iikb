@@ -484,3 +484,10 @@
 
 "Suggestions with Physical Keyboard" = "הצגת שורת ההשלמות בחיבור מקלדת פיזית";
 "With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard." = "בעת חיבור מקלדת פיזית, יוצג רק סרגל ההשלמות כשהאפשרות מופעלת. אחרת ניב מבקשת מ־iPadOS להסתיר את המקלדת.";
+"Cloud Hebrew Prediction" = "חיזוי עברית בענן";
+"Enable Cloud Prediction" = "הפעלת חיזוי בענן";
+"Pilot access code" = "קוד גישה לניסוי";
+"Save access code" = "שמירת קוד גישה";
+"Remove access code" = "הסרת קוד גישה";
+"Unable to save or remove access code." = "לא ניתן לשמור או להסיר את קוד הגישה.";
+"Optional pilot. With Full Access, modern Hebrew predictions send a short recent Hebrew typing context to the Niv server. Passwords, other input fields, selections and Torah mode stay local. Turning this off stops cloud requests. Local suggestions always work." = "ניסוי לבחירה. עם גישה מלאה, בחיזוי עברית מודרנית נשלח לשרת ניב הקשר עברי קצר מההקלדה האחרונה. סיסמאות, שדות ייעודיים, טקסט מסומן ומצב קודש נשארים במכשיר. כיבוי האפשרות מפסיק בקשות חדשות. ההשלמות המקומיות פועלות תמיד.";

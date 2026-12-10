@@ -552,6 +552,7 @@ extension TypingEngine {
 /// A copy of the engine with a corrector of its own: nothing else references it, so it may rank on any thread.
 public struct SuggestionJob: @unchecked Sendable {
     fileprivate var engine: TypingEngine
+    public private(set) var cloudPlan: NivCloudPlan?
 
     public var hebrewSystemQuery: String? {
         guard engine.settings.letters == .hebrew, engine.settings.predictiveText,
@@ -574,5 +575,6 @@ public struct SuggestionJob: @unchecked Sendable {
     public mutating func run() {
         engine.refreshSuggestions()
         engine.rankJoin()
+        cloudPlan = engine.makeCloudPlan()
     }
 }

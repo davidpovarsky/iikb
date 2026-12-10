@@ -708,6 +708,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     override open func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        cloudPredictionTask?.cancel()
         appeared = false
         hardwareCanDismiss = false
         hardwareDismissalRequested = false
@@ -836,6 +837,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// The app kept new settings while the keyboard is up, as beside it on the open iPhone Duo.
     private func settingsChanged() {
+        cloudPredictionTask?.cancel()
         loadSettings()
         snippetsPanel.reset()
         quicklinksPanel.reset()
@@ -873,7 +875,11 @@ open class FullKeyboardViewController: UIInputViewController {
         let proxy = textDocumentProxy
         hostField = HostField(
             isPrivate: proxy.isPrivate, selected: proxy.selectedText ?? "")
-        if hostField.isPrivate || proxy.field != field { closeMedia() }
+        if hostField.isPrivate || proxy.field != field {
+            cloudPredictionTask?.cancel()
+            cloudSuppressed = hostField.isPrivate
+            closeMedia()
+        }
         if hostField.isPrivate, engine.log != nil {
             keepLog()
             engine.log = nil
@@ -1483,6 +1489,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var hostAway = false
 
     @objc private func hostLeft() {
+        cloudPredictionTask?.cancel()
         suggestionBar.dismissModeMenus()
         hostAway = true
         closeMedia()
@@ -1512,6 +1519,8 @@ open class FullKeyboardViewController: UIInputViewController {
     /// While the space bar trackpad is held the bar keeps what it showed, as Apple's does, and ranks once it's let go.
     private var trackpadHeld = false
     private let appleHebrewTextChecker = AppleHebrewTextChecker()
+    private var cloudPredictionTask: Task<Void, Never>?
+    private var cloudSuppressed = false
 
     private func renderSuggestions() {
         guard isShown, !trackpadHeld else { return }
@@ -1525,6 +1534,7 @@ open class FullKeyboardViewController: UIInputViewController {
             return suggestionBar.update(
                 engine.suggestions, emoji: engine.emojiSuggestions, enabled: engine.showsSuggestions, theme: theme)
         }
+        cloudPredictionTask?.cancel()
         guard !ranking, var job = engine.suggestionJob() else { return }
         if let word = job.hebrewSystemQuery, let candidates = appleHebrewTextChecker.candidates(for: word) {
             job.addHebrewSystemCandidates(candidates)
@@ -1542,9 +1552,27 @@ open class FullKeyboardViewController: UIInputViewController {
         ranking = false
         engine.finish(job)
         renderSuggestions()
+        guard isShown, hasFullAccess, line == nil, !hostField.isPrivate, !trackpadHeld, !cloudSuppressed,
+            let plan = job.cloudPlan, engine.canApplyCloud(plan), let field, let code = NivCloudAccess.load()
+        else { return }
+        cloudPredictionTask?.cancel()
+        cloudPredictionTask = Task { [weak self] in
+            let words = await NivCloudClient.predict(plan, code: code)
+            guard !Task.isCancelled, let self, self.field == field, self.isShown,
+                self.hasFullAccess, self.line == nil, !self.hostField.isPrivate, !self.trackpadHeld, !self.cloudSuppressed,
+                self.engine.applyCloud(words, to: plan)
+            else { return }
+            self.renderSuggestions()
+        }
     }
 
     private func handle(_ event: KeyboardEvent) {
+        switch event {
+        case .paste, .dictated, .snippet, .quicklink, .rewrite:
+            cloudSuppressed = true
+            cloudPredictionTask?.cancel()
+        default: break
+        }
         switch event {
         case .down(let key, _):
             feedback(Self.haptic(for: key))
