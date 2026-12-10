@@ -22,8 +22,17 @@ public struct KeyboardSettings: Codable, Hashable, Sendable {
     }
     private var padPresentation: PadKeyboardPresentation?
     public var padKeyboardPresentation: PadKeyboardPresentation {
-        get { padPresentation ?? .full }
-        set { padPresentation = newValue == .full ? nil : newValue }
+        get { padPresentation == .suggestionsOnly ? .automatic : (padPresentation ?? .full) }
+        set { padPresentation = newValue == .full ? nil : .automatic }
+    }
+    public var showSuggestionsWithHardwareKeyboard: Bool {
+        get { padKeyboardPresentation == .automatic }
+        set { padKeyboardPresentation = newValue ? .automatic : .full }
+    }
+
+    public func hardwareKeyboardPresentation(connected: Bool) -> HardwareKeyboardPresentation {
+        guard connected else { return .full }
+        return showSuggestionsWithHardwareKeyboard ? .suggestions : .hidden
     }
     public var sessionLog = false
     /// Swiping over the letters types a word.
@@ -144,16 +153,13 @@ public enum HebrewPredictionMode: String, Codable, CaseIterable, Hashable, Senda
     }
 }
 
+/// Retain the old stored values for migration of installed versions and backups.
 public enum PadKeyboardPresentation: String, Codable, CaseIterable, Hashable, Sendable {
     case full, suggestionsOnly, automatic
+}
 
-    public func isCompact(hardwareConnected: Bool) -> Bool {
-        switch self {
-        case .full: false
-        case .suggestionsOnly: true
-        case .automatic: hardwareConnected
-        }
-    }
+public enum HardwareKeyboardPresentation: Hashable, Sendable {
+    case full, suggestions, hidden
 }
 
 public enum EmojiGrid: String, CaseIterable, Hashable, Sendable {

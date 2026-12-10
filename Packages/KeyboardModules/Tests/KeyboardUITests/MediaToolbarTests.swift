@@ -19,7 +19,7 @@ struct MediaToolbarTests {
         bar.update(more: true)
         bar.update(tools: [.emoji, .gif, .transcripts, .clipboard, .photos, .files], open: .photos, theme: .lightCurrent)
         if width >= 500 {
-            bar.update(presentation: .automatic, prediction: .mixed, theme: .lightCurrent)
+            bar.update(prediction: .mixed, theme: .lightCurrent)
         }
         bar.update([Suggestion("שלום", .candidate), Suggestion("אני", .candidate), Suggestion("של", .candidate)],
             emoji: [], enabled: true, theme: .lightCurrent)

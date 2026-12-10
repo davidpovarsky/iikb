@@ -481,3 +481,6 @@
 "Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses." = "ניב היא בקוד פתוח. הקוד שלה ברישיון MIT; לספריות ולנתונים ממקורות אחרים יש רישיונות נפרדים.";
 "KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "KenLM ברישיון LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
 "Source and Third-Party Licenses" = "קוד מקור ורישיונות צד שלישי";
+
+"Suggestions with Physical Keyboard" = "הצגת שורת ההשלמות בחיבור מקלדת פיזית";
+"With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard." = "בעת חיבור מקלדת פיזית, יוצג רק סרגל ההשלמות כשהאפשרות מופעלת. אחרת ניב מבקשת מ־iPadOS להסתיר את המקלדת.";

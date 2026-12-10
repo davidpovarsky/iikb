@@ -61,7 +61,6 @@ public final class SuggestionBar: UIView {
     public var onTool: (Panel) -> Void = { _ in }
     public var onMedia: (MediaToolbarMode) -> Void = { _ in }
     public var onMore: () -> Void = {}
-    public var onPresentation: (PadKeyboardPresentation) -> Void = { _ in }
     public var onPrediction: (HebrewPredictionMode) -> Void = { _ in }
     public var onUpdate: () -> Void = {}
     /// The Split/Full button was tapped: whether the keys should split.
@@ -109,23 +108,18 @@ public final class SuggestionBar: UIView {
     /// Where More sits beside the tabs, so the chat's own More, with the keys up, sits there too.
     public private(set) var chatMore = CGRect.zero
     private var tools: [(panel: Panel, button: BarButton)] = []
-    private let more = BarButton("More", draw: Panel.moreGlyph)
-    private let presentationButton = BarButton(KeyboardL10n.text("Keyboard Presentation")) { Panel.symbol("keyboard", $0) }
+    private let more = BarButton(KeyboardL10n.text("More"), draw: Panel.moreGlyph)
     private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) { Panel.symbol("text.bubble", $0) }
-    private var presentationMode: PadKeyboardPresentation?
     private var predictionMode: HebrewPredictionMode?
-    private var compactPresentation = false
-    private enum ModeChoice { case presentation, prediction }
-    private var modeChoice: ModeChoice?
+    private var predictionMenuOpen = false
     private let modeChoices = UIStackView()
     private var choiceButtons: [UIButton] = []
 
-    public var hasOpenModeMenu: Bool { modeChoice != nil }
+    public var hasOpenModeMenu: Bool { predictionMenuOpen }
     public func dismissModeMenus() {
-        guard modeChoice != nil else { return }
-        modeChoice = nil
+        guard predictionMenuOpen else { return }
+        predictionMenuOpen = false
         modeChoices.isHidden = true
-        presentationButton.isOn = false
         predictionButton.isOn = false
         refresh()
         setNeedsLayout()
@@ -134,17 +128,15 @@ public final class SuggestionBar: UIView {
     /// A non-modal, inline menu is contained in our extension's own view; no remote popover can remain stuck.
     /// The controller calls this for taps anywhere in the keyboard, and when host text/selection changes.
     public func dismissModeMenus(unlessInside point: CGPoint) {
-        guard modeChoice != nil else { return }
-        let inside = modeChoices.frame.contains(point)
-            || (modeChoice == .presentation ? presentationButton.frame : predictionButton.frame).contains(point)
+        guard predictionMenuOpen else { return }
+        let inside = modeChoices.frame.contains(point) || predictionButton.frame.contains(point)
         if !inside { dismissModeMenus() }
     }
 
-    private func toggleModeMenu(_ choice: ModeChoice) {
-        if modeChoice == choice { return dismissModeMenus() }
-        modeChoice = choice
-        presentationButton.isOn = choice == .presentation
-        predictionButton.isOn = choice == .prediction
+    private func togglePredictionMenu() {
+        if predictionMenuOpen { return dismissModeMenus() }
+        predictionMenuOpen = true
+        predictionButton.isOn = true
         rebuildModeChoices()
         modeChoices.isHidden = false
         refresh()
@@ -154,28 +146,12 @@ public final class SuggestionBar: UIView {
     private func rebuildModeChoices() {
         for button in choiceButtons { modeChoices.removeArrangedSubview(button); button.removeFromSuperview() }
         choiceButtons = []
-        guard let modeChoice else { return }
-        let options: [(String, String, Bool, () -> Void)]
-        switch modeChoice {
-        case .presentation:
-            options = PadKeyboardPresentation.allCases.map { mode in
-                let title: String = switch mode {
-                case .full: "Full Keyboard"
-                case .suggestionsOnly: "Suggestions Only"
-                case .automatic: "Automatic"
-                }
-                return (KeyboardL10n.text(title), mode.rawValue, mode == presentationMode, { [weak self] in
-                    self?.dismissModeMenus()
-                    self?.onPresentation(mode)
-                })
-            }
-        case .prediction:
-            options = HebrewPredictionMode.allCases.map { mode in
-                (KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode, { [weak self] in
-                    self?.dismissModeMenus()
-                    self?.onPrediction(mode)
-                })
-            }
+        guard predictionMenuOpen else { return }
+        let options: [(String, String, Bool, () -> Void)] = HebrewPredictionMode.allCases.map { mode in
+            (KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode, { [weak self] in
+                self?.dismissModeMenus()
+                self?.onPrediction(mode)
+            })
         }
         for (title, value, selected, action) in options {
             let button = UIButton(type: .system)
@@ -189,7 +165,7 @@ public final class SuggestionBar: UIView {
             button.backgroundColor = selected ? UIColor.systemBlue.withAlphaComponent(0.12) : theme.key.ui
             button.layer.cornerRadius = 9
             button.layer.cornerCurve = .continuous
-            button.accessibilityIdentifier = "niv.mode." + (modeChoice == .presentation ? "presentation." : "prediction.") + value
+            button.accessibilityIdentifier = "niv.mode.prediction." + value
             button.accessibilityTraits = selected ? [.button, .selected] : .button
             button.addAction(UIAction { _ in action() }, for: .touchUpInside)
             choiceButtons.append(button)
@@ -198,8 +174,7 @@ public final class SuggestionBar: UIView {
     }
     private var modeButtons: [BarButton] {
         guard chatNames == nil else { return [] }
-        return (presentationMode == nil ? [] : [presentationButton])
-            + (predictionMode == nil ? [] : [predictionButton])
+        return predictionMode == nil ? [] : [predictionButton]
     }
     /// Split, shown while the keys are whole, and Full, while they're split.
     private let splitButtons = [true, false].map { split in
@@ -219,7 +194,7 @@ public final class SuggestionBar: UIView {
     private var copied: Copied?
     /// Something the More button opened is out in the keys' place, the menu or a panel from it.
     private var moreOn = false
-    private var moreExpandsKeys = false
+    private var moreReturnsToKeyboard = false
     private let editButtons: [(edit: Edit, button: EditPill)] = Edit.allCases.map { edit in
         let button = EditPill(title: edit.title, symbol: edit.symbol)
         button.accessibilityIdentifier = "iikb.edit.\(edit)"
@@ -290,21 +265,11 @@ public final class SuggestionBar: UIView {
         more.isHidden = true
         more.accessibilityIdentifier = "iikb.more"
         addSubview(more)
-        for (button, id) in [(presentationButton, "keyboardPresentation"), (predictionButton, "hebrewPrediction")] {
-            button.accessibilityIdentifier = "iikb.\(id)"
-            button.glassy = true
-            button.isHidden = true
-            addSubview(button)
-        }
-        presentationButton.addAction(UIAction { [unowned self] _ in
-            if compactPresentation {
-                dismissModeMenus()
-                onPresentation(.full)
-            } else {
-                toggleModeMenu(.presentation)
-            }
-        }, for: .touchUpInside)
-        predictionButton.addAction(UIAction { [unowned self] _ in toggleModeMenu(.prediction) }, for: .touchUpInside)
+        predictionButton.accessibilityIdentifier = "iikb.hebrewPrediction"
+        predictionButton.glassy = true
+        predictionButton.isHidden = true
+        addSubview(predictionButton)
+        predictionButton.addAction(UIAction { [unowned self] _ in togglePredictionMenu() }, for: .touchUpInside)
         modeChoices.axis = .horizontal
         modeChoices.distribution = .fillEqually
         modeChoices.spacing = 4
@@ -540,14 +505,13 @@ public final class SuggestionBar: UIView {
 
     /// The More button at the far left, before the tools, which opens the menu in the keys' place, and shows `on` while
     /// what it opened is out.
-    public func update(more shown: Bool, on: Bool = false, expandsKeys: Bool = false) {
-        if expandsKeys != moreExpandsKeys {
-            moreExpandsKeys = expandsKeys
-            more.accessibilityIdentifier = expandsKeys ? "iikb.expandKeys" : "iikb.more"
-            if expandsKeys {
-                more.presentation(title: KeyboardL10n.text("Show Full Keyboard")) { Panel.symbol("keyboard", $0) }
+    public func update(more shown: Bool, on: Bool = false, returnsToKeyboard: Bool = false) {
+        if returnsToKeyboard != moreReturnsToKeyboard {
+            moreReturnsToKeyboard = returnsToKeyboard
+            if returnsToKeyboard {
+                more.presentation(title: KeyboardL10n.text("Back to Keyboard")) { Panel.symbol("keyboard", $0) }
             } else {
-                more.presentation(title: "More")
+                more.presentation(title: KeyboardL10n.text("More"))
             }
         }
         if on != moreOn {
@@ -559,28 +523,11 @@ public final class SuggestionBar: UIView {
         setNeedsLayout()
     }
 
-    private func presentationTitle(_ mode: PadKeyboardPresentation) -> String {
-        switch mode {
-        case .full: KeyboardL10n.text("Full Keyboard")
-        case .suggestionsOnly: KeyboardL10n.text("Suggestions Only")
-        case .automatic: KeyboardL10n.text("Automatic with Physical Keyboard")
-        }
-    }
-
-    public func update(presentation: PadKeyboardPresentation?, prediction: HebrewPredictionMode?, theme: KeyboardTheme,
-        compact: Bool = false
-    ) {
-        presentationButton.theme = theme
+    public func update(prediction: HebrewPredictionMode?, theme: KeyboardTheme) {
         predictionButton.theme = theme
-        let changed = presentation != presentationMode || prediction != predictionMode || compact != compactPresentation
-        if changed {
+        if prediction != predictionMode {
             dismissModeMenus()
-            presentationMode = presentation
             predictionMode = prediction
-            compactPresentation = compact
-            presentationButton.accessibilityLabel = KeyboardL10n.text(compact ? "Show Full Keyboard" : "Keyboard Presentation")
-            presentationButton.accessibilityIdentifier = compact ? "iikb.expandKeys" : "iikb.keyboardPresentation"
-            presentationButton.accessibilityValue = presentation.map { presentationTitle($0) }
             predictionButton.accessibilityValue = prediction.map { KeyboardL10n.text($0.title) }
             setNeedsLayout()
         }
@@ -899,9 +846,7 @@ public final class SuggestionBar: UIView {
         )
         placeTools(layout, reach: reach, visible: visibleTools)
         if let frame = layout.more { more.place(CGRect(frame), glyph: toolbar.glyph, reach: reach) }
-        for button in [presentationButton, predictionButton] {
-            button.isHidden = !controls.contains(where: { $0 === button })
-        }
+        predictionButton.isHidden = !controls.contains(where: { $0 === predictionButton })
         for (button, frame) in zip(controls, layout.modeControls) {
             button.glassSide = CGFloat(toolbar.button)
             button.place(CGRect(frame), glyph: toolbar.glyph, reach: reach)

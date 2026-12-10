@@ -28,8 +28,6 @@ final class QuickTypeComparison: XCTestCase {
                     if language.waitForExistence(timeout:4) {break}
                 }
             }
-            let expand = app.descendants(matching: .any).matching(identifier: "iikb.expandKeys").firstMatch
-            if expand.exists { expand.tap() }
             XCTAssertTrue(language.waitForExistence(timeout:10),app.debugDescription)
             if !key("ש").exists {language.tap()}
         }
@@ -38,8 +36,6 @@ final class QuickTypeComparison: XCTestCase {
             XCTAssertFalse(app.keys.matching(identifier: "iikb.ש").firstMatch.exists, "Niv instead of Apple")
         }
         if niv {
-            let expand = app.descendants(matching: .any).matching(identifier: "iikb.expandKeys").firstMatch
-            if expand.exists { expand.tap() }
             let mode = app.descendants(matching: .any).matching(identifier: "iikb.hebrewPrediction").firstMatch
             XCTAssertTrue(mode.waitForExistence(timeout: 8), app.debugDescription)
             mode.tap()
