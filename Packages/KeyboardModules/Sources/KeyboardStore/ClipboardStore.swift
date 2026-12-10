@@ -63,34 +63,85 @@ public final class ClipboardStore {
         return unread >= 2 || (unread == 1 && history.items.isEmpty)
     }
 
-    /// Inspect representations only. Never retrieve or persist data to decide whether to show the paste affordance.
-    public static func pasteOffer(_ pasteboard: UIPasteboard = .general) -> Copied? {
+    /// Inspect representations without loading the payload.
+    nonisolated public static func pasteOffer(_ pasteboard: UIPasteboard = .general) -> Copied? {
         let identifiers = pasteboard.types(forItemSet: nil)?.flatMap { $0 } ?? pasteboard.types
         guard !identifiers.contains(where: concealed.contains) else { return nil }
         let types = identifiers.compactMap { UTType($0) }
-        if pasteboard.numberOfItems > 1 { return .init(text: nil, kind: .other) }
-        if types.contains(where: {
-            $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
-                || $0.conforms(to: .audiovisualContent)
-        }) { return .init(text: nil, kind: .file) }
+        if pasteboard.numberOfItems > 1 {
+            return .init(text: nil, kind: .other, hasTextFallback: pasteboard.hasStrings)
+        }
         if pasteboard.hasImages || types.contains(where: { $0.conforms(to: .image) }) {
             return .init(text: nil, kind: .image)
         }
         if types.contains(where: {
-            $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .html)
-        }) { return .init(text: nil, kind: .formattedText) }
-        // App-specific representations (e.g. mentions or rich links) must not be flattened to their string fallback.
-        let hasOther = identifiers.contains { identifier in
+            $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
+                || $0.conforms(to: .audiovisualContent) || $0.conforms(to: .spreadsheet)
+                || $0.conforms(to: .presentation)
+        }) { return .init(text: nil, kind: .file) }
+        let rich = identifiers.contains { identifier in
             guard let type = UTType(identifier) else { return true }
             return !type.conforms(to: .plainText) && !type.conforms(to: .url)
         }
-        if pasteboard.hasURLs {
-            return .init(text: nil, kind: hasOther ? .formattedText : .link)
-        }
         if pasteboard.hasStrings {
-            return .init(text: nil, kind: hasOther ? .formattedText : .text)
+            return .init(text: nil, kind: rich ? .formattedText : .text, hasTextFallback: true)
+        }
+        if pasteboard.hasURLs {
+            return .init(text: nil, kind: rich ? .formattedText : .link, hasTextFallback: true)
+        }
+        if types.contains(where: { $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .html) }) {
+            return .init(text: nil, kind: .formattedText)
         }
         return identifiers.isEmpty ? nil : .init(text: nil, kind: .other)
+    }
+
+    /// The text action never alters the clipboard or silently inserts a media URL.
+    public static func textForPaste(_ pasteboard: UIPasteboard = .general) -> String? {
+        guard let offer = pasteOffer(pasteboard), offer.hasTextFallback else { return nil }
+        return pasteboard.string ?? pasteboard.url?.absoluteString
+    }
+
+    /// Independent of history and its seen counter. Preview only the requested clipboard generation.
+    public func preview(_ pasteboard: UIPasteboard = .general, change: Int,
+        then done: @escaping @MainActor (Copied?, UIImage?) -> Void
+    ) {
+        queue.async {
+            guard pasteboard.changeCount == change, var offer = Self.pasteOffer(pasteboard) else {
+                return DispatchQueue.main.async { done(nil, nil) }
+            }
+            var thumbnail: UIImage?
+            if offer.hasTextFallback {
+                let text = pasteboard.string ?? pasteboard.url?.absoluteString
+                offer.text = text.map { String($0.prefix(300)) }
+            } else if offer.kind == .image {
+                let types = pasteboard.types.filter { UTType($0)?.conforms(to: .image) == true }
+                for type in types {
+                    guard let data = pasteboard.data(forPasteboardType: type), data.count <= 20 * 1024 * 1024
+                    else { continue }
+                    if let image = Self.thumbnail(data: data, side: 96) {
+                        thumbnail = image
+                        break
+                    }
+                }
+            } else if offer.kind == .file, let url = pasteboard.url, url.isFileURL {
+                offer.text = url.lastPathComponent
+            }
+            let current = pasteboard.changeCount == change
+            let result = offer
+            let image = thumbnail
+            DispatchQueue.main.async { done(current ? result : nil, current ? image : nil) }
+        }
+    }
+
+    nonisolated public static func thumbnail(data: Data, side: CGFloat) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: side,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+            ] as CFDictionary)
+        else { return nil }
+        return UIImage(cgImage: image)
     }
 
     /// Keeps what's on the clipboard if it changed since the keyboard last looked, then says whether it had, with what it

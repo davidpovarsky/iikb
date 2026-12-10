@@ -58,6 +58,13 @@ struct PasteOfferTests {
         #expect(!Copied.Kind.link.requiresSystemPaste)
     }
 
+    @Test func formattedTextCanAdvertiseAnExplicitPlainTextAction() {
+        let copy = Copied(text: "שלום", kind: .formattedText, hasTextFallback: true)
+        #expect(copy.kind.requiresSystemPaste)
+        #expect(copy.hasTextFallback)
+        #expect(!Copied(text: nil, kind: .image).hasTextFallback)
+    }
+
     @Test func privateFieldsNeverOfferClipboardContent() {
         var (engine, _) = engine()
         engine.update(.init(isPrivate: true))

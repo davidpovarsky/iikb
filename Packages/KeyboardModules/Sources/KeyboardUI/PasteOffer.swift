@@ -57,14 +57,18 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
             ?? kind.symbol.flatMap { UIImage(systemName: $0) }
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
-        subtitle.text = KeyboardL10n.text(rich ? "System Paste" : "Paste")
+        image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
+        subtitle.text = KeyboardL10n.text(copied.hasTextFallback
+            ? (rich ? "Paste as Text" : "Paste") : "Drag or Paste in App")
         subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
         pill.backgroundColor = theme.candidatePill.ui
         drag.isEnabled = rich
         accessibilityLabel = [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
-        accessibilityHint = rich ? KeyboardL10n.text("Drag to a supported app or use its Paste menu.") : nil
+        accessibilityHint = rich ? KeyboardL10n.text(copied.hasTextFallback
+            ? "Tap to insert plain text. Use the app’s Paste menu to keep formatting."
+            : "Drag to a supported app or use its Paste menu.") : nil
         setNeedsLayout()
     }
 

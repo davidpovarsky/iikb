@@ -11,7 +11,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
     var onImportFiles: () -> Void = {}
-    var onCopied: (Int) -> Void = { _ in }
+    var onCopied: (Int, Copied, UIImage?) -> Void = { _, _, _ in }
     private let shelf: MediaShelf
     private(set) var mode: MediaToolbarMode?
     private var theme = KeyboardTheme.lightCurrent
@@ -212,7 +212,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 window != nil, !isHidden, fullAccess() else { return }
             copyTask = nil
             guard let data else { return announce("Couldn’t copy that file.") }
-            write(data, type: entry.type)
+            write(data, type: entry.type, name: entry.name)
         }
     }
 
@@ -241,12 +241,16 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         }
     }
 
-    private func write(_ data: Data, type: String) {
+    private func write(_ data: Data, type: String, name: String? = nil) {
         UIPasteboard.general.setItems([[type: data, "org.nspasteboard.TransientType": Data([1])]], options: [
             .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
         ])
-        onCopied(UIPasteboard.general.changeCount)
-        announce("Copied. Paste in the other app.")
+        let image = UTType(type)?.conforms(to: .image) == true
+        let offer = Copied(text: image ? nil : name, kind: image ? .image : .file)
+        let thumbnail = image ? ClipboardStore.thumbnail(data: data, side: 96) : nil
+        onCopied(UIPasteboard.general.changeCount, offer, thumbnail)
+        UIAccessibility.post(notification: .announcement,
+            argument: KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V."))
     }
 
     override func didMoveToWindow() {

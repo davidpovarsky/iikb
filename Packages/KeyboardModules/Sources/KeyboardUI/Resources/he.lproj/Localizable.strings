@@ -491,3 +491,8 @@
 "Clipboard empty or unavailable. Use the app’s Paste menu." = "לוח ההעתקה ריק או אינו זמין. השתמש בתפריט ההדבקה של היישום.";
 "Use the app’s Paste menu or ⌘V to keep the original format." = "לשמירת הפורמט המקורי, השתמש בתפריט ההדבקה של היישום או ב־⌘V.";
 "Drag to a supported app or use its Paste menu." = "גרור ליישום תומך או השתמש בתפריט ההדבקה שלו.";
+
+"Paste as Text" = "הדבק כטקסט";
+"Drag or Paste in App" = "גרור או הדבק באפליקציה";
+"Tap to insert plain text. Use the app’s Paste menu to keep formatting." = "הקש להדבקת טקסט. לשמירת העיצוב, השתמש בהדבקה באפליקציה.";
+"Copied. Use the app’s Paste menu or ⌘V." = "הועתק. הדבק באפליקציה או באמצעות ⌘V.";

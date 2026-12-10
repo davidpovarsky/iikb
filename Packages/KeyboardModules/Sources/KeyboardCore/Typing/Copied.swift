@@ -12,10 +12,12 @@ public struct Copied: Equatable, Sendable {
 
     public var text: String?
     public var kind: Kind
+    public var hasTextFallback: Bool
 
-    public init(text: String?, kind: Kind = .text) {
+    public init(text: String?, kind: Kind = .text, hasTextFallback: Bool? = nil) {
         self.text = text
         self.kind = kind
+        self.hasTextFallback = hasTextFallback ?? !kind.requiresSystemPaste
     }
 }
 

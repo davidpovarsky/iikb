@@ -33,6 +33,59 @@ struct ClipboardStoreTests {
         #expect(ClipboardStore.pasteOffer(pasteboard) == nil)
     }
 
+    @Test func richTextWithUnknownMetadataStillPastesExactTextWithoutChangingBoard() {
+        let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
+        pasteboard.setItems([[
+            UTType.utf8PlainText.identifier: text,
+            "com.example.mention": Data([1, 2, 3]),
+        ]])
+        let change = pasteboard.changeCount
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.hasTextFallback == true)
+        #expect(ClipboardStore.textForPaste(pasteboard) == text)
+        #expect(pasteboard.changeCount == change)
+        #expect(pasteboard.data(forPasteboardType: "com.example.mention") == Data([1, 2, 3]))
+    }
+
+    @Test func imagePreviewWorksEvenWhenHistoryAlreadySawTheCopy() async throws {
+        let store = ClipboardStore(folder: folder)
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 320, height: 200))
+        }
+        pasteboard.setData(png, forPasteboardType: UTType.png.identifier)
+        await keep(store)
+        await keep(store)
+        let change = pasteboard.changeCount
+        let (offer, image) = await preview(store, change: change)
+        #expect(offer?.kind == .image)
+        #expect(offer?.hasTextFallback == false)
+        let thumbnail = try #require(image)
+        #expect(max(thumbnail.size.width, thumbnail.size.height) == 96)
+        #expect(pasteboard.changeCount == change)
+        #expect(ClipboardStore.textForPaste(pasteboard) == nil)
+    }
+
+    @Test func oldGenerationAndConcealedContentAreNeverPreviewed() async {
+        let store = ClipboardStore(folder: folder)
+        pasteboard.string = "old"
+        let old = pasteboard.changeCount
+        pasteboard.string = "new"
+        let (stale, _) = await preview(store, change: old)
+        #expect(stale == nil)
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: "private", "org.nspasteboard.ConcealedType": Data()]])
+        let (concealed, _) = await preview(store, change: pasteboard.changeCount)
+        #expect(concealed == nil)
+        #expect(ClipboardStore.textForPaste(pasteboard) == nil)
+    }
+
+    private func preview(_ store: ClipboardStore, change: Int) async -> (Copied?, UIImage?) {
+        await withCheckedContinuation { done in
+            store.preview(pasteboard, change: change) { offer, thumbnail in
+                done.resume(returning: (offer, thumbnail))
+            }
+        }
+    }
+
     @Test func keepsWhatYouCopyOnceAndOutlivesTheKeyboard() async {
         let store = ClipboardStore(folder: folder)
         pasteboard.string = "Meet at 7"
