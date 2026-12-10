@@ -1,10 +1,11 @@
 import Foundation
 import KeyboardCore
 
-public enum SessionLogs {
+// Called from MemoryStore.queue as well as the app's main actor; keep disk I/O executor-independent.
+nonisolated public enum SessionLogs {
     public static let mostBytes = 64 << 20
 
-    public struct Saved: Identifiable, Sendable {
+    nonisolated public struct Saved: Identifiable, Sendable {
         public let url: URL
         public let date: Date
         public let size: Int
@@ -23,14 +24,20 @@ public enum SessionLogs {
     }
 
     public static func save(_ log: SessionLog, as name: String) {
-        guard var folder, log.steps.contains(where: { $0.edits != nil }) else { return }
+        guard let folder else { return }
+        save(log, as: name, in: folder)
+    }
+
+    static func save(_ log: SessionLog, as name: String, in directory: URL) {
+        guard log.steps.contains(where: { $0.edits != nil }) else { return }
+        var folder = directory
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
         StoredFile<SessionLog>(folder.appending(path: "\(name).json")).save(log)
         var kept = 0
-        for saved in saved() {
+        for saved in saved(in: folder) {
             kept += saved.size
             if kept > mostBytes { delete(saved) }
         }
@@ -38,6 +45,10 @@ public enum SessionLogs {
 
     public static func saved() -> [Saved] {
         guard let folder else { return [] }
+        return saved(in: folder)
+    }
+
+    static func saved(in folder: URL) -> [Saved] {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
         let files =
             (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
