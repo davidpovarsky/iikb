@@ -22,8 +22,8 @@ struct SessionLogsTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let steps = [SessionLog.Step(.host, edits: [.insert("synthetic")])]
         let payload = try JSONEncoder().encode(steps)
-        let log = try JSONDecoder().decode(
-            SessionLog.self, from: Data(("{\"build\":\"test\",\"steps\":" + String(decoding: payload, as: UTF8.self) + "}").utf8))
+        let json = "{\"build\":\"test\",\"steps\":" + String(decoding: payload, as: UTF8.self) + "}"
+        let log = try JSONDecoder().decode(SessionLog.self, from: Data(json.utf8))
         let file = await withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
             MemoryStore.queue.async {
                 SessionLogs.save(log, as: "synthetic", in: folder)
