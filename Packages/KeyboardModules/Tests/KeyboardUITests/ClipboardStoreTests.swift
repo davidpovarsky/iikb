@@ -11,6 +11,28 @@ struct ClipboardStoreTests {
     let pasteboard = UIPasteboard.withUniqueName()
     let folder = URL.temporaryDirectory.appending(path: "App Group \(UUID().uuidString)/clipboard")
 
+    @Test func pasteOffersRespectOriginalRepresentations() {
+        pasteboard.string = "שלום @SentinelX"
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .text)
+        pasteboard.setItems([[
+            UTType.utf8PlainText.identifier: "@SentinelX",
+            UTType.rtf.identifier: Data("{\\rtf1 @SentinelX}".utf8),
+        ]])
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
+        pasteboard.setItems([[
+            UTType.utf8PlainText.identifier: "@SentinelX",
+            "com.example.mention": Data([1, 2, 3]),
+        ]])
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
+        pasteboard.setItems([[UTType.fileURL.identifier: URL(fileURLWithPath: "/tmp/example.pdf")]])
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .file)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { _ in }
+        pasteboard.image = image
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .image)
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: "secret", "org.nspasteboard.ConcealedType": Data()]])
+        #expect(ClipboardStore.pasteOffer(pasteboard) == nil)
+    }
+
     @Test func keepsWhatYouCopyOnceAndOutlivesTheKeyboard() async {
         let store = ClipboardStore(folder: folder)
         pasteboard.string = "Meet at 7"
