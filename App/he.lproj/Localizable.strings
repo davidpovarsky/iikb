@@ -481,3 +481,11 @@
 "Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses." = "ניב היא בקוד פתוח. הקוד שלה ברישיון MIT; לספריות ולנתונים ממקורות אחרים יש רישיונות נפרדים.";
 "KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "KenLM ברישיון LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
 "Source and Third-Party Licenses" = "קוד מקור ורישיונות צד שלישי";
+
+"Cloud Hebrew Prediction" = "חיזוי עברית בענן";
+"Enable Cloud Prediction" = "הפעלת חיזוי בענן";
+"Pilot access code" = "קוד גישה לניסוי";
+"Save access code" = "שמירת קוד גישה";
+"Remove access code" = "הסרת קוד גישה";
+"Unable to save or remove access code." = "לא ניתן לשמור או להסיר את קוד הגישה.";
+"Optional pilot. With Full Access, modern Hebrew predictions send a short recent Hebrew typing context to the Niv server. Passwords, other input fields, selections and Torah mode stay local. Turning this off stops cloud requests. Local suggestions always work." = "ניסוי לבחירה. עם גישה מלאה, בחיזוי עברית מודרנית נשלח לשרת ניב הקשר עברי קצר מההקלדה האחרונה. סיסמאות, שדות ייעודיים, טקסט מסומן ומצב קודש נשארים במכשיר. כיבוי האפשרות מפסיק בקשות חדשות. ההשלמות המקומיות פועלות תמיד.";

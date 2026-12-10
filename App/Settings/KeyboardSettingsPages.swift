@@ -320,6 +320,7 @@ struct TypingSettings: View {
             }
             ToggleRow(title: LabL10n.text("Slide to Type"), isOn: model.binding(\.slideToType))
         }
+        NivCloudPredictionSettings()
         Box(footer: LabL10n.text("Smart Punctuation curls quotes and turns two hyphens into a dash.")) {
             ToggleRow(title: LabL10n.text("Smart Punctuation"), isOn: model.binding(\.smartPunctuation))
             ToggleRow(title: LabL10n.text("Enable Caps Lock"), detail: "Double-tap shift.", isOn: model.binding(\.capsLock))
