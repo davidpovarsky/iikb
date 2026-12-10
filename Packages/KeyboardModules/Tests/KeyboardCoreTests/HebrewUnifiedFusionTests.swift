@@ -91,6 +91,34 @@ struct HebrewUnifiedFusionTests {
         #expect(rows.isEmpty)
     }
 
+    @Test func calibratedPolicyPreservesExactPrefixAndProtectedCommit() throws {
+        let c = try make(policy: .calibrated)
+        let prefix = "מקל"
+        let exact = c.hebrewPrefixEvidence(prefix: prefix,previous:nil,earlier:nil,context:"")
+        let r = c.hebrewFusedSuggestions(for:TypedWord(prefix),context:"",
+            correcting:true,applying:false,guessing:true)
+        #expect(r.suggestions.dropFirst().map(\.text) == Array(exact.filter(\.validated).prefix(2).map(\.word)))
+        #expect(c.snapshot().hebrewFusionPolicy == .calibrated)
+        #expect(c.snapshot().hebrewTouchRankWeight == c.hebrewTouchRankWeight)
+        #expect(c.correction(for:TypedWord("מקלדת")) == nil)
+    }
+
+    @Test func calibrationLeavesStrictRegisterRankingUnchanged() throws {
+        let a = try make(.modern,policy:.unified)
+        let b = try make(.modern,policy:.calibrated)
+        let w = TypedWord("מקלדט",previous:"שלח")
+        #expect(a.suggestions(for:w,context:"שלח ",correcting:true,guessing:true)
+            == b.suggestions(for:w,context:"שלח ",correcting:true,guessing:true))
+        #expect(a.correction(for:w,context:"שלח ") == b.correction(for:w,context:"שלח "))
+    }
+
+    @Test func productionDefaultUsesValidatedCalibration() {
+        let c = Corrector(source: Lexicon(counts: [("שלום", 1.0)]))
+        #expect(c.hebrewFusionPolicy == .calibrated)
+        #expect(c.hebrewTouchRankWeight == 2.0)
+        #expect(c.snapshot().hebrewFusionPolicy == .calibrated)
+    }
+
     @Test func duplicateEvidenceHasStableOrderAndBestSourceRank() {
         var pool = HebrewFusionPool()
         pool.add("שלום",source:.symSpell,rank:3)

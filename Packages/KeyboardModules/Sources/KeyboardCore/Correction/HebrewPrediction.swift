@@ -163,7 +163,7 @@ extension Corrector {
     }
 
     func hebrewRanked(prefix: String = "", previous: String?, earlier: String?, context: String) -> [String] {
-        if hebrewFusionPolicy == .unified {
+        if hebrewFusionPolicy != .legacy {
             return hebrewPrefixEvidence(prefix: prefix, previous: previous, earlier: earlier, context: context).map(\.word)
         }
         guard let lexicon else { return [] }
@@ -265,7 +265,7 @@ extension Corrector {
     func hebrewSuggestions(for word: TypedWord, context: String?, correcting: Bool, applying: Bool, guessing: Bool)
         -> [Suggestion]
     {
-        if hebrewFusionPolicy == .unified {
+        if hebrewFusionPolicy != .legacy {
             return hebrewFusedSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing).suggestions
         }
         let text = context ?? ""
