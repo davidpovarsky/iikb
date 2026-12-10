@@ -339,9 +339,9 @@ struct AboutPage: View {
             .padding(.horizontal, 4)
             Box(
                 footer:
-                    LabL10n.text("iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license.")
+                    LabL10n.text("Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses.")
             ) {
-                Link(destination: URL(string: "https://github.com/AVGVSTVS96/iikb")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261210-r1")!) {
                     HStack {
                         Text("Source Code").foregroundStyle(.primary)
                         Spacer()
@@ -349,6 +349,29 @@ struct AboutPage: View {
                             Color.appSecondary)
                     }
                     .row()
+                }
+            }
+            Box(footer: LabL10n.text("KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version.")) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r1/docs/niv-source-and-licenses.md")!) {
+                    HStack {
+                        LabL10n.text("Source and Third-Party Licenses").foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                    }.row()
+                }
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r1/Packages/KeyboardModules/Vendor/NivKenLM/COPYING")!) {
+                    HStack {
+                        Text("KenLM — LGPL 2.1").foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                    }.row()
+                }
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r1/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE")!) {
+                    HStack {
+                        Text("SymSpellSwift — MIT").foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                    }.row()
                 }
             }
             Box(footer: LabL10n.text("Hebrew dictionary data adapted from the original sources. Dicta data is for non-commercial use only.")) {
