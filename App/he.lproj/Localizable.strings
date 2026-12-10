@@ -484,8 +484,8 @@
 
 "Cloud Hebrew Prediction" = "חיזוי עברית בענן";
 "Enable Cloud Prediction" = "הפעלת חיזוי בענן";
-"Pilot access code" = "קוד גישה לניסוי";
-"Save access code" = "שמירת קוד גישה";
-"Remove access code" = "הסרת קוד גישה";
-"Unable to save or remove access code." = "לא ניתן לשמור או להסיר את קוד הגישה.";
-"Optional pilot. With Full Access, modern Hebrew predictions send a short recent Hebrew typing context to the Niv server. Passwords, other input fields, selections and Torah mode stay local. Turning this off stops cloud requests. Local suggestions always work." = "ניסוי לבחירה. עם גישה מלאה, בחיזוי עברית מודרנית נשלח לשרת ניב הקשר עברי קצר מההקלדה האחרונה. סיסמאות, שדות ייעודיים, טקסט מסומן ומצב קודש נשארים במכשיר. כיבוי האפשרות מפסיק בקשות חדשות. ההשלמות המקומיות פועלות תמיד.";
+"With Full Access, cloud prediction sends a short recent Hebrew typing context to Niv. Registration is automatic. Passwords, dedicated input fields, selections and Torah mode stay local. Local suggestions always work." = "עם גישה מלאה, החיזוי בענן שולח לניב הקשר עברי קצר מההקלדה האחרונה. הרישום מתבצע אוטומטית. סיסמאות, שדות ייעודיים, בחירות ומצב קודש נשארים במכשיר. ההשלמות המקומיות פועלות תמיד.";
+"Cloud prediction is off" = "חיזוי בענן כבוי";
+"Connecting automatically…" = "מתחבר אוטומטית…";
+"Connected automatically" = "מחובר אוטומטית";
+"Cloud unavailable — local prediction active" = "הענן אינו זמין — החיזוי המקומי פעיל";
