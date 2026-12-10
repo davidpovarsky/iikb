@@ -1,5 +1,6 @@
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 
 @testable import FullKeyboard
 @testable import KeyboardCore
@@ -9,6 +10,53 @@ import UIKit
 /// menu, the panels and the emoji keyboard taking the keys' place and giving it back, and the menu's edits.
 @MainActor
 struct KeyboardControllerTests {
+    /// Exercise the actual controller, bar and input proxy in a dedicated simulator.
+    @Test func clipboardOfferRecoversTextInsertionAndShowsAnActualImage() async throws {
+        let board = UIPasteboard.general
+        defer { board.items = [] }
+        let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
+        board.setItems([[
+            UTType.utf8PlainText.identifier: text,
+            "com.example.mention": Data([1, 2, 3]),
+        ]])
+        let keyboard = try Keyboard()
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        let original = board.changeCount
+        let offer = try #require(Keyboard.all(UIControl.self, in: keyboard.bar).first {
+            $0.accessibilityIdentifier == "iikb.paste"
+        })
+        offer.sendActions(for: .touchUpInside)
+        #expect(keyboard.field.text == text)
+        #expect(board.changeCount == original)
+
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 320, height: 200))
+        }
+        board.setData(png, forPasteboardType: UTType.png.identifier)
+        let imageKeyboard = try Keyboard()
+        imageKeyboard.allowsFullAccess = true
+        imageKeyboard.textDidChange(nil)
+        let imageOffer = try #require(Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
+            $0.accessibilityIdentifier == "iikb.paste"
+        })
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        var image: UIImageView?
+        while ContinuousClock.now < deadline {
+            image = Keyboard.all(UIImageView.self, in: imageOffer).first {
+                $0.accessibilityIdentifier == "niv.paste.thumbnail" && $0.image != nil
+            }
+            if image != nil { break }
+            await Task.yield()
+        }
+        let shown = try #require(image)
+        #expect(!shown.isHidden)
+        #expect(max(shown.image?.size.width ?? 0, shown.image?.size.height ?? 0) == 96)
+        #expect(imageKeyboard.field.text.isEmpty, "previewing must not insert or change the text field")
+        #expect(board.data(forPasteboardType: UTType.png.identifier) == png)
+    }
+
     @Test func mediaButtonsOpenDirectlySwitchAndRestoreTheOriginalField() throws {
         let keyboard = try Keyboard("שלום עולם")
         let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
