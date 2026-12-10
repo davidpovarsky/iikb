@@ -35,7 +35,8 @@ let configurations = CommandLine.arguments.count > 3 ? Array(CommandLine.argumen
 
 for configuration in configurations {
     let enabled = configuration != "no-kenlm"
-    let policy: HebrewFusionPolicy = configuration == "legacy" ? .legacy : .unified
+    let policy: HebrewFusionPolicy = configuration == "legacy" ? .legacy : configuration.hasPrefix("cal-") ? .calibrated : .unified
+    let touchWeight = configuration.hasPrefix("cal-") ? Double(configuration.dropFirst(4))! : 1.2
     for domain in samples.keys.sorted() {
         let rows = samples[domain]!
         let strict: HebrewPredictionMode = domain == "modern" ? .modern : .sacred
@@ -55,7 +56,7 @@ for configuration in configurations {
                 legacyHebrewCorpus: configuration == "no-legacy" ? nil : legacy,
                 hebrewAdditionalCorpus: configuration == "no-expanded-context" ? nil : extra,
                 hebrewContextSupplement: lm, hebrewSpellingSupplement: configuration == "no-symspell" ? nil : spelling,
-                hebrewPredictionMode: mode, hebrewDomainLexicon: domainLexicon, hebrewFusionPolicy: policy)
+                hebrewPredictionMode: mode, hebrewDomainLexicon: domainLexicon, hebrewFusionPolicy: policy, hebrewTouchRankWeight: touchWeight)
             var next1 = 0, next3 = 0, nextTotal = 0, coverage = 0
             var hits = [0,0,0], first = [0,0,0], totals = [0,0,0]
             var barHits = [0,0,0], barElapsed:[Double] = [], validBarChanges=0
@@ -93,7 +94,7 @@ for configuration in configurations {
                         let w=TypedWord(typo,previous:p.previous)
                         let r=c.suggestions(for:w,context:ctx,correcting:true,applying:true,guessing:true)
                         if r.contains(where:{$0.text==target}) { typoBar+=1 }
-                        if policy == .unified {
+                        if policy != .legacy {
                             let trace = c.hebrewFusedSuggestions(for:w,context:ctx,correcting:true,applying:true,guessing:true)
                             typoTraceTotal += 1
                             if let item = trace.ranked.first(where: {$0.word==target}) {

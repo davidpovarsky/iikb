@@ -1,0 +1,21 @@
+{
+  "selected": "cal-2.0",
+  "method": "Maximize manual typo recall on development only, subject to no prefix/next/auto/literal regressions; no changes to automatic authority. Freeze before testing.",
+  "development_rows": 16,
+  "development_scores": [
+    [
+      995,
+      "cal-0.6"
+    ],
+    [
+      1000,
+      "cal-1.2"
+    ],
+    [
+      1003,
+      "cal-2.0"
+    ]
+  ],
+  "benchmark_sha256": "651bb891ba54197138162f7bbed52875e88bee5a3bbba35ab494327f7956603a",
+  "fresh_sha256": "ee2465a0d22e6505524f7fe3b43163fb6695752ac6eb864f3d765661da9eeef1"
+}

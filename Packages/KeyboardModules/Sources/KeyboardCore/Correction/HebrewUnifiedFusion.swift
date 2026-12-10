@@ -1,7 +1,7 @@
 /// The legacy policy exists for reproducible A/B testing and a rollback route.
 /// The unified policy collects proposals before reserving the two manual slots.
 public enum HebrewFusionPolicy: Sendable {
-    case legacy, unified
+    case legacy, unified, calibrated
 }
 
 public enum HebrewFusionSource: String, Hashable, Sendable {
@@ -205,6 +205,13 @@ extension Corrector {
             let prefixBonus = completion ? (isKnown ? 1.0 : 0.3) : 0.0
             item.score = (exactScores[item.word] ?? contextScore(item.word)) + rankBonus + agreement + prefixBonus - editCost
             if item.sources[.orthography] != nil && !protected { item.score += 0.5 }
+            // The original touch decoder ranks with actual touch likelihood and
+            // context. In mixed mode its non-prefix evidence needs its own
+            // bounded influence, not only a vote shared with spelling engines.
+            if hebrewFusionPolicy == .calibrated, hebrewPredictionMode == .mixed,
+                !completion, let rank = item.sources[.touch] {
+                item.score += hebrewTouchRankWeight / Double(rank + 1)
+            }
             return item
         }.filter { $0.score.isFinite }.sorted(by: HebrewFusionPool.ordered)
         var result = [literal]
@@ -220,7 +227,10 @@ extension Corrector {
             // We still collected and ranked every eligible correction provider.
             // In completion intent, select exact continuations before non-prefix
             // edits; explicit/high-confidence automatic decisions remain pinned.
-            for item in ranked where item.word.hasPrefix(prefix) && item.validated {
+            // Exact-prefix intent uses the language ranking, without spelling
+            // rank bonuses intended for a different class of candidates.
+            let completions = hebrewFusionPolicy == .calibrated && hebrewPredictionMode == .mixed ? exact : ranked
+            for item in completions where item.word.hasPrefix(prefix) && item.validated {
                 append(Suggestion(item.word,.candidate))
             }
         } else if let first = exact.first(where: { $0.validated }) {
