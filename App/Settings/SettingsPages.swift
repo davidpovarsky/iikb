@@ -341,7 +341,7 @@ struct AboutPage: View {
                 footer:
                     LabL10n.text("Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses.")
             ) {
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261210-r2")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261210-r3")!) {
                     HStack {
                         Text("Source Code").foregroundStyle(.primary)
                         Spacer()
@@ -352,21 +352,21 @@ struct AboutPage: View {
                 }
             }
             Box(footer: LabL10n.text("KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version.")) {
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r2/docs/niv-source-and-licenses.md")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r3/docs/niv-source-and-licenses.md")!) {
                     HStack {
                         Text(LabL10n.text("Source and Third-Party Licenses")).foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
                     }.row()
                 }
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r2/Packages/KeyboardModules/Vendor/NivKenLM/COPYING")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r3/Packages/KeyboardModules/Vendor/NivKenLM/COPYING")!) {
                     HStack {
                         Text("KenLM — LGPL 2.1").foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
                     }.row()
                 }
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r2/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261210-r3/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE")!) {
                     HStack {
                         Text("SymSpellSwift — MIT").foregroundStyle(.primary)
                         Spacer()
