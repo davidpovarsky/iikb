@@ -56,8 +56,7 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         imageOnly = copied.kind == .image
         title.isHidden = imageOnly || title.text == nil
         subtitle.isHidden = imageOnly
-        image.image = (copied.kind == .image ? thumbnail : nil)
-            ?? kind.symbol.flatMap { UIImage(systemName: $0) }
+        image.image = imageOnly ? thumbnail : kind.symbol.flatMap { UIImage(systemName: $0) }
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
@@ -67,7 +66,8 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
         pill.backgroundColor = theme.candidatePill.ui
-        drag.isEnabled = rich
+        let draggable = rich && (!imageOnly || thumbnail != nil)
+        if drag.isEnabled != draggable { drag.isEnabled = draggable }
         accessibilityLabel = imageOnly ? KeyboardL10n.text("Image") :
             [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
         accessibilityHint = rich ? KeyboardL10n.text(copied.hasTextFallback
@@ -78,6 +78,19 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
 
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
         onDrag()
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, previewForLifting item: UIDragItem,
+        session: UIDragSession) -> UITargetedDragPreview?
+    {
+        guard imageOnly, image.window != nil, !image.isHidden else { return nil }
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        return UITargetedDragPreview(view: image, parameters: parameters)
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 
     override func layoutSubviews() {

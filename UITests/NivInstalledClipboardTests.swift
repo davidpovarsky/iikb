@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 import UIKit
 import UniformTypeIdentifiers
@@ -97,9 +98,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         }
     }
 
-    private func openKeyboard() {
+    private func openKeyboard(extraArguments: [String] = []) {
         app.terminate()
-        app.launchArguments = ["-iikbFocus", "YES", "-iikbText", "", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-iikbFocus", "YES", "-iikbText", "", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extraArguments
         app.launch()
         allowPasteIfPrompted()
         let field = app.textViews.firstMatch
@@ -160,5 +161,39 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertTrue(offer.label.localizedCaseInsensitiveContains("Image"), offer.label)
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         shot("installed-image-offer")
+    }
+
+    func testInstalledImageDragLoadsPublicImageInHost() throws {
+        continueAfterFailure = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 720)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 480, height: 720))
+            UIColor.systemYellow.setFill()
+            context.fill(CGRect(x: 40, y: 40, width: 160, height: 240))
+        }
+        let representations: [(UTType, Data)] = [
+            (.png, try XCTUnwrap(image.pngData())),
+            (.jpeg, try XCTUnwrap(image.jpegData(compressionQuality: 0.9))),
+        ]
+        for (index, representation) in representations.enumerated() {
+            let (type, bytes) = representation
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            UIPasteboard.general.setItems([[type.identifier: bytes]])
+            openKeyboard(extraArguments: ["-nivImageDropProbe"])
+            let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+            let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.imageDrop").firstMatch
+            XCTAssertTrue(offer.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(receiver.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertEqual(offer.label, "Image")
+            shot("before-drag-" + String(index))
+            offer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.7, thenDragTo: receiver.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                withVelocity: .slow, thenHoldForDuration: 0.25)
+            let accepted = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", "received:" + digest), object: receiver)
+            let result = XCTWaiter.wait(for: [accepted], timeout: 15)
+            shot("after-drag-" + String(index))
+            XCTAssertEqual(result, .completed, "Receiver state: " + String(describing: receiver.value))
+        }
     }
 }

@@ -1126,8 +1126,11 @@ open class FullKeyboardViewController: UIInputViewController {
                 ? engine.settings.hebrewPredictionMode : nil, theme: theme)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
+        let paste = engine.pasteOffer
+        let imagePending = paste?.kind == .image && (pasteThumbnail == nil || pasteImagePayload == nil)
         suggestionBar.update(
-            paste: !isShown || hostField.isPrivate || menuShown || mediaMode != nil ? nil : engine.pasteOffer, theme: theme, thumbnail: pasteThumbnail)
+            paste: !isShown || hostField.isPrivate || menuShown || mediaMode != nil || imagePending ? nil : paste,
+            theme: theme, thumbnail: pasteThumbnail)
         placeMic()
         let inputStatus = input?.status ?? InputStatus()
         let micPhase = MicButton.Phase(inputStatus.phase)
@@ -1418,13 +1421,14 @@ open class FullKeyboardViewController: UIInputViewController {
         guard isShown, hasFullAccess, !hostField.isPrivate,
             engine.pasteOffer?.kind.requiresSystemPaste == true
         else { return [] }
+        if engine.pasteOffer?.kind == .image {
+            guard let payload = pasteImagePayload, pasteThumbnail != nil else { return [] }
+            return [UIDragItem(itemProvider: MediaDragPayload.clipboardImage(payload))]
+        }
         let board = clipboardBoard
         guard offeredClipboardChange == board.changeCount,
             explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
         else { return [] }
-        if engine.pasteOffer?.kind == .image, let payload = pasteImagePayload {
-            return [UIDragItem(itemProvider: MediaDragPayload.clipboardImage(payload))]
-        }
         return board.itemProviders.map { UIDragItem(itemProvider: $0) }
     }
 

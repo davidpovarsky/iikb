@@ -132,7 +132,8 @@ public final class ClipboardStore {
                 offer.text = text.map { String($0.prefix(300)) }
             } else if offer.kind == .image {
                 let types = pasteboard.types.filter { UTType($0)?.conforms(to: .image) == true }
-                for type in types {
+                let concrete = types.filter { $0 != UTType.image.identifier }
+                for type in concrete + types.filter({ $0 == UTType.image.identifier }) {
                     guard let data = pasteboard.data(forPasteboardType: type), data.count <= 20 * 1024 * 1024
                     else { continue }
                     if let image = Self.thumbnail(data: data, side: 96),
