@@ -9,7 +9,7 @@ public enum KeyboardL10n {
 
     public static func ageLabel(_ formatted: String) -> String {
         if formatted == "now" { return text("now") }
-        guard let unit = formatted.last, ["m","h","d","w","y"].contains(String(unit)) else { return formatted }
+        guard let unit = formatted.last, ["m", "h", "d", "w", "y"].contains(String(unit)) else { return formatted }
         let key = "age." + String(unit)
         let value = text(key)
         return value == key ? formatted : String(formatted.dropLast()) + value

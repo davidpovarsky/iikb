@@ -13,7 +13,8 @@ public struct KeyboardAccessReport: Codable, Sendable, Equatable {
         let bundle = Bundle.main
         if bundle.bundleURL.pathExtension == "appex",
             let host = Bundle(url: bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent()),
-            let identifier = host.bundleIdentifier {
+            let identifier = host.bundleIdentifier
+        {
             return identifier
         }
         return bundle.bundleIdentifier ?? "com.itorah.niv"
@@ -54,9 +55,10 @@ public struct KeyboardAccessReport: Codable, Sendable, Equatable {
     public static func publish(fullAccess: Bool, pasteObserved: Bool? = nil) {
         let previous = UserDefaults.standard.object(forKey: lastKey) as? NSNumber
         let last = previous.flatMap { Self(packed: $0.uint64Value) }
-        var value = Self(at: UInt64(Date.now.timeIntervalSince1970 * 1000), fullAccess: fullAccess,
-                         groupAvailable: fullAccess && AppGroup.library != nil,
-                         pasteObserved: fullAccess ? pasteObserved ?? last?.pasteObserved : nil)
+        var value = Self(
+            at: UInt64(Date.now.timeIntervalSince1970 * 1000), fullAccess: fullAccess,
+            groupAvailable: fullAccess && AppGroup.library != nil,
+            pasteObserved: fullAccess ? pasteObserved ?? last?.pasteObserved : nil)
         if value.groupAvailable, receipt?.save(value) != true { value.groupAvailable = false }
         UserDefaults.standard.set(NSNumber(value: value.packed), forKey: lastKey)
         if token >= 0 { notify_set_state(token, value.packed) }

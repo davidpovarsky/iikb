@@ -381,7 +381,8 @@ public enum DictationEditing: String, CaseIterable, Hashable, Sendable {
     /// The language's fillers (`SpokenForms.fillers`: "um", "uh", "uhm", "erm" and "hmm" in English), however long
     /// they're drawn out, as whole words written lowercase or capitalized, with the comma after them. A capital passes
     /// to the next word, and "uh-huh", "mm hmm" and one asked after a comma ("¿Vienes, eh?") stay.
-    static func withoutFillers(_ text: [Character], _ fillers: Set<String> = SpokenForms.english.fillers) -> [Character] {
+    static func withoutFillers(_ text: [Character], _ fillers: Set<String> = SpokenForms.english.fillers) -> [Character]
+    {
         var text = text
         while let filler = Words.ranges(in: text).first(where: { isFiller(text, $0, fillers) }) {
             var start = filler.lowerBound

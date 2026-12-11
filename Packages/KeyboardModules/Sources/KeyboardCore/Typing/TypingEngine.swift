@@ -424,7 +424,8 @@ public struct TypingEngine {
                 let heard = Vocabulary().corrected(heard, lexicon: localLexicon, field: field, typed: words)
                 typed =
                     DictationReading.typed(
-                        plain.map { Vocabulary().corrected($0, lexicon: localLexicon, field: field, typed: words) } ?? heard,
+                        plain.map { Vocabulary().corrected($0, lexicon: localLexicon, field: field, typed: words) }
+                            ?? heard,
                         in: traits, after: $0.before, spoken: language.spoken)
                     ?? Self.fitted(
                         SpokenNumber.inline(

@@ -2,9 +2,11 @@ import Foundation
 import KeyboardCore
 
 nonisolated private final class NivNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    func urlSession(_ session: URLSession, task: URLSessionTask,
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
         completionHandler(nil)
     }
 }
@@ -17,8 +19,8 @@ nonisolated enum NivCloudClient {
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
         config.waitsForConnectivity = false
-        config.timeoutIntervalForRequest = 0.8 // timer: source answer
-        config.timeoutIntervalForResource = 0.9 // timer: source answer
+        config.timeoutIntervalForRequest = 0.8  // timer: source answer
+        config.timeoutIntervalForResource = 0.9  // timer: source answer
         return URLSession(configuration: config, delegate: NivNoRedirect(), delegateQueue: nil)
     }()
     private struct Request: Encodable {
@@ -27,7 +29,10 @@ nonisolated enum NivCloudClient {
         let mode = "modern"
     }
     private struct Response: Decodable {
-        struct Entry: Decodable { let word: String; let rank: Int }
+        struct Entry: Decodable {
+            let word: String
+            let rank: Int
+        }
         let model: String
         let eligible: Bool
         let suggestions: [Entry]
@@ -35,7 +40,8 @@ nonisolated enum NivCloudClient {
 
     @concurrent static func predict(_ plan: NivCloudPlan, code: String) async -> [String] {
         guard !Task.isCancelled else { return [] }
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 0.8) // timer: source answer
+        // timer: source answer
+        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 0.8)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(code)", forHTTPHeaderField: "Authorization")

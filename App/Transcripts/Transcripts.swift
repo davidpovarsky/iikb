@@ -120,8 +120,9 @@ struct Transcript: Codable, Identifiable, Hashable {
         unwritten =
             ((try? FileManager.default.contentsOfDirectory(at: recordings, includingPropertiesForKeys: nil)) ?? [])
             .filter { file in
-                file.pathExtension == "wav" &&
-                    (UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { !ids.contains($0) } ?? false)
+                file.pathExtension == "wav"
+                    && (UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { !ids.contains($0) }
+                        ?? false)
             }
     }
 
@@ -166,7 +167,8 @@ struct Transcript: Codable, Identifiable, Hashable {
                 try? Recording.write(samples, to: file)
                 add(
                     written.text, heard: written.heard, id: id, at: date, seconds: Double(samples.count) / 16_000,
-                    typed: false, model: written.model, mic: nil, clean: written.clean, recovered: true, localeIdentifier: locale)
+                    typed: false, model: written.model, mic: nil, clean: written.clean, recovered: true,
+                    localeIdentifier: locale)
                 Dictation.leave(.notice("Saved to Transcripts"))
             } catch {
                 HostApp.log.error(
@@ -241,8 +243,10 @@ struct Transcript: Codable, Identifiable, Hashable {
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
                         levels: Recording.levels(samples),
                         app: made.app, localeIdentifier: made.localeIdentifier)
-                } else if let written = try? await VoiceModel.shared.write(samples, for: made.app,
-                    localeIdentifier: made.localeIdentifier) {
+                } else if let written = try? await VoiceModel.shared.write(
+                    samples, for: made.app,
+                    localeIdentifier: made.localeIdentifier)
+                {
                     add(
                         written.text, heard: written.heard, id: made.id, at: made.date, seconds: made.seconds,
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
@@ -319,7 +323,8 @@ struct Transcript: Codable, Identifiable, Hashable {
             guard !Listener.shared.isListening, !Listener.shared.isWriting else { return }
             guard
                 let written = try? await VoiceModel.shared.write(
-                    Recording.read(recording(of: transcript.id)), for: transcript.app, localeIdentifier: transcript.dictationLocale ?? "en_US"),
+                    Recording.read(recording(of: transcript.id)), for: transcript.app,
+                    localeIdentifier: transcript.dictationLocale ?? "en_US"),
                 !written.model.hasPrefix(SpeechModel.apple.title)
             else { continue }
             replace(transcript.id, with: written.text, heard: written.heard, model: written.model, clean: written.clean)

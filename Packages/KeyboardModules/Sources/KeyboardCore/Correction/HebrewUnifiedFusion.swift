@@ -25,12 +25,16 @@ struct HebrewFusionEvidence {
 struct HebrewFusionPool {
     private(set) var values: [String: HebrewFusionEvidence] = [:]
 
-    mutating func add(_ word: String, source: HebrewFusionSource, rank: Int,
-                      validated: Bool = true) {
+    mutating func add(
+        _ word: String, source: HebrewFusionSource, rank: Int,
+        validated: Bool = true
+    ) {
         let normalized = CorpusContextIndex.normalized(word)
         guard !normalized.isEmpty else { return }
-        var entry = values[normalized] ?? HebrewFusionEvidence(
-            word: normalized, sources: [:], score: -.infinity, validated: validated)
+        var entry =
+            values[normalized]
+            ?? HebrewFusionEvidence(
+                word: normalized, sources: [:], score: -.infinity, validated: validated)
         entry.merge(source, rank: rank)
         entry.validated = entry.validated || validated
         values[normalized] = entry
@@ -65,9 +69,13 @@ extension Corrector {
     /// Exact-prefix and next-word proposals, gathered independently. Corpus, lexical,
     /// neural and KenLM evidence share the established probability scorer; overlap
     /// is not counted as independent votes for words from the same training data.
-    func hebrewPrefixEvidence(prefix input: String, previous: String?, earlier: String?, context: String,
-                              prepared: (candidates: [String], score: (String) -> Double,
-                                         sources: [(HebrewFusionSource, [String])])? = nil)
+    func hebrewPrefixEvidence(
+        prefix input: String, previous: String?, earlier: String?, context: String,
+        prepared: (
+            candidates: [String], score: (String) -> Double,
+            sources: [(HebrewFusionSource, [String])]
+        )? = nil
+    )
         -> [HebrewFusionEvidence]
     {
         guard rankingAvailable, let lexicon else { return [] }
@@ -98,7 +106,8 @@ extension Corrector {
             collect(history.completions(for: prefix), from: .personal)
             collect(names.values.filter { $0.hasPrefix(prefix) }.sorted(), from: .name)
             if hebrewPredictionMode != .sacred, let system = hebrewSystemCandidates,
-                CorpusContextIndex.normalized(system.prefix) == prefix {
+                CorpusContextIndex.normalized(system.prefix) == prefix
+            {
                 for (rank, raw) in system.completions.enumerated() {
                     let word = CorpusContextIndex.normalized(raw)
                     guard word != prefix, word.hasPrefix(prefix), hebrewFusionEligible(word) else { continue }
@@ -107,9 +116,11 @@ extension Corrector {
                 }
             }
             if pool.values.values.filter({ $0.validated }).count < 2,
-                hebrewPredictionMode == .mixed, prefix.count >= 4 {
-                collect(hebrewValidity?.completions(startingWith: prefix, limit: 4) ?? [],
-                        from: .dictaValidity, validated: false)
+                hebrewPredictionMode == .mixed, prefix.count >= 4
+            {
+                collect(
+                    hebrewValidity?.completions(startingWith: prefix, limit: 4) ?? [],
+                    from: .dictaValidity, validated: false)
             }
         }
         return pool.values.values.map { entry in
@@ -123,8 +134,10 @@ extension Corrector {
     /// correction safety decision remain separate; supplemental engines cannot
     /// make an automatic edit. A valid Dicta surface form is protected on commit,
     /// but is not prevented from having manual alternatives.
-    func hebrewFusedSuggestions(for word: TypedWord, context: String?, correcting: Bool,
-                                applying: Bool, guessing: Bool) -> HebrewFusionResult {
+    func hebrewFusedSuggestions(
+        for word: TypedWord, context: String?, correcting: Bool,
+        applying: Bool, guessing: Bool
+    ) -> HebrewFusionResult {
         let text = context ?? ""
         let preceding = Words.context(before: text[text.endIndex...], in: text)
         let previous = word.previous ?? preceding.previous
@@ -134,8 +147,9 @@ extension Corrector {
             return HebrewFusionResult(suggestions: [literal], ranked: [])
         }
         let prepared = hebrewScoring(previous: previous, earlier: preceding.earlier, context: text)
-        let exact = hebrewPrefixEvidence(prefix: prefix, previous: previous,
-                                         earlier: preceding.earlier, context: text, prepared: prepared)
+        let exact = hebrewPrefixEvidence(
+            prefix: prefix, previous: previous,
+            earlier: preceding.earlier, context: text, prepared: prepared)
         let contextScore = prepared.score
         let exactScores = Dictionary(uniqueKeysWithValues: exact.map { ($0.word, $0.score) })
         // Short text with several attested completions is normally a partial word,
@@ -147,7 +161,8 @@ extension Corrector {
         let name = names[word.text.lowercased()]
         var pool = HebrewFusionPool()
         for entry in exact.prefix(48) { pool.include(entry) }
-        let canEdit = correcting && guessing && !memory.isKept(prefix) && replacement == nil
+        let canEdit =
+            correcting && guessing && !memory.isKept(prefix) && replacement == nil
             && name == nil && prefix == word.text && (3...47).contains(prefix.count)
         func collect(_ words: [String], from provider: HebrewFusionSource) {
             for (rank, raw) in words.prefix(24).enumerated() {
@@ -155,7 +170,8 @@ extension Corrector {
                 guard candidate != prefix, hebrewFusionEligible(candidate),
                     HebrewNativeFusion.useful(candidate, for: prefix),
                     source.isWord(candidate) || hebrewValidity?.contains(candidate) == true
-                        || rankingHistory.count(of: candidate) > 1 else { continue }
+                        || rankingHistory.count(of: candidate) > 1
+                else { continue }
                 pool.add(candidate, source: provider, rank: rank)
             }
         }
@@ -169,7 +185,8 @@ extension Corrector {
                 collect(hebrewNativeSupplement?.candidates(for: word, grid: grid).map(\.text) ?? [], from: .latinIME)
             }
             if hebrewPredictionMode != .sacred, let system = hebrewSystemCandidates,
-                CorpusContextIndex.normalized(system.prefix) == prefix {
+                CorpusContextIndex.normalized(system.prefix) == prefix
+            {
                 collect(system.guesses, from: .appleSpelling)
             }
             if !isKnown && hebrewPredictionMode == .mixed {
@@ -185,7 +202,8 @@ extension Corrector {
             if edits.count == 1, let edit = edits.first {
                 pinned = Suggestion(edit, applying ? .correction : .candidate)
             } else if !isKnown && (exact.count < 2 || prefix.count >= 4),
-                let fix = correction(for: word, context: text, guessing: guessing) {
+                let fix = correction(for: word, context: text, guessing: guessing)
+            {
                 pinned = Suggestion(fix, applying ? .correction : .candidate)
             }
         }
@@ -199,17 +217,19 @@ extension Corrector {
             let ranks = correctionSources.compactMap { item.sources[$0] }
             let bestRank = ranks.min()
             let rankBonus = bestRank.map { 0.7 / Double($0 + 1) } ?? 0
-            let agreement = min(0.35, Double(max(0,ranks.count-1)) * 0.12)
+            let agreement = min(0.35, Double(max(0, ranks.count - 1)) * 0.12)
             let editCost = completion ? 0.0 : (protected ? 2.5 : 0.6)
             // Exact completions get modest preference, stronger for a known prefix.
             let prefixBonus = completion ? (isKnown ? 1.0 : 0.3) : 0.0
-            item.score = (exactScores[item.word] ?? contextScore(item.word)) + rankBonus + agreement + prefixBonus - editCost
+            item.score =
+                (exactScores[item.word] ?? contextScore(item.word)) + rankBonus + agreement + prefixBonus - editCost
             if item.sources[.orthography] != nil && !protected { item.score += 0.5 }
             // The original touch decoder ranks with actual touch likelihood and
             // context. In mixed mode its non-prefix evidence needs its own
             // bounded influence, not only a vote shared with spelling engines.
             if hebrewFusionPolicy == .calibrated, hebrewPredictionMode == .mixed,
-                !completion, let rank = item.sources[.touch] {
+                !completion, let rank = item.sources[.touch]
+            {
                 item.score += hebrewTouchRankWeight / Double(rank + 1)
             }
             return item
@@ -231,12 +251,12 @@ extension Corrector {
             // rank bonuses intended for a different class of candidates.
             let completions = hebrewFusionPolicy == .calibrated && hebrewPredictionMode == .mixed ? exact : ranked
             for item in completions where item.word.hasPrefix(prefix) && item.validated {
-                append(Suggestion(item.word,.candidate))
+                append(Suggestion(item.word, .candidate))
             }
         } else if let first = exact.first(where: { $0.validated }) {
-            if isKnown || prefix.count < 4 || pinned != nil { append(Suggestion(first.word,.candidate)) }
+            if isKnown || prefix.count < 4 || pinned != nil { append(Suggestion(first.word, .candidate)) }
         }
-        for item in ranked { append(Suggestion(item.word,.candidate)) }
+        for item in ranked { append(Suggestion(item.word, .candidate)) }
         // Trace includes scores and all participating sources without ever logging the user's text.
         return HebrewFusionResult(suggestions: result, ranked: ranked)
     }

@@ -20,7 +20,10 @@ struct CustomKeysTests {
     }
 
     @Test func mediaActionsAreMigratedOnceAndRespectSelectionAndOrder() {
-        #expect(KeyboardSettings.migratedMediaActions([.clipboard, .gif, .clipboard]) == [.clipboard, .gif, .photos, .files])
+        #expect(
+            KeyboardSettings.migratedMediaActions([.clipboard, .gif, .clipboard]) == [
+                .clipboard, .gif, .photos, .files,
+            ])
         #expect(KeyboardSettings.migratedMediaActions([.files, .photos]) == [.files, .photos])
         var settings = KeyboardSettings.initial
         settings.actions = [.gif, .files, .clipboard, .photos]

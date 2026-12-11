@@ -212,10 +212,12 @@ import UIKit
                 Dictation.requestedLocale = surface.settings.dictationLocale
                 Dictation.send(.start)
             case .startLocal:
-                local.start(for: app, style: surface.settings.dictation(in: app),
+                local.start(
+                    for: app, style: surface.settings.dictation(in: app),
                     localeIdentifier: surface.settings.dictationLocale)
             case .armLocal:
-                local.arm(for: app, style: surface.settings.dictation(in: app),
+                local.arm(
+                    for: app, style: surface.settings.dictation(in: app),
                     localeIdentifier: surface.settings.dictationLocale)
             case .cancelLocal:
                 local.cancel()

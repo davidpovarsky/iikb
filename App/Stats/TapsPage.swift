@@ -706,7 +706,10 @@ private struct Thumbs: View {
     let summary: TapSummary
 
     var body: some View {
-        StatCard(symbol: "arrow.up.and.down.and.arrow.left.and.right", color: .blue, title: LabL10n.text("How your thumbs pull")) {
+        StatCard(
+            symbol: "arrow.up.and.down.and.arrow.left.and.right", color: .blue,
+            title: LabL10n.text("How your thumbs pull")
+        ) {
             Drawing(make: { TapPullView() }, update: { $0.show(board.aims, keys: board.keys, size: board.size) }) {
                 width in
                 board.size.height * width / board.size.width

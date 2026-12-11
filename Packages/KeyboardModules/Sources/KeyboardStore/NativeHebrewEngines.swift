@@ -33,7 +33,8 @@ nonisolated public struct MixedKenLMHebrew: HebrewContextSupplement {
     let modern: KenLMHebrew?
     let sacred: KenLMHebrew?
     public init(modern: KenLMHebrew?, sacred: KenLMHebrew?) {
-        self.modern=modern; self.sacred=sacred
+        self.modern = modern
+        self.sacred = sacred
     }
     public func continuations(context: String, limit: Int) -> [String] {
         guard limit > 0 else { return [] }
@@ -42,15 +43,15 @@ nonisolated public struct MixedKenLMHebrew: HebrewContextSupplement {
         // Interleave so a long list from one register cannot starve the other.
         var result: [String] = []
         var seen: Set<String> = []
-        for i in 0..<max(a.count,b.count) {
+        for i in 0..<max(a.count, b.count) {
             if i < a.count, seen.insert(a[i]).inserted { result.append(a[i]) }
             if i < b.count, seen.insert(b[i]).inserted { result.append(b[i]) }
         }
-        return Array(result.prefix(min(24,limit)))
+        return Array(result.prefix(min(24, limit)))
     }
     public func lift(context: String, word: String) -> Double {
-        0.68*(modern?.lift(context:context,word:word) ?? 0)
-        + 0.32*(sacred?.lift(context:context,word:word) ?? 0)
+        0.68 * (modern?.lift(context: context, word: word) ?? 0)
+            + 0.32 * (sacred?.lift(context: context, word: word) ?? 0)
     }
 }
 
@@ -58,15 +59,16 @@ nonisolated public struct MixedKenLMHebrew: HebrewContextSupplement {
 /// pool fetched from a mapped index of every ranked form. No large persistent heap table.
 nonisolated public struct SymSpellHebrew: HebrewSpellingSupplement {
     public let index: HebrewDeleteIndex
-    public init(index: HebrewDeleteIndex) { self.index=index }
+    public init(index: HebrewDeleteIndex) { self.index = index }
     public func candidates(for word: String) -> [HebrewNativeCandidate] {
-        let normalized=CorpusContextIndex.normalized(word)
-        let terms=index.terms(for: normalized)
+        let normalized = CorpusContextIndex.normalized(word)
+        let terms = index.terms(for: normalized)
         guard !terms.isEmpty else { return [] }
-        let engine=SymSpell(maxDictionaryEditDistance:1,prefixLength:7)
-        for term in terms { engine.createDictionaryEntry(key:term.word,count:term.frequency) }
-        return Array(engine.lookup(normalized,verbosity:.all,maxEditDistance:1).lazy
-            .filter { $0.distance==1 && $0.term != normalized }
-            .prefix(16).map { HebrewNativeCandidate(text:$0.term,score:$0.count,flags:0) })
+        let engine = SymSpell(maxDictionaryEditDistance: 1, prefixLength: 7)
+        for term in terms { engine.createDictionaryEntry(key: term.word, count: term.frequency) }
+        return Array(
+            engine.lookup(normalized, verbosity: .all, maxEditDistance: 1).lazy
+                .filter { $0.distance == 1 && $0.term != normalized }
+                .prefix(16).map { HebrewNativeCandidate(text: $0.term, score: $0.count, flags: 0) })
     }
 }

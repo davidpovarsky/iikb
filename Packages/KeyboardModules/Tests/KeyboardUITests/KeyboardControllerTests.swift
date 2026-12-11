@@ -15,17 +15,20 @@ struct KeyboardControllerTests {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        board.setItems([[
-            UTType.utf8PlainText.identifier: text,
-            "com.example.mention": Data([1, 2, 3]),
-        ]])
+        board.setItems([
+            [
+                UTType.utf8PlainText.identifier: text,
+                "com.example.mention": Data([1, 2, 3]),
+            ]
+        ])
         let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
         let original = board.changeCount
-        let offer = try #require(Keyboard.all(UIControl.self, in: keyboard.bar).first {
-            $0.accessibilityIdentifier == "iikb.paste"
-        })
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first {
+                $0.accessibilityIdentifier == "iikb.paste"
+            })
         offer.sendActions(for: .touchUpInside)
         #expect(keyboard.field.text == text)
         #expect(board.changeCount == original)
@@ -38,9 +41,10 @@ struct KeyboardControllerTests {
         let imageKeyboard = try Keyboard(pasteboard: board)
         imageKeyboard.allowsFullAccess = true
         imageKeyboard.textDidChange(nil)
-        let imageOffer = try #require(Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
-            $0.accessibilityIdentifier == "iikb.paste"
-        })
+        let imageOffer = try #require(
+            Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
+                $0.accessibilityIdentifier == "iikb.paste"
+            })
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         var image: UIImageView?
         while ContinuousClock.now < deadline {
@@ -52,9 +56,35 @@ struct KeyboardControllerTests {
         }
         let shown = try #require(image)
         #expect(!shown.isHidden)
+        imageKeyboard.view.layoutIfNeeded()
+        imageOffer.layoutIfNeeded()
+        #expect(Keyboard.all(UILabel.self, in: imageOffer).allSatisfy { $0.isHidden })
+        #expect(abs(shown.frame.midX - imageOffer.bounds.midX) < 0.5)
+        #expect(abs(shown.frame.midY - imageOffer.bounds.midY) < 0.5)
         #expect(max(shown.image?.size.width ?? 0, shown.image?.size.height ?? 0) == 96)
         #expect(imageKeyboard.field.text.isEmpty, "previewing must not insert or change the text field")
         #expect(board.data(forPasteboardType: UTType.png.identifier) == png)
+
+        let provider = try #require(imageKeyboard.bar.onPasteDrag().first?.itemProvider)
+        #expect(provider.hasItemConformingToTypeIdentifier(UTType.image.identifier))
+        #expect(provider.hasItemConformingToTypeIdentifier(UTType.png.identifier))
+        // The recipient can finish the explicit drag even if the clipboard changes afterwards.
+        board.string = "new clipboard generation"
+        #expect(
+            imageKeyboard.bar.onPasteDrag().isEmpty,
+            "a new drag must never export the previous clipboard generation")
+        for type in [UTType.image.identifier, UTType.png.identifier] {
+            let bytes: Data = try await withCheckedThrowingContinuation { done in
+                _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
+                    if let data {
+                        done.resume(returning: data)
+                    } else {
+                        done.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                    }
+                }
+            }
+            #expect(bytes == png)
+        }
     }
 
     @Test func privateAndHiddenFieldsCannotPasteFromLateActions() throws {
@@ -85,8 +115,10 @@ struct KeyboardControllerTests {
     @Test func mediaButtonsOpenDirectlySwitchAndRestoreTheOriginalField() throws {
         let keyboard = try Keyboard("שלום עולם")
         let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
-        let photo = try #require(keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.photos" } as? UIButton)
-        let file = try #require(keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.files" } as? UIButton)
+        let photo = try #require(
+            keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.photos" } as? UIButton)
+        let file = try #require(
+            keyboard.bar.subviews.first { $0.accessibilityIdentifier == "niv.media.files" } as? UIButton)
         keyboard.view.layoutIfNeeded()
         #expect(!photo.isHidden && !file.isHidden)
         #expect(photo.menu == nil && file.menu == nil)

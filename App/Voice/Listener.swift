@@ -84,7 +84,9 @@ import VoiceModels
             Listener.shared.publish()
         }
         tokens = [
-            Dictation.observe(.finish) { keyboard in Task { await Listener.shared.finish(in: keyboard, closeAfter: true) } },
+            Dictation.observe(.finish) { keyboard in
+                Task { await Listener.shared.finish(in: keyboard, closeAfter: true) }
+            },
             Dictation.observe(.start) {
                 guard Listener.shared.microphone.isOn else { return }
                 let locale = Dictation.requestedLocale
@@ -237,7 +239,8 @@ import VoiceModels
         let silent = take.stopped.timeIntervalSince(take.started) >= 1 && !sounded
         deaf = silent
         do {
-            let written = try await VoiceModel.shared.write(samples, for: take.app, localeIdentifier: take.localeIdentifier)
+            let written = try await VoiceModel.shared.write(
+                samples, for: take.app, localeIdentifier: take.localeIdentifier)
             writing.removeAll { $0 === take }
             Transcripts.shared.add(
                 written.text, heard: written.heard, id: take.id, at: take.started, seconds: seconds, typed: take.typed,
@@ -245,8 +248,10 @@ import VoiceModels
                 unaimed: take.unaimed, levels: Recording.levels(samples), app: take.app, clean: written.clean,
                 localeIdentifier: take.localeIdentifier)
             if take.typed, !written.text.isEmpty {
-                Dictation.leave(.heard(written.text, plain: written.plain, keyboard: take.keyboard, id: take.id,
-                    localeIdentifier: take.localeIdentifier))
+                Dictation.leave(
+                    .heard(
+                        written.text, plain: written.plain, keyboard: take.keyboard, id: take.id,
+                        localeIdentifier: take.localeIdentifier))
             } else if take.typed, silent {
                 Dictation.leave(.notice("Mic gave no sound"))
             }

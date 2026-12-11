@@ -34,14 +34,21 @@ struct LanguageSettings: View {
                 } remove: {
                     if languages.contains(language) {
                         if languages.count == 1 {
-                            model.update { $0.languages = [.english]; $0.layout = nil }
-                        } else { drop(language) }
+                            model.update {
+                                $0.languages = [.english]
+                                $0.layout = nil
+                            }
+                        } else {
+                            drop(language)
+                        }
                     }
                     downloads.remove(language.id)
                 }
             }
             if !status.fullAccess {
-                ActionRow(title: String(localized: "Allow Full Access"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                ActionRow(title: String(localized: "Allow Full Access"), symbol: "arrow.up.forward") {
+                    AppStatus.openSettings()
+                }
             }
         }
         .onAppear {
@@ -69,7 +76,9 @@ struct LanguageSettings: View {
     }
 
     private var footer: String {
-        status.fullAccess ? String(localized: "Downloaded languages work offline.") : String(localized: "Downloaded languages need Allow Full Access.")
+        status.fullAccess
+            ? String(localized: "Downloaded languages work offline.")
+            : String(localized: "Downloaded languages need Allow Full Access.")
     }
 
     private func phase(of language: Language) -> DownloadRow.Phase {
@@ -105,7 +114,9 @@ struct LanguageSettings: View {
         }
         let size =
             ["en", "he"].contains(language.id)
-            ? String(localized: "Built in") : ((downloads.items[language.id]?.size ?? 0) + (LanguageFiles.networkDownloads[language.id]?.size ?? 0)).formatted(.byteCount(style: .file))
+            ? String(localized: "Built in")
+            : ((downloads.items[language.id]?.size ?? 0) + (LanguageFiles.networkDownloads[language.id]?.size ?? 0))
+                .formatted(.byteCount(style: .file))
         return [name, size].compactMap(\.self).joined(separator: ", ")
     }
 }

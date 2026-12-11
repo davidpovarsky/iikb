@@ -8,7 +8,8 @@ import VoiceModels
 /// takes the first pane and the picked page the second; elsewhere a page opens on its own.
 struct SettingsPage: View {
     enum Page: String, CaseIterable, Hashable {
-        case appearance, customKeys, languages, typing, feedback, snippets, quicklinks, media, voice, writing, dictionary,
+        case appearance, customKeys, languages, typing, feedback, snippets, quicklinks, media, voice, writing,
+            dictionary,
             chatAccounts, sources, access, tabBar, privacy, changelog, about
 
         static let sections: [(title: String, pages: [Page])] = [
@@ -124,7 +125,8 @@ struct SettingsPage: View {
                 } else {
                     SettingsList(picked: nil) { router.settingsPath = [$0] }
                         .navigationDestination(for: Page.self) { page in
-                            SettingsContent(page: page, top: 8).pushedPage(LabL10n.text(page.title)).backInSideBar(LabL10n.text(page.title))
+                            SettingsContent(page: page, top: 8).pushedPage(LabL10n.text(page.title)).backInSideBar(
+                                LabL10n.text(page.title))
                         }
                 }
             }

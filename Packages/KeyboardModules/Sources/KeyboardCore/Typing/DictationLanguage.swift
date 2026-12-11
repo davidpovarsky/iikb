@@ -2,7 +2,8 @@ extension Language {
     /// Resolve the ASR locale, preserving Hebrew and unknown-language transcripts verbatim.
     public static func dictationLanguage(localeIdentifier: String?, heard: String) -> Language? {
         if let localeIdentifier {
-            let id = localeIdentifier.lowercased().split(whereSeparator: { $0 == "_" || $0 == "-" }).first.map(String.init)
+            let id = localeIdentifier.lowercased().split(whereSeparator: { $0 == "_" || $0 == "-" }).first.map(
+                String.init)
             return Language.all.first { $0.id == id }
         }
         return heard.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } ? .hebrew : .english

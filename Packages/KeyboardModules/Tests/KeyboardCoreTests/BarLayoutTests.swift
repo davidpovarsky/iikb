@@ -70,10 +70,12 @@ struct BarLayoutTests {
             }
             for count in 1...2 {
                 for tools in 0...3 {
-                    let layout = BarLayout(toolbar, keys: keys, tools: tools, more: true, mic: true,
-                                           update: true, maximumSlot: toolbar.slot, modeControls: count)
+                    let layout = BarLayout(
+                        toolbar, keys: keys, tools: tools, more: true, mic: true,
+                        update: true, maximumSlot: toolbar.slot, modeControls: count)
                     #expect(layout.modeControls.count == count)
-                    let leading = (layout.more.map { [$0] } ?? []) + layout.tools + layout.modeControls
+                    let leading =
+                        (layout.more.map { [$0] } ?? []) + layout.tools + layout.modeControls
                         + (layout.update.map { [$0] } ?? [])
                     for (before, after) in zip(leading, leading.dropFirst()) {
                         #expect(before.x + before.width <= after.x)

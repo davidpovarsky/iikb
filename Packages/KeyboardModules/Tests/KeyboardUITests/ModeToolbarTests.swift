@@ -22,7 +22,10 @@ struct ModeToolbarTests {
         let menuGlyph = try #require(icon.image?.pngData())
         #expect(!more.isHidden)
         #expect(bar.bounds.contains(more.frame))
-        #expect(!bar.subviews.contains { ["iikb.keyboardPresentation", "iikb.expandKeys"].contains($0.accessibilityIdentifier ?? "") })
+        #expect(
+            !bar.subviews.contains {
+                ["iikb.keyboardPresentation", "iikb.expandKeys"].contains($0.accessibilityIdentifier ?? "")
+            })
         var actions = 0
         bar.onMore = { actions += 1 }
         more.sendActions(for: .touchUpInside)
@@ -50,14 +53,16 @@ struct ModeToolbarTests {
         bar.update(prediction: .mixed, theme: .lightCurrent)
         bar.update([], emoji: [], enabled: false, theme: .lightCurrent)
         bar.layoutIfNeeded()
-        let prediction = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.hebrewPrediction" } as? UIButton)
+        let prediction = try #require(
+            bar.subviews.first { $0.accessibilityIdentifier == "iikb.hebrewPrediction" } as? UIButton)
         #expect(!prediction.isHidden)
         var modes: [HebrewPredictionMode] = []
         bar.onPrediction = { modes.append($0) }
         prediction.sendActions(for: .touchUpInside)
         bar.layoutIfNeeded()
         #expect(bar.hasOpenModeMenu)
-        let choices = try #require(bar.subviews.first { $0.accessibilityIdentifier == "niv.mode.choices" } as? UIStackView)
+        let choices = try #require(
+            bar.subviews.first { $0.accessibilityIdentifier == "niv.mode.choices" } as? UIStackView)
         #expect(choices.arrangedSubviews.count == 3)
         #expect(choices.arrangedSubviews.filter { $0.accessibilityTraits.contains(.selected) }.count == 1)
         bar.dismissModeMenus(unlessInside: CGPoint(x: choices.frame.midX, y: choices.frame.midY))
@@ -65,7 +70,8 @@ struct ModeToolbarTests {
         bar.dismissModeMenus(unlessInside: CGPoint(x: 5, y: 110))
         #expect(!bar.hasOpenModeMenu && choices.isHidden)
         prediction.sendActions(for: .touchUpInside)
-        let sacred = try #require(choices.arrangedSubviews.first { $0.accessibilityIdentifier == "niv.mode.prediction.sacred" } as? UIButton)
+        let sacred = try #require(
+            choices.arrangedSubviews.first { $0.accessibilityIdentifier == "niv.mode.prediction.sacred" } as? UIButton)
         sacred.sendActions(for: .touchUpInside)
         #expect(modes == [.sacred])
         #expect(!bar.hasOpenModeMenu)

@@ -119,7 +119,8 @@ struct LayoutTests {
         }
         let pad = LayoutContext(
             device: .pad, layer: .letters, showsGlobe: true, screen: Size(width: 834, height: 1194), settings: settings)
-        #expect(Layouts.layout(for: pad).keys.filter { $0.action == .dictate }.count == 1,
+        #expect(
+            Layouts.layout(for: pad).keys.filter { $0.action == .dictate }.count == 1,
             "an iPad keeps one mic beside space")
     }
 

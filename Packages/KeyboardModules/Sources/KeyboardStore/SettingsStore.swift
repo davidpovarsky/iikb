@@ -102,7 +102,8 @@ public enum SettingsStore {
         if let prefix = value(forKey: snippetPrefixKey, sharing: sharing) as? String { settings.snippetPrefix = prefix }
         settings.layout = (value(forKey: layoutKey, sharing: sharing) as? String).flatMap { $0.isEmpty ? nil : $0 }
         if value(forKey: actions.key, sharing: sharing) == nil {
-            let old = (value(forKey: "actions", sharing: sharing) as? [String])?.compactMap(Panel.init(rawValue:))
+            let old =
+                (value(forKey: "actions", sharing: sharing) as? [String])?.compactMap(Panel.init(rawValue:))
                 ?? Panel.standardActions
             let migrated = KeyboardSettings.migratedMediaActions(old)
             set(migrated.map(\.rawValue), forKey: actions.key, sharing: sharing)

@@ -157,19 +157,36 @@ struct SetupSteps: View {
     var body: some View {
         SetupStep(
             id: "added", done: status.isAdded, title: LabL10n.text("Add iikb"),
-            detail: LabL10n.text(status.keyboardRegistered ? "Keyboard detected on this device." : status.keyboardObserved ? "Keyboard detected during last use." : "Keyboard not yet verified. Add it in Settings and open it once."))
+            detail: LabL10n.text(
+                status.keyboardRegistered
+                    ? "Keyboard detected on this device."
+                    : status.keyboardObserved
+                        ? "Keyboard detected during last use."
+                        : "Keyboard not yet verified. Add it in Settings and open it once."))
         SetupStep(
             id: "full-access", done: status.fullAccess, title: LabL10n.text("Allow Full Access"),
-            detail: LabL10n.text(status.accessObserved ? (status.fullAccess ? "Full Access observed in the keyboard." : "Full Access was off when the keyboard was last opened.") : "Full Access not yet verified. Open the keyboard after changing Settings."))
+            detail: LabL10n.text(
+                status.accessObserved
+                    ? (status.fullAccess
+                        ? "Full Access observed in the keyboard."
+                        : "Full Access was off when the keyboard was last opened.")
+                    : "Full Access not yet verified. Open the keyboard after changing Settings."))
         SetupStep(
             id: "paste", done: status.pasteAllowed, title: LabL10n.text("Paste from Other Apps"),
-            detail: LabL10n.text(status.pasteAllowed ? "A clipboard read succeeded in the keyboard." : "Paste permission not yet verified. Try pasting copied text in the keyboard.")
+            detail: LabL10n.text(
+                status.pasteAllowed
+                    ? "A clipboard read succeeded in the keyboard."
+                    : "Paste permission not yet verified. Try pasting copied text in the keyboard.")
         ) { AppStatus.openPasteSetting() }
         if !status.groupAvailable {
-            RowText(title: LabL10n.text("Shared data unavailable"),
-                    detail: LabL10n.text("The App Group cannot be reached. Check that signing preserves the same App Group for the app and extensions."))
-                .row()
-                .accessibilityIdentifier("iikb.setup.shared-unavailable")
+            RowText(
+                title: LabL10n.text("Shared data unavailable"),
+                detail: LabL10n.text(
+                    "The App Group cannot be reached. Check that signing preserves the same App Group for the app and extensions."
+                )
+            )
+            .row()
+            .accessibilityIdentifier("iikb.setup.shared-unavailable")
         }
     }
 }
@@ -207,12 +224,16 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: 28) {
             Box(
                 footer:
-                    LabL10n.text("iOS permission status reflects the last keyboard observation. Reopen the keyboard after changing Settings.")
+                    LabL10n.text(
+                        "iOS permission status reflects the last keyboard observation. Reopen the keyboard after changing Settings."
+                    )
             ) {
                 SetupSteps()
             }
             Box {
-                ActionRow(title: LabL10n.text("Open iikb in Settings"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                ActionRow(title: LabL10n.text("Open iikb in Settings"), symbol: "arrow.up.forward") {
+                    AppStatus.openSettings()
+                }
             }
         }
     }
@@ -258,7 +279,8 @@ struct PrivacyPage: View {
                         ).row()
                     case .unreachable:
                         RowText(
-                            title: LabL10n.text("Can’t reach your server"), detail: "iikb sends what changed the next time it can."
+                            title: LabL10n.text("Can’t reach your server"),
+                            detail: "iikb sends what changed the next time it can."
                         ).row()
                     }
                 }
@@ -267,15 +289,21 @@ struct PrivacyPage: View {
             TypingLogBox()
             Box(
                 footer:
-                    LabL10n.text("iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays.")
+                    LabL10n.text(
+                        "iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays."
+                    )
             ) {
-                ActionRow(title: LabL10n.text("Reset Learned Words and Taps"), role: .destructive) { confirmsReset = true }
+                ActionRow(title: LabL10n.text("Reset Learned Words and Taps"), role: .destructive) {
+                    confirmsReset = true
+                }
             }
             Box(
                 footer:
                     "Deletes the counts Stats keeps of your typing on this \(ThisDevice.name): never what you typed, only how much, how fast and in which app."
             ) {
-                ActionRow(title: LabL10n.text("Delete Typing Stats"), role: .destructive) { confirmsDeleteTyping = true }
+                ActionRow(title: LabL10n.text("Delete Typing Stats"), role: .destructive) {
+                    confirmsDeleteTyping = true
+                }
             }
             Box(
                 footer: transcripts.all.isEmpty
@@ -290,8 +318,10 @@ struct PrivacyPage: View {
                     ? "Your clipboard history has nothing to clear."
                     : "Deletes \(unpinned == 1 ? "1 item" : "\(unpinned.formatted()) items") from your clipboard history. Pinned items stay."
             ) {
-                ActionRow(title: LabL10n.text("Clear Clipboard History"), role: .destructive) { confirmsClearClipboard = true }
-                    .disabled(unpinned == 0)
+                ActionRow(title: LabL10n.text("Clear Clipboard History"), role: .destructive) {
+                    confirmsClearClipboard = true
+                }
+                .disabled(unpinned == 0)
             }
         }
         .onAppear {
@@ -339,9 +369,11 @@ struct AboutPage: View {
             .padding(.horizontal, 4)
             Box(
                 footer:
-                    LabL10n.text("Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses.")
+                    LabL10n.text(
+                        "Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses."
+                    )
             ) {
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261211-b26")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261211-b27")!) {
                     HStack {
                         Text("Source Code").foregroundStyle(.primary)
                         Spacer()
@@ -351,35 +383,65 @@ struct AboutPage: View {
                     .row()
                 }
             }
-            Box(footer: LabL10n.text("KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version.")) {
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/docs/niv-source-and-licenses.md")!) {
+            Box(
+                footer: LabL10n.text(
+                    "KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version."
+                )
+            ) {
+                Link(
+                    destination: URL(
+                        string:
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/docs/niv-source-and-licenses.md"
+                    )!
+                ) {
                     HStack {
                         Text(LabL10n.text("Source and Third-Party Licenses")).foregroundStyle(.primary)
                         Spacer()
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(
+                            Color.appSecondary)
                     }.row()
                 }
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/Packages/KeyboardModules/Vendor/NivKenLM/COPYING")!) {
+                Link(
+                    destination: URL(
+                        string:
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/Packages/KeyboardModules/Vendor/NivKenLM/COPYING"
+                    )!
+                ) {
                     HStack {
                         Text("KenLM — LGPL 2.1").foregroundStyle(.primary)
                         Spacer()
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(
+                            Color.appSecondary)
                     }.row()
                 }
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE")!) {
+                Link(
+                    destination: URL(
+                        string:
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE"
+                    )!
+                ) {
                     HStack {
                         Text("SymSpellSwift — MIT").foregroundStyle(.primary)
                         Spacer()
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(
+                            Color.appSecondary)
                     }.row()
                 }
             }
-            Box(footer: LabL10n.text("Hebrew dictionary data adapted from the original sources. Dicta data is for non-commercial use only.")) {
-                Link(destination: URL(string: "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/")!) {
+            Box(
+                footer: LabL10n.text(
+                    "Hebrew dictionary data adapted from the original sources. Dicta data is for non-commercial use only."
+                )
+            ) {
+                Link(
+                    destination: URL(
+                        string: "https://android.googlesource.com/platform/packages/inputmethods/LatinIME/")!
+                ) {
                     HStack {
                         Text("Android LatinIME — Apache 2.0")
                         Spacer()
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(
+                            Color.appSecondary)
                     }.row()
                 }
                 if LanguageFiles.includesDictaWordlist {
@@ -387,7 +449,8 @@ struct AboutPage: View {
                         HStack {
                             Text("Dicta Wordlist — CC BY-NC 4.0")
                             Spacer()
-                            Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondary)
+                            Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(
+                                Color.appSecondary)
                         }.row()
                     }
                 }
@@ -434,15 +497,15 @@ extension LabelStyle where Self == AlignedLabel {
     fileprivate static var aligned: AlignedLabel { AlignedLabel() }
 }
 
-
 /// The app's navigation, separate from the keyboard's Appearance and Custom Keys.
 struct TabBarSettings: View {
     @State private var restored = false
 
     var body: some View {
-        Box(footer: restored
-            ? "All tabs restored. Your data and keyboard settings are unchanged."
-            : "Restore the original tab order and show every tab. Home and Settings are always available. This does not change your data or keyboard settings."
+        Box(
+            footer: restored
+                ? "All tabs restored. Your data and keyboard settings are unchanged."
+                : "Restore the original tab order and show every tab. Home and Settings are always available. This does not change your data or keyboard settings."
         ) {
             ActionRow(title: "Restore All Tabs", symbol: restored ? "checkmark" : "arrow.counterclockwise") {
                 restored = Router.shared.restoreAllTabs()

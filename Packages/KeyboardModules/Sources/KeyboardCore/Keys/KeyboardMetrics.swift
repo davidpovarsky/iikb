@@ -112,7 +112,7 @@ extension KeyboardMetrics {
         if context.device == .phone, !context.isLandscape {
             metrics = metrics.fitted(screen: screen.width, window: window)
         }
-        if (context.device == .pad || context.device == .compactPad),
+        if context.device == .pad || context.device == .compactPad,
             context.letters == .hebrew, context.layer == .letters
         {
             let scale = metrics.letterSize / 22

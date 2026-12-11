@@ -30,19 +30,23 @@ enum CompactPadLayouts {
         let upper = "^$€£[]’”<>"
         let lower = "§|´*•{}\\~"
         let next = KeyAction.layer(symbols ? .numbers : .symbols)
-        return KeyboardLayout(rows: [
-            RowItem.keys(letters ? ",.קראטוןםפ" : "1234567890",
-                secondaries: letters ? "1234567890" : "") + [delete],
-            [.spacer(.pitch(0.5))]
-                + RowItem.keys(letters ? "שדגכעיחלךף" : symbols ? upper : "!@#₪_-׳״()",
-                    secondaries: letters ? "!@#₪_-׳״()" : symbols ? "" : upper)
-                + [.spacer(.fill)],
-            [letters ? .spacer(.pitch(1)) : .key(Key(next))]
-                + RowItem.keys(letters ? "זסבהנמצתץ" : symbols ? lower : "%…&;:=+/?",
-                    secondaries: letters ? "%…&;:=+/?" : symbols ? "" : lower)
-                + [letters ? returnKey : .key(Key(next, width: .fill))],
-            bottomRow(context, layerKey: letters ? .numbers : .letters),
-        ], extraColumns: 0.3)
+        return KeyboardLayout(
+            rows: [
+                RowItem.keys(
+                    letters ? ",.קראטוןםפ" : "1234567890",
+                    secondaries: letters ? "1234567890" : "") + [delete],
+                [.spacer(.pitch(0.5))]
+                    + RowItem.keys(
+                        letters ? "שדגכעיחלךף" : symbols ? upper : "!@#₪_-׳״()",
+                        secondaries: letters ? "!@#₪_-׳״()" : symbols ? "" : upper)
+                    + [.spacer(.fill)],
+                [letters ? .spacer(.pitch(1)) : .key(Key(next))]
+                    + RowItem.keys(
+                        letters ? "זסבהנמצתץ" : symbols ? lower : "%…&;:=+/?",
+                        secondaries: letters ? "%…&;:=+/?" : symbols ? "" : lower)
+                    + [letters ? returnKey : .key(Key(next, width: .fill))],
+                bottomRow(context, layerKey: letters ? .numbers : .letters),
+            ], extraColumns: 0.3)
     }
 
     private static func letters(_ context: LayoutContext, _ letters: PadLayouts.Letters, _ fit: Fit) -> KeyboardLayout {

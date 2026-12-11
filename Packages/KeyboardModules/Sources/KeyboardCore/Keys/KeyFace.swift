@@ -99,8 +99,10 @@ extension KeyFace {
                 isProminent: kind.isProminent && context.returnEnabled
             )
         case .tab:
-            self.init(content: .symbol(context.language == .hebrew && context.device != .phone
-                ? "arrow.left.to.line" : "arrow.right.to.line"), alignment: edge)
+            self.init(
+                content: .symbol(
+                    context.language == .hebrew && context.device != .phone
+                        ? "arrow.left.to.line" : "arrow.right.to.line"), alignment: edge)
         case .layer(let layer):
             let title: String
             if context.language == .hebrew && layer == .letters {
@@ -115,7 +117,9 @@ extension KeyFace {
             let small = context.device == .phone && context.layer != .letters && layer != .letters
             self.init(content: small ? .smallText(title) : .text(title), alignment: edge)
         case .switchLanguage:
-            self.init(content: .text(context.language == .hebrew ? (context.device == .phone ? "ABC" : "abc") : "אבג"), alignment: edge)
+            self.init(
+                content: .text(context.language == .hebrew ? (context.device == .phone ? "ABC" : "abc") : "אבג"),
+                alignment: edge)
         case .nextKeyboard, .globeSpacer:
             self.init(content: .symbol("globe"), alignment: edge)
         case .dictate:

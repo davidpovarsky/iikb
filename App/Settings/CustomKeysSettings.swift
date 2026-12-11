@@ -16,7 +16,8 @@ struct CustomKeysSettings: View {
         ) {
             if here.leadingButton {
                 MenuRow(
-                    title: LabL10n.text("Leading Button"), selection: model.binding(\.leadingButton), choices: LeadingButton.allCases
+                    title: LabL10n.text("Leading Button"), selection: model.binding(\.leadingButton),
+                    choices: LeadingButton.allCases
                 ) { $0.title }
             }
             ToggleRow(title: LabL10n.text("Dictation Button"), isOn: model.binding(\.dictationButton))
@@ -32,10 +33,13 @@ private struct ActionSettings: View {
     var body: some View {
         Box(
             header: LabL10n.text("Actions"),
-            footer: model.settings.actionsInBar ? nil : "With Predictive Text off, selected actions appear in the bar anyway."
+            footer: model.settings.actionsInBar
+                ? nil : "With Predictive Text off, selected actions appear in the bar anyway."
         ) {
             ToggleRow(
-                title: "Show Other Actions in Bar", detail: "Photos and Files stay visible when enabled below. Other selected actions appear beside the suggestions.",
+                title: "Show Other Actions in Bar",
+                detail:
+                    "Photos and Files stay visible when enabled below. Other selected actions appear beside the suggestions.",
                 isOn: model.binding(\.actionsInBar))
         }
         Box(footer: LabL10n.text("Drag a chosen action to reorder it.")) {

@@ -21,7 +21,8 @@ enum LaunchOptions {
         case "loading": .writing(waiting: "Model loading…")
         case "failed":
             .failed(
-                title: LabL10n.text("Couldn’t listen"), reason: "iikb needs the microphone. Turn it on in Settings › Apps › iikb.")
+                title: LabL10n.text("Couldn’t listen"),
+                reason: "iikb needs the microphone. Turn it on in Settings › Apps › iikb.")
         default: nil
         }
     }

@@ -90,7 +90,9 @@ struct ClipboardPage: View {
             LazyVStack(alignment: .leading, spacing: 24) {
                 if let missing { setup(missing) }
                 Box {
-                    Button { showsMedia = true } label: {
+                    Button {
+                        showsMedia = true
+                    } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "photo.on.rectangle.angled")
                                 .foregroundStyle(Color.appSecondary)
@@ -605,7 +607,6 @@ extension ClipboardHistory.Item {
     fileprivate var link: ClipLink? { if case .link(let link) = content.kind { link } else { nil } }
 }
 
-
 /// Native permission and import controls are shared by the Clipboard sheet and Settings.
 struct KeyboardMediaLibraryPage: View {
     @Environment(\.dismiss) private var dismiss
@@ -639,12 +640,17 @@ struct KeyboardMediaSettings: View {
         Box(header: "Photos", footer: "Your allowed photos appear directly in the keyboard.") {
             HStack {
                 RowText(title: "Photo Library", detail: photoStatus)
-                Image(systemName: photoAccess == .authorized || photoAccess == .limited ? "checkmark.circle.fill" : "photo")
-                    .foregroundStyle(Color.appSecondary)
+                Image(
+                    systemName: photoAccess == .authorized || photoAccess == .limited
+                        ? "checkmark.circle.fill" : "photo"
+                )
+                .foregroundStyle(Color.appSecondary)
             }
             .row()
-            ActionRow(title: photoAccess == .authorized || photoAccess == .limited ? "Manage Photo Access" : "Allow Photos",
-                symbol: "photo.on.rectangle") {
+            ActionRow(
+                title: photoAccess == .authorized || photoAccess == .limited ? "Manage Photo Access" : "Allow Photos",
+                symbol: "photo.on.rectangle"
+            ) {
                 Task {
                     if photoAccess == .notDetermined {
                         photoAccess = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
@@ -655,7 +661,10 @@ struct KeyboardMediaSettings: View {
                 }
             }
         }
-        Box(header: "Files", footer: "Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard.") {
+        Box(
+            header: "Files",
+            footer: "Up to 20 files, 8 MB each. Only files you choose are saved locally for the keyboard."
+        ) {
             ActionRow(title: "Add Files", symbol: "folder.badge.plus") { importing = true }
                 .disabled(busy || entries.count >= MediaShelf.maximumFiles)
             ForEach(entries) { entry in
@@ -668,11 +677,15 @@ struct KeyboardMediaSettings: View {
                     }
                     Spacer()
                     Button(role: .destructive) {
-                        do { try shelf.remove(entry); reload() }
-                        catch { message = LabL10n.text("Couldn’t remove that file.") }
-                    } label: { Image(systemName: "trash") }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(LabL10n.text("Delete"))
+                        do {
+                            try shelf.remove(entry)
+                            reload()
+                        } catch { message = LabL10n.text("Couldn’t remove that file.") }
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(LabL10n.text("Delete"))
                 }.row()
             }
             if let message { Text(message).foregroundStyle(.secondary).row() }
@@ -693,7 +706,9 @@ struct KeyboardMediaSettings: View {
                     }.value
                     busy = false
                     reload()
-                    if failures > 0 { message = LabL10n.text("Some files could not be imported. Check the size and file limit.") }
+                    if failures > 0 {
+                        message = LabL10n.text("Some files could not be imported. Check the size and file limit.")
+                    }
                 }
             } catch {
                 message = LabL10n.text("Couldn’t import. Choose a regular file up to 8 MB.")

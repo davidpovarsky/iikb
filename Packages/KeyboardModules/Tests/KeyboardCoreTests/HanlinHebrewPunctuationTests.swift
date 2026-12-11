@@ -1,4 +1,5 @@
 import Testing
+
 @testable import KeyboardCore
 
 struct HanlinHebrewPunctuationTests {
@@ -29,7 +30,8 @@ struct HanlinHebrewPunctuationTests {
         engine.settings.languages = [.hebrew]
         let doc = TestDocument("שלום ")
         engine.documentChanged(doc)
-        let context = LayoutContext(device: .pad, layer: .letters, screen: Size(width: 834, height: 1194), settings: engine.settings)
+        let context = LayoutContext(
+            device: .pad, layer: .letters, screen: Size(width: 834, height: 1194), settings: engine.settings)
         let keys = Layouts.layout(for: context).keys
         let open = keys.first { $0.secondary == ")" }!
         let close = keys.first { $0.secondary == "(" }!

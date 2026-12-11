@@ -300,7 +300,8 @@ public enum Layouts {
             local = local.accenting(context.letters)
         }
         if context.showsLanguageSwitch && context.layer == .letters
-            && !local.keys.contains(where: { $0.action == .switchLanguage }) {
+            && !local.keys.contains(where: { $0.action == .switchLanguage })
+        {
             var replaced = false
             if context.device != .phone && context.layer == .letters {
                 for row in local.rows.indices where !replaced {
@@ -315,10 +316,11 @@ public enum Layouts {
                 }
             }
             if !replaced, let row = local.rows.indices.last {
-                let index = local.rows[row].firstIndex(where: {
-                    if case .key(let key) = $0 { return key.action == .space }
-                    return false
-                }) ?? min(1, local.rows[row].count)
+                let index =
+                    local.rows[row].firstIndex(where: {
+                        if case .key(let key) = $0 { return key.action == .space }
+                        return false
+                    }) ?? min(1, local.rows[row].count)
                 let width: Double = context.device == .phone ? 1.05 : 1.3
                 local.rows[row].insert(.key(Key(.switchLanguage, width: .pitch(width))), at: index)
             }
@@ -327,11 +329,13 @@ public enum Layouts {
             let space = local.rows[row].firstIndex(where: {
                 if case .key(let key) = $0 { return key.action == .space }
                 return false
-            }) {
-            let width = local.rows[row][..<space].compactMap { item -> KeyWidth? in
-                guard case .key(let key) = item, case .layer = key.action else { return nil }
-                return key.width
-            }.last ?? .pitch(1.05)
+            })
+        {
+            let width =
+                local.rows[row][..<space].compactMap { item -> KeyWidth? in
+                    guard case .key(let key) = item, case .layer = key.action else { return nil }
+                    return key.width
+                }.last ?? .pitch(1.05)
             local.rows[row].insert(.key(Key(.dictate, width: width)), at: space)
         }
         if context.showsNumberHints { local = local.hinted() }

@@ -17,11 +17,13 @@ struct MediaToolbarTests {
             (minX: 8 + Double(index) * pitch, maxX: 8 + Double(index + 1) * pitch - 4)
         }
         bar.update(more: true)
-        bar.update(tools: [.emoji, .gif, .transcripts, .clipboard, .photos, .files], open: .photos, theme: .lightCurrent)
+        bar.update(
+            tools: [.emoji, .gif, .transcripts, .clipboard, .photos, .files], open: .photos, theme: .lightCurrent)
         if width >= 500 {
             bar.update(prediction: .mixed, theme: .lightCurrent)
         }
-        bar.update([Suggestion("שלום", .candidate), Suggestion("אני", .candidate), Suggestion("של", .candidate)],
+        bar.update(
+            [Suggestion("שלום", .candidate), Suggestion("אני", .candidate), Suggestion("של", .candidate)],
             emoji: [], enabled: true, theme: .lightCurrent)
         bar.setNeedsLayout()
         bar.layoutIfNeeded()

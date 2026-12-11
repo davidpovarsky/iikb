@@ -56,9 +56,10 @@ extension Corrector {
 
     static func isHebrewWord(_ text: String) -> Bool {
         let normalized = CorpusContextIndex.normalized(text)
-        return !normalized.isEmpty && normalized.unicodeScalars.allSatisfy {
-            (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4
-        }
+        return !normalized.isEmpty
+            && normalized.unicodeScalars.allSatisfy {
+                (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4
+            }
     }
 
     func hebrewKeys(previous: String?, earlier: String?, context: String) -> [String] {
@@ -77,13 +78,15 @@ extension Corrector {
                 if let third = Words.previous(before: Words.current(in: head2), in: head2),
                     third.isEmpty || Self.isHebrewWord(third)
                 {
-                    let three = (third.isEmpty ? "<s>" : CorpusContextIndex.normalized(third)) + " " + second + " " + last
+                    let three =
+                        (third.isEmpty ? "<s>" : CorpusContextIndex.normalized(third)) + " " + second + " " + last
                     keys.append(three)
                     if !third.isEmpty {
                         let beforeThird = String(head2[..<Words.current(in: head2).startIndex])
                         let head3 = String(beforeThird[...].dropLast { $0 == " " })
                         if let fourth = Words.previous(before: Words.current(in: head3), in: head3),
-                            fourth.isEmpty || Self.isHebrewWord(fourth) {
+                            fourth.isEmpty || Self.isHebrewWord(fourth)
+                        {
                             keys.append((fourth.isEmpty ? "<s>" : CorpusContextIndex.normalized(fourth)) + " " + three)
                         }
                     }
@@ -104,7 +107,8 @@ extension Corrector {
         let originalWords = Array(corpus.keys)
         var additionalWords: [String] = []
         if let additional = hebrewAdditionalCorpus?.hebrewDistribution(keys: keys, mode: hebrewPredictionMode),
-            !additional.isEmpty {
+            !additional.isEmpty
+        {
             // The independently counted corpus adds evidence without erasing the original contexts.
             additionalWords = Array(additional.keys)
             let weight = corpus.isEmpty ? 0.65 : 0.40
@@ -134,7 +138,7 @@ extension Corrector {
         var personal: [String: Double] = [:]
         for key in personalKeys {
             guard let counts = history.following[key] else { continue }
-            let total = counts.values.reduce(0,+)
+            let total = counts.values.reduce(0, +)
             guard total > 0 else { continue }
             let trust = min(0.80, Double(total) / (Double(total) + 2 * Double(counts.count) + 2))
             for word in personal.keys { personal[word]! *= 1 - trust }
@@ -144,36 +148,48 @@ extension Corrector {
                 personal[word, default: 0] += trust * weight / Double(total)
             }
         }
-        let corpusMass = min(1, corpus.values.reduce(0,+))
-        let curatedMass = min(1, curated.values.reduce(0,+))
-        let personalMass = min(1, personal.values.reduce(0,+))
+        let corpusMass = min(1, corpus.values.reduce(0, +))
+        let curatedMass = min(1, curated.values.reduce(0, +))
+        let personalMass = min(1, personal.values.reduce(0, +))
         let candidates = Array(corpus.keys) + Array(curated.keys) + learned
-        return (candidates, { word in
-            let lexical = max(1e-20, model.lexical(word))
-            let neural = min(1, max(0, Math.exp(predict(word))))
-            let prior = 0.72 * neural + 0.28 * lexical
-            let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
-            let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
-            let probability = (1 - personalMass) * fromCurated + personal[word, default: 0]
-            let base = Math.log(max(1e-20, probability))
-            // Only contextual evidence above the model's unigram prior can adjust the rank.
-            // Personal typing history retains precedence; no added automatic edit authority.
-            guard let key = keys.last, let supplement = self.hebrewContextSupplement,
-                personalMass < 0.8 else { return base }
-            let lift = supplement.lift(context: key, word: word)
-            return lift.isFinite ? base + 0.25 * min(6, max(0, lift)) * (1 - personalMass) : base
-        }, [(.corpus, originalWords), (.additionalCorpus, additionalWords),
-            (.curated, Array(curated.keys)), (.personal, learned)])
+        return (
+            candidates,
+            { word in
+                let lexical = max(1e-20, model.lexical(word))
+                let neural = min(1, max(0, Math.exp(predict(word))))
+                let prior = 0.72 * neural + 0.28 * lexical
+                let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
+                let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
+                let probability = (1 - personalMass) * fromCurated + personal[word, default: 0]
+                let base = Math.log(max(1e-20, probability))
+                // Only contextual evidence above the model's unigram prior can adjust the rank.
+                // Personal typing history retains precedence; no added automatic edit authority.
+                guard let key = keys.last, let supplement = self.hebrewContextSupplement,
+                    personalMass < 0.8
+                else { return base }
+                let lift = supplement.lift(context: key, word: word)
+                return lift.isFinite ? base + 0.25 * min(6, max(0, lift)) * (1 - personalMass) : base
+            },
+            [
+                (.corpus, originalWords), (.additionalCorpus, additionalWords),
+                (.curated, Array(curated.keys)), (.personal, learned),
+            ]
+        )
     }
 
-    func hebrewRanked(prefix: String = "", previous: String?, earlier: String?, context: String,
-                      includeSingleObservations: Bool = false) -> [String] {
+    func hebrewRanked(
+        prefix: String = "", previous: String?, earlier: String?, context: String,
+        includeSingleObservations: Bool = false
+    ) -> [String] {
         let includeSingles = includeSingleObservations && prefix.isEmpty
         if hebrewFusionPolicy != .legacy {
-            let prepared = hebrewScoring(previous: previous, earlier: earlier, context: context,
-                                         includeSingleObservations: includeSingles)
-            return hebrewPrefixEvidence(prefix: prefix, previous: previous, earlier: earlier, context: context,
-                                        prepared: prepared).map(\.word)
+            let prepared = hebrewScoring(
+                previous: previous, earlier: earlier, context: context,
+                includeSingleObservations: includeSingles)
+            return hebrewPrefixEvidence(
+                prefix: prefix, previous: previous, earlier: earlier, context: context,
+                prepared: prepared
+            ).map(\.word)
         }
         guard let lexicon else { return [] }
         let strict = hebrewPredictionMode != .mixed
@@ -181,8 +197,9 @@ extension Corrector {
         let rankingLexicon = hebrewDomainLexicon ?? lexicon
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let prefix = CorpusContextIndex.normalized(prefix)
-        let ranking = hebrewScoring(previous: previous, earlier: earlier, context: context,
-                                    includeSingleObservations: includeSingles)
+        let ranking = hebrewScoring(
+            previous: previous, earlier: earlier, context: context,
+            includeSingleObservations: includeSingles)
         let next = strict ? nil : expected(after: context)
         var candidates = ranking.candidates
         candidates += rankingLexicon.mostFrequent(count: 40, startingWith: prefix)
@@ -195,8 +212,10 @@ extension Corrector {
         let ranked = candidates.compactMap { candidate -> String? in
             let word = CorpusContextIndex.normalized(candidate)
             guard Self.isHebrewWord(word), word != prefix, word.hasPrefix(prefix),
-                !strict || rankingLexicon.isWord(word) || history.count(of: word) > 1 || names[word.lowercased()] != nil,
-                seen.insert(word).inserted else { return nil }
+                !strict || rankingLexicon.isWord(word) || history.count(of: word) > 1
+                    || names[word.lowercased()] != nil,
+                seen.insert(word).inserted
+            else { return nil }
             return word
         }.map { word in
             (word, ranking.score(word))
@@ -219,9 +238,12 @@ extension Corrector {
     /// The earlier corpus is an independent ranking signal, not a fixed slot in the bar.
     /// Keep personalized ranking when the user has actually learned continuations for this context.
     func hebrewNextRanked(previous: String?, earlier: String?, context: String) -> [String] {
-        let fresh = hebrewRanked(previous: previous, earlier: earlier, context: context,
-                                 includeSingleObservations: true)
-        guard hebrewPredictionMode == .mixed, let legacyHebrewCorpus, !legacyHebrewCorpus.isWeighted else { return fresh }
+        let fresh = hebrewRanked(
+            previous: previous, earlier: earlier, context: context,
+            includeSingleObservations: true)
+        guard hebrewPredictionMode == .mixed, let legacyHebrewCorpus, !legacyHebrewCorpus.isWeighted else {
+            return fresh
+        }
         let keys = TypingMemory.contexts(previous, earlier).reversed()
         if keys.contains(where: { !memory.predictions(after: $0).isEmpty }) { return fresh }
         var seen: Set<String> = []
@@ -254,7 +276,7 @@ extension Corrector {
             word.remove(at: i)
             candidates.insert(String(word))
         }
-        let finals: [Character: Character] = ["כ":"ך","מ":"ם","נ":"ן","פ":"ף","צ":"ץ"]
+        let finals: [Character: Character] = ["כ": "ך", "מ": "ם", "נ": "ן", "פ": "ף", "צ": "ץ"]
         let ordinary = Dictionary(uniqueKeysWithValues: finals.map { ($0.value, $0.key) })
         var word = chars
         for i in word.indices.dropLast() { if let regular = ordinary[word[i]] { word[i] = regular } }
@@ -268,7 +290,8 @@ extension Corrector {
         let text = context ?? ""
         let earlier = Words.context(before: text[text.endIndex...], in: text).earlier
         let score = hebrewScoring(previous: previous, earlier: earlier, context: text).score
-        return known
+        return
+            known
             .map { ($0, score($0)) }
             .sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 > $1.1 }.map { $0.0 }
     }
@@ -277,7 +300,9 @@ extension Corrector {
         -> [Suggestion]
     {
         if hebrewFusionPolicy != .legacy {
-            return hebrewFusedSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing).suggestions
+            return hebrewFusedSuggestions(
+                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing
+            ).suggestions
         }
         let text = context ?? ""
         let preceding = Words.context(before: text[text.endIndex...], in: text)
@@ -304,47 +329,57 @@ extension Corrector {
         if correcting && !source.isWord(word.text), let first = edits.first { add(first, .candidate) }
         for candidate in exact { add(candidate, .candidate) }
         if result.count < 3 && correcting && guessing && hebrewPredictionMode != .sacred && !memory.isKept(word.text),
-            let system = hebrewSystemCandidates, CorpusContextIndex.normalized(system.prefix) == prefix {
+            let system = hebrewSystemCandidates, CorpusContextIndex.normalized(system.prefix) == prefix
+        {
             // System spelling guesses are manual alternatives only, never automatic replacements.
             let alternatives = system.guesses.map(CorpusContextIndex.normalized).filter {
-                Self.isHebrewWord($0) && HebrewNativeFusion.singleEdit(prefix, $0) &&
-                    (source.isWord($0) || hebrewValidity?.contains($0) == true)
+                Self.isHebrewWord($0) && HebrewNativeFusion.singleEdit(prefix, $0)
+                    && (source.isWord($0) || hebrewValidity?.contains($0) == true)
             }
             if let first = alternatives.first(where: { !seen.contains($0) }) { add(first, .candidate) }
         }
         if correcting && guessing && result.count < 3,
-            let fix = correction(for: word, context: context, guessing: guessing) {
+            let fix = correction(for: word, context: context, guessing: guessing)
+        {
             add(fix, applying ? .correction : .candidate)
         }
         if guessing && result.count < 3 && hebrewPredictionMode == .mixed {
             for candidate in completions(for: word, context: context) { add(candidate, .candidate) }
         }
         if result.count < 3, exact.isEmpty, hebrewPredictionMode == .mixed, prefix.count >= 4,
-            let validity = hebrewValidity {
+            let validity = hebrewValidity
+        {
             for candidate in validity.completions(startingWith: prefix, limit: 4) {
                 if Self.isHebrewWord(candidate) { add(candidate, .candidate) }
             }
         }
         if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
             replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,
-            let spelling = hebrewSpellingSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix) {
+            let spelling = hebrewSpellingSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix)
+        {
             let rank = hebrewScoring(previous: previous, earlier: preceding.earlier, context: text).score
             let candidates = spelling.candidates(for: prefix).sorted {
-                let a = rank($0.text), b = rank($1.text)
+                let a = rank($0.text)
+                let b = rank($1.text)
                 return a == b ? $0.score > $1.score : a > b
             }
-            result = HebrewNativeFusion.merge(result, word: prefix, native: candidates, isValid: { candidate in
-                self.source.isWord(candidate) && (self.hebrewPredictionMode == .mixed ||
-                    self.hebrewDomainLexicon?.isWord(candidate) == true)
-            })
+            result = HebrewNativeFusion.merge(
+                result, word: prefix, native: candidates,
+                isValid: { candidate in
+                    self.source.isWord(candidate)
+                        && (self.hebrewPredictionMode == .mixed || self.hebrewDomainLexicon?.isWord(candidate) == true)
+                })
         }
         if correcting && guessing && !known && prefix == word.text && prefix.count >= 3 && prefix.count < 48,
             replacements[word.text.lowercased()] == nil, names[word.text.lowercased()] == nil,
-            let supplement = hebrewNativeSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix) {
-            return HebrewNativeFusion.merge(result, word: prefix,
-                native: supplement.candidates(for: word, grid: grid), isValid: { candidate in
-                    self.source.isWord(candidate) && (self.hebrewPredictionMode == .mixed ||
-                        self.hebrewDomainLexicon?.isWord(candidate) == true)
+            let supplement = hebrewNativeSupplement, HebrewNativeFusion.needsSupplement(result, for: prefix)
+        {
+            return HebrewNativeFusion.merge(
+                result, word: prefix,
+                native: supplement.candidates(for: word, grid: grid),
+                isValid: { candidate in
+                    self.source.isWord(candidate)
+                        && (self.hebrewPredictionMode == .mixed || self.hebrewDomainLexicon?.isWord(candidate) == true)
                 })
         }
         return result

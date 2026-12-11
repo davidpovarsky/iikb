@@ -44,9 +44,12 @@ nonisolated public struct MediaShelf: Sendable {
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
         var coordinationError: NSError?
         var result: Result<(Data, String), Error>?
-        NSFileCoordinator().coordinate(readingItemAt: source, options: .withoutChanges, error: &coordinationError) { url in
+        NSFileCoordinator().coordinate(readingItemAt: source, options: .withoutChanges, error: &coordinationError) {
+            url in
             result = Result {
-                let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentTypeKey])
+                let values = try url.resourceValues(forKeys: [
+                    .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentTypeKey,
+                ])
                 guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure.invalidFile }
                 guard (values.fileSize ?? 0) <= Self.maximumBytes else { throw Failure.tooLarge }
                 // file: user-selected security-scoped source, bounded binary read
@@ -61,7 +64,8 @@ nonisolated public struct MediaShelf: Sendable {
         if let coordinationError { throw coordinationError }
         guard let result else { throw Failure.invalidFile }
         let (data, type) = try result.get()
-        let entry = Entry(id: UUID(), name: source.lastPathComponent, type: type,
+        let entry = Entry(
+            id: UUID(), name: source.lastPathComponent, type: type,
             bytes: data.count, added: .now)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var privateFolder = folder

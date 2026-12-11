@@ -1,23 +1,26 @@
 import Foundation
 import Testing
+
 @testable import KeyboardCore
 
 struct NivCloudPredictionTests {
     func engine(enabled: Bool = true, mode: HebrewPredictionMode = .modern) throws -> TypingEngine {
         let words: [(word: String, count: Double)] = [
             ("שלח", 100), ("שלום", 80), ("הודעה", 65), ("המסמך", 60), ("הקובץ", 55),
-            ("היום", 50), ("הבית", 45), ("רוצה", 40), ("סודי", 5)
+            ("היום", 50), ("הבית", 45), ("רוצה", 40), ("סודי", 5),
         ]
         let lex = Lexicon(counts: words)
         let row = Array("@modern\t1000\t1".utf8)
         func u32(_ n: Int) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: n >> (8 * $0)) } }
-        let corpus = try #require(CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
+        let corpus = try #require(
+            CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
         var e = TypingEngine()
         e.settings.languages = [.hebrew]
         e.settings.hebrewPredictionMode = mode
         e.settings.cloudHebrewPrediction = enabled
         e.settings.autoCorrection = false
-        e.corrector = Corrector(source: lex, corpusContext: corpus, hebrewPredictionMode: mode, hebrewDomainLexicon: lex)
+        e.corrector = Corrector(
+            source: lex, corpusContext: corpus, hebrewPredictionMode: mode, hebrewDomainLexicon: lex)
         return e
     }
 
@@ -34,10 +37,12 @@ struct NivCloudPredictionTests {
     }
 
     @Test func mergeBoundedAndValidated() {
-        let ranked = NivCloudFusion.rank(local: ["הודעה", "הקובץ", "המסמך"],
+        let ranked = NivCloudFusion.rank(
+            local: ["הודעה", "הקובץ", "המסמך"],
             remote: ["המסמך", "הקובץ"], prefix: "ה", eligible: { _ in true })
         #expect(ranked == ["המסמך", "הקובץ"])
-        let filtered = NivCloudFusion.rank(local: ["הודעה", "הקובץ"],
+        let filtered = NivCloudFusion.rank(
+            local: ["הודעה", "הקובץ"],
             remote: ["ה", "invalid", "המסמך"], prefix: "ה", eligible: { _ in false })
         #expect(filtered == ["הודעה", "הקובץ"])
     }

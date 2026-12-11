@@ -215,7 +215,10 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         let compact = shown?.compact == true
         let theme = shown?.theme ?? .lightCurrent
         let age = ClipboardHistory.age(of: item.found, now: Date.now.timeIntervalSince1970)
-        let detail = [ClipboardHistory.length(of: item.content, in: shown?.length ?? .characters).map(KeyboardL10n.countLabel), KeyboardL10n.ageLabel(age)].compactMap {
+        let detail = [
+            ClipboardHistory.length(of: item.content, in: shown?.length ?? .characters).map(KeyboardL10n.countLabel),
+            KeyboardL10n.ageLabel(age),
+        ].compactMap {
             $0
         }.joined(separator: " · ")
         let title = ClipTitle.make(
@@ -333,7 +336,9 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
             UIMenu(
                 preferredElementSize: .medium,
                 children: [
-                    UIAction(title: KeyboardL10n.text("Paste"), image: UIImage(systemName: "doc.on.clipboard")) { _ in self.pick(item) },
+                    UIAction(title: KeyboardL10n.text("Paste"), image: UIImage(systemName: "doc.on.clipboard")) { _ in
+                        self.pick(item)
+                    },
                     UIAction(
                         title: item.pinned ? "Unpin" : "Pin",
                         image: UIImage(systemName: item.pinned ? "pin.slash" : "pin")
@@ -341,7 +346,10 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
                         self.store.setPinned(!item.pinned, item.content)
                         self.refresh()
                     },
-                    UIAction(title: KeyboardL10n.text("Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+                    UIAction(
+                        title: KeyboardL10n.text("Delete"), image: UIImage(systemName: "trash"),
+                        attributes: .destructive
+                    ) { _ in
                         self.store.remove(item.content)
                         self.refresh()
                     },

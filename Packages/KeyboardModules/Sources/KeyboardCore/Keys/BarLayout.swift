@@ -62,7 +62,9 @@ public struct BarLayout: Hashable, Sendable {
             Rect(x: x + inset, y: row.y + (row.height - side) / 2, width: side, height: side)
         }
         let held = (more ? 1 : 0) + (split ? 1 : 0)
-        let leading = (0..<(held + tools + modeControls + (update ? 1 : 0))).map { button(at: left + Double($0) * pitch) }
+        let leading = (0..<(held + tools + modeControls + (update ? 1 : 0))).map {
+            button(at: left + Double($0) * pitch)
+        }
         self.more = more ? leading.first : nil
         self.split = split ? leading[held - 1] : nil
         self.update = update ? leading.last : nil

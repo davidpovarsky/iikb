@@ -38,10 +38,17 @@ let package = Package(
 
         .target(
             name: "NivKenLM", path: "Vendor/NivKenLM",
-            exclude: ["LICENSE", "COPYING", "COPYING.3", "COPYING.LESSER.3", "LICENSE-double-conversion", "UPSTREAM.json", "src/util/usage.cc"],
+            exclude: [
+                "LICENSE", "COPYING", "COPYING.3", "COPYING.LESSER.3", "LICENSE-double-conversion", "UPSTREAM.json",
+                "src/util/usage.cc",
+            ],
             sources: ["NivKenLM.cpp", "src"], publicHeadersPath: "include",
-            cxxSettings: [.define("KENLM_MAX_ORDER", to: "6"), .define("_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION"), .headerSearchPath("src")]),
-        .target(name: "NivSymSpellSwift", path: "Vendor/NivSymSpellSwift",
+            cxxSettings: [
+                .define("KENLM_MAX_ORDER", to: "6"), .define("_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION"),
+                .headerSearchPath("src"),
+            ]),
+        .target(
+            name: "NivSymSpellSwift", path: "Vendor/NivSymSpellSwift",
             exclude: ["LICENSE", "UPSTREAM.json"], swiftSettings: [.swiftLanguageMode(.v5)]),
 
         .target(
@@ -52,7 +59,9 @@ let package = Package(
                 .copy("Resources/SWIPE-LICENSE"), .copy("Resources/emoji.txt"), .copy("Resources/emoji-search.txt"),
             ], swiftSettings: shipped),
         .target(
-            name: "KeyboardStore", dependencies: ["KeyboardCore", "KeyboardEnglish", "NivLatinIME", "NivKenLM", "NivSymSpellSwift"], exclude: ["AGENTS.md"],
+            name: "KeyboardStore",
+            dependencies: ["KeyboardCore", "KeyboardEnglish", "NivLatinIME", "NivKenLM", "NivSymSpellSwift"],
+            exclude: ["AGENTS.md"],
             resources: [.copy("Resources/Keys"), .copy("Resources/Languages")], swiftSettings: onMain),
         .target(
             name: "KeyboardUI", dependencies: ["KeyboardCore", "KeyboardEnglish"], exclude: ["AGENTS.md"],

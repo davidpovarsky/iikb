@@ -14,15 +14,19 @@ struct ClipboardStoreTests {
     @Test func pasteOffersRespectOriginalRepresentations() {
         pasteboard.string = "שלום @SentinelX"
         #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .text)
-        pasteboard.setItems([[
-            UTType.utf8PlainText.identifier: "@SentinelX",
-            UTType.rtf.identifier: Data("{\\rtf1 @SentinelX}".utf8),
-        ]])
+        pasteboard.setItems([
+            [
+                UTType.utf8PlainText.identifier: "@SentinelX",
+                UTType.rtf.identifier: Data("{\\rtf1 @SentinelX}".utf8),
+            ]
+        ])
         #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
-        pasteboard.setItems([[
-            UTType.utf8PlainText.identifier: "@SentinelX",
-            "com.example.mention": Data([1, 2, 3]),
-        ]])
+        pasteboard.setItems([
+            [
+                UTType.utf8PlainText.identifier: "@SentinelX",
+                "com.example.mention": Data([1, 2, 3]),
+            ]
+        ])
         #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
         pasteboard.setItems([[UTType.fileURL.identifier: URL(fileURLWithPath: "/tmp/example.pdf")]])
         #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .file)
@@ -35,10 +39,12 @@ struct ClipboardStoreTests {
 
     @Test func richTextWithUnknownMetadataStillPastesExactTextWithoutChangingBoard() {
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        pasteboard.setItems([[
-            UTType.utf8PlainText.identifier: text,
-            "com.example.mention": Data([1, 2, 3]),
-        ]])
+        pasteboard.setItems([
+            [
+                UTType.utf8PlainText.identifier: text,
+                "com.example.mention": Data([1, 2, 3]),
+            ]
+        ])
         let change = pasteboard.changeCount
         #expect(ClipboardStore.pasteOffer(pasteboard)?.hasTextFallback == true)
         #expect(ClipboardStore.textForPaste(pasteboard) == text)

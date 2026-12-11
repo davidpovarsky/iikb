@@ -25,7 +25,8 @@ extension VoiceModel {
         let locale = localeIdentifier ?? SettingsStore.load().dictationLocale
         let (heard, model) = try await write(recording, localeIdentifier: locale)
         guard let language = Language.dictationLanguage(localeIdentifier: locale, heard: heard),
-            language != .hebrew else {
+            language != .hebrew
+        else {
             return Written(text: heard, heard: heard, plain: heard, model: model, clean: nil)
         }
         var writing = SettingsStore.load().dictation(in: app)

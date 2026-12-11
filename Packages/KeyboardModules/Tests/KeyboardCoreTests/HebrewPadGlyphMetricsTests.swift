@@ -59,7 +59,7 @@ struct HebrewPadGlyphMetricsTests {
         ] {
             for layout in [LetterLayout.hebrew, .qwerty] {
                 for layer in KeyboardLayer.allCases {
-                    if (device == .pad || device == .compactPad), layout == .hebrew, layer == .letters {
+                    if device == .pad || device == .compactPad, layout == .hebrew, layer == .letters {
                         continue
                     }
                     var context = LayoutContext(device: device, layer: layer)

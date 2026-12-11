@@ -132,7 +132,9 @@ public final class MicButton: UIControl {
         let old = self.phase
         self.phase = phase
         self.theme = theme
-        accessibilityLabel = (phase == .listening || phase == .starting) ? KeyboardL10n.text("Stop Dictating") : KeyboardL10n.text("Dictate")
+        accessibilityLabel =
+            (phase == .listening || phase == .starting)
+            ? KeyboardL10n.text("Stop Dictating") : KeyboardL10n.text("Dictate")
         accessibilityValue =
             switch phase {
             case .on: "Mic On"
@@ -239,7 +241,8 @@ public final class MicButton: UIControl {
     private func refresh() {
         let listening = phase == .listening
         let idle = phase == .off || phase == .on
-        let color = nativePadKey
+        let color =
+            nativePadKey
             ? (idle && !isHighlighted ? theme.functionKey.top.ui : theme.functionKey.pressedTop.ui)
             : (listening ? theme.record.ui : theme.mic.ui)
         let plain = corner == nil && !listening
@@ -353,7 +356,8 @@ public final class MicButton: UIControl {
             if let placement = padGlyphPlacement, nativePadKey {
                 glyph.image = KeyView.symbol("mic", size: placement.symbolSize)
             } else {
-                glyph.image = Self.symbol(usesMicrophoneGlyph ? "mic" : "waveform", side: side, ratio: 0.54, largest: 17)
+                glyph.image = Self.symbol(
+                    usesMicrophoneGlyph ? "mic" : "waveform", side: side, ratio: 0.54, largest: 17)
             }
             stop.image = Self.symbol("stop.fill", side: side, ratio: 0.43, largest: 13)
             check.image = Self.symbol("checkmark", side: side, ratio: 0.43, largest: 13)
@@ -364,9 +368,11 @@ public final class MicButton: UIControl {
         }
         if let placement = padGlyphPlacement, nativePadKey, let image = glyph.image {
             let size = image.size
-            let x = placement.trailing ? bounds.width - placement.edgeInset.width - size.width : placement.edgeInset.width
+            let x =
+                placement.trailing ? bounds.width - placement.edgeInset.width - size.width : placement.edgeInset.width
             let y = bounds.height - placement.edgeInset.height - size.height
-            let frame = CGRect(x: x, y: y, width: size.width, height: size.height).rounded(scale: traitCollection.displayScale)
+            let frame = CGRect(x: x, y: y, width: size.width, height: size.height).rounded(
+                scale: traitCollection.displayScale)
             glyph.bounds.size = size
             glyph.center = CGPoint(x: frame.midX, y: frame.midY)
         }
