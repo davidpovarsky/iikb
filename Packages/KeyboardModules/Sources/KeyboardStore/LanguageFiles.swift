@@ -187,8 +187,9 @@ nonisolated public enum LanguageFiles {
 
     public static let hebrewContexts: [String: [String]] = {
         guard let url = Bundle.module.url(forResource: "he-context", withExtension: "txt", subdirectory: "Languages"),
+            // file: bundled Hebrew context fixtures
             let content = try? String(contentsOf: url, encoding: .utf8)
-        else { return [:] }  // file: bundled Hebrew context fixtures
+        else { return [:] }
         var counts: [String: [String: Int]] = [:]
         for line in content.split(whereSeparator: \.isNewline) {
             let words = line.split(separator: " ").map(String.init)
