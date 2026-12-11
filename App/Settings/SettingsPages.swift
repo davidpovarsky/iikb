@@ -373,7 +373,7 @@ struct AboutPage: View {
                         "Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses."
                     )
             ) {
-                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261211-b26")!) {
+                Link(destination: URL(string: "https://github.com/davidpovarsky/iikb/tree/niv-source-20261211-b27")!) {
                     HStack {
                         Text("Source Code").foregroundStyle(.primary)
                         Spacer()
@@ -391,7 +391,7 @@ struct AboutPage: View {
                 Link(
                     destination: URL(
                         string:
-                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/docs/niv-source-and-licenses.md"
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/docs/niv-source-and-licenses.md"
                     )!
                 ) {
                     HStack {
@@ -404,7 +404,7 @@ struct AboutPage: View {
                 Link(
                     destination: URL(
                         string:
-                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/Packages/KeyboardModules/Vendor/NivKenLM/COPYING"
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/Packages/KeyboardModules/Vendor/NivKenLM/COPYING"
                     )!
                 ) {
                     HStack {
@@ -417,7 +417,7 @@ struct AboutPage: View {
                 Link(
                     destination: URL(
                         string:
-                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b26/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE"
+                            "https://github.com/davidpovarsky/iikb/blob/niv-source-20261211-b27/Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE"
                     )!
                 ) {
                     HStack {
