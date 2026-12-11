@@ -338,7 +338,9 @@ public final class Corrector {
         }
         var seen: Set<String> = []
         var words =
-            TypingMemory.contexts(previous, earlier).reversed().flatMap(memory.predictions(after:))
+            TypingMemory.contexts(previous, earlier).reversed().flatMap {
+                memory.predictions(after: $0, minimumCount: 1)
+            }
             + source.predictions(after: context)
         if let lexicon {
             let expected = expected(after: context)

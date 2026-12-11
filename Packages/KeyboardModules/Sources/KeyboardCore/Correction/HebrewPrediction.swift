@@ -95,7 +95,7 @@ extension Corrector {
 
     // One scorer for completions, next words, touch correction and swipe context. No source can occupy the bar merely by
     // being concatenated ahead of another. Keep the literal and exact prefix behavior at the suggestion boundary.
-    func hebrewScoring(previous: String?, earlier: String?, context: String)
+    func hebrewScoring(previous: String?, earlier: String?, context: String, includeSingleObservations: Bool = false)
         -> (candidates: [String], score: (String) -> Double, sources: [(HebrewFusionSource, [String])])
     {
         guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }, []) }
@@ -128,7 +128,9 @@ extension Corrector {
             }
         }
         let personalKeys = TypingMemory.contexts(previous, earlier)
-        let learned = personalKeys.flatMap(history.predictions(after:))
+        let learned = personalKeys.flatMap {
+            history.predictions(after: $0, minimumCount: includeSingleObservations ? 1 : 2)
+        }
         var personal: [String: Double] = [:]
         for key in personalKeys {
             guard let counts = history.following[key] else { continue }
@@ -136,8 +138,10 @@ extension Corrector {
             guard total > 0 else { continue }
             let trust = min(0.80, Double(total) / (Double(total) + 2 * Double(counts.count) + 2))
             for word in personal.keys { personal[word]! *= 1 - trust }
-            for (word, count) in counts where count > 1 {
-                personal[word, default: 0] += trust * Double(count) / Double(total)
+            for (word, count) in counts where count > 1 || (includeSingleObservations && count == 1) {
+                // A single observation is a weak next-word signal, not evidence for an automatic edit.
+                let weight = count > 1 ? Double(count) : 0.25
+                personal[word, default: 0] += trust * weight / Double(total)
             }
         }
         let corpusMass = min(1, corpus.values.reduce(0,+))
@@ -162,9 +166,14 @@ extension Corrector {
             (.curated, Array(curated.keys)), (.personal, learned)])
     }
 
-    func hebrewRanked(prefix: String = "", previous: String?, earlier: String?, context: String) -> [String] {
+    func hebrewRanked(prefix: String = "", previous: String?, earlier: String?, context: String,
+                      includeSingleObservations: Bool = false) -> [String] {
+        let includeSingles = includeSingleObservations && prefix.isEmpty
         if hebrewFusionPolicy != .legacy {
-            return hebrewPrefixEvidence(prefix: prefix, previous: previous, earlier: earlier, context: context).map(\.word)
+            let prepared = hebrewScoring(previous: previous, earlier: earlier, context: context,
+                                         includeSingleObservations: includeSingles)
+            return hebrewPrefixEvidence(prefix: prefix, previous: previous, earlier: earlier, context: context,
+                                        prepared: prepared).map(\.word)
         }
         guard let lexicon else { return [] }
         let strict = hebrewPredictionMode != .mixed
@@ -172,7 +181,8 @@ extension Corrector {
         let rankingLexicon = hebrewDomainLexicon ?? lexicon
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let prefix = CorpusContextIndex.normalized(prefix)
-        let ranking = hebrewScoring(previous: previous, earlier: earlier, context: context)
+        let ranking = hebrewScoring(previous: previous, earlier: earlier, context: context,
+                                    includeSingleObservations: includeSingles)
         let next = strict ? nil : expected(after: context)
         var candidates = ranking.candidates
         candidates += rankingLexicon.mostFrequent(count: 40, startingWith: prefix)
@@ -209,7 +219,8 @@ extension Corrector {
     /// The earlier corpus is an independent ranking signal, not a fixed slot in the bar.
     /// Keep personalized ranking when the user has actually learned continuations for this context.
     func hebrewNextRanked(previous: String?, earlier: String?, context: String) -> [String] {
-        let fresh = hebrewRanked(previous: previous, earlier: earlier, context: context)
+        let fresh = hebrewRanked(previous: previous, earlier: earlier, context: context,
+                                 includeSingleObservations: true)
         guard hebrewPredictionMode == .mixed, let legacyHebrewCorpus, !legacyHebrewCorpus.isWeighted else { return fresh }
         let keys = TypingMemory.contexts(previous, earlier).reversed()
         if keys.contains(where: { !memory.predictions(after: $0).isEmpty }) { return fresh }

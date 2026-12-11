@@ -105,7 +105,11 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     func predictions(after previous: String) -> [String] {
-        (following[previous] ?? [:]).filter { $0.value > 1 }.sorted(by: Self.frequent).map(\.key)
+        predictions(after: previous, minimumCount: 2)
+    }
+
+    func predictions(after previous: String, minimumCount: Int) -> [String] {
+        (following[previous] ?? [:]).filter { $0.value >= minimumCount }.sorted(by: Self.frequent).map(\.key)
     }
 
     /// Drops the rarest words, and the next-word counts that name them, until the words are back at `capacity`. Kept words
