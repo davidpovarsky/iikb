@@ -41,6 +41,12 @@ public final class Corrector {
     var strictHebrewMode: Bool { corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed }
     var rankingHistory: TypingMemory { strictHebrewMode ? memory.hebrewHistory(hebrewPredictionMode) : memory }
     var rankingAvailable: Bool { !strictHebrewMode || hebrewDomainLexicon != nil }
+    /// The languages typed, each with its own words; with several, `lexicon` holds all their words. None for a
+    /// corrector made of a bare source.
+    public let languages: [LanguagePack]
+    /// How likely the word being typed is in each of `languages`, read from the text before it (`follow`).
+    var shares: [Double]
+    var followed: String?
     /// How many of the words in `memory` the lexicon doesn't know, counted once and then kept up to date.
     private var novel: Int?
     private var typedIndex: Vocabulary.TypedIndex?
@@ -76,7 +82,8 @@ public final class Corrector {
                 hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
                 hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
                 hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil,
-                hebrewFusionPolicy: HebrewFusionPolicy = .calibrated, hebrewTouchRankWeight: Double = 2.0) {
+                hebrewFusionPolicy: HebrewFusionPolicy = .calibrated, hebrewTouchRankWeight: Double = 2.0,
+                languages: [LanguagePack] = []) {
         self.hebrewFusionPolicy = hebrewFusionPolicy
         self.hebrewTouchRankWeight = hebrewTouchRankWeight.isFinite ? min(3, max(0, hebrewTouchRankWeight)) : 0
         self.hebrewPredictionMode = hebrewPredictionMode
@@ -93,6 +100,18 @@ public final class Corrector {
         let strict = corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed
         self.network = strict ? nil : network
         self.lexicon = (strict ? hebrewDomainLexicon : nil) ?? (source as? Lexicon)
+        let enabledLanguages = corpusContext == nil ? languages : []
+        self.languages = enabledLanguages
+        shares = enabledLanguages.map { _ in 1 / Double(enabledLanguages.count) }
+    }
+
+    /// Several Latin-script languages can share one lexicon without changing Niv's Hebrew engine.
+    public convenience init(typing languages: [LanguagePack], words: Lexicon? = nil) {
+        precondition(!languages.isEmpty)
+        let compatible = languages[0].language == .hebrew ? [languages[0]] : languages.filter { $0.language != .hebrew }
+        let compatibleWords = compatible.count == languages.count ? words : nil
+        let all = compatible.count > 1 ? compatibleWords ?? Lexicon(merging: compatible.map(\.lexicon)) : compatible[0].lexicon
+        self.init(source: all, network: compatible.lazy.compactMap(\.network).first, languages: compatible)
     }
 
     /// A corrector with the same words, touches and grid, and caches of its own.
@@ -104,7 +123,10 @@ public final class Corrector {
                              hebrewContextSupplement: hebrewContextSupplement,
                              hebrewSpellingSupplement: hebrewSpellingSupplement,
                              hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon,
-                             hebrewFusionPolicy: hebrewFusionPolicy, hebrewTouchRankWeight: hebrewTouchRankWeight)
+                             hebrewFusionPolicy: hebrewFusionPolicy, hebrewTouchRankWeight: hebrewTouchRankWeight,
+                             languages: languages)
+        copy.shares = shares
+        copy.followed = followed
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -198,9 +220,10 @@ public final class Corrector {
         forgetRankings()
     }
 
-    private func forgetRankings() {
+    /// `keys` too, unless what changed leaves where taps land as it was.
+    func forgetRankings(keys: Bool = true) {
         rankings = [:]
-        keyShares = [:]
+        if keys { keyShares = [:] }
         generation += 1
     }
 
@@ -223,6 +246,7 @@ public final class Corrector {
 
     /// `context` is the text before the word, when known.
     public func correction(for word: TypedWord, context: String? = nil, guessing: Bool = true) -> String? {
+        follow(context)
         let text = Substring(word.text)
         let lower = word.text.lowercased()
         if let phrase = replacements[lower] { return phrase == word.text ? nil : phrase }
@@ -259,7 +283,7 @@ public final class Corrector {
                 return Words.matchCase(contraction, to: text)
             }
             guard best.word != word.text else { return nil }
-            if best.isLiteral { return lexicon.canonical(lower) == best.word && best.word != lower ? best.word : nil }
+            if best.isLiteral { return canonical(lower) == best.word && best.word != lower ? best.word : nil }
             if isKnown(word), let literal = ranked.first(where: \.isLiteral),
                 literal.logLikelihood >= best.logLikelihood,
                 literal.logLikelihood >= best.logLikelihood + Self.nearTouchLogOdds
@@ -280,6 +304,7 @@ public final class Corrector {
         if usesWeightedHebrew, Self.isHebrewWord(word.text) {
             return hebrewSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing)
         }
+        follow(context)
         let typed = Substring(word.text)
         var seen: Set<String> = [word.text.lowercased()]
         var alternatives: [Suggestion] = []
@@ -336,6 +361,7 @@ public final class Corrector {
             return hebrewNextRanked(previous: previous, earlier: earlier, context: context).prefix(3)
                 .map { Suggestion($0, .candidate) }
         }
+        follow(context)
         var seen: Set<String> = []
         var words =
             TypingMemory.contexts(previous, earlier).reversed().flatMap {
@@ -345,9 +371,11 @@ public final class Corrector {
         if let lexicon {
             let expected = expected(after: context)
             let predict = languageModel(lexicon).predictor(after: previous, earlier: earlier, expected: expected)
-            let likeliest = (expected?.likeliest(12) ?? []).map { lexicon.canonical($0) ?? $0 }
-            words = (words + likeliest + lexicon.mostFrequent(count: 6))
-                .map { ($0, predict($0)) }
+            let likeliest = (expected?.likeliest(12) ?? []).map { canonical($0) ?? $0 }
+            let common =
+                languages.count > 1
+                ? languages.flatMap { $0.lexicon.mostFrequent(count: 6) } : lexicon.mostFrequent(count: 6)
+            words = (words + likeliest + common).map { ($0, predict($0)) }
                 .sorted { $0.1 > $1.1 }
                 .map(\.0)
         }
@@ -401,7 +429,7 @@ public final class Corrector {
         let following =
             TypingMemory.contexts(typed.previous, earlier).flatMap(rankingHistory.predictions(after:))
             .filter { $0.lowercased().hasPrefix(literal) }
-            + (expected?.likeliest(24, startingWith: typed.text) ?? []).map { lexicon.canonical($0) ?? $0 }
+            + (expected?.likeliest(24, startingWith: typed.text) ?? []).map { canonical($0) ?? $0 }
             + names(startingWith: typed.text)
         for word in following where fits[word] == nil && word.lowercased() != literal {
             fits[word] = Decoder.logLikelihood(
@@ -442,6 +470,7 @@ public final class Corrector {
     }
 
     private func next(at state: Network.State, _ network: Network, _ lexicon: Lexicon) -> Network.Next {
+        let lexicon = speaking.map { languages[$0].lexicon } ?? lexicon
         let unknown =
             unknown ?? 1
             - (Network.specials.count..<network.words).reduce(0) {
@@ -497,7 +526,7 @@ extension Corrector {
         let words = alone ? TypingMemory() : rankingHistory
         let model =
             alone
-            ? LanguageModel(lexicon: lexicon, memory: words, letters: letters(lexicon).letters)
+            ? LanguageModel(lexicon: lexicon, memory: words, letters: letters(lexicon).letters, among: among)
             : languageModel(lexicon)
         let taps = evidence(for: typed, touches: memory.touches)
         let literal = typed.text.lowercased()
@@ -517,11 +546,12 @@ extension Corrector {
             Decoder.logLikelihood(of: word, given: taps, touches: memory.touches, on: keys, completing: completing)
         }
         for result in Decoder(lexicon: lexicon).decode(taps, budget: inRun ? Decoder.wordBudget : Decoder.budget) {
+            let word = languages.count > 1 ? canonical(result.word) ?? result.word : result.word
             consider(
-                result.word, logLikelihood: likelihood(result.word, completing: result.isCompletion),
+                word, logLikelihood: likelihood(word, completing: result.isCompletion),
                 isCompletion: result.isCompletion)
         }
-        let literalWord = lexicon.canonical(literal) ?? typed.text
+        let literalWord = canonical(literal) ?? typed.text
         consider(literalWord, logLikelihood: likelihood(literalWord), isCompletion: false)
         for result in alone ? [] : Decoder(lexicon: ownWords(lexicon)).decode(taps, budget: Decoder.wordBudget) {
             if inRun {
@@ -604,7 +634,9 @@ extension Corrector {
     /// A word that stands on its own, which autocorrect replaces only when your touches fit the other word better: one
     /// you've kept, or a real word that, typed dead center on its keys, still reads as itself. Reading it with an
     /// apostrophe added ("its" → "it's"), or with a letter the same key holds ("schon" → "schön"), doesn't count
-    /// against it, since the touches can't tell those apart.
+    /// against it, since the touches can't tell those apart. With several languages, a letter the same key holds does
+    /// count against a word of a language that isn't the one being written (`isWritten`): where no key shows ü, "fur"
+    /// after German words is how "für" is typed.
     /// A word typed without its elision's apostrophe, as Italian's letters have no key for it: "dellinformazione"
     /// read as "dell'informazione", when that beats every reading of it as one word, as "dont" is read as "don't". An
     /// elision only comes before a vowel or h, so the word after it starts with one.
@@ -656,10 +688,15 @@ extension Corrector {
             let frame = grid.frame(of: label)
             return Tap(x: frame?.midX ?? 0, y: frame?.midY ?? 0, key: label)
         }
-        guard let perfect = ranked(TypedWord(word.text, taps: centers), alone: true).first(where: { !$0.isCompletion }),
-            !perfect.isLiteral
+        let readings = ranked(TypedWord(word.text, taps: centers), alone: true)
+        guard let perfect = readings.first(where: { !$0.isCompletion }), !perfect.isLiteral,
+            let literal = readings.first(where: \.isLiteral)
         else { return true }
-        return perfect.word.contains("'") || perfect.word.map(keys.key(of:)) == word.text.map(keys.key(of:))
+        return perfect.word.contains("'")
+            || perfect.word.map(keys.key(of:)) == word.text.map(keys.key(of:))
+                && isWritten(
+                    word.text.lowercased(), not: perfect.word.lowercased(),
+                    logOdds: perfect.logPosterior - literal.logPosterior)
     }
 
     /// What each tap says about the letter it meant: where it landed, or for a word typed without its taps (one you went
@@ -740,8 +777,18 @@ extension Corrector {
         let novel = novel ?? LanguageModel.novel(in: history, lexicon: lexicon)
         self.novel = novel
         return LanguageModel(
-            lexicon: lexicon, memory: history, novel: novel,
-            app: app.flatMap { history.apps?[$0] }, letters: letters(lexicon).letters)
+            lexicon: lexicon, memory: history, novel: novel, app: app.flatMap { history.apps?[$0] },
+            letters: letters(lexicon).letters, among: among, speaking: speaking)
+    }
+
+    /// Which of several languages the network reads the words before as: the first that has one.
+    private var speaking: Int? {
+        languages.count > 1 ? languages.firstIndex { $0.network != nil } : nil
+    }
+
+    /// Each language's own words with its share, for the language model; none with one language.
+    private var among: [(lexicon: Lexicon, share: Double)] {
+        languages.count > 1 ? zip(languages, shares).map { ($0.lexicon, $1) } : []
     }
 }
 
@@ -946,6 +993,7 @@ extension Corrector {
     /// what's between the keys is neither a word nor a typo of one, as in a handle, or you've kept the run. Without
     /// `correcting` (Auto-Correction off), each word stays as typed.
     func spaced(_ run: TypedWord, context: String, correcting: Bool) -> String? {
+        follow(context)
         let letters = Array(run.text)
         guard rankingAvailable, let lexicon, run.taps.count == letters.count, !memory.isKept(run.text) else { return nil }
         let keys = memory.touches.layout(grid)

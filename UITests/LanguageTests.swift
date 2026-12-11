@@ -41,7 +41,8 @@ final class LanguageTests: XCTestCase {
 
         german.tap()
         XCTAssertTrue(becomes(german, selected: true, within: 5))
-        XCTAssertTrue(layoutRow.label.contains("German"))
+        XCTAssertTrue(row("English").isSelected, "English remains selected")
+        XCTAssertTrue(layoutRow.label.contains("QWERTY"), "adding German preserves the active layout")
         try shot("downloaded")
 
         reveal(layoutRow)
@@ -55,8 +56,11 @@ final class LanguageTests: XCTestCase {
         app.buttons["German"].firstMatch.tap()
 
         top()
+        german.tap()
+        XCTAssertTrue(becomes(german, selected: false, within: 5))
+        XCTAssertTrue(row("English").isSelected)
         row("English").tap()
-        XCTAssertTrue(becomes(row("English"), selected: true, within: 5))
+        XCTAssertTrue(row("English").isSelected, "the final language cannot be removed")
         XCTAssertTrue(app.buttons["Remove Deutsch"].waitForExistence(timeout: 5))
         reveal(german)
         try shot("remove")
@@ -74,6 +78,11 @@ final class LanguageTests: XCTestCase {
         XCTAssertTrue(german.waitForExistence(timeout: 10))
         german.tap()
         XCTAssertTrue(becomes(german, selected: true, within: 120), "Deutsch wasn't picked once it downloaded")
+        let english = row("English")
+        XCTAssertTrue(english.isSelected)
+        reveal(english)
+        english.tap()
+        XCTAssertTrue(becomes(english, selected: false, within: 5))
         app.terminate()
         app.launchArguments = ["-iikbFocus", "YES", "-iikbAutoCorrection", "YES"]
         app.launchWithIikb()

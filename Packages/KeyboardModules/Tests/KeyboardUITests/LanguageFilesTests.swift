@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import KeyboardCore
 import KeyboardStore
 import Testing
 
@@ -100,4 +101,34 @@ struct LanguageFilesTests {
         #expect(
             !LanguageFiles.isCurrent("de", as: new, in: folder), "a stamp left behind would vouch for the wrong file")
     }
+
+    @Test func latinMergedCacheExcludesHebrewAndInvalidatesAfterSourceChanges() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let file = try #require(LanguageFiles.url(of: "de", in: folder))
+        func german(_ word: String) throws -> Lexicon {
+            let lex = Lexicon(counts: [(word: word, count: 10.0), (word: "nicht", count: 5.0)])
+            try lex.bytes.withUnsafeBytes { try Data($0).write(to: file, options: .atomic) }
+            return try #require(LanguageFiles.lexicon("de", in: folder))
+        }
+        let de = try german("zukunft")
+        let en = try #require(LanguageFiles.lexicon("en", in: folder))
+        let packs = [LanguagePack(.english, lexicon: en), LanguagePack(.german, lexicon: de)]
+        #expect(LanguageFiles.mergedLexicon(packs, in: folder) == nil)
+        #expect(LanguageFiles.merge(["he", "en", "de"], in: folder))
+        let merged = try #require(LanguageFiles.mergedLexicon(packs, in: folder))
+        #expect(merged.isWord("zukunft"))
+        #expect(merged.isWord("tomorrow"))
+        #expect(!merged.isWord("שלום"))
+        #expect(!LanguageFiles.merge(["de", "en"], in: folder))
+        // Simulate a verified newer German download; its stamp must invalidate the combined file.
+        let newer = try german("zukunftsplanung")
+        let stamp = folder.appending(path: "de.sha256")
+        try Data("new-source-version".utf8).write(to: stamp)
+        let changedPacks = [LanguagePack(.english, lexicon: en), LanguagePack(.german, lexicon: newer)]
+        #expect(LanguageFiles.mergedLexicon(changedPacks, in: folder) == nil)
+        #expect(LanguageFiles.merge(["en", "de"], in: folder))
+        #expect(LanguageFiles.mergedLexicon(changedPacks, in: folder)?.isWord("zukunftsplanung") == true)
+    }
+
 }

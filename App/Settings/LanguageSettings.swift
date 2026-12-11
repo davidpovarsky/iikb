@@ -9,19 +9,21 @@ struct LanguageSettings: View {
     private let downloads = LanguageDownloads.shared
     private let status = AppStatus.shared
 
-    @State private var shown = Self.order(picked: SettingsModel.shared.settings.languages[0])
+    @State private var shown = Self.order(picked: SettingsModel.shared.settings.languages)
 
-    private var language: Language { model.settings.languages[0] }
+    private var languages: [Language] { model.settings.languages }
 
     var body: some View {
         Box(footer: footer) {
             ForEach(shown) { language in
                 DownloadRow(
                     title: language.name, detail: detail(of: language), phase: phase(of: language),
-                    picked: language == self.language
+                    picked: languages.contains(language)
                 ) {
-                    if ["en", "he"].contains(language.id) || LanguageFiles.has(language.id) {
-                        pick(language.id)
+                    if languages.contains(language) {
+                        drop(language)
+                    } else if ["en", "he"].contains(language.id) || LanguageFiles.has(language.id) {
+                        add(language)
                     } else {
                         downloads.download(language.id, thenPick: true)
                     }
@@ -30,7 +32,11 @@ struct LanguageSettings: View {
                 } cancel: {
                     downloads.cancel(language.id)
                 } remove: {
-                    if language == self.language { pick(Language.english.id) }
+                    if languages.contains(language) {
+                        if languages.count == 1 {
+                            model.update { $0.languages = [.english]; $0.layout = nil }
+                        } else { drop(language) }
+                    }
                     downloads.remove(language.id)
                 }
             }
@@ -40,7 +46,7 @@ struct LanguageSettings: View {
         }
         .onAppear {
             downloads.reload()
-            downloads.picked = { pick($0) }
+            downloads.picked = { add(.named($0)) }
         }
         if model.settings.layouts.count > 1 {
             Box {
@@ -58,8 +64,8 @@ struct LanguageSettings: View {
 
     /// The picked language first, so it's in view under the preview, then the rest; set as the page opens, so no row
     /// moves while it's open.
-    private static func order(picked: Language) -> [Language] {
-        [picked] + Language.all.filter { $0 != picked }
+    private static func order(picked: [Language]) -> [Language] {
+        picked + Language.all.filter { !picked.contains($0) }
     }
 
     private var footer: String {
@@ -76,12 +82,18 @@ struct LanguageSettings: View {
         }
     }
 
-    /// A new language starts on its own layout, as Apple's keyboard does.
-    private func pick(_ id: String) {
+    /// Keep the current layout; Latin languages can predict together. Hebrew keeps its own layout and engine.
+    private func add(_ language: Language) {
+        guard !languages.contains(language) else { return }
+        withAnimation(.snappy) { model.update { $0.languages.append(language) } }
+    }
+
+    private func drop(_ language: Language) {
+        guard languages.count > 1 else { return }
         withAnimation(.snappy) {
-            model.update {
-                $0.languages = [.named(id)]
-                $0.layout = nil
+            model.update { settings in
+                settings.languages.removeAll { $0 == language }
+                if !settings.layouts.contains(where: { $0.id == settings.layout }) { settings.layout = nil }
             }
         }
     }

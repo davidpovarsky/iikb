@@ -208,7 +208,9 @@ public enum SettingsStore {
     /// The keyboard itself can switch its two built-in languages without Full Access.
     public static func selectBuiltInLanguage(_ language: Language, sharing: Bool) {
         guard language == .hebrew || language == .english else { return }
-        set([language.id], forKey: languagesKey, sharing: sharing)
+        let selected = load(sharing: sharing).languages
+        let ids = selected.count > 1 ? [language.id] + selected.filter { $0 != language }.map(\.id) : [language.id]
+        set(ids, forKey: languagesKey, sharing: sharing)
         set("", forKey: layoutKey, sharing: sharing)
         if sharing { notify_post(changed) }
     }

@@ -125,7 +125,9 @@ struct TryPreview: View {
 
     func reload() {
         let loaded = SettingsStore.load()
+        let languagesChanged = Set(loaded.languages) != Set(settings.languages)
         if loaded != settings { withAnimation(.snappy) { settings = loaded } }
+        if languagesChanged { LanguageDownloads.shared.merge() }
         sources = SourceStore.load()
         chatAccounts = ChatAccountStore.load()
         keepMicOn = SettingsStore.keepMicOn
@@ -134,8 +136,10 @@ struct TryPreview: View {
     }
 
     func update(_ change: (inout KeyboardSettings) -> Void) {
+        let languages = Set(settings.languages)
         change(&settings)
         SettingsStore.save(settings)
+        if Set(settings.languages) != languages { LanguageDownloads.shared.merge() }
     }
 
     func binding<Value>(_ path: WritableKeyPath<KeyboardSettings, Value>) -> Binding<Value> {

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import KeyboardCore
 import KeyboardEnglish
 
@@ -173,10 +174,10 @@ nonisolated public enum LanguageFiles {
         }
     }()
 
-    public static func lexicon(_ id: String) -> Lexicon? {
+    public static func lexicon(_ id: String, in folder: URL? = folder) -> Lexicon? {
         if id == "en" { return .english }
         if id == "he" { return hebrew }
-        guard let url = url(of: id), let bytes = Bytes.mapped(url) else { return nil }
+        guard let url = url(of: id, in: folder), let bytes = Bytes.mapped(url) else { return nil }
         return Lexicon(bytes: bytes)
     }
 
@@ -202,4 +203,68 @@ nonisolated public enum LanguageFiles {
             try? FileManager.default.removeItem(at: url)
         }
     }
+
+    /// Only languages that share the Latin script enter a merged dictionary.
+    private static func latinIDs(_ ids: [String]) -> [String] {
+        let supported = Set(Language.all.filter { $0 != .hebrew }.map(\.id))
+        return Set(ids.filter { supported.contains($0) }).sorted()
+    }
+
+    private static let bundledEnglishHash = Lexicon.english.bytes.withUnsafeBytes {
+        SHA256.hash(data: Data($0)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func mergeStamp(_ packs: [LanguagePack], in folder: URL?) -> String? {
+        let ids = latinIDs(packs.map(\.language.id))
+        guard ids.count > 1, ids.count == packs.count else { return nil }
+        let parts = packs.sorted { $0.language.id < $1.language.id }.map { pack in
+            let id = pack.language.id
+            let hash = id == "en" ? bundledEnglishHash : installed(id, in: folder) ?? ""
+            return "\(id) \(hash) \(pack.lexicon.bytes.count)"
+        }
+        return (["latin-merge-v1"] + parts).joined(separator: "\n")
+    }
+
+    /// The app creates this mapped file. The extension never builds a combined lexicon itself.
+    public static func mergedLexicon(_ packs: [LanguagePack], in folder: URL? = folder) -> Lexicon? {
+        guard let parts = mergeStamp(packs, in: folder) else { return nil }
+        let name = latinIDs(packs.map(\.language.id)).joined(separator: "+")
+        guard installed(name, in: folder) == parts else { return nil }
+        return lexicon(name, in: folder)
+    }
+
+    /// Build a combined Latin dictionary in the containing app, never merge Hebrew domain dictionaries.
+    /// A stale/missing file simply leaves the keyboard on its selected primary language.
+    @discardableResult
+    public static func merge(_ requested: [String], in folder: URL? = folder) -> Bool {
+        guard let folder else { return false }
+        let ids = latinIDs(requested)
+        guard ids.count > 1 else { return false }
+        let packs = ids.compactMap { id in
+            lexicon(id, in: folder).map { LanguagePack(.named(id), lexicon: $0) }
+        }
+        guard packs.count == ids.count,
+              Set(packs.flatMap { $0.lexicon.letters }).count <= 255,
+              let parts = mergeStamp(packs, in: folder)
+        else { return false }
+        let name = ids.joined(separator: "+")
+        guard mergedLexicon(packs, in: folder) == nil,
+              var target = url(of: name, in: folder), let stamp = stamp(of: name, in: folder)
+        else { return false }
+        let merged = Lexicon(merging: packs.map(\.lexicon))
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // file: reproducible merged language cache, not kept user data
+            try merged.bytes.withUnsafeBytes { try Data($0).write(to: target, options: .atomic) }
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? target.setResourceValues(values)
+            // file: reproducible merged cache source-version stamp
+            try Data(parts.utf8).write(to: stamp, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+
 }

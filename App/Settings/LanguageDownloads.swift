@@ -21,6 +21,7 @@ import KeyboardStore
     /// Downloads started from a tap on the language itself, which it becomes once it's here.
     private var picking: Set<String> = []
     var picked: (String) -> Void = { _ in }
+    private var merging: Task<Void, Never>?
 
     private init() {}
 
@@ -39,6 +40,17 @@ import KeyboardStore
             } else if states[id] == nil || states[id] == .ready {
                 states[id] = .absent
             }
+        }
+        merge()
+    }
+
+    /// Serialize app-side dictionary creation; no large merge runs inside the keyboard extension.
+    func merge() {
+        merging = Task { [merging] in
+            await merging?.value
+            let ids = SettingsModel.shared.settings.languages.map(\.id)
+            let changed = await Task.detached(priority: .utility) { LanguageFiles.merge(ids) }.value
+            if changed { SettingsModel.shared.update { _ in } }
         }
     }
 
@@ -75,6 +87,7 @@ import KeyboardStore
         cancel(id)
         LanguageFiles.remove(id)
         states[id] = .absent
+        merge()
     }
 
     private func finish(_ id: String, _ result: Result<Void, Download.Failure>) {
@@ -85,6 +98,7 @@ import KeyboardStore
             resumeData[id] = nil
             states[id] = .ready
             if picking.remove(id) != nil { picked(id) }
+            merge()
         case .failure(let failure):
             resumeData[id] = failure.resumeData
             states[id] = .failed(failure.reason)

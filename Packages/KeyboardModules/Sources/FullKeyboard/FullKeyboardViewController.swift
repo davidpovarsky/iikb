@@ -777,20 +777,27 @@ open class FullKeyboardViewController: UIInputViewController {
             ?? engine.settings.languages[0]
         let language = active == .hebrew ? "he-IL" : active == .english ? "en-US" : active.id
         if primaryLanguage != language { primaryLanguage = language }
-        let here = engine.settings.languages.compactMap { language in
+        // Do not map the large Hebrew dictionaries on a Latin layout, or Latin dictionaries on Hebrew.
+        let compatible = engine.settings.languages.filter { ($0 == .hebrew) == (active == .hebrew) }
+        let here = compatible.compactMap { language in
             LanguageFiles.lexicon(language.id).map { (language, $0) }
         }
         let ordered = here.filter { $0.0 == active } + here.filter { $0.0 != active }
         let typed = ordered.isEmpty ? [(Language.english, Lexicon.english)] : ordered
         let hebrew = typed[0].0 == .hebrew
+        let packs = typed.map { LanguagePack($0.0, lexicon: $0.1, network: $0.0 == .english ? .current : nil) }
+        let combined = !hebrew && packs.count > 1 ? LanguageFiles.mergedLexicon(packs) : nil
         let mode = hebrew ? engine.settings.hebrewPredictionMode : .mixed
         let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
-            + (hebrew ? "|" + mode.rawValue : "")
+            + (hebrew ? "|" + mode.rawValue : "|latin:" + String(combined != nil))
         guard list != typing else { return }
         typing = list
         let english = typed[0].0 == .english
         let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
-        let corrector = Corrector(source: typed[0].1, network: network,
+        let corrector = if let combined {
+            Corrector(typing: packs, words: combined)
+        } else {
+            Corrector(source: typed[0].1, network: network,
                                   contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:],
                                   corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
                                   hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
@@ -801,6 +808,7 @@ open class FullKeyboardViewController: UIInputViewController {
                                   hebrewSpellingSupplement: hebrew ? LanguageFiles.hebrewSpellingSupplement : nil,
                                   hebrewPredictionMode: mode,
                                   hebrewDomainLexicon: hebrew ? LanguageFiles.hebrewLexicon(for: mode) : nil)
+        }
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements
@@ -809,7 +817,7 @@ open class FullKeyboardViewController: UIInputViewController {
             corrector.grid = old.grid
         }
         engine.corrector = corrector
-        engine.swipeModel = typed.count == 1 && english ? .english : Swipe.english.withoutDecoder
+        engine.swipeModel = combined == nil && english ? .english : Swipe.english.withoutDecoder
     }
 
     /// A look picked in the menu, kept where the app reads it too, so its Appearance page shows it at once. A new theme
