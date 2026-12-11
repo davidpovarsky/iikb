@@ -24,12 +24,20 @@ extension VoiceModel {
     func write(_ recording: [Float], for app: String?, localeIdentifier: String? = nil) async throws -> Written {
         let locale = localeIdentifier ?? SettingsStore.load().dictationLocale
         let (heard, model) = try await write(recording, localeIdentifier: locale)
-        guard SpeechModel.isEnglish(locale) else {
+        guard let language = Language.dictationLanguage(localeIdentifier: locale, heard: heard),
+            language != .hebrew else {
             return Written(text: heard, heard: heard, plain: heard, model: model, clean: nil)
         }
-        let (edited, cost) = await CleanModel.shared.edit(heard)
-        let writing = SettingsStore.load().dictation(in: app)
+        var writing = SettingsStore.load().dictation(in: app)
+        writing.language = language
         let vocabulary = VoiceVocabulary.shared.vocabulary
+        if language != .english {
+            return Written(
+                text: writing.typed(heard, edited: nil, vocabulary: vocabulary), heard: heard,
+                plain: DictationWriting.plain(heard, vocabulary: vocabulary, language: language),
+                model: model, clean: nil)
+        }
+        let (edited, cost) = await CleanModel.shared.edit(heard)
         let taken = edited.map { writing.takes($0, of: heard) } ?? false
         return Written(
             text: writing.typed(heard, edited: edited, vocabulary: vocabulary), heard: heard,

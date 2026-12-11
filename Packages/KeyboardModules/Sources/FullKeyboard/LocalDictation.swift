@@ -552,17 +552,20 @@ final class LocalDictation {
         }
         guard !Task.isCancelled else { return nil }
         note("\(written.model.title) wrote \(String(format: "%.1f", take.seconds)) s in the keyboard")
-        if !SpeechModel.isEnglish(take.localeIdentifier) {
+        guard let language = Language.dictationLanguage(localeIdentifier: take.localeIdentifier, heard: written.heard),
+            language != .hebrew else {
             return Written(
                 made: Dictation.Made.Written(text: written.heard, heard: written.heard, model: written.model.title),
                 plain: written.heard,
                 sounded: KeyboardDictation.sounded(samples, sampleRate: Recording.format.sampleRate))
         }
+        var style = take.style
+        style.language = language
         return Written(
             made: Dictation.Made.Written(
-                text: take.style.typed(written.heard, edited: nil, vocabulary: vocabulary), heard: written.heard,
+                text: style.typed(written.heard, edited: nil, vocabulary: vocabulary), heard: written.heard,
                 model: written.model.title),
-            plain: DictationWriting.plain(written.heard, vocabulary: vocabulary),
+            plain: DictationWriting.plain(written.heard, vocabulary: vocabulary, language: language),
             sounded: KeyboardDictation.sounded(samples, sampleRate: Recording.format.sampleRate))
     }
 

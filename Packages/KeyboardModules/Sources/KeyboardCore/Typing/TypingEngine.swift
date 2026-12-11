@@ -413,23 +413,23 @@ public struct TypingEngine {
             var before = ""
             insertWhole(in: document) {
                 before = $0.before
-                let nonEnglish = localeIdentifier.map {
-                    $0 != "en" && !$0.hasPrefix("en_") && !$0.hasPrefix("en-")
-                } ?? heard.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
-                if nonEnglish {
+                let language = Language.dictationLanguage(localeIdentifier: localeIdentifier, heard: heard)
+                guard let language, language != .hebrew else {
                     // The local-language ASR already supplied punctuation and spelling. Only fit spacing.
                     typed = Self.fittedLocalDictation(heard, between: $0.before, and: $0.after)
                     return typed
                 }
                 let field = $0.before + " " + ($0.after ?? "")
-                let heard = Vocabulary().corrected(heard, lexicon: lexicon, field: field, typed: words)
+                let localLexicon = language == .english ? lexicon : nil
+                let heard = Vocabulary().corrected(heard, lexicon: localLexicon, field: field, typed: words)
                 typed =
                     DictationReading.typed(
-                        plain.map { Vocabulary().corrected($0, lexicon: lexicon, field: field, typed: words) } ?? heard,
-                        in: traits, after: $0.before)
+                        plain.map { Vocabulary().corrected($0, lexicon: localLexicon, field: field, typed: words) } ?? heard,
+                        in: traits, after: $0.before, spoken: language.spoken)
                     ?? Self.fitted(
-                        SpokenNumber.inline(SpokenAddress.inline(heard, lexicon: lexicon)), between: $0.before,
-                        and: $0.after, lexicon: lexicon, capitals: capitals)
+                        SpokenNumber.inline(
+                            SpokenAddress.inline(heard, lexicon: localLexicon, language.spoken), in: language),
+                        between: $0.before, and: $0.after, lexicon: localLexicon, capitals: capitals)
                 return typed
             }
             if let id { draft?.add(id, typed: typed, in: traits, after: before) }
