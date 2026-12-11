@@ -60,6 +60,33 @@ struct MediaDragPayloadTests {
         }
     }
 
+    @Test func clipboardImageSupportsNativeImageAndFileReceivers() async throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 160)).image { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 120, height: 160))
+        }
+        for (type, bytes) in [
+            (UTType.png, try #require(image.pngData())),
+            (UTType.jpeg, try #require(image.jpegData(compressionQuality: 0.9))),
+        ] {
+            let provider = MediaDragPayload.clipboardImage(.init(data: bytes, type: type.identifier))
+            let original = try #require(UIImage(data: bytes)?.cgImage)
+            #expect(provider.canLoadObject(ofClass: UIImage.self))
+            let dimensions: [Int] = try await withCheckedThrowingContinuation { continuation in
+                _ = provider.loadObject(ofClass: UIImage.self) { object, error in
+                    if let decoded = (object as? UIImage)?.cgImage {
+                        continuation.resume(returning: [decoded.width, decoded.height])
+                    } else {
+                        continuation.resume(throwing: error ?? CocoaError(.fileReadCorruptFile))
+                    }
+                }
+            }
+            #expect(dimensions == [original.width, original.height])
+            #expect(try await fileData(provider, type: type.identifier) == bytes)
+            #expect(try await fileData(provider, type: UTType.image.identifier) == bytes)
+        }
+    }
+
     @Test func filenamesRemainReadableButCannotEscapeTheExportFolder() {
         #expect(MediaDragPayload.safeName("דוח.pdf", fallback: "File") == "דוח.pdf")
         #expect(MediaDragPayload.safeName("report 2.pdf", fallback: "File") == "report 2.pdf")
