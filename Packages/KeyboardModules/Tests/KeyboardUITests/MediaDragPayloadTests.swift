@@ -1,8 +1,8 @@
 import Foundation
 import KeyboardStore
 import Testing
-import UniformTypeIdentifiers
 import UIKit
+import UniformTypeIdentifiers
 
 @testable import FullKeyboard
 
@@ -111,8 +111,11 @@ struct MediaDragPayloadTests {
     private func data(_ provider: NSItemProvider, type: String) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
-                if let data { continuation.resume(returning: data) }
-                else { continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown)) }
+                if let data {
+                    continuation.resume(returning: data)
+                } else {
+                    continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                }
             }
         }
     }

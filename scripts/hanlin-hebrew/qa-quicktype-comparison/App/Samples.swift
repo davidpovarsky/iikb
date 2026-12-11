@@ -1,4 +1,5 @@
 import Foundation
+
 struct Sample {
     let id: String
     let kind: String
@@ -23,7 +24,9 @@ let samples: [Sample] = [
     Sample(id: "typo-repeat2", kind: "typo", context: "אני ", typed: "רוצהה", expected: "רוצה"),
     Sample(id: "typo-context", kind: "typo", context: "אפשר ", typed: "לבדק", expected: "לבדוק"),
     Sample(id: "typo-final2", kind: "typo", context: "שלום מה ", typed: "שלומכ", expected: "שלומך"),
-    Sample(id: "sentence", kind: "sentence", context: "", typed: "אני רוצה לדעת מה קורה", expected: "אני רוצה לדעת מה קורה"),
+    Sample(
+        id: "sentence", kind: "sentence", context: "", typed: "אני רוצה לדעת מה קורה", expected: "אני רוצה לדעת מה קורה"
+    ),
     Sample(id: "prefix-message", kind: "prefix", context: "שלחתי לך ", typed: "הו", expected: "הודעה"),
     Sample(id: "prefix-tomorrow", kind: "prefix", context: "נתראה ", typed: "מח", expected: "מחר"),
     Sample(id: "prefix-possible", kind: "prefix", context: "אני רוצה לדעת ", typed: "אי", expected: "איך"),
@@ -42,6 +45,9 @@ let samples: [Sample] = [
     Sample(id: "typo-final3", kind: "typo", context: "בבקשה ", typed: "תעדכנ", expected: "תעדכן"),
     Sample(id: "typo-delete", kind: "typo", context: "אני לא ", typed: "מצליחח", expected: "מצליח"),
     Sample(id: "typo-missing2", kind: "typo", context: "איפה ", typed: "ההגדורת", expected: "ההגדרות"),
-    Sample(id: "sentence2", kind: "sentence", context: "", typed: "תודה רבה על כל העזרה", expected: "תודה רבה על כל העזרה"),
-    Sample(id: "sentence3", kind: "sentence", context: "", typed: "אני רוצה לבדוק את המקלדת", expected: "אני רוצה לבדוק את המקלדת")
+    Sample(
+        id: "sentence2", kind: "sentence", context: "", typed: "תודה רבה על כל העזרה", expected: "תודה רבה על כל העזרה"),
+    Sample(
+        id: "sentence3", kind: "sentence", context: "", typed: "אני רוצה לבדוק את המקלדת",
+        expected: "אני רוצה לבדוק את המקלדת"),
 ]

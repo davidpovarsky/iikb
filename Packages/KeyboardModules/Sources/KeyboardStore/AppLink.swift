@@ -31,7 +31,9 @@ public enum AppLink {
         }
 
         public init?(_ link: URL) {
-            guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "photos" else { return nil }
+            guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "photos" else {
+                return nil
+            }
             back =
                 URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "back" }?.value
         }

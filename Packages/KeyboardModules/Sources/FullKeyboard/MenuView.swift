@@ -35,8 +35,10 @@ final class MenuView: UIView {
         glyph.contentMode = .center
         return LookTile(KeyboardL10n.text(stop.title), id: "stop.\(stop)", art: glyph)
     }
-    private lazy var themeShelf = MenuShelf(KeyboardL10n.text("Theme"), id: "theme", icon: "paintpalette.fill", color: .systemTeal, themes)
-    private lazy var stopShelf = MenuShelf(KeyboardL10n.text("Stop Animation"), id: "stop", icon: "stop.fill", color: .systemRed, stops)
+    private lazy var themeShelf = MenuShelf(
+        KeyboardL10n.text("Theme"), id: "theme", icon: "paintpalette.fill", color: .systemTeal, themes)
+    private lazy var stopShelf = MenuShelf(
+        KeyboardL10n.text("Stop Animation"), id: "stop", icon: "stop.fill", color: .systemRed, stops)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -62,7 +64,8 @@ final class MenuView: UIView {
     func open(_ shelves: [(Panel, PanelResults)]) {
         self.shelves.forEach { $0.shelf.removeFromSuperview() }
         self.shelves = shelves.map { panel, content in
-            let shelf = MenuShelf(KeyboardL10n.text(panel.title), id: "\(panel)", image: panel.icon(16), color: panel.color, content)
+            let shelf = MenuShelf(
+                KeyboardL10n.text(panel.title), id: "\(panel)", image: panel.icon(16), color: panel.color, content)
             shelf.head.addAction(UIAction { [unowned self] _ in onOpen(panel) }, for: .touchUpInside)
             content.reset()
             scroll.insertSubview(shelf, belowSubview: themeShelf)
@@ -89,7 +92,8 @@ final class MenuView: UIView {
             systemName: "gear", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
         look.imagePadding = 5
         look.attributedTitle = AttributedString(
-            KeyboardL10n.text("iikb Settings"), attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 15, weight: .medium)]))
+            KeyboardL10n.text("iikb Settings"),
+            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 15, weight: .medium)]))
         look.baseForegroundColor = theme.candidate.ui
         look.contentInsets = .zero
         settings.configuration = look
@@ -122,12 +126,16 @@ final class MenuView: UIView {
         prediction.configuration = config
         prediction.accessibilityLabel = KeyboardL10n.text("Hebrew Prediction Mode")
         prediction.accessibilityValue = KeyboardL10n.text(settings.hebrewPredictionMode.title)
-        prediction.menu = UIMenu(title: KeyboardL10n.text("Hebrew Prediction Mode"), children:
-            HebrewPredictionMode.allCases.map { mode in
-                UIAction(title: KeyboardL10n.text(mode.title), state: settings.hebrewPredictionMode == mode ? .on : .off) {
-                    [unowned self] _ in onPrediction(mode)
-                }
-            })
+        prediction.menu = UIMenu(
+            title: KeyboardL10n.text("Hebrew Prediction Mode"),
+            children:
+                HebrewPredictionMode.allCases.map { mode in
+                    UIAction(
+                        title: KeyboardL10n.text(mode.title), state: settings.hebrewPredictionMode == mode ? .on : .off
+                    ) {
+                        [unowned self] _ in onPrediction(mode)
+                    }
+                })
     }
 
     private static let themeRow: CGFloat = 78, stopRow: CGFloat = 62

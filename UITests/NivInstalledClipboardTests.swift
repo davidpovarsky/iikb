@@ -1,7 +1,7 @@
 import CryptoKit
-import XCTest
 import UIKit
 import UniformTypeIdentifiers
+import XCTest
 
 /// Exercises the installed extension against a real host field on a dedicated simulator.
 /// All clipboard values are synthetic; permissions are changed only through Settings UI.
@@ -12,20 +12,26 @@ final class NivInstalledClipboardTests: XCTestCase {
 
     private func element(_ name: String, in application: XCUIApplication) -> XCUIElement {
         application.descendants(matching: .any).matching(
-            NSPredicate(format: "label ==[c] %@ OR identifier == %@", name, name)).firstMatch
+            NSPredicate(format: "label ==[c] %@ OR identifier == %@", name, name)
+        ).firstMatch
     }
 
-    private func tapVisible(_ row: XCUIElement, in application: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    private func tapVisible(
+        _ row: XCUIElement, in application: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
         for _ in 0..<5 {
             if row.exists && row.isHittable { break }
             application.swipeUp()
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 8) && row.isHittable, application.debugDescription, file: file, line: line)
+        XCTAssertTrue(
+            row.waitForExistence(timeout: 8) && row.isHittable, application.debugDescription, file: file, line: line)
         row.tap()
     }
 
     private func enableKeyboard() {
-        app.launchArguments = ["-iikbFocus", "NO", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = [
+            "-iikbFocus", "NO", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
         app.launch()
         settings.launch()
         // Navigate the public Settings UI, including its iPad split-view layout.
@@ -37,10 +43,13 @@ final class NivInstalledClipboardTests: XCTestCase {
         tapVisible(keyboards, in: settings)
         let installed = settings.cells["com.itorah.niv.keyboard"].firstMatch
         if !installed.exists {
-            let add = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Add New Keyboard")).firstMatch
+            let add = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Add New Keyboard"))
+                .firstMatch
             tapVisible(add, in: settings)
             let niv = settings.descendants(matching: .any).matching(
-                NSPredicate(format: "identifier == %@ OR label CONTAINS[c] %@", "com.itorah.niv.keyboard", "Niv Keyboard")).firstMatch
+                NSPredicate(
+                    format: "identifier == %@ OR label CONTAINS[c] %@", "com.itorah.niv.keyboard", "Niv Keyboard")
+            ).firstMatch
             tapVisible(niv, in: settings)
         }
         tapVisible(installed, in: settings)
@@ -50,12 +59,19 @@ final class NivInstalledClipboardTests: XCTestCase {
             full.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
             let allow = settings.alerts.buttons["Allow"].firstMatch
             let systemAllow = springboard.alerts.buttons["Allow"].firstMatch
-            if allow.waitForExistence(timeout: 3) { allow.tap() }
-            else if systemAllow.waitForExistence(timeout: 3) { systemAllow.tap() }
+            if allow.waitForExistence(timeout: 3) {
+                allow.tap()
+            } else if systemAllow.waitForExistence(timeout: 3) {
+                systemAllow.tap()
+            }
             if full.value as? String != "1" {
                 let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                a.name = "full-access-not-enabled"; a.lifetime = .keepAlways; add(a)
-                XCTFail("Full Access remains off. Settings: " + settings.debugDescription + "\nSpringBoard: " + springboard.debugDescription)
+                a.name = "full-access-not-enabled"
+                a.lifetime = .keepAlways
+                add(a)
+                XCTFail(
+                    "Full Access remains off. Settings: " + settings.debugDescription + "\nSpringBoard: "
+                        + springboard.debugDescription)
             }
         }
         XCTAssertEqual(full.value as? String, "1")
@@ -65,9 +81,15 @@ final class NivInstalledClipboardTests: XCTestCase {
     private func allowPasteIfPrompted() {
         for _ in 0..<3 {
             let prompt = springboard.alerts.buttons["Allow Paste"].firstMatch
-            if prompt.exists { prompt.tap(); return }
+            if prompt.exists {
+                prompt.tap()
+                return
+            }
             let inApp = app.alerts.buttons["Allow Paste"].firstMatch
-            if inApp.exists { inApp.tap(); return }
+            if inApp.exists {
+                inApp.tap()
+                return
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
     }
@@ -75,7 +97,9 @@ final class NivInstalledClipboardTests: XCTestCase {
     private func enablePasteFromOtherApps() {
         // The containing app has an explicit Setup action for this iOS permission.
         app.terminate()
-        app.launchArguments = ["-iikbFocus", "NO", "-iikbSettings", "access", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = [
+            "-iikbFocus", "NO", "-iikbSettings", "access", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
         app.launch()
         let pasteSetup = app.descendants(matching: .any).matching(identifier: "iikb.setup.paste").firstMatch
         XCTAssertTrue(pasteSetup.waitForExistence(timeout: 10), app.debugDescription)
@@ -83,16 +107,21 @@ final class NivInstalledClipboardTests: XCTestCase {
             tapVisible(pasteSetup, in: app)
             allowPasteIfPrompted()
             XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 12), settings.debugDescription)
-            let paste = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")).firstMatch
+            let paste = settings.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")
+            ).firstMatch
             if !paste.waitForExistence(timeout: 4) {
                 tapVisible(settings.buttons["com.apple.settings.apps"].firstMatch, in: settings)
-                let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv")).firstMatch
+                let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv"))
+                    .firstMatch
                 tapVisible(niv, in: settings)
             }
             let row = settings.descendants(matching: .any).matching(
-                NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")).firstMatch
+                NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")
+            ).firstMatch
             tapVisible(row, in: settings)
-            let allow = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Allow")).firstMatch
+            let allow = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Allow"))
+                .firstMatch
             tapVisible(allow, in: settings)
             app.activate()
         }
@@ -100,7 +129,11 @@ final class NivInstalledClipboardTests: XCTestCase {
 
     private func openKeyboard(extraArguments: [String] = []) {
         app.terminate()
-        app.launchArguments = ["-iikbFocus", "YES", "-iikbText", "", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extraArguments
+        app.launchArguments =
+            [
+                "-iikbFocus", "YES", "-iikbText", "", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale",
+                "en_US",
+            ] + extraArguments
         app.launch()
         allowPasteIfPrompted()
         let field = app.textViews.firstMatch
@@ -108,10 +141,12 @@ final class NivInstalledClipboardTests: XCTestCase {
         field.tap()
         let space = app.keys.matching(identifier: "iikb.space").firstMatch
         if !space.waitForExistence(timeout: 8) {
-            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Next keyboard")).firstMatch
+            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Next keyboard"))
+                .firstMatch
             if globe.waitForExistence(timeout: 5) {
                 globe.press(forDuration: 1)
-                let niv = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Niv")).firstMatch
+                let niv = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Niv"))
+                    .firstMatch
                 if niv.waitForExistence(timeout: 5) { niv.tap() } else { globe.tap() }
             }
         }
@@ -130,10 +165,12 @@ final class NivInstalledClipboardTests: XCTestCase {
         continueAfterFailure = false
         // The previous run already verified Full Access through the Settings UI.
         let sample = "שלום  @Example @Example — clipboard QA"
-        UIPasteboard.general.setItems([[
-            UTType.utf8PlainText.identifier: sample,
-            UTType.html.identifier: Data("<b>Clipboard QA</b>".utf8)
-        ]])
+        UIPasteboard.general.setItems([
+            [
+                UTType.utf8PlainText.identifier: sample,
+                UTType.html.identifier: Data("<b>Clipboard QA</b>".utf8),
+            ]
+        ])
         enablePasteFromOtherApps()
         openKeyboard()
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
@@ -244,7 +281,8 @@ final class NivInstalledClipboardTests: XCTestCase {
                 predicate: NSPredicate(format: "value == %@", "received:" + digest), object: receiver)
             let result = XCTWaiter.wait(for: [accepted], timeout: 15)
             shot("after-drag-" + String(index))
-            XCTAssertEqual(result, .completed, "Data receipt and completed drop required: " + String(describing: receiver.value))
+            XCTAssertEqual(
+                result, .completed, "Data receipt and completed drop required: " + String(describing: receiver.value))
         }
     }
 }

@@ -8,9 +8,11 @@ nonisolated public final class LatinIMESuggestions: HebrewNativeSupplement, @unc
     private let handle: OpaquePointer
 
     public init?(dictionary: URL) {
-        guard let handle = dictionary.withUnsafeFileSystemRepresentation({ path in
-            path.flatMap(niv_latinime_open)
-        }) else { return nil }
+        guard
+            let handle = dictionary.withUnsafeFileSystemRepresentation({ path in
+                path.flatMap(niv_latinime_open)
+            })
+        else { return nil }
         self.handle = handle
     }
 
@@ -37,7 +39,8 @@ nonisolated public final class LatinIMESuggestions: HebrewNativeSupplement, @unc
                 guard label.unicodeScalars.count == 1, let scalar = label.unicodeScalars.first,
                     item.frame.x.isFinite, item.frame.y.isFinite, item.frame.width.isFinite, item.frame.height.isFinite,
                     item.frame.width >= 1, item.frame.height >= 1,
-                    scalar.value == 32 || (0x05D0...0x05EA).contains(scalar.value) || [0x05F3, 0x05F4].contains(scalar.value)
+                    scalar.value == 32 || (0x05D0...0x05EA).contains(scalar.value)
+                        || [0x05F3, 0x05F4].contains(scalar.value)
                 else { return nil }
                 return (Int32(scalar.value), item.frame)
             }
@@ -54,13 +57,15 @@ nonisolated public final class LatinIMESuggestions: HebrewNativeSupplement, @unc
         let keys = geometry.map { (code, rect) in
             let x = Int32((rect.x - ox).rounded(.down))
             let y = Int32((rect.y - oy).rounded(.down))
-            return NivLatinIMEKey(code: code, x: x, y: y,
+            return NivLatinIMEKey(
+                code: code, x: x, y: y,
                 width: max(1, Int32((rect.x + rect.width - ox).rounded(.up)) - x),
                 height: max(1, Int32((rect.y + rect.height - oy).rounded(.up)) - y))
         }
         let letters = keys.filter { $0.code != 32 }
         guard !letters.isEmpty else { return [] }
-        let ws = letters.map(\.width).sorted(), hs = letters.map(\.height).sorted()
+        let ws = letters.map(\.width).sorted()
+        let hs = letters.map(\.height).sorted()
         // Split keyboards may repeat a key. The native engine stores one frame per code point,
         // so in that layout use exact-code input rather than an incorrect touch position.
         let hasTaps = text == word.text && codes.count == word.taps.count && Set(keys.map(\.code)).count == keys.count
@@ -79,7 +84,8 @@ nonisolated public final class LatinIMESuggestions: HebrewNativeSupplement, @unc
                     ys.withUnsafeBufferPointer { ys in
                         previousCodes.withUnsafeBufferPointer { previous in
                             output.withUnsafeMutableBufferPointer { out in
-                                niv_latinime_suggest(handle, keys.baseAddress, Int32(keys.count),
+                                niv_latinime_suggest(
+                                    handle, keys.baseAddress, Int32(keys.count),
                                     Int32(width.rounded(.up)), Int32(height.rounded(.up)),
                                     ws[ws.count / 2], hs[hs.count / 2],
                                     codes.baseAddress, hasTaps ? xs.baseAddress : nil, hasTaps ? ys.baseAddress : nil,
@@ -95,7 +101,8 @@ nonisolated public final class LatinIMESuggestions: HebrewNativeSupplement, @unc
         var seen = Set<String>()
         return output.prefix(Int(count)).compactMap { row in
             guard row.length > 0, row.length <= NIV_LATINIME_MAX_WORD, row.score > 0,
-                row.type & 0x80000000 == 0 else { return nil }
+                row.type & 0x8000_0000 == 0
+            else { return nil }
             var storage = row.codepoints
             let value: String? = withUnsafeBytes(of: &storage) { bytes in
                 let scalars = bytes.bindMemory(to: Int32.self).prefix(Int(row.length))

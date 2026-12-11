@@ -9,8 +9,10 @@ public nonisolated enum AppleSpeech {
     /// `recording` written down, listening for `vocabulary`'s words. The app downloads the model's assets when iOS
     /// hasn't yet; a keyboard (`installs` false) leaves that to the app and throws `NotInstalled`, since a download
     /// started there ends with the keyboard.
-    public static func write(_ recording: [Float], vocabulary: [String] = [], installs: Bool = true,
-        localeIdentifier: String = Locale.current.identifier) async throws
+    public static func write(
+        _ recording: [Float], vocabulary: [String] = [], installs: Bool = true,
+        localeIdentifier: String = Locale.current.identifier
+    ) async throws
         -> String
     {
         let (module, heard) = try await transcriber(localeIdentifier: localeIdentifier)
@@ -34,7 +36,8 @@ public nonisolated enum AppleSpeech {
             input.finish()
             try await analyzer.finalizeAndFinishThroughEndOfInput()
             let text = try await heard.value
-            let edges = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{200E}\u{200F}\u{061C}"))
+            let edges = CharacterSet.whitespacesAndNewlines.union(
+                CharacterSet(charactersIn: "\u{200E}\u{200F}\u{061C}"))
             return text.trimmingCharacters(in: edges)
         } onCancel: {
             input.finish()
@@ -60,9 +63,12 @@ public nonisolated enum AppleSpeech {
         guard await AssetInventory.status(forModules: [module]) == .installed else { throw NotInstalled() }
     }
 
-    private static func transcriber(localeIdentifier: String) async throws -> (any SpeechModule, Task<String, any Error>) {
+    private static func transcriber(localeIdentifier: String) async throws -> (
+        any SpeechModule, Task<String, any Error>
+    ) {
         let requested = Locale(identifier: localeIdentifier)
-        if SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) {
+        if SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested)
+        {
             let module = SpeechTranscriber(locale: locale, preset: .transcription)
             return (
                 module,

@@ -127,7 +127,9 @@ public enum Dictation {
         }
 
         public init?(_ link: URL) {
-            guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "dictate" else { return nil }
+            guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), link.host() == "dictate" else {
+                return nil
+            }
             let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems
             host = items?.first { $0.name == "host" }?.value
             localeIdentifier = items?.first { $0.name == "locale" }?.value

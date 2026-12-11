@@ -72,7 +72,10 @@ public struct VoiceInput: Equatable, Sendable {
         public var writing: [Double]
         public var waiting: String?
 
-        public init(isRecording: Bool = false, hears: Bool = false, writing: [Double] = [], waiting: String? = nil, isStopping: Bool = false) {
+        public init(
+            isRecording: Bool = false, hears: Bool = false, writing: [Double] = [], waiting: String? = nil,
+            isStopping: Bool = false
+        ) {
             self.isRecording = isRecording
             self.isStopping = isStopping
             self.hears = hears
@@ -138,7 +141,8 @@ public struct VoiceInput: Equatable, Sendable {
     }
 
     public var hasActiveDictation: Bool {
-        appStartRequested || appStopRequested || app.listening || !app.writing.isEmpty || local.isRecording || local.isStopping || !local.writing.isEmpty
+        appStartRequested || appStopRequested || app.listening || !app.writing.isEmpty || local.isRecording
+            || local.isStopping || !local.writing.isEmpty
     }
 
     public mutating func tap(fullAccess: Bool, micIsOn: Bool) -> [Action] {
@@ -175,7 +179,8 @@ public struct VoiceInput: Equatable, Sendable {
 
     public func arm(fullAccess: Bool, micIsOn: Bool) -> [Action] {
         guard fullAccess, !local.isRecording, !local.isStopping, !app.listening,
-            !appStartRequested, !appStopRequested, !micIsOn else { return [] }
+            !appStartRequested, !appStopRequested, !micIsOn
+        else { return [] }
         return [.armLocal]
     }
 
@@ -234,7 +239,12 @@ public struct VoiceInput: Equatable, Sendable {
         appStopSawListening = false
         appStopBaselineWritingCount = 0
         // Stop/cancel a request that might still be delivered; never restart recording automatically.
-        return [.cancelApp, .say(wasStopping ? "Couldn’t stop dictation. Check the mic in Niv." :
-            "Couldn’t start dictation. Turn on the mic in Niv."), .redraw]
+        return [
+            .cancelApp,
+            .say(
+                wasStopping
+                    ? "Couldn’t stop dictation. Check the mic in Niv."
+                    : "Couldn’t start dictation. Turn on the mic in Niv."), .redraw,
+        ]
     }
 }

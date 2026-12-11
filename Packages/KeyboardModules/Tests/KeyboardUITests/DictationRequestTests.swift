@@ -25,11 +25,13 @@ struct DictationRequestTests {
         #expect(Dictation.Request(request.url) == request)
         #expect(request.url.absoluteString.contains("locale=he_IL"))
         #expect(Dictation.Request(URL(string: "iikb://dictate?host=com.apple.mobilenotes")!)?.localeIdentifier == nil)
-        #expect(Dictation.Request(Dictation.Request(host: nil, localeIdentifier: "en_US").url)?.localeIdentifier == "en_US")
+        #expect(
+            Dictation.Request(Dictation.Request(host: nil, localeIdentifier: "en_US").url)?.localeIdentifier == "en_US")
     }
 
     @Test func madeKeepsTheRecordedLocaleAndReadsLegacyRecords() throws {
-        let made = Dictation.Made(id: UUID(), date: Date(), seconds: 2, typed: false, written: nil,
+        let made = Dictation.Made(
+            id: UUID(), date: Date(), seconds: 2, typed: false, written: nil,
             app: nil, mic: nil, localeIdentifier: "he_IL")
         let encoded = try JSONEncoder().encode(made)
         #expect(try JSONDecoder().decode(Dictation.Made.self, from: encoded) == made)
@@ -43,7 +45,8 @@ struct DictationRequestTests {
         let note = Dictation.Note.heard("שלום", plain: "שלום", keyboard: 7, id: nil, localeIdentifier: "he_IL")
         #expect(try JSONDecoder().decode(Dictation.Note.self, from: JSONEncoder().encode(note)) == note)
         let old = Data(#"{"heard":{"_0":"Hello","plain":"Hello","keyboard":7}}"#.utf8)
-        #expect(try JSONDecoder().decode(Dictation.Note.self, from: old) ==
-            .heard("Hello", plain: "Hello", keyboard: 7, id: nil))
+        #expect(
+            try JSONDecoder().decode(Dictation.Note.self, from: old)
+                == .heard("Hello", plain: "Hello", keyboard: 7, id: nil))
     }
 }

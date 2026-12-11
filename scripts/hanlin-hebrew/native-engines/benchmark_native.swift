@@ -1,6 +1,7 @@
 import Foundation
-@testable import KeyboardCore
 import NivNativeAdapter
+
+@testable import KeyboardCore
 
 // Run against the actual compiled KeyboardCore. Development and frozen evaluation splits
 // are separate. No UIKit system candidates, learned text, or device latency are measured.
@@ -14,7 +15,9 @@ let sacredLM = KenLMHebrew(url: folder.appendingPathComponent("he-sacred.klm"))!
 precondition(modernLM.order == 5 && sacredLM.order == 5)
 let spelling = SymSpellHebrew(index: HebrewDeleteIndex(bytes: try bytes("he-symspell.nss"))!)
 print("LOADED", modernLM.order, sacredLM.order, spelling.index.wordCount, spelling.index.entryCount)
-print("SMOKE",modernLM.lift(context:"חברי",word:"הכנסת"),sacredLM.lift(context:"אמר",word:"רב"),spelling.candidates(for:"מקלדט").map(\.text))
+print(
+    "SMOKE", modernLM.lift(context: "חברי", word: "הכנסת"), sacredLM.lift(context: "אמר", word: "רב"),
+    spelling.candidates(for: "מקלדט").map(\.text))
 let new = Lexicon(bytes: try bytes("he-mixed-expanded.lexicon"))!
 let valid = HebrewValidityIndex(bytes: try bytes("he-dicta-valid.words"))!
 let net = Network(bytes: try bytes("he-network-v3.network"))!
@@ -22,16 +25,22 @@ let corpus = CorpusContextIndex(bytes: try bytes("he-context-v3.contexts"))!
 let extra = CorpusContextIndex(bytes: try bytes("he-context-expanded.contexts"))!
 let legacy = CorpusContextIndex(bytes: try bytes("he.contexts"))!
 var counts: [String: [String: Int]] = [:]
-for line in try String(contentsOf: folder.appendingPathComponent("he-context.txt"), encoding: .utf8).split(whereSeparator: \.isNewline) {
+for line in try String(contentsOf: folder.appendingPathComponent("he-context.txt"), encoding: .utf8).split(
+    whereSeparator: \.isNewline)
+{
     let words = line.split(separator: " ").map(String.init)
     for i in words.indices where i > 0 {
-        counts[words[i-1], default: [:]][words[i], default: 0] += 1
-        if i > 1 { counts[words[i-2] + " " + words[i-1], default: [:]][words[i], default: 0] += 1 }
+        counts[words[i - 1], default: [:]][words[i], default: 0] += 1
+        if i > 1 { counts[words[i - 2] + " " + words[i - 1], default: [:]][words[i], default: 0] += 1 }
     }
 }
-let contexts = counts.mapValues { $0.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key) }
-let samples = try JSONDecoder().decode([String: [[String]]].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2])))
-let configurations = CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : ["baseline", "native"]
+let contexts = counts.mapValues {
+    $0.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
+}
+let samples = try JSONDecoder().decode(
+    [String: [[String]]].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2])))
+let configurations =
+    CommandLine.arguments.count > 3 ? Array(CommandLine.arguments.dropFirst(3)) : ["baseline", "native"]
 
 for configuration in configurations {
     let enabled = configuration == "native"
@@ -40,54 +49,77 @@ for configuration in configurations {
         let strict: HebrewPredictionMode = domain == "modern" ? .modern : .sacred
         for mode: HebrewPredictionMode in [strict, .mixed] {
             let suffix = "-expanded"
-            let domainLexicon = mode == .mixed ? nil : Lexicon(bytes: try bytes("he-" + (mode == .modern ? "modern" : "sacred") + suffix + ".lexicon"))!
+            let domainLexicon =
+                mode == .mixed
+                ? nil
+                : Lexicon(bytes: try bytes("he-" + (mode == .modern ? "modern" : "sacred") + suffix + ".lexicon"))!
             let lex = new
             let lm: (any HebrewContextSupplement)?
-            if !enabled { lm = nil }
-            else { switch mode {
+            if !enabled {
+                lm = nil
+            } else {
+                switch mode {
                 case .modern: lm = modernLM
                 case .sacred: lm = sacredLM
-                case .mixed: lm = MixedKenLMHebrew(modern:modernLM,sacred:sacredLM)
-            } }
-            let c = Corrector(source: lex, network: net, contextCandidates: contexts, corpusContext: corpus, hebrewValidity: valid, legacyHebrewCorpus: legacy, hebrewAdditionalCorpus: extra, hebrewContextSupplement: lm, hebrewSpellingSupplement: enabled ? spelling : nil, hebrewPredictionMode: mode, hebrewDomainLexicon: domainLexicon)
-            var next1 = 0, next3 = 0, nextTotal = 0, coverage = 0
-            var hits = [0,0,0], first = [0,0,0], totals = [0,0,0]
+                case .mixed: lm = MixedKenLMHebrew(modern: modernLM, sacred: sacredLM)
+                }
+            }
+            let c = Corrector(
+                source: lex, network: net, contextCandidates: contexts, corpusContext: corpus, hebrewValidity: valid,
+                legacyHebrewCorpus: legacy, hebrewAdditionalCorpus: extra, hebrewContextSupplement: lm,
+                hebrewSpellingSupplement: enabled ? spelling : nil, hebrewPredictionMode: mode,
+                hebrewDomainLexicon: domainLexicon)
+            var next1 = 0
+            var next3 = 0
+            var nextTotal = 0
+            var coverage = 0
+            var hits = [0, 0, 0]
+            var first = [0, 0, 0]
+            var totals = [0, 0, 0]
             var elapsed: [Double] = []
-            var typoTotal=0, typoBar=0, typoNative=0, typoAuto=0, validAuto=0
+            var typoTotal = 0
+            var typoBar = 0
+            var typoNative = 0
+            var typoAuto = 0
+            var validAuto = 0
             var spellingElapsed: [Double] = []
             let typoLetters = Array("אבגדהוזחטיכלמנסעפצקרשת")
             for row in rows {
-                let ctx = row[0], target = CorpusContextIndex.normalized(row[1])
+                let ctx = row[0]
+                let target = CorpusContextIndex.normalized(row[1])
                 guard Corrector.isHebrewWord(target), !target.isEmpty else { continue }
                 let p = Words.context(before: ctx[ctx.endIndex...], in: ctx)
                 let rankingLex = domainLexicon ?? lex
                 if rankingLex.isWord(target) { coverage += 1 }
                 if target.count >= 4 && target.count <= 14 && rankingLex.isWord(target) {
                     // Fixed, reproducible edit types; do not choose them based on results.
-                    var chars=Array(target)
-                    let at=(row[0].utf8.count + target.count) % chars.count
+                    var chars = Array(target)
+                    let at = (row[0].utf8.count + target.count) % chars.count
                     switch row[0].utf8.count % 4 {
-                    case 0: chars.remove(at:at)
-                    case 1: chars.insert(chars[at],at:at)
+                    case 0: chars.remove(at: at)
+                    case 1: chars.insert(chars[at], at: at)
                     case 2:
-                        let i=min(at,chars.count-2);chars.swapAt(i,i+1)
-                    default: chars[at]=typoLetters[(row[0].utf8.count+at)%typoLetters.count]
+                        let i = min(at, chars.count - 2)
+                        chars.swapAt(i, i + 1)
+                    default: chars[at] = typoLetters[(row[0].utf8.count + at) % typoLetters.count]
                     }
-                    let typo=String(chars)
+                    let typo = String(chars)
                     if typo != target && !lex.isWord(typo) && !valid.contains(typo) {
-                        typoTotal+=1
+                        typoTotal += 1
                         if enabled {
-                            let start=DispatchTime.now().uptimeNanoseconds
-                            let guesses=spelling.candidates(for:typo)
-                            spellingElapsed.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
-                            if guesses.contains(where:{$0.text==target}) { typoNative+=1 }
+                            let start = DispatchTime.now().uptimeNanoseconds
+                            let guesses = spelling.candidates(for: typo)
+                            spellingElapsed.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
+                            if guesses.contains(where: { $0.text == target }) { typoNative += 1 }
                         }
-                        let w=TypedWord(typo,previous:p.previous)
-                        let r=c.suggestions(for:w,context:ctx,correcting:true,applying:true,guessing:true)
-                        if r.contains(where:{$0.text==target}) { typoBar+=1 }
-                        if c.correction(for:w,context:ctx)==target { typoAuto+=1 }
+                        let w = TypedWord(typo, previous: p.previous)
+                        let r = c.suggestions(for: w, context: ctx, correcting: true, applying: true, guessing: true)
+                        if r.contains(where: { $0.text == target }) { typoBar += 1 }
+                        if c.correction(for: w, context: ctx) == target { typoAuto += 1 }
                     }
-                    if c.correction(for:TypedWord(target,previous:p.previous),context:ctx) != nil { validAuto+=1 }
+                    if c.correction(for: TypedWord(target, previous: p.previous), context: ctx) != nil {
+                        validAuto += 1
+                    }
                 }
                 let next = c.hebrewNextRanked(previous: p.previous, earlier: p.earlier, context: ctx)
                 nextTotal += 1
@@ -97,18 +129,28 @@ for configuration in configurations {
                     let prefix = String(target.prefix(k))
                     let start = DispatchTime.now().uptimeNanoseconds
                     let rank = c.hebrewRanked(prefix: prefix, previous: p.previous, earlier: p.earlier, context: ctx)
-                    elapsed.append(Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
-                    totals[k-1] += 1
-                    if rank.first == target { first[k-1] += 1 }
-                    if rank.prefix(2).contains(target) { hits[k-1] += 1 }
+                    elapsed.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
+                    totals[k - 1] += 1
+                    if rank.first == target { first[k - 1] += 1 }
+                    if rank.prefix(2).contains(target) { hits[k - 1] += 1 }
                 }
             }
             elapsed.sort()
-            let p95 = elapsed.isEmpty ? 0 : elapsed[min(elapsed.count-1, Int(Double(elapsed.count)*0.95))]
+            let p95 = elapsed.isEmpty ? 0 : elapsed[min(elapsed.count - 1, Int(Double(elapsed.count) * 0.95))]
             spellingElapsed.sort()
-            let spellP95 = spellingElapsed.isEmpty ? 0 : spellingElapsed[min(spellingElapsed.count-1,Int(Double(spellingElapsed.count)*0.95))]
-            let result: [String: Any] = ["typo_total":typoTotal,"typo_bar":typoBar,"typo_symspell_top16":typoNative,"typo_auto":typoAuto,"valid_auto_changes":validAuto,"spelling_p95_ms":spellP95,"configuration":configuration,"domain":domain,"mode":mode.rawValue,"coverage":coverage,"next_total":nextTotal,"next1":next1,"next3":next3,"prefix1":first,"prefix2":hits,"prefix_total":totals,"prefix_p95_ms":p95]
-            print(String(decoding:try JSONSerialization.data(withJSONObject:result,options:[.sortedKeys]),as:UTF8.self))
+            let spellP95 =
+                spellingElapsed.isEmpty
+                ? 0 : spellingElapsed[min(spellingElapsed.count - 1, Int(Double(spellingElapsed.count) * 0.95))]
+            let result: [String: Any] = [
+                "typo_total": typoTotal, "typo_bar": typoBar, "typo_symspell_top16": typoNative, "typo_auto": typoAuto,
+                "valid_auto_changes": validAuto, "spelling_p95_ms": spellP95, "configuration": configuration,
+                "domain": domain, "mode": mode.rawValue, "coverage": coverage, "next_total": nextTotal, "next1": next1,
+                "next3": next3, "prefix1": first, "prefix2": hits, "prefix_total": totals, "prefix_p95_ms": p95,
+            ]
+            print(
+                String(
+                    decoding: try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]), as: UTF8.self)
+            )
             fflush(stdout)
         }
     }

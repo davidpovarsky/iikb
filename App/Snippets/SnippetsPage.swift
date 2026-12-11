@@ -155,7 +155,8 @@ private struct KeywordSettings: View {
     var body: some View {
         Box(header: LabL10n.text("Keywords"), footer: about) {
             MenuRow(
-                title: LabL10n.text("Expansion"), selection: model.binding(\.snippetExpansion), choices: SnippetExpansion.allCases
+                title: LabL10n.text("Expansion"), selection: model.binding(\.snippetExpansion),
+                choices: SnippetExpansion.allCases
             ) { $0.title }
             PrefixRow()
         }
@@ -261,7 +262,9 @@ private struct SnippetEditor: View {
                 }
                 Box(footer: keywordNote) {
                     FieldRow(title: LabL10n.text("Keyword"), prompt: prefix + "keyword", text: $snippet.keyword)
-                    FieldRow(title: LabL10n.text("Tag"), prompt: LabL10n.text("None"), text: $snippet.tag, capitalization: .words, choices: tags)
+                    FieldRow(
+                        title: LabL10n.text("Tag"), prompt: LabL10n.text("None"), text: $snippet.tag,
+                        capitalization: .words, choices: tags)
                 }
                 if !isNew {
                     Box {

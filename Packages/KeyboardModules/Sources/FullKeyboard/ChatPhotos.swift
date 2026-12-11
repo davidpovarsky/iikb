@@ -280,7 +280,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let scale = window?.screen.scale ?? 3
         let size = CGSize(width: layout.itemSize.width * scale, height: layout.itemSize.height * scale)
         cell.show(asset, from: images, size: size, theme: theme)
-        cell.accessibilityIdentifier = mediaShelfStyle ? "niv.media.photo.\(path.item)" : "iikb.chat.photos.\(path.item)"
+        cell.accessibilityIdentifier =
+            mediaShelfStyle ? "niv.media.photo.\(path.item)" : "iikb.chat.photos.\(path.item)"
         cell.mediaStyle(mediaShelfStyle)
         let picked = picked()
         cell.number(
@@ -295,16 +296,19 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         onTap(assets.object(at: path.item))
     }
 
-    func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
-        at indexPath: IndexPath) -> [UIDragItem]
-    {
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
+        at indexPath: IndexPath
+    ) -> [UIDragItem] {
         guard mediaShelfStyle, let onDrag, let assets, indexPath.item < assets.count else { return [] }
         let access = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard access == .authorized || access == .limited else { return [] }
         return onDrag(assets.object(at: indexPath.item))
     }
 
-    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession) -> Bool {
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    {
         false
     }
 }

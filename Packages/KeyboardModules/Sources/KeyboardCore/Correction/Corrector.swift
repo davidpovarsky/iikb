@@ -74,16 +74,18 @@ public final class Corrector {
 
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
-    public init(source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
-                corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
-                legacyHebrewCorpus: CorpusContextIndex? = nil,
-                hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
-                hebrewAdditionalCorpus: CorpusContextIndex? = nil,
-                hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
-                hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
-                hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil,
-                hebrewFusionPolicy: HebrewFusionPolicy = .calibrated, hebrewTouchRankWeight: Double = 2.0,
-                languages: [LanguagePack] = []) {
+    public init(
+        source: any CandidateSource, network: Network? = nil, contextCandidates: [String: [String]] = [:],
+        corpusContext: CorpusContextIndex? = nil, hebrewValidity: HebrewValidityIndex? = nil,
+        legacyHebrewCorpus: CorpusContextIndex? = nil,
+        hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
+        hebrewAdditionalCorpus: CorpusContextIndex? = nil,
+        hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
+        hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
+        hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil,
+        hebrewFusionPolicy: HebrewFusionPolicy = .calibrated, hebrewTouchRankWeight: Double = 2.0,
+        languages: [LanguagePack] = []
+    ) {
         self.hebrewFusionPolicy = hebrewFusionPolicy
         self.hebrewTouchRankWeight = hebrewTouchRankWeight.isFinite ? min(3, max(0, hebrewTouchRankWeight)) : 0
         self.hebrewPredictionMode = hebrewPredictionMode
@@ -110,21 +112,24 @@ public final class Corrector {
         precondition(!languages.isEmpty)
         let compatible = languages[0].language == .hebrew ? [languages[0]] : languages.filter { $0.language != .hebrew }
         let compatibleWords = compatible.count == languages.count ? words : nil
-        let all = compatible.count > 1 ? compatibleWords ?? Lexicon(merging: compatible.map(\.lexicon)) : compatible[0].lexicon
+        let all =
+            compatible.count > 1
+            ? compatibleWords ?? Lexicon(merging: compatible.map(\.lexicon)) : compatible[0].lexicon
         self.init(source: all, network: compatible.lazy.compactMap(\.network).first, languages: compatible)
     }
 
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
-        let copy = Corrector(source: source, network: network, contextCandidates: contextCandidates,
-                             corpusContext: corpusContext, hebrewValidity: hebrewValidity,
-                             legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
-                             hebrewAdditionalCorpus: hebrewAdditionalCorpus,
-                             hebrewContextSupplement: hebrewContextSupplement,
-                             hebrewSpellingSupplement: hebrewSpellingSupplement,
-                             hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon,
-                             hebrewFusionPolicy: hebrewFusionPolicy, hebrewTouchRankWeight: hebrewTouchRankWeight,
-                             languages: languages)
+        let copy = Corrector(
+            source: source, network: network, contextCandidates: contextCandidates,
+            corpusContext: corpusContext, hebrewValidity: hebrewValidity,
+            legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
+            hebrewAdditionalCorpus: hebrewAdditionalCorpus,
+            hebrewContextSupplement: hebrewContextSupplement,
+            hebrewSpellingSupplement: hebrewSpellingSupplement,
+            hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon,
+            hebrewFusionPolicy: hebrewFusionPolicy, hebrewTouchRankWeight: hebrewTouchRankWeight,
+            languages: languages)
         copy.shares = shares
         copy.followed = followed
         copy.reading = reading
@@ -309,7 +314,8 @@ public final class Corrector {
         for word: TypedWord, context: String? = nil, correcting: Bool, applying: Bool = true, guessing: Bool
     ) -> [Suggestion] {
         if usesWeightedHebrew, Self.isHebrewWord(word.text) {
-            return hebrewSuggestions(for: word, context: context, correcting: correcting, applying: applying, guessing: guessing)
+            return hebrewSuggestions(
+                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing)
         }
         follow(context)
         let typed = Substring(word.text)
@@ -327,7 +333,9 @@ public final class Corrector {
         }
         if corpusContext != nil, let lexicon, !lexicon.isWord(word.text), word.text.count >= 3 {
             let prefix = CorpusContextIndex.normalized(word.text)
-            if prefix.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4 }) {
+            if prefix.unicodeScalars.allSatisfy({
+                (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4
+            }) {
                 let direct = lexicon.mostFrequent(count: 5, startingWith: prefix)
                     .filter { $0.count > prefix.count && $0.hasPrefix(prefix) }
                 if !direct.isEmpty {
@@ -337,7 +345,8 @@ public final class Corrector {
                 }
             }
         }
-        if alternatives.count < 2, correcting, let correction = correction(for: word, context: context, guessing: guessing),
+        if alternatives.count < 2, correcting,
+            let correction = correction(for: word, context: context, guessing: guessing),
             correction.lowercased() == word.text.lowercased()
                 ? correction != word.text : seen.insert(correction.lowercased()).inserted
         {
@@ -348,10 +357,16 @@ public final class Corrector {
         if lexicon != nil {
             let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
             let contextual = contextualWords(after: preceding?.previous, earlier: preceding?.earlier)
-            let personal = corpusContext == nil ? [] : TypingMemory.contexts(preceding?.previous, preceding?.earlier)
-                .reversed().flatMap(memory.predictions(after:))
+            let personal =
+                corpusContext == nil
+                ? []
+                : TypingMemory.contexts(preceding?.previous, preceding?.earlier)
+                    .reversed().flatMap(memory.predictions(after:))
             add(personal.filter { $0.hasPrefix(word.text) }, as: .candidate)
-            add(contextual.filter { CorpusContextIndex.normalized($0).hasPrefix(CorpusContextIndex.normalized(word.text)) },
+            add(
+                contextual.filter {
+                    CorpusContextIndex.normalized($0).hasPrefix(CorpusContextIndex.normalized(word.text))
+                },
                 as: .candidate)
             add(completions(for: word, context: context), as: .candidate)
         } else {
@@ -363,8 +378,10 @@ public final class Corrector {
         return [Suggestion(word.text, .literal)] + alternatives
     }
 
-    func predictions(after previous: String?, earlier: String?, context: String,
-                     keep: (String) -> Bool = { _ in true }) -> [Suggestion] {
+    func predictions(
+        after previous: String?, earlier: String?, context: String,
+        keep: (String) -> Bool = { _ in true }
+    ) -> [Suggestion] {
         if usesWeightedHebrew {
             return hebrewNextRanked(previous: previous, earlier: earlier, context: context).prefix(3)
                 .map { Suggestion($0, .candidate) }
@@ -387,8 +404,11 @@ public final class Corrector {
                 .sorted { $0.1 > $1.1 }
                 .map(\.0)
         }
-        let personal = corpusContext == nil ? [] : TypingMemory.contexts(previous, earlier)
-            .reversed().flatMap(memory.predictions(after:))
+        let personal =
+            corpusContext == nil
+            ? []
+            : TypingMemory.contexts(previous, earlier)
+                .reversed().flatMap(memory.predictions(after:))
         return
             (personal + contextualWords(after: previous, earlier: earlier) + words)
             .filter { keep($0) && seen.insert($0.lowercased()).inserted }
@@ -441,7 +461,8 @@ public final class Corrector {
         let earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
         let expected = context.flatMap(expected(after:))
         let model = languageModel(lexicon)
-        let predict = usesWeightedHebrew
+        let predict =
+            usesWeightedHebrew
             ? hebrewScoring(previous: typed.previous, earlier: earlier, context: context ?? "").score
             : model.predictor(after: typed.previous, earlier: earlier, expected: expected)
         let taps = evidence(for: typed, touches: memory.touches)
@@ -517,7 +538,9 @@ public final class Corrector {
 
     private func isSpelled(_ word: String) -> Bool {
         let lower = word.lowercased()
-        if source.isWord(word) || hebrewValidity?.contains(word) == true || memory.isKept(lower) || names[lower] != nil || replacements[lower] != nil {
+        if source.isWord(word) || hebrewValidity?.contains(word) == true || memory.isKept(lower) || names[lower] != nil
+            || replacements[lower] != nil
+        {
             return true
         }
         return lower.hasSuffix("'s") && source.isWord(String(word.dropLast(2)))
@@ -706,8 +729,8 @@ extension Corrector {
     func isKnown(_ word: TypedWord) -> Bool {
         if memory.isKept(word.text) { return true }
         if strictHebrewMode, Self.isHebrewWord(word.text) {
-            return source.isWord(word.text) || hebrewValidity?.contains(word.text) == true ||
-                rankingHistory.count(of: word.text) > 1
+            return source.isWord(word.text) || hebrewValidity?.contains(word.text) == true
+                || rankingHistory.count(of: word.text) > 1
         }
         if let (_, rest) = elided(word) { return isKnown(rest) }
         guard lexicon?.isWord(word.text) == true || memory.count(of: word.text) > 1 else { return false }
@@ -827,7 +850,8 @@ extension Corrector {
     /// missing when it was a stray space before a word ("ut" → "but") or after one ("jo" → "job").
     func joined(_ first: TypedWord?, space: Tap, _ second: TypedWord?) -> String? {
         let parts = [first, second].compactMap { $0 }
-        guard rankingAvailable, let lexicon, !parts.isEmpty, parts.allSatisfy({ !$0.text.isEmpty && $0.taps.count == $0.text.count }),
+        guard rankingAvailable, let lexicon, !parts.isEmpty,
+            parts.allSatisfy({ !$0.text.isEmpty && $0.taps.count == $0.text.count }),
             case let keys = memory.touches.layout(grid),
             let asSpace = keys.logLikelihood(x: space.x, y: space.y, for: " "),
             let letter = letters(lexicon).keys.compactMap({ $0 }).filter({ $0 != "'" }).max(by: {
@@ -1025,7 +1049,9 @@ extension Corrector {
     func spaced(_ run: TypedWord, context: String, correcting: Bool) -> String? {
         follow(context)
         let letters = Array(run.text)
-        guard rankingAvailable, let lexicon, run.taps.count == letters.count, !memory.isKept(run.text) else { return nil }
+        guard rankingAvailable, let lexicon, run.taps.count == letters.count, !memory.isKept(run.text) else {
+            return nil
+        }
         let keys = memory.touches.layout(grid)
         let novelty = languageModel(lexicon).novelty
         var words: [String] = []

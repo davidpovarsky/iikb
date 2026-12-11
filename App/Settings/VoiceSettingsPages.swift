@@ -24,7 +24,9 @@ private struct ModelSettings: View {
         Box(
             header: LabL10n.text("Voice Model"),
             footer:
-                LabL10n.text("Dictation follows the keyboard language. Hebrew uses Apple's on-device model; the selected model is used for English.")
+                LabL10n.text(
+                    "Dictation follows the keyboard language. Hebrew uses Apple's on-device model; the selected model is used for English."
+                )
         ) {
             ForEach([SpeechModel.v3, .ultra, .apple], id: \.self) { choice in
                 ChoiceRow(title: choice.title, detail: choice.detail, picked: choice == voice.model) {
@@ -35,8 +37,11 @@ private struct ModelSettings: View {
             }
         }
         Box(header: LabL10n.text("Hebrew Dictation")) {
-            RowText(title: LabL10n.text("Apple — Hebrew"), detail: LabL10n.text(
-                voice.hebrewState == .ready ? "Hebrew dictation ready" : "Prepare Hebrew dictation assets")).row()
+            RowText(
+                title: LabL10n.text("Apple — Hebrew"),
+                detail: LabL10n.text(
+                    voice.hebrewState == .ready ? "Hebrew dictation ready" : "Prepare Hebrew dictation assets")
+            ).row()
             ModelProgress(state: voice.hebrewState) { voice.prepareForDictation(localeIdentifier: "he_IL") }
         }
         .task { voice.prepareForDictation(localeIdentifier: "he_IL") }
@@ -161,11 +166,14 @@ struct WritingSettings: View {
                 "A style sets the capitals, the punctuation and the words. Each app can have its own, also picked in the keyboard’s bar where it has room. Where a style keeps capitals, they follow Auto-Capitalization in Keyboard › Typing."
         ) {
             if !apps.isEmpty {
-                MenuRow(title: LabL10n.text("For"), selection: $app, choices: [nil] + apps) { $0.map(AppName.of) ?? "Default" }
+                MenuRow(title: LabL10n.text("For"), selection: $app, choices: [nil] + apps) {
+                    $0.map(AppName.of) ?? "Default"
+                }
             }
             if app != nil {
                 ChoiceRow(
-                    title: LabL10n.text("Default"), detail: kept ?? model.settings.dictationStyle.title, picked: picked == nil
+                    title: LabL10n.text("Default"), detail: kept ?? model.settings.dictationStyle.title,
+                    picked: picked == nil
                 ) { pick(nil) }
             } else if let kept {
                 ChoiceRow(title: kept, detail: quoted(Sample.style.said) { _ in }, picked: true) {}
@@ -250,7 +258,9 @@ private struct MicSettings: View {
         Box(
             header: LabL10n.text("Keep Mic On"),
             footer:
-                LabL10n.text("After you dictate, iikb keeps the mic on this long, so the mic beside the suggestions starts and stops without leaving your app. Hold it to turn the mic off.")
+                LabL10n.text(
+                    "After you dictate, iikb keeps the mic on this long, so the mic beside the suggestions starts and stops without leaving your app. Hold it to turn the mic off."
+                )
         ) {
             ForEach(Dictation.micChoices, id: \.self) { seconds in
                 ChoiceRow(title: Dictation.title(keepingMicOn: seconds), picked: model.keepMicOn == seconds) {

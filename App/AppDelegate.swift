@@ -91,7 +91,8 @@ struct EditLink {
     let id: String?
 
     init?(_ link: URL) {
-        guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""), let page = SettingsPage.Page(rawValue: link.host() ?? ""),
+        guard ["niv", "hanlin-iikb", "iikb"].contains(link.scheme ?? ""),
+            let page = SettingsPage.Page(rawValue: link.host() ?? ""),
             page == .snippets || page == .quicklinks
         else { return nil }
         self.page = page
@@ -188,7 +189,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         RankingProbe.runIfAsked()
         JudgeProbe.runIfAsked()
         let items: [UITab] = [
-            UITab(title: LabL10n.text("Niv"), image: UIImage(systemName: "house"), identifier: Router.Destination.home.rawValue) {
+            UITab(
+                title: LabL10n.text("Niv"), image: UIImage(systemName: "house"),
+                identifier: Router.Destination.home.rawValue
+            ) {
                 _ in HomeViewController()
             },
             UITab(

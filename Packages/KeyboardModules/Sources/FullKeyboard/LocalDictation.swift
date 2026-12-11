@@ -10,7 +10,8 @@ import WebKit
 @MainActor
 final class LocalDictation {
     var onLevel: (Float, Double) -> Void = { _, _ in }
-    var onWritten: (_ text: String, _ plain: String, _ id: UUID, _ localeIdentifier: String?) -> Void = { _, _, _, _ in }
+    var onWritten: (_ text: String, _ plain: String, _ id: UUID, _ localeIdentifier: String?) -> Void = { _, _, _, _ in
+    }
     var onStartFailure: () -> Void = {}
     var onNotice: (String) -> Void = { _ in }
     var onChange: () -> Void = {}
@@ -21,10 +22,14 @@ final class LocalDictation {
     var writing: [Double] { Self.state.writing(in: id) }
     var waiting: String? {
         let pending = Self.state.writing.filter { $0.keyboard == id }
-        if case .loading = Self.state.parakeet, pending.contains(where: { item in
-            guard let take = Self.takes[item.take] else { return false }
-            return !take.model.usesApple(for: take.localeIdentifier)
-        }) { return "Model loading…" }
+        if case .loading = Self.state.parakeet,
+            pending.contains(where: { item in
+                guard let take = Self.takes[item.take] else { return false }
+                return !take.model.usesApple(for: take.localeIdentifier)
+            })
+        {
+            return "Model loading…"
+        }
         return nil
     }
 
@@ -321,8 +326,11 @@ final class LocalDictation {
             held.held = true
             heldFile.save(
                 (heldFile.read().value ?? [])
-                    + [Held(id: held.id, text: written.made.text, plain: written.plain, field: field, at: .now,
-                        localeIdentifier: held.localeIdentifier)])
+                    + [
+                        Held(
+                            id: held.id, text: written.made.text, plain: written.plain, field: field, at: .now,
+                            localeIdentifier: held.localeIdentifier)
+                    ])
         case .notice(let notice, let id):
             keyboard(id)?.onNotice(text(of: notice))
         case .openApp(let id):
@@ -523,11 +531,14 @@ final class LocalDictation {
         let vocabulary = VocabularyFeed.read()
         let written: (heard: String, model: SpeechModel)
         let room = KeyboardDictation.Room.now
-        switch state.writer(picked: picked(for: take.localeIdentifier, model: take.model), seconds: take.seconds, room: room) {
+        switch state.writer(
+            picked: picked(for: take.localeIdentifier, model: take.model), seconds: take.seconds, room: room)
+        {
         case .apple:
             do {
                 written = (
-                    try await AppleSpeech.write(samples, vocabulary: vocabulary.terms.map(\.term), installs: false,
+                    try await AppleSpeech.write(
+                        samples, vocabulary: vocabulary.terms.map(\.term), installs: false,
                         localeIdentifier: take.localeIdentifier),
                     .apple
                 )
@@ -553,7 +564,8 @@ final class LocalDictation {
         guard !Task.isCancelled else { return nil }
         note("\(written.model.title) wrote \(String(format: "%.1f", take.seconds)) s in the keyboard")
         guard let language = Language.dictationLanguage(localeIdentifier: take.localeIdentifier, heard: written.heard),
-            language != .hebrew else {
+            language != .hebrew
+        else {
             return Written(
                 made: Dictation.Made.Written(text: written.heard, heard: written.heard, model: written.model.title),
                 plain: written.heard,

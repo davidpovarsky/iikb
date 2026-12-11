@@ -158,8 +158,7 @@ public enum ModelState: Equatable, Sendable {
         return try await withCheckedThrowingContinuation { continuation in
             race.continuation = continuation
             race.work = Task {
-                do { race.finish(.success(try await operation())) }
-                catch { race.finish(.failure(error)) }
+                do { race.finish(.success(try await operation())) } catch { race.finish(.failure(error)) }
             }
             race.timer = Task {
                 do { try await Task.sleep(for: .seconds(seconds)) } catch { return }  // timer: a stalled dictation

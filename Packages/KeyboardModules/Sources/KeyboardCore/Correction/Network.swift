@@ -110,7 +110,8 @@ public final class Network: Sendable {
             if trimmed.contains(where: \.isNumber) { return tokens.append(Self.number) }
             if let id = (led.last == "'" ? id(of: trimmed + "'") : nil) ?? id(of: trimmed) { return tokens.append(id) }
             if let cut = trimmed.firstIndex(of: "'"), let head = id(of: trimmed[...cut]) {
-                return tokens += [head, id(of: trimmed[trimmed.index(after: cut)...]) ?? Self.unknown]
+                tokens += [head, id(of: trimmed[trimmed.index(after: cut)...]) ?? Self.unknown]
+                return
             }
             tokens.append(Self.unknown)
         }

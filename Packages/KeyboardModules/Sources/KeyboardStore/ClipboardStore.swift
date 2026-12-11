@@ -78,7 +78,9 @@ public final class ClipboardStore {
             $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
                 || $0.conforms(to: .audiovisualContent) || $0.conforms(to: .spreadsheet)
                 || $0.conforms(to: .presentation)
-        }) { return .init(text: nil, kind: .file) }
+        }) {
+            return .init(text: nil, kind: .file)
+        }
         let rich = identifiers.contains { identifier in
             guard let type = UTType(identifier) else { return true }
             return !type.conforms(to: .plainText) && !type.conforms(to: .url)
@@ -112,13 +114,15 @@ public final class ClipboardStore {
     }
 
     /// Independent of history and its seen counter. Preview only the requested clipboard generation.
-    public func preview(_ pasteboard: UIPasteboard = .general, change: Int,
+    public func preview(
+        _ pasteboard: UIPasteboard = .general, change: Int,
         then done: @escaping @MainActor (Copied?, UIImage?) -> Void
     ) {
         preview(pasteboard, change: change) { offer, thumbnail, _ in done(offer, thumbnail) }
     }
 
-    public func preview(_ pasteboard: UIPasteboard = .general, change: Int,
+    public func preview(
+        _ pasteboard: UIPasteboard = .general, change: Int,
         then done: @escaping @MainActor (Copied?, UIImage?, ImagePayload?) -> Void
     ) {
         queue.async {
@@ -137,7 +141,8 @@ public final class ClipboardStore {
                     guard let data = pasteboard.data(forPasteboardType: type), data.count <= 20 * 1024 * 1024
                     else { continue }
                     if let image = Self.thumbnail(data: data, side: 96),
-                        let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+                        let source = CGImageSourceCreateWithData(
+                            data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
                         let actual = CGImageSourceGetType(source), let imageType = UTType(actual as String),
                         imageType.conforms(to: .image)
                     {
@@ -160,12 +165,16 @@ public final class ClipboardStore {
     }
 
     nonisolated public static func thumbnail(data: Data, side: CGFloat) -> UIImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: side,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-            ] as CFDictionary)
+        guard
+            let source = CGImageSourceCreateWithData(
+                data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: side,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                ] as CFDictionary)
         else { return nil }
         return UIImage(cgImage: image)
     }

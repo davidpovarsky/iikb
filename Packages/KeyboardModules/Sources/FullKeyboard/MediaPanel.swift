@@ -6,7 +6,9 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// The approved direct media surface occupies the key grid, not a separate screen or a menu.
-final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, UICollectionViewDragDelegate {
+final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout,
+    UICollectionViewDragDelegate
+{
     var fullAccess: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
@@ -49,8 +51,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         addSubview(files)
         notice.onTurnOn = { [weak self] in
             guard let self else { return }
-            if self.wasAllowed && self.mode == .files { self.onImportFiles() }
-            else { self.onTurnOn() }
+            if self.wasAllowed && self.mode == .files { self.onImportFiles() } else { self.onTurnOn() }
         }
         addSubview(notice)
         addFiles.isHidden = true
@@ -147,7 +148,9 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 let shelf = shelf
                 loadTask = Task { [weak self] in
                     let loaded = await Task.detached(priority: .userInitiated) { shelf.entries() }.value
-                    guard let self, !Task.isCancelled, generation == current, mode == .files, fullAccess() else { return }
+                    guard let self, !Task.isCancelled, generation == current, mode == .files, fullAccess() else {
+                        return
+                    }
                     entries = loaded
                     didLoadFiles = true
                     loadTask = nil
@@ -169,7 +172,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
 
     private func displayFiles() {
         files.isHidden = entries.isEmpty
-        notice.show(entries.isEmpty ? KeyboardL10n.text("Choose files to show them directly here.") : nil,
+        notice.show(
+            entries.isEmpty ? KeyboardL10n.text("Choose files to show them directly here.") : nil,
             turnOn: entries.isEmpty, action: KeyboardL10n.text("Add Files"), oneRow: false, theme: theme)
         addFiles.isHidden = entries.isEmpty
         dragHint.isHidden = entries.isEmpty
@@ -209,7 +213,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         copyTask = Task { [weak self] in
             let data = await Task.detached(priority: .userInitiated) { try? shelf.data(entry) }.value
             guard let self, !Task.isCancelled, copyGeneration == current, mode == .files,
-                window != nil, !isHidden, fullAccess() else { return }
+                window != nil, !isHidden, fullAccess()
+            else { return }
             copyTask = nil
             guard let data else { return announce("Couldn’t copy that file.") }
             write(data, type: entry.type, name: entry.name)
@@ -225,12 +230,15 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         options.isNetworkAccessAllowed = true
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .exact
-        request = PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 2048, height: 2048),
-            contentMode: .aspectFit, options: options) { [weak self] image, info in
+        request = PHImageManager.default().requestImage(
+            for: asset, targetSize: CGSize(width: 2048, height: 2048),
+            contentMode: .aspectFit, options: options
+        ) { [weak self] image, info in
             if info?[PHImageResultIsDegradedKey] as? Bool == true { return }
             Task { @MainActor [weak self] in
                 guard let self, copyGeneration == current, mode == .photos,
-                    window != nil, !isHidden, fullAccess() else { return }
+                    window != nil, !isHidden, fullAccess()
+                else { return }
                 request = nil
                 let access = PHPhotoLibrary.authorizationStatus(for: .readWrite)
                 guard access == .authorized || access == .limited,
@@ -242,15 +250,18 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     }
 
     private func write(_ data: Data, type: String, name: String? = nil) {
-        UIPasteboard.general.setItems([[type: data, "org.nspasteboard.TransientType": Data([1])]], options: [
-            .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
-        ])
+        UIPasteboard.general.setItems(
+            [[type: data, "org.nspasteboard.TransientType": Data([1])]],
+            options: [
+                .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
+            ])
         let image = UTType(type)?.conforms(to: .image) == true
         let offer = Copied(text: image ? nil : name, kind: image ? .image : .file)
         let thumbnail = image ? ClipboardStore.thumbnail(data: data, side: 96) : nil
         let payload = image ? ClipboardStore.ImagePayload(data: data, type: type) : nil
         onCopied(UIPasteboard.general.changeCount, offer, thumbnail, payload)
-        UIAccessibility.post(notification: .announcement,
+        UIAccessibility.post(
+            notification: .announcement,
             argument: KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V."))
     }
 
@@ -263,14 +274,17 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         super.layoutSubviews()
         let area = bounds.insetBy(dx: 8, dy: 6)
         let headerHeight: CGFloat = !addFiles.isHidden ? 34 : (!dragHint.isHidden ? 20 : 0)
-        let fileArea = CGRect(x: area.minX, y: area.minY + headerHeight,
+        let fileArea = CGRect(
+            x: area.minX, y: area.minY + headerHeight,
             width: area.width, height: max(1, area.height - headerHeight))
         let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let buttonWidth = min(180, area.width * 0.45)
-        addFiles.frame = CGRect(x: rtl ? area.maxX - buttonWidth : area.minX,
+        addFiles.frame = CGRect(
+            x: rtl ? area.maxX - buttonWidth : area.minX,
             y: area.minY, width: buttonWidth, height: 32)
         let hintInset = addFiles.isHidden ? 0 : buttonWidth + 8
-        dragHint.frame = CGRect(x: rtl ? area.minX : area.minX + hintInset,
+        dragHint.frame = CGRect(
+            x: rtl ? area.minX : area.minX + hintInset,
             y: area.minY, width: max(0, area.width - hintInset), height: headerHeight)
         files.frame = fileArea
         photos?.frame = fileArea
@@ -289,7 +303,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         entries.count
     }
 
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell
+    {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "file", for: indexPath)
         if let cell = cell as? MediaFileCell, entries.indices.contains(indexPath.item) {
             cell.show(entries[indexPath.item], theme: theme)
@@ -303,16 +318,19 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         copyFile(entries[indexPath.item])
     }
 
-    func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
-        at indexPath: IndexPath) -> [UIDragItem]
-    {
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
+        at indexPath: IndexPath
+    ) -> [UIDragItem] {
         guard fullAccess(), mode == .files, window != nil, !isHidden, entries.indices.contains(indexPath.item)
         else { return [] }
         cancelCopy()
         return [UIDragItem(itemProvider: MediaDragPayload.file(entries[indexPath.item], shelf: shelf))]
     }
 
-    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession) -> Bool {
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    {
         false
     }
 }
@@ -344,13 +362,21 @@ private final class MediaFileCell: UICollectionViewCell {
         let ext = (entry.name as NSString).pathExtension.lowercased()
         let type = UTType(entry.type)
         let appearance: (String, UIColor)
-        if ext == "pdf" { appearance = ("doc.richtext", .systemRed) }
-        else if ["doc", "docx", "rtf"].contains(ext) { appearance = ("doc.text", .systemBlue) }
-        else if ["xls", "xlsx", "csv"].contains(ext) { appearance = ("tablecells", .systemGreen) }
-        else if type?.conforms(to: .image) == true { appearance = ("photo", .systemTeal) }
-        else if ["zip", "gz", "tar", "7z"].contains(ext) { appearance = ("doc.zipper", .secondaryLabel) }
-        else { appearance = ("doc", theme.candidate.ui) }
-        icon.image = UIImage(systemName: appearance.0, withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .regular))
+        if ext == "pdf" {
+            appearance = ("doc.richtext", .systemRed)
+        } else if ["doc", "docx", "rtf"].contains(ext) {
+            appearance = ("doc.text", .systemBlue)
+        } else if ["xls", "xlsx", "csv"].contains(ext) {
+            appearance = ("tablecells", .systemGreen)
+        } else if type?.conforms(to: .image) == true {
+            appearance = ("photo", .systemTeal)
+        } else if ["zip", "gz", "tar", "7z"].contains(ext) {
+            appearance = ("doc.zipper", .secondaryLabel)
+        } else {
+            appearance = ("doc", theme.candidate.ui)
+        }
+        icon.image = UIImage(
+            systemName: appearance.0, withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .regular))
         icon.tintColor = appearance.1
         name.text = entry.name
         name.textColor = theme.label.ui

@@ -20,7 +20,8 @@ public struct CorpusContextIndex: Sendable {
         guard count > 0, count <= 1_000_000, 8 + (count + 1) * 4 <= bytes.count else { return nil }
         let base = 8 + (count + 1) * 4
         guard Self.u32(bytes, 8) == 0,
-            Self.u32(bytes, 8 + count * 4) == bytes.count - base else { return nil }
+            Self.u32(bytes, 8 + count * 4) == bytes.count - base
+        else { return nil }
         var previous = 0
         for index in 1...count {
             let offset = Self.u32(bytes, 8 + index * 4)
@@ -58,9 +59,13 @@ public struct CorpusContextIndex: Sendable {
             if (0x0591...0x05BD).contains(n) || [0x05BF, 0x05C1, 0x05C2, 0x05C4, 0x05C5, 0x05C7].contains(n) {
                 continue
             }
-            if n == 0x27 || n == 0x2019 || n == 0x2018 { out.append("׳") }
-            else if n == 0x22 || n == 0x201C || n == 0x201D { out.append("״") }
-            else { out.append(scalar) }
+            if n == 0x27 || n == 0x2019 || n == 0x2018 {
+                out.append("׳")
+            } else if n == 0x22 || n == 0x201C || n == 0x201D {
+                out.append("״")
+            } else {
+                out.append(scalar)
+            }
         }
         return String(out)
     }
@@ -91,13 +96,15 @@ public struct CorpusContextIndex: Sendable {
         let values = fields(for: context)
         guard values.count >= 2, let support = Double(values[0]), let types = Double(values[1]),
             support.isFinite, types.isFinite, support > 0, types > 0, types <= support,
-            (values.count - 2).isMultiple(of: 2) else { return nil }
+            (values.count - 2).isMultiple(of: 2)
+        else { return nil }
         var counts: [(String, Double)] = []
         var seen: Set<String> = []
         var sum = 0.0
         for i in stride(from: 2, to: values.count, by: 2) {
             guard let count = Double(values[i + 1]), count.isFinite, count > 0,
-                seen.insert(values[i]).inserted else { return nil }
+                seen.insert(values[i]).inserted
+            else { return nil }
             counts.append((values[i], count))
             sum += count
         }

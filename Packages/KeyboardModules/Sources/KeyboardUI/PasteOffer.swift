@@ -60,19 +60,25 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
-        subtitle.text = KeyboardL10n.text(copied.hasTextFallback
-            ? (rich ? "Paste as Text" : "Paste") : "Drag or Paste in App")
+        subtitle.text = KeyboardL10n.text(
+            copied.hasTextFallback
+                ? (rich ? "Paste as Text" : "Paste") : "Drag or Paste in App")
         subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
         pill.backgroundColor = theme.candidatePill.ui
         let draggable = rich && (!imageOnly || thumbnail != nil)
         if drag.isEnabled != draggable { drag.isEnabled = draggable }
-        accessibilityLabel = imageOnly ? KeyboardL10n.text("Image") :
-            [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
-        accessibilityHint = rich ? KeyboardL10n.text(copied.hasTextFallback
-            ? "Tap to insert plain text. Use the app’s Paste menu to keep formatting."
-            : "Drag to a supported app or use its Paste menu.") : nil
+        accessibilityLabel =
+            imageOnly
+            ? KeyboardL10n.text("Image")
+            : [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
+        accessibilityHint =
+            rich
+            ? KeyboardL10n.text(
+                copied.hasTextFallback
+                    ? "Tap to insert plain text. Use the app’s Paste menu to keep formatting."
+                    : "Drag to a supported app or use its Paste menu.") : nil
         setNeedsLayout()
     }
 
@@ -80,9 +86,10 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         onDrag()
     }
 
-    func dragInteraction(_ interaction: UIDragInteraction, previewForLifting item: UIDragItem,
-        session: UIDragSession) -> UITargetedDragPreview?
-    {
+    func dragInteraction(
+        _ interaction: UIDragInteraction, previewForLifting item: UIDragItem,
+        session: UIDragSession
+    ) -> UITargetedDragPreview? {
         guard imageOnly, image.window != nil, !image.isHidden else { return nil }
         let parameters = UIDragPreviewParameters()
         parameters.backgroundColor = .clear

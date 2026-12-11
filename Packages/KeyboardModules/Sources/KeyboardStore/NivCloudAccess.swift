@@ -11,20 +11,23 @@ nonisolated public struct NivCloudSession: Codable, Sendable {
     }
 
     public var isValid: Bool {
-        token.utf8.count == 43 && token.utf8.allSatisfy {
-            (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
-        } && expiresAt.timeIntervalSinceNow > 0
+        token.utf8.count == 43
+            && token.utf8.allSatisfy {
+                (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
+            } && expiresAt.timeIntervalSinceNow > 0
     }
 }
 
 /// Installation-scoped credential, available to the containing app and extension only.
 nonisolated public enum NivCloudAccess {
     private static func query(account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "com.itorah.niv.cloud-prediction",
-         kSecAttrAccount as String: account,
-         kSecAttrAccessGroup as String: AppGroup.id,
-         kSecAttrSynchronizable as String: false]
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.itorah.niv.cloud-prediction",
+            kSecAttrAccount as String: account,
+            kSecAttrAccessGroup as String: AppGroup.id,
+            kSecAttrSynchronizable as String: false,
+        ]
     }
 
     public static func session() -> NivCloudSession? {
@@ -45,8 +48,10 @@ nonisolated public enum NivCloudAccess {
     public static func save(_ session: NivCloudSession) -> Bool {
         guard session.isValid, let data = try? JSONEncoder().encode(session) else { return false }
         let key = query(account: "installation-v2")
-        let values: [String: Any] = [kSecValueData as String: data,
-                                    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        let values: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
         let status = SecItemUpdate(key as CFDictionary, values as CFDictionary)
         if status == errSecSuccess { return true }
         guard status == errSecItemNotFound else { return false }

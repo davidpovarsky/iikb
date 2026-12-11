@@ -5,8 +5,12 @@ enum PhoneLayouts {
         case (.numbers, false): numbers(context)
         case (.symbols, false): symbols(context)
         case (.letters, true): splitLetters(context)
-        case (.numbers, true): split(context, "12345", "67890", "-/:;(", context.letters == .hebrew ? ")$&@״" : ")$&@\"", layerKey: .symbols)
-        case (.symbols, true): split(context, "[]{}#", "%^*+=", "_\\|~<", context.letters == .hebrew ? ">₪€£•" : ">€£¥•", layerKey: .numbers)
+        case (.numbers, true):
+            split(
+                context, "12345", "67890", "-/:;(", context.letters == .hebrew ? ")$&@״" : ")$&@\"", layerKey: .symbols)
+        case (.symbols, true):
+            split(
+                context, "[]{}#", "%^*+=", "_\\|~<", context.letters == .hebrew ? ">₪€£•" : ">€£¥•", layerKey: .numbers)
         }
     }
 
@@ -188,7 +192,9 @@ enum PhoneLayouts {
 
     private static func punctuation(_ context: LayoutContext) -> [RowItem] {
         let quote = context.letters == .hebrew ? (context.layer == .symbols ? "’" : "׳") : "'"
-        return [".", ",", "?", "!", quote].map { .key(Key(.character($0), width: .pitch(1.4), alternates: Alternates.for($0))) }
+        return [".", ",", "?", "!", quote].map {
+            .key(Key(.character($0), width: .pitch(1.4), alternates: Alternates.for($0)))
+        }
     }
 
     /// Return beside the emoji key, as wide as Raycast's on the open Duo in portrait and landscape.

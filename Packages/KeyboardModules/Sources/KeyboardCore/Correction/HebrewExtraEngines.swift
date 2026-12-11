@@ -6,8 +6,8 @@ public protocol HebrewContextSupplement: Sendable {
     func continuations(context: String, limit: Int) -> [String]
 }
 
-public extension HebrewContextSupplement {
-    func continuations(context: String, limit: Int) -> [String] { [] }
+extension HebrewContextSupplement {
+    public func continuations(context: String, limit: Int) -> [String] { [] }
 }
 
 public protocol HebrewSpellingSupplement: Sendable {
@@ -25,16 +25,20 @@ public struct HebrewDeleteIndex: Sendable {
     private let payload: Int
 
     private static func u32(_ b: Bytes, _ p: Int) -> UInt32 {
-        UInt32(b[p]) | UInt32(b[p+1]) << 8 | UInt32(b[p+2]) << 16 | UInt32(b[p+3]) << 24
+        UInt32(b[p]) | UInt32(b[p + 1]) << 8 | UInt32(b[p + 2]) << 16 | UInt32(b[p + 3]) << 24
     }
 
     public init?(bytes: Bytes) {
         guard bytes.count >= 24, Array(bytes[0..<4]) == Array("NSS1".utf8) else { return nil }
-        let n = Int(Self.u32(bytes, 4)), m = Int(Self.u32(bytes, 8)), size = Int(Self.u32(bytes, 12))
+        let n = Int(Self.u32(bytes, 4))
+        let m = Int(Self.u32(bytes, 8))
+        let size = Int(Self.u32(bytes, 12))
         guard n > 0, n <= 3_000_000, m > 0, m <= 24_000_000 else { return nil }
-        let rows = 16 + (n+1)*4, payload = rows + m*8
-        guard payload <= bytes.count, size == bytes.count-payload,
-              Self.u32(bytes, 16) == 0, Int(Self.u32(bytes, 16+n*4)) == size else { return nil }
+        let rows = 16 + (n + 1) * 4
+        let payload = rows + m * 8
+        guard payload <= bytes.count, size == bytes.count - payload,
+            Self.u32(bytes, 16) == 0, Int(Self.u32(bytes, 16 + n * 4)) == size
+        else { return nil }
         self.bytes = bytes
         self.wordCount = n
         self.entryCount = m
@@ -43,12 +47,12 @@ public struct HebrewDeleteIndex: Sendable {
     }
 
     public static func key(_ prefix: String, length: Int) -> UInt32 {
-        var h: UInt32 = 2166136261
-        for b in prefix.utf8 { h = (h ^ UInt32(b)) &* 16777619 }
-        return (h ^ UInt32(length)) &* 16777619
+        var h: UInt32 = 2_166_136_261
+        for b in prefix.utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }
+        return (h ^ UInt32(length)) &* 16_777_619
     }
 
-    private func hash(at index: Int) -> UInt32 { Self.u32(bytes, rows + index*8) }
+    private func hash(at index: Int) -> UInt32 { Self.u32(bytes, rows + index * 8) }
 
     public struct Term: Sendable {
         public let word: String
@@ -64,33 +68,36 @@ public struct HebrewDeleteIndex: Sendable {
         let prefix = Array(word.prefix(7))
         var prefixes = Set([String(prefix)])
         for i in prefix.indices {
-            var deleted = prefix; deleted.remove(at: i); prefixes.insert(String(deleted))
+            var deleted = prefix
+            deleted.remove(at: i)
+            prefixes.insert(String(deleted))
         }
         var ids = Set<Int>()
         for p in prefixes {
-            for n in (word.count-1)...(word.count+1) {
-                let k = Self.key(p,length:n)
-                var lo=0, hi=entryCount
-                while lo<hi {
-                    let mid=(lo+hi)/2
-                    if hash(at:mid)<k { lo=mid+1 } else { hi=mid }
+            for n in (word.count - 1)...(word.count + 1) {
+                let k = Self.key(p, length: n)
+                var lo = 0
+                var hi = entryCount
+                while lo < hi {
+                    let mid = (lo + hi) / 2
+                    if hash(at: mid) < k { lo = mid + 1 } else { hi = mid }
                 }
                 // Per-key scan cap avoids pathological short-prefix/collision fan-out.
-                for i in lo..<min(entryCount,lo+256) {
-                    if hash(at:i) != k { break }
-                    let id=Int(Self.u32(bytes,rows+i*8+4))
-                    if id<wordCount { ids.insert(id) }
+                for i in lo..<min(entryCount, lo + 256) {
+                    if hash(at: i) != k { break }
+                    let id = Int(Self.u32(bytes, rows + i * 8 + 4))
+                    if id < wordCount { ids.insert(id) }
                 }
             }
         }
         var result: [Term] = []
         for id in ids.sorted().prefix(maxResults) {
-            let start=payload+Int(Self.u32(bytes,16+id*4))
-            let end=payload+Int(Self.u32(bytes,20+id*4))
-            guard start>=payload, end<=bytes.count, end-start>=6, end-start<=100 else { continue }
-            let value=String(decoding:bytes[(start+4)..<end],as:UTF8.self)
-            guard Corrector.isHebrewWord(value), abs(value.count-word.count)<=1 else { continue }
-            result.append(Term(word:value,frequency:max(1,Int(Self.u32(bytes,start)))))
+            let start = payload + Int(Self.u32(bytes, 16 + id * 4))
+            let end = payload + Int(Self.u32(bytes, 20 + id * 4))
+            guard start >= payload, end <= bytes.count, end - start >= 6, end - start <= 100 else { continue }
+            let value = String(decoding: bytes[(start + 4)..<end], as: UTF8.self)
+            guard Corrector.isHebrewWord(value), abs(value.count - word.count) <= 1 else { continue }
+            result.append(Term(word: value, frequency: max(1, Int(Self.u32(bytes, start)))))
         }
         return result
     }

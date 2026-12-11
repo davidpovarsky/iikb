@@ -19,12 +19,14 @@ public protocol HebrewNativeSupplement: Sendable {
 /// valid words, insert a phrase automatically, or reorder two plausible existing candidates.
 enum HebrewNativeFusion {
     static func singleEdit(_ a: String, _ b: String) -> Bool {
-        let x = Array(a), y = Array(b)
+        let x = Array(a)
+        let y = Array(b)
         if x == y || abs(x.count - y.count) > 1 { return false }
         if x.count == y.count {
             let diff = x.indices.filter { x[$0] != y[$0] }
-            return diff.count == 1 || (diff.count == 2 && diff[1] == diff[0] + 1
-                && x[diff[0]] == y[diff[1]] && x[diff[1]] == y[diff[0]])
+            return diff.count == 1
+                || (diff.count == 2 && diff[1] == diff[0] + 1
+                    && x[diff[0]] == y[diff[1]] && x[diff[1]] == y[diff[0]])
         }
         let longer = x.count > y.count ? x : y
         let shorter = x.count > y.count ? y : x
@@ -42,8 +44,10 @@ enum HebrewNativeFusion {
         return result[2].kind == .candidate && !useful(result[2].text, for: word)
     }
 
-    static func merge(_ result: [Suggestion], word: String, native: [HebrewNativeCandidate],
-                      isValid: (String) -> Bool) -> [Suggestion] {
+    static func merge(
+        _ result: [Suggestion], word: String, native: [HebrewNativeCandidate],
+        isValid: (String) -> Bool
+    ) -> [Suggestion] {
         guard needsSupplement(result, for: word) else { return result }
         let existing = Set(result.map { CorpusContextIndex.normalized($0.text) })
         let candidate = native.lazy.map { CorpusContextIndex.normalized($0.text) }.first {
@@ -52,8 +56,7 @@ enum HebrewNativeFusion {
         guard let candidate else { return result }
         var output = result
         let suggestion = Suggestion(candidate, .candidate)
-        if output.count < 3 { output.append(suggestion) }
-        else { output[2] = suggestion }
+        if output.count < 3 { output.append(suggestion) } else { output[2] = suggestion }
         return output
     }
 }

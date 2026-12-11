@@ -403,7 +403,8 @@ public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate {
         _ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu
     ) -> UITextItem.MenuConfiguration? {
         guard case .link(let url) = textItem.content else { return .init(menu: defaultMenu) }
-        let open = UIAction(title: KeyboardL10n.text("Open Link"), image: UIImage(systemName: "safari")) { [unowned self] _ in
+        let open = UIAction(title: KeyboardL10n.text("Open Link"), image: UIImage(systemName: "safari")) {
+            [unowned self] _ in
             onOpen(url)
         }
         let copy = UIAction(title: KeyboardL10n.text("Copy Link"), image: UIImage(systemName: "doc.on.doc")) { _ in

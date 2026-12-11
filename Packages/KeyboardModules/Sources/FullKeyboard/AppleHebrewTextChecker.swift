@@ -1,5 +1,5 @@
-import UIKit
 import KeyboardCore
+import UIKit
 
 @MainActor final class AppleHebrewTextChecker {
     private lazy var language = UITextChecker.availableLanguages.first {

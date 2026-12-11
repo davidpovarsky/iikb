@@ -558,7 +558,8 @@ struct KeyboardDictationTests {
         #expect(!dictation.isStopping(in: Self.a))
         #expect(!dictation.hasCapture)
         #expect(dictation.ended(take).isEmpty)
-        #expect(dictation.written(take, .words) == [.type(take, in: Self.a), .leave(take, typed: true), .changed(Self.a)])
+        #expect(
+            dictation.written(take, .words) == [.type(take, in: Self.a), .leave(take, typed: true), .changed(Self.a)])
     }
 
     @Test func aStopAcknowledgementDeadlineCannotBeExtendedByAudio() {

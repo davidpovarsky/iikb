@@ -1,4 +1,5 @@
 import Testing
+
 @testable import KeyboardCore
 
 struct HanlinNativeHebrewTests {
@@ -48,13 +49,18 @@ struct HanlinNativeHebrewTests {
         let lexicon = Lexicon(counts: counts)
         func u32(_ n: Int) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: n >> (8 * $0)) } }
         let row = Array("@modern\t10000\t1".utf8)
-        let index = try #require(CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
+        let index = try #require(
+            CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
         let base = Corrector(source: lexicon, corpusContext: index)
         let c = Corrector(source: lexicon, corpusContext: index, hebrewNativeSupplement: Provider(values: native))
         #expect(c.snapshot().hebrewNativeSupplement != nil)
         let typed = TypedWord("מקלדת")
-        #expect(c.suggestions(for: typed, correcting: true, guessing: true) == base.suggestions(for: typed, correcting: true, guessing: true))
+        #expect(
+            c.suggestions(for: typed, correcting: true, guessing: true)
+                == base.suggestions(for: typed, correcting: true, guessing: true))
         #expect(c.correction(for: typed) == nil)
-        #expect(c.predictions(after: "שלום", earlier: nil, context: "שלום ") == base.predictions(after: "שלום", earlier: nil, context: "שלום "))
+        #expect(
+            c.predictions(after: "שלום", earlier: nil, context: "שלום ")
+                == base.predictions(after: "שלום", earlier: nil, context: "שלום "))
     }
 }

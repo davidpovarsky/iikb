@@ -116,7 +116,8 @@ final class DictationBar: UIView {
     @objc private func explain() {
         guard case .failed(let failed, let reason) = state, let root = window?.rootViewController else { return }
         let alert = UIAlertController(title: failed, message: reason, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: LabL10n.text("OK"), style: .cancel) { _ in Listener.shared.dismissFailure() })
+        alert.addAction(
+            UIAlertAction(title: LabL10n.text("OK"), style: .cancel) { _ in Listener.shared.dismissFailure() })
         root.present(alert, animated: true)
     }
 

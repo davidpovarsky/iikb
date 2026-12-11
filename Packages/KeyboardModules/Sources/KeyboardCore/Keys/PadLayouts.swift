@@ -44,12 +44,16 @@ enum PadLayouts {
     static func hebrewLetters(_ context: LayoutContext, compact: Bool = false) -> KeyboardLayout {
         let columns = 12.5
         let base = compact ? 11.2 : 12.5
-        return KeyboardLayout(rows: [
-            [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys(",.קראטוןםפ", secondaries: "1234567890") + [delete],
-            [.key(Key(.switchLanguage, width: .pitch(1.5)))] + RowItem.keys("שדגכעיחלךף", secondaries: "!@#₪_-'\"()") + [.spacer(.fill)],
-            [.key(Key(.shift, width: .pitch(2)))] + RowItem.keys("זסבהנמצתץ", secondaries: "%…&;:=+/?") + [returnKey],
-            bottomRow(context, layerKey: .numbers)
-        ], extraColumns: columns - base)
+        return KeyboardLayout(
+            rows: [
+                [.key(Key(.tab, width: .pitch(1)))] + RowItem.keys(",.קראטוןםפ", secondaries: "1234567890") + [delete],
+                [.key(Key(.switchLanguage, width: .pitch(1.5)))]
+                    + RowItem.keys("שדגכעיחלךף", secondaries: "!@#₪_-'\"()") + [.spacer(.fill)],
+                [.key(Key(.shift, width: .pitch(2)))] + RowItem.keys("זסבהנמצתץ", secondaries: "%…&;:=+/?") + [
+                    returnKey
+                ],
+                bottomRow(context, layerKey: .numbers),
+            ], extraColumns: columns - base)
     }
 
     private static func letters(_ context: LayoutContext, _ letters: Letters) -> KeyboardLayout {
@@ -83,7 +87,9 @@ enum PadLayouts {
         static func of(_ layout: LetterLayout) -> Letters {
             switch layout {
             case .hebrew:
-                Letters(rows: layout.rows, secondaries: ["12345678", "@#$&*()׳״₪", "%-+=/;:!?"] , tab: 1, capsLock: 1, shift: 1.25, columns: 13.5)
+                Letters(
+                    rows: layout.rows, secondaries: ["12345678", "@#$&*()׳״₪", "%-+=/;:!?"], tab: 1, capsLock: 1,
+                    shift: 1.25, columns: 13.5)
             case .german:
                 Letters(
                     rows: ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"],

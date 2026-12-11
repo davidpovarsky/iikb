@@ -34,7 +34,8 @@ import KeyboardStore
     func reload() {
         for (id, item) in items where running[id] == nil {
             if LanguageFiles.isCurrent(id, as: item),
-                LanguageFiles.networkDownloads[id] == nil || LanguageFiles.isNetworkCurrent(id) {
+                LanguageFiles.networkDownloads[id] == nil || LanguageFiles.isNetworkCurrent(id)
+            {
                 states[id] = .ready
             } else if LanguageFiles.has(id) {
                 download(id)

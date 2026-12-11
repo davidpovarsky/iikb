@@ -162,7 +162,8 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
         let open = onOpen.map { open in
             UIAction(title: KeyboardL10n.text("Open"), image: UIImage(systemName: "safari")) { _ in open(item.id) }
         }
-        let edit = UIAction(title: KeyboardL10n.text("Edit"), image: UIImage(systemName: "pencil")) { [unowned self] _ in
+        let edit = UIAction(title: KeyboardL10n.text("Edit"), image: UIImage(systemName: "pencil")) {
+            [unowned self] _ in
             onEdit(item.id)
         }
         return UIContextMenuConfiguration(identifier: nil) {

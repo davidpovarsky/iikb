@@ -13,13 +13,16 @@ public enum NivCloudFusion {
     }
 
     static func rank(local: [String], remote: [String], prefix: String, eligible: (String) -> Bool) -> [String] {
-        var localRanks: [String: Int] = [:], cloudRanks: [String: Int] = [:]
+        var localRanks: [String: Int] = [:]
+        var cloudRanks: [String: Int] = [:]
         for word in local.prefix(12) where localRanks[word] == nil && word != prefix && word.hasPrefix(prefix) {
             localRanks[word] = localRanks.count
         }
         let limit = prefix.isEmpty ? 3 : 2
-        for word in remote.prefix(limit) where hebrew(word) && word != prefix && word.hasPrefix(prefix)
-            && eligible(word) && cloudRanks[word] == nil {
+        for word in remote.prefix(limit)
+        where hebrew(word) && word != prefix && word.hasPrefix(prefix)
+            && eligible(word) && cloudRanks[word] == nil
+        {
             cloudRanks[word] = cloudRanks.count
         }
         let words = Set(localRanks.keys).union(cloudRanks.keys)
@@ -28,12 +31,15 @@ public enum NivCloudFusion {
             let b = cloudRanks[w].map { 1.25 / Double($0 + 1) } ?? 0
             return a + b
         }
-        return Array(words.sorted { a, b in
-            let sa = score(a), sb = score(b)
-            if sa != sb { return sa > sb }
-            let ra = localRanks[a] ?? Int.max, rb = localRanks[b] ?? Int.max
-            return ra == rb ? a < b : ra < rb
-        }.prefix(limit))
+        return Array(
+            words.sorted { a, b in
+                let sa = score(a)
+                let sb = score(b)
+                if sa != sb { return sa > sb }
+                let ra = localRanks[a] ?? Int.max
+                let rb = localRanks[b] ?? Int.max
+                return ra == rb ? a < b : ra < rb
+            }.prefix(limit))
     }
 }
 
@@ -75,21 +81,25 @@ extension TypingEngine {
         let context = pieces.suffix(8).joined(separator: " ")
         guard context.count <= 160 else { return nil }
         let preceding = Words.context(before: word, in: text.before)
-        let candidates = prefix.isEmpty
+        let candidates =
+            prefix.isEmpty
             ? corrector.hebrewNextRanked(previous: preceding.previous, earlier: preceding.earlier, context: head)
-            : corrector.hebrewRanked(prefix: prefix, previous: preceding.previous, earlier: preceding.earlier, context: head)
+            : corrector.hebrewRanked(
+                prefix: prefix, previous: preceding.previous, earlier: preceding.earlier, context: head)
         var ranked: [String] = []
         for candidate in manual.map(\.text) + Array(candidates.prefix(12)) where !ranked.contains(candidate) {
             ranked.append(candidate)
         }
-        return NivCloudPlan(context: context, prefix: prefix, revision: revision,
+        return NivCloudPlan(
+            context: context, prefix: prefix, revision: revision,
             baseline: suggestions, ranked: Array(ranked.prefix(12)))
     }
 
     public func canApplyCloud(_ plan: NivCloudPlan) -> Bool {
         settings.cloudHebrewPrediction && settings.hebrewPredictionMode == .modern
             && settings.predictiveText && settings.letters == .hebrew && layer == .letters
-            && traits.kind == .text && traits.content == .other && traits.allowsCorrection && !traits.isPrivate && panel == nil
+            && traits.kind == .text && traits.content == .other && traits.allowsCorrection && !traits.isPrivate
+            && panel == nil
             && text.selected.isEmpty && !suggestionsAreStale && revision == plan.revision
             && suggestions == plan.baseline
     }
@@ -98,9 +108,12 @@ extension TypingEngine {
     @discardableResult
     public mutating func applyCloud(_ words: [String], to plan: NivCloudPlan) -> Bool {
         guard canApplyCloud(plan), let lexicon = corrector?.hebrewDomainLexicon,
-            words.contains(where: { NivCloudFusion.hebrew($0) && $0 != plan.prefix && $0.hasPrefix(plan.prefix) && lexicon.isWord($0) })
+            words.contains(where: {
+                NivCloudFusion.hebrew($0) && $0 != plan.prefix && $0.hasPrefix(plan.prefix) && lexicon.isWord($0)
+            })
         else { return false }
-        let ranked = NivCloudFusion.rank(local: plan.ranked, remote: words, prefix: plan.prefix, eligible: { lexicon.isWord($0) })
+        let ranked = NivCloudFusion.rank(
+            local: plan.ranked, remote: words, prefix: plan.prefix, eligible: { lexicon.isWord($0) })
         let pinned = plan.prefix.isEmpty ? [] : [Suggestion(plan.prefix, .literal)]
         let result = pinned + ranked.map { Suggestion($0, .candidate) }
         guard result != suggestions else { return false }

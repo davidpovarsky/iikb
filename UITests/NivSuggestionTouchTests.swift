@@ -27,7 +27,9 @@ final class NivSuggestionTouchTests: XCTestCase {
         field.tap()
         if !key("language").waitForExistence(timeout: 8) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.953)).press(forDuration: 1.2)
-            let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Niv Keyboard")).firstMatch
+            let choice = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS[c] %@", "Niv Keyboard")
+            ).firstMatch
             XCTAssertTrue(choice.waitForExistence(timeout: 10), app.debugDescription)
             choice.tap()
         }
@@ -36,7 +38,9 @@ final class NivSuggestionTouchTests: XCTestCase {
         XCTAssertTrue(key(hebrew ? "ש" : "a").waitForExistence(timeout: 10))
     }
     private func suggestion(word: String) -> XCUIElement {
-        let s = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "iikb.suggestion.", word)).firstMatch
+        let s = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "iikb.suggestion.", word)
+        ).firstMatch
         XCTAssertTrue(s.waitForExistence(timeout: 12), "Missing \(word): \(app.debugDescription)")
         return s
     }
@@ -84,9 +88,11 @@ final class NivSuggestionTouchTests: XCTestCase {
         let neighbors = candidates.allElementsBoundByIndex.filter {
             $0.exists && !$0.label.isEmpty && $0.label != target.label
         }
-        guard let from = neighbors.min(by: {
-            abs($0.frame.midX - target.frame.midX) < abs($1.frame.midX - target.frame.midX)
-        }) else { return XCTFail("No adjacent suggestion") }
+        guard
+            let from = neighbors.min(by: {
+                abs($0.frame.midX - target.frame.midX) < abs($1.frame.midX - target.frame.midX)
+            })
+        else { return XCTFail("No adjacent suggestion") }
         let start = from.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.01, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)

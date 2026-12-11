@@ -1,6 +1,6 @@
-import Foundation
 import CryptoKit
 import DeviceCheck
+import Foundation
 import KeyboardStore
 import Observation
 
@@ -51,9 +51,11 @@ import Observation
     }
     private enum Failure: Error { case request, unknownKey, rejected }
     private final class NoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        nonisolated func urlSession(_ session: URLSession, task: URLSessionTask,
+        nonisolated func urlSession(
+            _ session: URLSession, task: URLSessionTask,
             willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-            completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
             completionHandler(nil)
         }
     }
@@ -62,8 +64,8 @@ import Observation
         config.urlCache = nil
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
-        config.timeoutIntervalForRequest = 12 // timer: source answer
-        config.timeoutIntervalForResource = 20 // timer: source answer
+        config.timeoutIntervalForRequest = 12  // timer: source answer
+        config.timeoutIntervalForResource = 20  // timer: source answer
         return URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
     }()
 
@@ -83,7 +85,10 @@ import Observation
             status = .ready
             return
         }
-        guard attest.isSupported else { status = .unavailable; return }
+        guard attest.isSupported else {
+            status = .unavailable
+            return
+        }
         guard work == nil else { return }
         generation += 1
         let attempt = generation
@@ -97,7 +102,10 @@ import Observation
                     await self.revoke(session.token)
                     return
                 }
-                guard NivCloudAccess.save(session) else { await self.revoke(session.token); throw Failure.request }
+                guard NivCloudAccess.save(session) else {
+                    await self.revoke(session.token)
+                    throw Failure.request
+                }
                 self.status = .ready
             } catch {
                 guard self.generation == attempt, !Task.isCancelled else { return }
@@ -122,13 +130,15 @@ import Observation
     private func challenge(key: String, action: String) async throws -> Challenge {
         let result = try await post("v2/challenge", ChallengeRequest(keyID: key, action: action), as: Challenge.self)
         guard let raw = Data(base64Encoded: result.challenge), raw.count == 32,
-            (1...600).contains(result.expiresIn) else { throw Failure.request }
+            (1...600).contains(result.expiresIn)
+        else { throw Failure.request }
         return result
     }
 
     private func session(_ response: SessionResponse) throws -> NivCloudSession {
         guard (1...30 * 86400).contains(response.expiresIn) else { throw Failure.request }
-        let value = NivCloudSession(token: response.token, expiresAt: Date().addingTimeInterval(Double(response.expiresIn)))
+        let value = NivCloudSession(
+            token: response.token, expiresAt: Date().addingTimeInterval(Double(response.expiresIn)))
         guard value.isValid else { throw Failure.request }
         return value
     }
@@ -140,8 +150,11 @@ import Observation
                 let c = try await challenge(key: key, action: "renew")
                 guard let raw = Data(base64Encoded: c.challenge) else { throw Failure.request }
                 let proof = try await attest.generateAssertion(key, clientDataHash: Data(SHA256.hash(data: raw)))
-                let reply = try await post("v2/renew", Proof(keyID: key, challenge: c.challenge,
-                    proof: proof.base64EncodedString()), as: SessionResponse.self)
+                let reply = try await post(
+                    "v2/renew",
+                    Proof(
+                        keyID: key, challenge: c.challenge,
+                        proof: proof.base64EncodedString()), as: SessionResponse.self)
                 defaults.removeObject(forKey: pendingName)
                 return try session(reply)
             } catch Failure.unknownKey {
@@ -161,16 +174,22 @@ import Observation
         if pending == nil {
             let key = try await attest.generateKey()
             let c = try await challenge(key: key, action: "register")
-            let next = Pending(keyID: key, challenge: c.challenge, expires: Date().addingTimeInterval(Double(c.expiresIn)))
+            let next = Pending(
+                keyID: key, challenge: c.challenge, expires: Date().addingTimeInterval(Double(c.expiresIn)))
             defaults.set(key, forKey: keyName)
             defaults.set(try JSONEncoder().encode(next), forKey: pendingName)
             pending = next
         }
-        guard let p = pending, let raw = Data(base64Encoded: p.challenge), raw.count == 32 else { throw Failure.request }
+        guard let p = pending, let raw = Data(base64Encoded: p.challenge), raw.count == 32 else {
+            throw Failure.request
+        }
         do {
             let proof = try await attest.attestKey(p.keyID, clientDataHash: Data(SHA256.hash(data: raw)))
-            let result = try await post("v2/register", Proof(keyID: p.keyID, challenge: p.challenge,
-                proof: proof.base64EncodedString()), as: SessionResponse.self)
+            let result = try await post(
+                "v2/register",
+                Proof(
+                    keyID: p.keyID, challenge: p.challenge,
+                    proof: proof.base64EncodedString()), as: SessionResponse.self)
             defaults.removeObject(forKey: pendingName)
             return try session(result)
         } catch Failure.rejected {

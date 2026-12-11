@@ -1,8 +1,24 @@
 #!/bin/sh
-# swift format, as .swift-format sets it, on every tracked Swift file; --check fails on what it would change.
+# swift format on owned Swift files; pinned vendor sources are hash-checked. --check does not edit.
 set -e
 cd "$(dirname "$0")/.."
-files=$(git ls-files '*.swift')
+files=$(python3 - <<'PYFORMAT'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+vendor = Path("Packages/KeyboardModules/Vendor/NivSymSpellSwift")
+originals = json.loads((vendor / "UPSTREAM.json").read_text())["source_sha256"]
+for name, expected in originals.items():
+    source = vendor / name
+    if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
+        raise SystemExit(f"Pinned vendor source changed: {source}")
+protected = {str(vendor / name) for name in originals}
+tracked = subprocess.check_output(["git", "ls-files", "*.swift"], text=True).splitlines()
+print("\n".join(path for path in tracked if path not in protected))
+PYFORMAT
+)
 if [ "${1:-}" = --check ]; then
     swift format lint --strict --parallel $files || { echo "scripts/format fixes the layout; the rest is by hand" >&2; exit 1; }
 else

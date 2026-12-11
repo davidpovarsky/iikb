@@ -8,6 +8,18 @@
     "App/**",
     "Controls/**",
     "Packages/**",
-    "copy/facts.json"
+    "copy/facts.json",
+    "scripts/hanlin-hebrew/completion-expansion/corpus-lock.json",
+    "scripts/hanlin-hebrew/coreml-lab/receipts/tensor-receipt.json",
+    "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-joint.json",
+    "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-mlm.json",
+    "scripts/hanlin-hebrew/domain-packs/domain-pack-receipt.json",
+    "scripts/hanlin-hebrew/morphology-lab/receipts/BEREL-3-source-lock.json",
+    "scripts/hanlin-hebrew/morphology-lab/receipts/BEREL-source-lock.json",
+    "scripts/hanlin-hebrew/morphology-lab/receipts/parity-receipt.json",
+    "scripts/hanlin-hebrew/qa-quicktype-comparison/cases.json",
+    "scripts/hanlin-hebrew/unified-fusion/calibration-fresh-fixed.json",
+    "scripts/hanlin-hebrew/unified-fusion/calibration-selection.json",
+    "scripts/hanlin-hebrew/upstreams/dicta-original/prefix-table.json"
   ]
 }

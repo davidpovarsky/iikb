@@ -10,7 +10,8 @@ enum MediaDragPayload {
         let provider = NSItemProvider()
         let ext = UTType(payload.type)?.preferredFilenameExtension ?? "img"
         provider.suggestedName = "Image." + ext
-        let identifiers = payload.type == UTType.image.identifier
+        let identifiers =
+            payload.type == UTType.image.identifier
             ? [payload.type] : [payload.type, UTType.image.identifier]
         for identifier in identifiers {
             provider.registerDataRepresentation(forTypeIdentifier: identifier, visibility: .all) { completion in
@@ -25,7 +26,8 @@ enum MediaDragPayload {
         let provider = NSItemProvider()
         let name = safeName(entry.name, fallback: "File")
         provider.suggestedName = name
-        provider.registerFileRepresentation(forTypeIdentifier: entry.type, fileOptions: [], visibility: .all) { completion in
+        provider.registerFileRepresentation(forTypeIdentifier: entry.type, fileOptions: [], visibility: .all) {
+            completion in
             let progress = Progress(totalUnitCount: 1)
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
@@ -64,8 +66,9 @@ enum MediaDragPayload {
 
     static func photo(_ asset: PHAsset) -> NSItemProvider? {
         let resources = PHAssetResource.assetResources(for: asset)
-        guard let resource = resources.first(where: { $0.type == .fullSizePhoto && $0.contentType.conforms(to: .image) })
-            ?? resources.first(where: { $0.type == .photo && $0.contentType.conforms(to: .image) })
+        guard
+            let resource = resources.first(where: { $0.type == .fullSizePhoto && $0.contentType.conforms(to: .image) })
+                ?? resources.first(where: { $0.type == .photo && $0.contentType.conforms(to: .image) })
         else { return nil }
         let type = resource.contentType
         let assetID = asset.localIdentifier
@@ -77,7 +80,8 @@ enum MediaDragPayload {
         let name = safeName(filename ?? fallback, fallback: fallback)
         let provider = NSItemProvider()
         provider.suggestedName = name
-        provider.registerFileRepresentation(forTypeIdentifier: identifier, fileOptions: [], visibility: .all) { completion in
+        provider.registerFileRepresentation(forTypeIdentifier: identifier, fileOptions: [], visibility: .all) {
+            completion in
             let progress = Progress(totalUnitCount: 1)
             Task { @MainActor in
                 do {
@@ -119,13 +123,15 @@ enum MediaDragPayload {
 
     nonisolated static func safeName(_ name: String, fallback: String) -> String {
         guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\\"),
-            !name.contains("\0") else { return fallback }
+            !name.contains("\0")
+        else { return fallback }
         return name
     }
 
     nonisolated private static func temporaryFolder() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "NivDrag-" + UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+        try FileManager.default.createDirectory(
+            at: folder, withIntermediateDirectories: false,
             attributes: [.protectionKey: FileProtectionType.complete])
         return folder
     }

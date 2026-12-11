@@ -110,7 +110,9 @@ public final class SuggestionBar: UIView {
     public private(set) var chatMore = CGRect.zero
     private var tools: [(panel: Panel, button: BarButton)] = []
     private let more = BarButton(KeyboardL10n.text("More"), draw: Panel.moreGlyph)
-    private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) { Panel.symbol("text.bubble", $0) }
+    private let predictionButton = BarButton(KeyboardL10n.text("Hebrew Prediction Mode")) {
+        Panel.symbol("text.bubble", $0)
+    }
     private var predictionMode: HebrewPredictionMode?
     private var predictionMenuOpen = false
     private let modeChoices = UIStackView()
@@ -145,14 +147,20 @@ public final class SuggestionBar: UIView {
     }
 
     private func rebuildModeChoices() {
-        for button in choiceButtons { modeChoices.removeArrangedSubview(button); button.removeFromSuperview() }
+        for button in choiceButtons {
+            modeChoices.removeArrangedSubview(button)
+            button.removeFromSuperview()
+        }
         choiceButtons = []
         guard predictionMenuOpen else { return }
         let options: [(String, String, Bool, () -> Void)] = HebrewPredictionMode.allCases.map { mode in
-            (KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode, { [weak self] in
-                self?.dismissModeMenus()
-                self?.onPrediction(mode)
-            })
+            (
+                KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode,
+                { [weak self] in
+                    self?.dismissModeMenus()
+                    self?.onPrediction(mode)
+                }
+            )
         }
         for (title, value, selected, action) in options {
             let button = UIButton(type: .system)
@@ -338,8 +346,8 @@ public final class SuggestionBar: UIView {
 
     /// Detect the actual visible clipboard offer before the drag recognizer begins.
     public func containsPasteTouch(at point: CGPoint) -> Bool {
-        !isHidden && alpha > 0.01 && isUserInteractionEnabled &&
-            !pasteOffer.isHidden && pasteOffer.isUserInteractionEnabled && pasteOffer.frame.contains(point)
+        !isHidden && alpha > 0.01 && isUserInteractionEnabled && !pasteOffer.isHidden
+            && pasteOffer.isUserInteractionEnabled && pasteOffer.frame.contains(point)
     }
 
     private func applyDeferredSuggestions() {
@@ -401,7 +409,10 @@ public final class SuggestionBar: UIView {
             x: self.mic.center.x - self.mic.bounds.width / 2, y: self.mic.center.y - self.mic.bounds.height / 2,
             width: self.mic.bounds.width, height: self.mic.bounds.height)
         if mic == .listening { heard = recorded }
-        if mic == .starting || mic == .listening || mic == .writing { stylePicker.fold(); dismissModeMenus() }
+        if mic == .starting || mic == .listening || mic == .writing {
+            stylePicker.fold()
+            dismissModeMenus()
+        }
         if mic == .listening { cancel.isHidden = false }
         self.mic.show(mic, theme: theme)
         cancel.paint(theme)
@@ -451,9 +462,10 @@ public final class SuggestionBar: UIView {
                 let media = MediaToolbarMode(panel: panel)
                 tool.accessibilityIdentifier = media.map { "niv.media." + $0.rawValue } ?? "iikb.tool.\(panel)"
                 tool.accentSelection = panel.isMedia
-                tool.addAction(UIAction { [unowned self] _ in
-                    if let media { onMedia(media) } else { onTool(panel) }
-                }, for: .touchUpInside)
+                tool.addAction(
+                    UIAction { [unowned self] _ in
+                        if let media { onMedia(media) } else { onTool(panel) }
+                    }, for: .touchUpInside)
                 addSubview(tool)
                 return (panel, tool)
             }
@@ -730,7 +742,10 @@ public final class SuggestionBar: UIView {
         more.isOn = out || moreOn
         let gap: CGFloat = 8
         let leading = splitShown ? splitButtons[0].frame : more.frame
-        let start = (updateShown ? updateButton.frame : modeButtons.last?.frame ?? tools.last(where: { !$0.button.isHidden })?.button.frame ?? leading).maxX + gap
+        let start =
+            (updateShown
+            ? updateButton.frame
+            : modeButtons.last?.frame ?? tools.last(where: { !$0.button.isHidden })?.button.frame ?? leading).maxX + gap
         let width = max((end - start - gap * CGFloat(editButtons.count - 1)) / CGFloat(editButtons.count), 0)
         let height = min(toolbar.bar - 4, toolbar.button + 8)
         for (index, (_, button)) in editButtons.enumerated() {
@@ -757,7 +772,9 @@ public final class SuggestionBar: UIView {
         let side = CGFloat(toolbar.button)
         let pad = (side * 0.2).rounded()
         let gap = CGFloat(layout.pitch) - side - pad
-        let end = ((layout.modeControls.first ?? layout.update ?? layout.mic).map { CGRect($0).minX } ?? CGFloat(layout.maxX)) - gap - pad
+        let end =
+            ((layout.modeControls.first ?? layout.update ?? layout.mic).map { CGRect($0).minX } ?? CGFloat(layout.maxX))
+            - gap - pad
         visible.forEach { $0.button.use(glyph: CGFloat(toolbar.glyph)) }
         let widths = visible.map { $0.button.titledWidth(side) }
         let spare = (end - first.minX - widths.reduce(0, +)) / CGFloat(visible.count)
@@ -830,15 +847,19 @@ public final class SuggestionBar: UIView {
         guard !keys.isEmpty else { return }
         let controls = modeButtons
         func fitted(_ count: Int) -> BarLayout {
-            BarLayout(toolbar, keys: keys, tools: count, more: !more.isHidden, split: splitShown, mic: micInBar,
-                style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth, modeControls: controls.count)
+            BarLayout(
+                toolbar, keys: keys, tools: count, more: !more.isHidden, split: splitShown, mic: micInBar,
+                style: styleNames != nil, update: updateShown, maximumSlot: maximumSlotWidth,
+                modeControls: controls.count)
         }
         var visibleTools = tools
         var layout = fitted(visibleTools.count)
         if chatNames == nil {
             while !visibleTools.isEmpty && (layout.slots.first?.width ?? 0) < 48 {
                 // Keep chosen media accessible on compact widths; other actions remain in More.
-                let index = visibleTools.lastIndex(where: { !$0.panel.isMedia }) ?? visibleTools.index(before: visibleTools.endIndex)
+                let index =
+                    visibleTools.lastIndex(where: { !$0.panel.isMedia })
+                    ?? visibleTools.index(before: visibleTools.endIndex)
                 visibleTools.remove(at: index)
                 layout = fitted(visibleTools.count)
             }
@@ -933,7 +954,8 @@ public final class SuggestionBar: UIView {
         }
         let waits = layout.mic.map { CGFloat($0.x) - 6 } ?? span.maxX
         stack.frame = CGRect(x: span.minX, y: row.minY, width: max(waits - span.minX, 0), height: row.height)
-        notice.frame = CGRect(x: layout.minX, y: row.minY, width: max(layout.maxX - layout.minX, 0), height: row.height).insetBy(dx: 4, dy: 0)
+        notice.frame = CGRect(x: layout.minX, y: row.minY, width: max(layout.maxX - layout.minX, 0), height: row.height)
+            .insetBy(dx: 4, dy: 0)
         modeChoices.frame = slots[0].frame.union(slots[slots.count - 1].frame).insetBy(dx: 3, dy: 2)
         if hasOpenModeMenu {
             stylePicker.isHidden = true
@@ -1075,7 +1097,8 @@ private final class SuggestionSlot: UIControl {
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
         guard var current = press else { return false }
-        let next = current.cancelled || selectionContext() != current.context
+        let next =
+            current.cancelled || selectionContext() != current.context
             ? nil : target(at: touch.location(in: self))
         if next == nil {
             current.cancelled = true

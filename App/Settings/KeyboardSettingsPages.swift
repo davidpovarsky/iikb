@@ -28,7 +28,7 @@ struct KeyboardPreview: UIViewRepresentable {
     /// English's until the language's words are here.
     static func openingWords(_ id: String) -> [String] {
         let english = ["The", "I", "And"]
-        guard id != Language.english.id, (id == "he" || LanguageFiles.has(id)) else { return english }
+        guard id != Language.english.id, id == "he" || LanguageFiles.has(id) else { return english }
         let list = "\(id) \(LanguageFiles.installed(id) ?? "")"
         if let words = opening[list] { return words }
         guard let common = LanguageFiles.lexicon(id)?.mostFrequent(count: 3), common.count == 3 else { return english }
@@ -318,23 +318,32 @@ struct TypingSettings: View {
             ToggleRow(title: LabL10n.text("Auto-Capitalization"), isOn: model.binding(\.autoCapitalization))
             ToggleRow(title: LabL10n.text("Auto-Correction"), isOn: model.binding(\.autoCorrection))
             ToggleRow(title: LabL10n.text("Predictive Text"), isOn: model.binding(\.predictiveText))
-            MenuRow(title: LabL10n.text("Hebrew Prediction Mode"),
-                selection: model.binding(\.hebrewPredictionMode), choices: HebrewPredictionMode.allCases) {
+            MenuRow(
+                title: LabL10n.text("Hebrew Prediction Mode"),
+                selection: model.binding(\.hebrewPredictionMode), choices: HebrewPredictionMode.allCases
+            ) {
                 LabL10n.text($0.title)
             }
             ToggleRow(title: LabL10n.text("Slide to Type"), isOn: model.binding(\.slideToType))
         }
         if ThisDevice.isPad {
-            Box(footer: LabL10n.text("With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard.")) {
-                ToggleRow(title: LabL10n.text("Suggestions with Physical Keyboard"),
-                    isOn: model.binding(\.showSuggestionsWithHardwareKeyboard))
-                    .accessibilityIdentifier("niv.hardwareSuggestions")
+            Box(
+                footer: LabL10n.text(
+                    "With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard."
+                )
+            ) {
+                ToggleRow(
+                    title: LabL10n.text("Suggestions with Physical Keyboard"),
+                    isOn: model.binding(\.showSuggestionsWithHardwareKeyboard)
+                )
+                .accessibilityIdentifier("niv.hardwareSuggestions")
             }
         }
         NivCloudPredictionSettings()
         Box(footer: LabL10n.text("Smart Punctuation curls quotes and turns two hyphens into a dash.")) {
             ToggleRow(title: LabL10n.text("Smart Punctuation"), isOn: model.binding(\.smartPunctuation))
-            ToggleRow(title: LabL10n.text("Enable Caps Lock"), detail: "Double-tap shift.", isOn: model.binding(\.capsLock))
+            ToggleRow(
+                title: LabL10n.text("Enable Caps Lock"), detail: "Double-tap shift.", isOn: model.binding(\.capsLock))
             ToggleRow(
                 title: LabL10n.text("“.” Shortcut"), detail: "Double-tap space for a period and a space.",
                 isOn: model.binding(\.periodShortcut))
@@ -342,10 +351,13 @@ struct TypingSettings: View {
         if KeysHere().currency {
             Box(
                 footer:
-                    LabL10n.text("The sign on the currency key of the 123 keys. Automatic shows your region’s, as Apple’s keyboard does.")
+                    LabL10n.text(
+                        "The sign on the currency key of the 123 keys. Automatic shows your region’s, as Apple’s keyboard does."
+                    )
             ) {
                 MenuRow(
-                    title: LabL10n.text("Currency Symbol"), selection: model.binding(\.currency), choices: Currency.allCases
+                    title: LabL10n.text("Currency Symbol"), selection: model.binding(\.currency),
+                    choices: Currency.allCases
                 ) { $0 == .automatic ? "Automatic (\($0.symbol(in: .current)))" : $0.title }
             }
         }
@@ -414,7 +426,10 @@ private struct LayoutSettings: View {
                     isOn: model.binding(\.compactPanels))
             }
             if here.emojiKey {
-                MenuRow(title: LabL10n.text("Hold Emoji Key"), selection: model.binding(\.emojiGrid), choices: EmojiGrid.allCases) {
+                MenuRow(
+                    title: LabL10n.text("Hold Emoji Key"), selection: model.binding(\.emojiGrid),
+                    choices: EmojiGrid.allCases
+                ) {
                     $0.title
                 }
                 if model.settings.emojiGrid == .custom {
@@ -499,7 +514,10 @@ private struct StopAnimationPicker: View {
     private let model = SettingsModel.shared
 
     var body: some View {
-        Box(header: LabL10n.text("Stop Animation"), footer: LabL10n.text("How the recording goes back into the mic when you stop dictating.")) {
+        Box(
+            header: LabL10n.text("Stop Animation"),
+            footer: LabL10n.text("How the recording goes back into the mic when you stop dictating.")
+        ) {
             ForEach(StopAnimation.allCases, id: \.self) { animation in
                 ChoiceRow(
                     title: animation.title, detail: Self.detail(of: animation),
@@ -679,7 +697,8 @@ struct HapticSlider: View {
 
     var body: some View {
         StopSlider(
-            title: LabL10n.text("Strength"), label: "Haptic Strength", level: $level, levels: HapticFeedback.levels, name: \.title,
+            title: LabL10n.text("Strength"), label: "Haptic Strength", level: $level, levels: HapticFeedback.levels,
+            name: \.title,
             ends: ("Lighter", "Stronger")
         ) { picked in
             haptics.strength = Float(picked.strength)
@@ -742,7 +761,9 @@ struct FeedbackSettings: View {
                     HapticSlider(level: model.binding(\.haptics))
                 }
                 if !status.fullAccess {
-                    ActionRow(title: LabL10n.text("Allow Full Access"), symbol: "arrow.up.forward") { AppStatus.openSettings() }
+                    ActionRow(title: LabL10n.text("Allow Full Access"), symbol: "arrow.up.forward") {
+                        AppStatus.openSettings()
+                    }
                 }
             }
         }

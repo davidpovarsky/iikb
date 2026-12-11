@@ -43,8 +43,8 @@ struct LanguageFilesTests {
         #expect(sacred.order == 5)
         #expect(modern.proposalIndex?.count == 84_534)
         #expect(sacred.proposalIndex?.count == 123_344)
-        #expect(modern.continuations(context:"חברי",limit:12).contains("הכנסת"))
-        #expect(sacred.continuations(context:"אמר",limit:12).contains("רב"))
+        #expect(modern.continuations(context: "חברי", limit: 12).contains("הכנסת"))
+        #expect(sacred.continuations(context: "אמר", limit: 12).contains("רב"))
         #expect(modern.lift(context: "חברי", word: "הכנסת") > 0)
         #expect(sacred.lift(context: "אמר", word: "רב") > 0)
         #expect(modern.lift(context: "", word: "שלום") == 0)
@@ -130,7 +130,6 @@ struct LanguageFilesTests {
         #expect(LanguageFiles.merge(["en", "de"], in: folder))
         #expect(LanguageFiles.mergedLexicon(changedPacks, in: folder)?.isWord("zukunftsplanung") == true)
     }
-
 
     @Test func optionalSpanishModelManifestAndCorruptFallback() throws {
         let model = try #require(LanguageFiles.networkDownloads["es"])

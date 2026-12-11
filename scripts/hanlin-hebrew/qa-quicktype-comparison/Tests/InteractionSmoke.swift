@@ -1,4 +1,5 @@
 import XCTest
+
 final class InteractionSmoke: XCTestCase {
     func testModesAndMic() throws {
         continueAfterFailure = false
@@ -7,7 +8,9 @@ final class InteractionSmoke: XCTestCase {
         app.launch()
         let field = app.textViews["qa.field"]
         field.tap()
-        func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+        func element(_ id: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: id).firstMatch
+        }
         let language = element("iikb.language")
         if !language.waitForExistence(timeout: 4) {
             let globe = app.buttons.matching(identifier: "emoji").firstMatch
@@ -29,6 +32,9 @@ final class InteractionSmoke: XCTestCase {
         mic.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "tap mic must not switch to Niv")
         print("MIC_SMOKE|foreground|\(mic.label)|\(mic.value ?? "")")
-        let shot=XCTAttachment(screenshot:app.screenshot());shot.name="niv-mode-mic-smoke";shot.lifetime = .keepAlways;add(shot)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "niv-mode-mic-smoke"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }

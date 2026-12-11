@@ -122,7 +122,9 @@ struct NetworkTests {
         for character in "de l'" {
             engine.perform(character == " " ? .space : .character(String(character)), in: document)
         }
-        #expect(engine.suggestions.dropFirst().first.map { Words.plain($0.text) } == "l'ami", "the network's word, not the lexicon's commoner one")
+        #expect(
+            engine.suggestions.dropFirst().first.map { Words.plain($0.text) } == "l'ami",
+            "the network's word, not the lexicon's commoner one")
         engine.perform(.character("a"), in: document)
         #expect(engine.suggestions.dropFirst().first.map { Words.plain($0.text) } == "l'ami")
     }

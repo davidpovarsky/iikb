@@ -46,7 +46,8 @@ open class FullKeyboardViewController: UIInputViewController {
             self.pasteImagePayload = payload
             self.engine.copied = offer
             self.closeMedia()
-            self.notice = self.engine.pasteOffer == nil
+            self.notice =
+                self.engine.pasteOffer == nil
                 ? KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V.") : nil
             self.render()
         }
@@ -79,7 +80,8 @@ open class FullKeyboardViewController: UIInputViewController {
     private var keyed = false
     private let panelView = PanelView()
     private let menuView = MenuView()
-    private lazy var mediaShortcuts: [Panel: MediaShortcutShelf] = [Panel.photos, .files].reduce(into: [:]) { result, panel in
+    private lazy var mediaShortcuts: [Panel: MediaShortcutShelf] = [Panel.photos, .files].reduce(into: [:]) {
+        result, panel in
         let shortcut = MediaShortcutShelf(panel: panel)
         shortcut.onOpen = { [weak self] in self?.open(panel) }
         result[panel] = shortcut
@@ -372,7 +374,8 @@ open class FullKeyboardViewController: UIInputViewController {
         center.addObserver(self, selector: #selector(hostLeft), name: .NSExtensionHostDidEnterBackground, object: nil)
         center.addObserver(self, selector: #selector(hostCameBack), name: .NSExtensionHostDidBecomeActive, object: nil)
         center.addObserver(self, selector: #selector(physicalKeyboardChanged), name: .GCKeyboardDidConnect, object: nil)
-        center.addObserver(self, selector: #selector(physicalKeyboardChanged), name: .GCKeyboardDidDisconnect, object: nil)
+        center.addObserver(
+            self, selector: #selector(physicalKeyboardChanged), name: .GCKeyboardDidDisconnect, object: nil)
         pasteboardObservers = [UIPasteboard.changedNotification, UIPasteboard.removedNotification].map { name in
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor [weak self] in
@@ -641,8 +644,11 @@ open class FullKeyboardViewController: UIInputViewController {
         if hasFullAccess, !hostField.isPrivate {
             clipboard.catchUp(clipboardBoard) { [weak self] _, kept in
                 guard let self, isShown else { return }
-                if kept != nil { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true) }
-                else if clipboard.refused { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false) }
+                if kept != nil {
+                    KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
+                } else if clipboard.refused {
+                    KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
+                }
             }
         }
         if observers.isEmpty {
@@ -782,7 +788,8 @@ open class FullKeyboardViewController: UIInputViewController {
         // Report the actual typing language through UIKit's public multilingual keyboard API.
         // The extension identity stays multilingual; the active input language follows its keys.
         // Do this even when the lexicon is already loaded, e.g. after a settings/layout change.
-        let active = engine.settings.languages.first { $0.layouts.contains(engine.settings.letters) }
+        let active =
+            engine.settings.languages.first { $0.layouts.contains(engine.settings.letters) }
             ?? engine.settings.languages[0]
         let language = active == .hebrew ? "he-IL" : active == .english ? "en-US" : active.id
         if primaryLanguage != language { primaryLanguage = language }
@@ -797,31 +804,38 @@ open class FullKeyboardViewController: UIInputViewController {
         let wordPacks = typed.map { LanguagePack($0.0, lexicon: $0.1) }
         let combined = !hebrew && wordPacks.count > 1 ? LanguageFiles.mergedLexicon(wordPacks) : nil
         let mode = hebrew ? engine.settings.hebrewPredictionMode : .mixed
-        let list = typed.map {
-            "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "") \(LanguageFiles.networkRevision($0.0.id))"
-        }.joined(separator: ",")
+        let list =
+            typed.map {
+                "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "") \(LanguageFiles.networkRevision($0.0.id))"
+            }.joined(separator: ",")
             + (hebrew ? "|" + mode.rawValue : "|latin:" + String(combined != nil))
         guard list != typing else { return }
         typing = list
-        let packs = typed.map { LanguagePack($0.0, lexicon: $0.1,
-            network: $0.0 == .english ? .current : LanguageFiles.network($0.0.id)) }
-        let english = typed[0].0 == .english
-        let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : packs[0].network)
-        let corrector = if let combined {
-            Corrector(typing: packs, words: combined)
-        } else {
-            Corrector(source: typed[0].1, network: network,
-                                  contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:],
-                                  corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
-                                  hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
-                                  legacyHebrewCorpus: typed[0].0 == .hebrew ? LanguageFiles.hebrewLegacyCorpus : nil,
-                                  hebrewNativeSupplement: hebrew && mode != .sacred ? LanguageFiles.hebrewNativeSupplement : nil,
-                                  hebrewAdditionalCorpus: hebrew ? LanguageFiles.hebrewAdditionalCorpus : nil,
-                                  hebrewContextSupplement: hebrew ? LanguageFiles.hebrewContextSupplement(for: mode) : nil,
-                                  hebrewSpellingSupplement: hebrew ? LanguageFiles.hebrewSpellingSupplement : nil,
-                                  hebrewPredictionMode: mode,
-                                  hebrewDomainLexicon: hebrew ? LanguageFiles.hebrewLexicon(for: mode) : nil)
+        let packs = typed.map {
+            LanguagePack(
+                $0.0, lexicon: $0.1,
+                network: $0.0 == .english ? .current : LanguageFiles.network($0.0.id))
         }
+        let english = typed[0].0 == .english
+        let network: Network? =
+            english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : packs[0].network)
+        let corrector =
+            if let combined {
+                Corrector(typing: packs, words: combined)
+            } else {
+                Corrector(
+                    source: typed[0].1, network: network,
+                    contextCandidates: typed[0].0 == .hebrew ? LanguageFiles.hebrewContexts : [:],
+                    corpusContext: typed[0].0 == .hebrew ? LanguageFiles.hebrewCorpus : nil,
+                    hebrewValidity: typed[0].0 == .hebrew ? LanguageFiles.hebrewValidity : nil,
+                    legacyHebrewCorpus: typed[0].0 == .hebrew ? LanguageFiles.hebrewLegacyCorpus : nil,
+                    hebrewNativeSupplement: hebrew && mode != .sacred ? LanguageFiles.hebrewNativeSupplement : nil,
+                    hebrewAdditionalCorpus: hebrew ? LanguageFiles.hebrewAdditionalCorpus : nil,
+                    hebrewContextSupplement: hebrew ? LanguageFiles.hebrewContextSupplement(for: mode) : nil,
+                    hebrewSpellingSupplement: hebrew ? LanguageFiles.hebrewSpellingSupplement : nil,
+                    hebrewPredictionMode: mode,
+                    hebrewDomainLexicon: hebrew ? LanguageFiles.hebrewLexicon(for: mode) : nil)
+            }
         if let old = engine.corrector {
             corrector.changeMemory { $0 = old.memory }
             corrector.replacements = old.replacements
@@ -1034,7 +1048,10 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         if hardwarePresentation != .hidden { hardwareDismissalRequested = false }
         if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil
-            || (mediaMode.map { !engine.settings.actions.contains($0.panel) } ?? false) { closeMedia() }
+            || (mediaMode.map { !engine.settings.actions.contains($0.panel) } ?? false)
+        {
+            closeMedia()
+        }
         tellSources(.keyboard)
         noteTyping()
         let device = device
@@ -1217,10 +1234,15 @@ open class FullKeyboardViewController: UIInputViewController {
             if open {
                 let chats: [(Panel, PanelResults)] = hasChats ? [(.chats, chatShelf)] : []
                 let kept: [Panel] = [.snippets] + (quicklinks.isEmpty ? [] : [.quicklinks])
-                let media: [(Panel, PanelResults)] = hostField.isPrivate ? [] : [Panel.photos, .files].compactMap { (panel: Panel) -> (Panel, PanelResults)? in
-                    guard engine.settings.actions.contains(panel), let shelf = mediaShortcuts[panel] else { return nil }
-                    return (panel, shelf)
-                }
+                let media: [(Panel, PanelResults)] =
+                    hostField.isPrivate
+                    ? []
+                    : [Panel.photos, .files].compactMap { (panel: Panel) -> (Panel, PanelResults)? in
+                        guard engine.settings.actions.contains(panel), let shelf = mediaShortcuts[panel] else {
+                            return nil
+                        }
+                        return (panel, shelf)
+                    }
                 menuView.open(
                     ([Panel.clipboard, .transcripts, .gif] + kept).compactMap { panel in
                         panels[panel].map { (panel, $0) }
@@ -1271,7 +1293,8 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func toggleMedia(_ mode: MediaToolbarMode) {
-        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300, engine.settings.actions.contains(mode.panel) else { return }
+        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300, engine.settings.actions.contains(mode.panel)
+        else { return }
         feedback(.other)
         notice = nil
         clearStuckInput()
@@ -1432,7 +1455,8 @@ open class FullKeyboardViewController: UIInputViewController {
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail, payload in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.offeredClipboardChange == change, board.changeCount == change,
-                self.engine.copied != nil, let offer else { return }
+                self.engine.copied != nil, let offer
+            else { return }
             self.engine.copied = offer
             self.pasteThumbnail = thumbnail
             self.pasteImagePayload = payload
@@ -1468,7 +1492,9 @@ open class FullKeyboardViewController: UIInputViewController {
             guard let payload = pasteImagePayload, pasteThumbnail != nil else { return [] }
             return [UIDragItem(itemProvider: MediaDragPayload.clipboardImage(payload))]
         }
-        guard explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
+        guard
+            explicitMedia?.change == board.changeCount
+                || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
         else { return [] }
         return board.itemProviders.map { UIDragItem(itemProvider: $0) }
     }
@@ -1480,8 +1506,10 @@ open class FullKeyboardViewController: UIInputViewController {
         let selected = !(hostField.selected.isEmpty && engine.text.selected.isEmpty)
         return .init(
             cut: selected, copy: selected,
-            paste: isShown && !hostField.isPrivate && (ClipboardStore.pasteOffer(clipboardBoard) != nil
-                || explicitMedia?.change == clipboardBoard.changeCount))
+            paste: isShown && !hostField.isPrivate
+                && (ClipboardStore.pasteOffer(clipboardBoard) != nil
+                    || explicitMedia?.change == clipboardBoard.changeCount)
+        )
     }
 
     private var selection: String {
@@ -1500,8 +1528,9 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         if edit == .paste {
             let board = clipboardBoard
-            guard let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
-                ?? ClipboardStore.pasteOffer(board)
+            guard
+                let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
+                    ?? ClipboardStore.pasteOffer(board)
             else {
                 notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
                 return render()
@@ -1617,7 +1646,8 @@ open class FullKeyboardViewController: UIInputViewController {
         cloudPredictionTask = Task { [weak self] in
             let words = await NivCloudClient.predict(plan, code: code)
             guard !Task.isCancelled, let self, self.field == field, self.isShown,
-                self.hasFullAccess, self.line == nil, !self.hostField.isPrivate, !self.trackpadHeld, !self.cloudSuppressed,
+                self.hasFullAccess, self.line == nil, !self.hostField.isPrivate, !self.trackpadHeld,
+                !self.cloudSuppressed,
                 self.engine.applyCloud(words, to: plan)
             else { return }
             self.renderSuggestions()

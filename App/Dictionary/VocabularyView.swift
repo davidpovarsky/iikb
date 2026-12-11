@@ -88,7 +88,10 @@ private struct TermEditor: View {
     var body: some View {
         NavigationStack {
             Column {
-                Box(header: LabL10n.text("Word"), footer: LabL10n.text("Spelled and capitalized as iikb should type it.")) {
+                Box(
+                    header: LabL10n.text("Word"),
+                    footer: LabL10n.text("Spelled and capitalized as iikb should type it.")
+                ) {
                     TextField("Claude", text: $term.term)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)

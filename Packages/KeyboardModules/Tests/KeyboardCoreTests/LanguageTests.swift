@@ -170,7 +170,8 @@ struct LanguageTests {
         settings.languages = [.hebrew]
         #expect(settings.letters == .hebrew)
         for device in DeviceClass.allCases {
-            let context = LayoutContext(device: device, layer: .letters,
+            let context = LayoutContext(
+                device: device, layer: .letters,
                 screen: Size(width: 402, height: 874), settings: settings)
             let keys = Layouts.layout(for: context).rows.flatMap { $0 }.compactMap { item -> String? in
                 guard case .key(let key) = item, case .character(let value) = key.action else { return nil }
