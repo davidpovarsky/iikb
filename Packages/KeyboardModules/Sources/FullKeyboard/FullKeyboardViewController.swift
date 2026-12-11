@@ -16,6 +16,7 @@ open class FullKeyboardViewController: UIInputViewController {
     var clipboardBoard: UIPasteboard { .general }
     private var offeredClipboardChange: Int?
     private var pasteThumbnail: UIImage?
+    private var pasteImagePayload: ClipboardStore.ImagePayload?
     private var explicitMedia: (change: Int, offer: Copied)?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
@@ -36,12 +37,13 @@ open class FullKeyboardViewController: UIInputViewController {
             self.open(AppLink.Photos(back: self.hostApp).url)
         }
         panel.onImportFiles = { [weak self] in self?.open(AppLink.media) }
-        panel.onCopied = { [weak self] count, offer, thumbnail in
+        panel.onCopied = { [weak self] count, offer, thumbnail, payload in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate else { return }
             self.clipboard.skip(changeCount: count)
             self.explicitMedia = (count, offer)
             self.offeredClipboardChange = count
             self.pasteThumbnail = thumbnail
+            self.pasteImagePayload = payload
             self.engine.copied = offer
             self.closeMedia()
             self.notice = self.engine.pasteOffer == nil
@@ -1386,6 +1388,7 @@ open class FullKeyboardViewController: UIInputViewController {
         guard isShown, hasFullAccess, !hostField.isPrivate else {
             engine.copied = nil
             pasteThumbnail = nil
+            pasteImagePayload = nil
             offeredClipboardChange = nil
             explicitMedia = nil
             return
@@ -1395,15 +1398,17 @@ open class FullKeyboardViewController: UIInputViewController {
         guard offeredClipboardChange != change else { return }
         offeredClipboardChange = change
         pasteThumbnail = nil
+        pasteImagePayload = nil
         explicitMedia = nil
         engine.copied = ClipboardStore.pasteOffer(board)
         guard engine.copied != nil else { return }
-        clipboard.preview(board, change: change) { [weak self] offer, thumbnail in
+        clipboard.preview(board, change: change) { [weak self] offer, thumbnail, payload in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.offeredClipboardChange == change, board.changeCount == change,
                 self.engine.copied != nil, let offer else { return }
             self.engine.copied = offer
             self.pasteThumbnail = thumbnail
+            self.pasteImagePayload = payload
             self.render()
         }
     }
@@ -1417,6 +1422,9 @@ open class FullKeyboardViewController: UIInputViewController {
         guard offeredClipboardChange == board.changeCount,
             explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
         else { return [] }
+        if engine.pasteOffer?.kind == .image, let payload = pasteImagePayload {
+            return [UIDragItem(itemProvider: MediaDragPayload.clipboardImage(payload))]
+        }
         return board.itemProviders.map { UIDragItem(itemProvider: $0) }
     }
 
@@ -1465,6 +1473,7 @@ open class FullKeyboardViewController: UIInputViewController {
             notice = nil
             engine.copied = nil
             pasteThumbnail = nil
+            pasteImagePayload = nil
             KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
             return handle(.paste(text))
         }
