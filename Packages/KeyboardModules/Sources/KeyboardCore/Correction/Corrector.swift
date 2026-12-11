@@ -264,6 +264,13 @@ public final class Corrector {
         // Rare theoretical Dicta forms may be legitimate; do not automatically replace them with common words.
         if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true { return nil }
         if let (head, rest) = elided(word) {
+            if isElision(head) {
+                let after = TypedWord(rest.text, taps: rest.taps, previous: Words.plain(head).lowercased())
+                guard let corrected = correction(for: after, context: (context ?? "") + head, guessing: guessing),
+                    Self.takesElision(corrected), !isElision(corrected)
+                else { return nil }
+                return head + corrected
+            }
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }
         if let restored = elision(missing: word) { return Words.matchCase(restored, to: text) }
@@ -426,7 +433,9 @@ public final class Corrector {
             }
             if let (head, rest) = elided(typed) {
                 let after = TypedWord(rest.text, taps: rest.taps, previous: head.lowercased())
-                return completions(for: after, context: (context ?? "") + head).map { head + $0 }
+                return completions(for: after, context: (context ?? "") + head)
+                    .filter { Self.takesElision($0) && !self.isElision($0) }
+                    .map { head + $0 }
             }
         }
         let earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
