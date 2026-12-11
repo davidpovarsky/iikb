@@ -370,6 +370,7 @@ private struct ImageDropProbeView: UIViewRepresentable {
 }
 
 private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
+    private var receipts = 0
     init() {
         super.init(frame: .zero)
         text = "Drop image here"
@@ -404,7 +405,12 @@ private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 if let data, let digest, UIImage(data: data) != nil {
-                    accessibilityValue = "received:" + digest
+                    receipts += 1
+                    if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
+                        accessibilityValue = "received:" + String(receipts) + ":" + digest
+                    } else {
+                        accessibilityValue = "received:" + digest
+                    }
                     text = "Image received"
                 } else {
                     accessibilityValue = "failed:" + (failure ?? "not an image")

@@ -355,7 +355,11 @@ open class FullKeyboardViewController: UIInputViewController {
         // Observe only touches in our own view, without cancelling the intended key/button action.
         (view as? KeyboardInputView)?.onTouchInside = { [weak self] point in
             guard let self else { return }
-            self.suggestionBar.dismissModeMenus(unlessInside: self.view.convert(point, to: self.suggestionBar))
+            let barPoint = self.view.convert(point, to: self.suggestionBar)
+            self.suggestionBar.dismissModeMenus(unlessInside: barPoint)
+            if self.suggestionBar.containsPasteTouch(at: barPoint) {
+                self.preparePasteOfferForTouch()
+            }
         }
         KeyboardHealth.loaded()
         if hasFullAccess, SettingsStore.load(sharing: true).sessionLog {
@@ -1416,18 +1420,35 @@ open class FullKeyboardViewController: UIInputViewController {
         }
     }
 
+    // Cross-process pasteboard notifications are not guaranteed while the keyboard
+    // remains visible. Revalidate metadata at the user's touch, before drag recognition.
+    private func preparePasteOfferForTouch() {
+        guard isShown, hasFullAccess, !hostField.isPrivate,
+            offeredClipboardChange != clipboardBoard.changeCount
+        else { return }
+        refreshPasteOffer()
+        // Avoid invalidating hit testing mid-touch. For a new image the preview callback
+        // replaces the existing thumbnail atomically when its matching bytes are ready.
+        if engine.copied?.kind != .image {
+            Task { @MainActor [weak self] in self?.render() }
+        }
+    }
+
     // Only an explicit drag may forward the selected clipboard item providers.
     private func pasteDragItems() -> [UIDragItem] {
         guard isShown, hasFullAccess, !hostField.isPrivate,
             engine.pasteOffer?.kind.requiresSystemPaste == true
         else { return [] }
+        let board = clipboardBoard
+        guard offeredClipboardChange == board.changeCount else {
+            preparePasteOfferForTouch()
+            return []
+        }
         if engine.pasteOffer?.kind == .image {
             guard let payload = pasteImagePayload, pasteThumbnail != nil else { return [] }
             return [UIDragItem(itemProvider: MediaDragPayload.clipboardImage(payload))]
         }
-        let board = clipboardBoard
-        guard offeredClipboardChange == board.changeCount,
-            explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
+        guard explicitMedia?.change == board.changeCount || ClipboardStore.pasteOffer(board)?.kind.requiresSystemPaste == true
         else { return [] }
         return board.itemProviders.map { UIDragItem(itemProvider: $0) }
     }

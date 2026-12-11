@@ -336,6 +336,12 @@ public final class SuggestionBar: UIView {
         return slot.suggestion != nil && slot.isEnabled
     }
 
+    /// Detect the actual visible clipboard offer before the drag recognizer begins.
+    public func containsPasteTouch(at point: CGPoint) -> Bool {
+        !isHidden && alpha > 0.01 && isUserInteractionEnabled &&
+            !pasteOffer.isHidden && pasteOffer.isUserInteractionEnabled && pasteOffer.frame.contains(point)
+    }
+
     private func applyDeferredSuggestions() {
         guard !slots.contains(where: { $0.hasPress }), let pending = deferredSuggestions else { return }
         deferredSuggestions = nil

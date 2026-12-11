@@ -66,6 +66,8 @@ struct KeyboardControllerTests {
         #expect(provider.hasItemConformingToTypeIdentifier(UTType.png.identifier))
         // The recipient can finish the explicit drag even if the clipboard changes afterwards.
         board.string = "new clipboard generation"
+        #expect(imageKeyboard.bar.onPasteDrag().isEmpty,
+            "a new drag must never export the previous clipboard generation")
         for type in [UTType.image.identifier, UTType.png.identifier] {
             let bytes: Data = try await withCheckedThrowingContinuation { done in
                 _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in

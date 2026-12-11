@@ -171,6 +171,49 @@ final class NivInstalledClipboardTests: XCTestCase {
         try verifyImageDrags(types: [.jpeg])
     }
 
+    func testRepeatedImageDragsWithoutRelaunch() throws {
+        continueAfterFailure = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 480)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 360, height: 480))
+            UIColor.systemYellow.setFill()
+            context.fill(CGRect(x: 12, y: 32, width: 140, height: 160))
+        }
+        let png = try XCTUnwrap(image.pngData())
+        let jpeg = try XCTUnwrap(image.jpegData(compressionQuality: 0.9))
+        UIPasteboard.general.setItems([[UTType.png.identifier: png]])
+        openKeyboard(extraArguments: ["-nivImageDropProbe", "-nivImageDropSequence"])
+        let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.imageDrop").firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10), app.debugDescription)
+        for (index, bytes) in [png, png, jpeg, jpeg].enumerated() {
+            if index == 2 {
+                UIPasteboard.general.setItems([[UTType.jpeg.identifier: jpeg]])
+            }
+            // The receiving host can resign its text field after a successful drop.
+            // Reopen the keyboard through the normal UI, without relaunching the host.
+            if !app.keys.matching(identifier: "iikb.space").firstMatch.exists {
+                let field = app.textViews.firstMatch
+                XCTAssertTrue(field.exists)
+                field.tap()
+                XCTAssertTrue(app.showsIikb(relaunching: false), app.debugDescription)
+            }
+            XCTAssertTrue(offer.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertEqual(offer.label, "Image")
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            shot("same-host-before-" + String(index))
+            offer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.7, thenDragTo: receiver.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                withVelocity: .slow, thenHoldForDuration: 0.25)
+            let accepted = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", "received:" + String(index + 1) + ":" + digest),
+                object: receiver)
+            let result = XCTWaiter.wait(for: [accepted], timeout: 15)
+            shot("same-host-after-" + String(index))
+            XCTAssertEqual(result, .completed, "Drag " + String(index + 1) + ": " + String(describing: receiver.value))
+        }
+    }
+
     private func verifyImageDrags(types: [UTType]) throws {
         continueAfterFailure = false
         let image = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 720)).image { context in
