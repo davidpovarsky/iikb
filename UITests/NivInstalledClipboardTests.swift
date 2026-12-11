@@ -164,6 +164,14 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     func testInstalledImageDragLoadsPublicImageInHost() throws {
+        try verifyImageDrags(types: [.png, .jpeg])
+    }
+
+    func testInstalledJPEGDragLoadsPublicImageInHost() throws {
+        try verifyImageDrags(types: [.jpeg])
+    }
+
+    private func verifyImageDrags(types: [UTType]) throws {
         continueAfterFailure = false
         let image = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 720)).image { context in
             UIColor.systemTeal.setFill()
@@ -175,7 +183,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             (.png, try XCTUnwrap(image.pngData())),
             (.jpeg, try XCTUnwrap(image.jpegData(compressionQuality: 0.9))),
         ]
-        for (index, representation) in representations.enumerated() {
+        for (index, representation) in representations.filter({ types.contains($0.0) }).enumerated() {
             let (type, bytes) = representation
             let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
             UIPasteboard.general.setItems([[type.identifier: bytes]])

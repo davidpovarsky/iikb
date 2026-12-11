@@ -2,6 +2,7 @@ import Foundation
 import KeyboardStore
 import Testing
 import UniformTypeIdentifiers
+import UIKit
 
 @testable import FullKeyboard
 
@@ -37,6 +38,26 @@ struct MediaDragPayloadTests {
         let provider = MediaDragPayload.file(entry, shelf: shelf)
         try shelf.remove(entry)
         await #expect(throws: (any Error).self) { try await fileData(provider, type: entry.type) }
+    }
+
+    @Test func clipboardImageRepresentationsKeepPNGAndJPEGBytes() async throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 720)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 480, height: 720))
+        }
+        let representations = [
+            (UTType.png, try #require(image.pngData())),
+            (UTType.jpeg, try #require(image.jpegData(compressionQuality: 0.9))),
+        ]
+        for (type, bytes) in representations {
+            let provider = MediaDragPayload.clipboardImage(.init(data: bytes, type: type.identifier))
+            #expect(provider.hasItemConformingToTypeIdentifier(UTType.image.identifier))
+            #expect(provider.hasItemConformingToTypeIdentifier(type.identifier))
+            for _ in 0..<5 {
+                #expect(try await data(provider, type: UTType.image.identifier) == bytes)
+                #expect(try await data(provider, type: type.identifier) == bytes)
+            }
+        }
     }
 
     @Test func filenamesRemainReadableButCannotEscapeTheExportFolder() {
