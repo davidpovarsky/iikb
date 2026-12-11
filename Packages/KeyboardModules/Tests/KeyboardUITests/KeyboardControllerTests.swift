@@ -57,6 +57,31 @@ struct KeyboardControllerTests {
         #expect(board.data(forPasteboardType: UTType.png.identifier) == png)
     }
 
+    @Test func privateAndHiddenFieldsCannotPasteFromLateActions() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.string = "טקסט מהלוח"
+        let keyboard = try Keyboard("before", pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+
+        keyboard.field.textContentType = .password
+        keyboard.textDidChange(nil)
+        let beforePrivateAction = keyboard.proxyReads
+        keyboard.bar.onEdit(.paste)
+        #expect(keyboard.field.text == "before")
+        #expect(keyboard.proxyReads == beforePrivateAction)
+
+        keyboard.field.textContentType = nil
+        keyboard.textDidChange(nil)
+        keyboard.beginAppearanceTransition(false, animated: false)
+        keyboard.endAppearanceTransition()
+        let beforeHiddenAction = keyboard.proxyReads
+        keyboard.bar.onEdit(.paste)
+        #expect(keyboard.field.text == "before")
+        #expect(keyboard.proxyReads == beforeHiddenAction)
+    }
+
     @Test func mediaButtonsOpenDirectlySwitchAndRestoreTheOriginalField() throws {
         let keyboard = try Keyboard("שלום עולם")
         let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
@@ -227,7 +252,11 @@ private final class Keyboard: FullKeyboardViewController {
     override var clipboardBoard: UIPasteboard { testPasteboard }
     var allowsFullAccess = false
 
-    override var textDocumentProxy: any UITextDocumentProxy { field }
+    private(set) var proxyReads = 0
+    override var textDocumentProxy: any UITextDocumentProxy {
+        proxyReads += 1
+        return field
+    }
     override var hasFullAccess: Bool { allowsFullAccess }
 
     init(_ text: String = "", pasteboard: UIPasteboard = .withUniqueName()) throws {
@@ -286,6 +315,7 @@ private final class Field: NSObject, UITextDocumentProxy {
     var selectedText: String? { selected == 0 ? nil : String(text.dropFirst(caret).prefix(selected)) }
     var documentInputMode: UITextInputMode? { nil }
     var documentIdentifier = UUID()
+    var textContentType: UITextContentType!
     var hasText: Bool { !text.isEmpty }
 
     func insertText(_ inserted: String) {

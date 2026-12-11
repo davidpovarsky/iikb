@@ -15,7 +15,7 @@ On a Mac with Xcode 27.2, XcodeGen and Git:
 ```sh
 git clone https://github.com/davidpovarsky/iikb.git niv-source
 cd niv-source
-git checkout niv-source-20261210-b22
+git checkout niv-source-20261211-b26
 xcodegen generate
 mkdir -p iikb.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
 cp Package.resolved iikb.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/

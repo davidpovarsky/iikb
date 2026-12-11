@@ -37,7 +37,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         panel.onImportFiles = { [weak self] in self?.open(AppLink.media) }
         panel.onCopied = { [weak self] count, offer, thumbnail in
-            guard let self, self.isShown, self.hasFullAccess, !self.textDocumentProxy.isPrivate else { return }
+            guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate else { return }
             self.clipboard.skip(changeCount: count)
             self.explicitMedia = (count, offer)
             self.offeredClipboardChange = count
@@ -328,7 +328,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// (EXC_BAD_ACCESS in `_UITextDocumentInterface`, builds 966 to 1059, 10 and 11 November).
     private var hostField = HostField()
     private struct HostField {
-        var isPrivate = false
+        var isPrivate = true
         var selected = ""
     }
 
@@ -447,8 +447,8 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         suggestionBar.onEdit = { [unowned self] in edit($0) }
         suggestionBar.onPaste = { [unowned self] in
-            guard hasFullAccess, !textDocumentProxy.isPrivate,
-                offeredClipboardChange == clipboardBoard.changeCount
+            guard isShown, !hostField.isPrivate else { return }
+            guard hasFullAccess, offeredClipboardChange == clipboardBoard.changeCount
             else {
                 refreshPasteOffer()
                 return render()
@@ -628,15 +628,14 @@ open class FullKeyboardViewController: UIInputViewController {
         engine.emojiHistory.app = hostApp
         loadSettings()
         clicks.refresh()
-        if hasFullAccess, !textDocumentProxy.isPrivate {
-            refreshPasteOffer()
+        syncWithDocument()
+        if hasFullAccess, !hostField.isPrivate {
             clipboard.catchUp(clipboardBoard) { [weak self] _, kept in
                 guard let self, isShown else { return }
                 if kept != nil { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true) }
                 else if clipboard.refused { KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false) }
             }
         }
-        syncWithDocument()
         if observers.isEmpty {
             observers = [SettingsStore.observe { [weak self] in self?.settingsChanged() }]
             if hasFullAccess {
@@ -710,6 +709,8 @@ open class FullKeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         cloudPredictionTask?.cancel()
         appeared = false
+        hostField = HostField()
+        refreshPasteOffer()
         hardwareCanDismiss = false
         hardwareDismissalRequested = false
         suggestionBar.dismissModeMenus()
@@ -877,6 +878,7 @@ open class FullKeyboardViewController: UIInputViewController {
             isPrivate: proxy.isPrivate, selected: proxy.selectedText ?? "")
         if hostField.isPrivate || proxy.field != field {
             cloudPredictionTask?.cancel()
+            if hostField.isPrivate { refreshPasteOffer() }
             cloudSuppressed = hostField.isPrivate
             closeMedia()
         }
@@ -1123,7 +1125,7 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         suggestionBar.update(
-            paste: menuShown || mediaMode != nil ? nil : engine.pasteOffer, theme: theme, thumbnail: pasteThumbnail)
+            paste: !isShown || hostField.isPrivate || menuShown || mediaMode != nil ? nil : engine.pasteOffer, theme: theme, thumbnail: pasteThumbnail)
         placeMic()
         let inputStatus = input?.status ?? InputStatus()
         let micPhase = MicButton.Phase(inputStatus.phase)
@@ -1227,7 +1229,7 @@ open class FullKeyboardViewController: UIInputViewController {
             return closePanel()
         }
         menuOpen.toggle()
-        if menuOpen, hasFullAccess { clipboard.catchUp(clipboardBoard) }
+        if menuOpen, isShown, hasFullAccess, !hostField.isPrivate { clipboard.catchUp(clipboardBoard) }
         if menuOpen, hasChats { chats.start(opening: false) }
         if !menuOpen, line == nil { chats.stop() }
         render()
@@ -1381,7 +1383,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func refreshPasteOffer() {
-        guard isShown, hasFullAccess, !textDocumentProxy.isPrivate else {
+        guard isShown, hasFullAccess, !hostField.isPrivate else {
             engine.copied = nil
             pasteThumbnail = nil
             offeredClipboardChange = nil
@@ -1397,7 +1399,7 @@ open class FullKeyboardViewController: UIInputViewController {
         engine.copied = ClipboardStore.pasteOffer(board)
         guard engine.copied != nil else { return }
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail in
-            guard let self, self.isShown, self.hasFullAccess, !self.textDocumentProxy.isPrivate,
+            guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.offeredClipboardChange == change, board.changeCount == change,
                 self.engine.copied != nil, let offer else { return }
             self.engine.copied = offer
@@ -1408,7 +1410,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     // Only an explicit drag may forward the selected clipboard item providers.
     private func pasteDragItems() -> [UIDragItem] {
-        guard isShown, hasFullAccess, !textDocumentProxy.isPrivate,
+        guard isShown, hasFullAccess, !hostField.isPrivate,
             engine.pasteOffer?.kind.requiresSystemPaste == true
         else { return [] }
         let board = clipboardBoard
@@ -1425,7 +1427,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let selected = !(hostField.selected.isEmpty && engine.text.selected.isEmpty)
         return .init(
             cut: selected, copy: selected,
-            paste: !textDocumentProxy.isPrivate && (ClipboardStore.pasteOffer(clipboardBoard) != nil
+            paste: isShown && !hostField.isPrivate && (ClipboardStore.pasteOffer(clipboardBoard) != nil
                 || explicitMedia?.change == clipboardBoard.changeCount))
     }
 
@@ -1436,6 +1438,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// One of the menu's edits, after which it gives the keys back. What you copy or cut joins the clipboard's history.
     private func edit(_ edit: SuggestionBar.Edit) {
+        guard isShown, !hostField.isPrivate else { return }
         menuOpen = false
         feedback(.other)
         guard hasFullAccess else {
@@ -1443,7 +1446,6 @@ open class FullKeyboardViewController: UIInputViewController {
             return render()
         }
         if edit == .paste {
-            guard !textDocumentProxy.isPrivate else { return render() }
             let board = clipboardBoard
             guard let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
                 ?? ClipboardStore.pasteOffer(board)
@@ -1492,6 +1494,8 @@ open class FullKeyboardViewController: UIInputViewController {
         cloudPredictionTask?.cancel()
         suggestionBar.dismissModeMenus()
         hostAway = true
+        hostField = HostField()
+        refreshPasteOffer()
         closeMedia()
         clearStuckInput()
         KeyboardHealth.hidden(self)
