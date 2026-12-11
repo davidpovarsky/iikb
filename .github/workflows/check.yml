@@ -13,6 +13,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install source verification dependency
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
       - run: scripts/format --check
       - run: scripts/coretest
   typescript:
