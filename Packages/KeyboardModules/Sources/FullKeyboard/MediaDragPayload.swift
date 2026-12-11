@@ -5,6 +5,22 @@ import UniformTypeIdentifiers
 
 /// A user-initiated drag exposes only the selected item through the system item provider.
 enum MediaDragPayload {
+    /// A drag owns stable encoded image bytes; it does not forward an expiring clipboard provider.
+    static func clipboardImage(_ payload: ClipboardStore.ImagePayload) -> NSItemProvider {
+        let provider = NSItemProvider()
+        let ext = UTType(payload.type)?.preferredFilenameExtension ?? "img"
+        provider.suggestedName = "Image." + ext
+        let identifiers = payload.type == UTType.image.identifier
+            ? [payload.type] : [payload.type, UTType.image.identifier]
+        for identifier in identifiers {
+            provider.registerDataRepresentation(forTypeIdentifier: identifier, visibility: .all) { completion in
+                completion(payload.data, nil)
+                return nil
+            }
+        }
+        return provider
+    }
+
     static func file(_ entry: MediaShelf.Entry, shelf: MediaShelf) -> NSItemProvider {
         let provider = NSItemProvider()
         let name = safeName(entry.name, fallback: "File")

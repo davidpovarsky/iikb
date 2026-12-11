@@ -101,25 +101,48 @@ public final class ClipboardStore {
         return pasteboard.string ?? pasteboard.url?.absoluteString
     }
 
+    /// The encoded image belongs to this clipboard generation, not to its originating process.
+    nonisolated public struct ImagePayload: Sendable {
+        public let data: Data
+        public let type: String
+        public init(data: Data, type: String) {
+            self.data = data
+            self.type = type
+        }
+    }
+
     /// Independent of history and its seen counter. Preview only the requested clipboard generation.
     public func preview(_ pasteboard: UIPasteboard = .general, change: Int,
         then done: @escaping @MainActor (Copied?, UIImage?) -> Void
     ) {
+        preview(pasteboard, change: change) { offer, thumbnail, _ in done(offer, thumbnail) }
+    }
+
+    public func preview(_ pasteboard: UIPasteboard = .general, change: Int,
+        then done: @escaping @MainActor (Copied?, UIImage?, ImagePayload?) -> Void
+    ) {
         queue.async {
             guard pasteboard.changeCount == change, var offer = Self.pasteOffer(pasteboard) else {
-                return DispatchQueue.main.async { done(nil, nil) }
+                return DispatchQueue.main.async { done(nil, nil, nil) }
             }
             var thumbnail: UIImage?
+            var payload: ImagePayload?
             if offer.hasTextFallback {
                 let text = pasteboard.string ?? pasteboard.url?.absoluteString
                 offer.text = text.map { String($0.prefix(300)) }
             } else if offer.kind == .image {
                 let types = pasteboard.types.filter { UTType($0)?.conforms(to: .image) == true }
-                for type in types {
+                let concrete = types.filter { $0 != UTType.image.identifier }
+                for type in concrete + types.filter({ $0 == UTType.image.identifier }) {
                     guard let data = pasteboard.data(forPasteboardType: type), data.count <= 20 * 1024 * 1024
                     else { continue }
-                    if let image = Self.thumbnail(data: data, side: 96) {
+                    if let image = Self.thumbnail(data: data, side: 96),
+                        let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+                        let actual = CGImageSourceGetType(source), let imageType = UTType(actual as String),
+                        imageType.conforms(to: .image)
+                    {
                         thumbnail = image
+                        payload = ImagePayload(data: data, type: imageType.identifier)
                         break
                     }
                 }
@@ -129,7 +152,10 @@ public final class ClipboardStore {
             let current = pasteboard.changeCount == change
             let result = offer
             let image = thumbnail
-            DispatchQueue.main.async { done(current ? result : nil, current ? image : nil) }
+            let snapshot = payload
+            DispatchQueue.main.async {
+                done(current ? result : nil, current ? image : nil, current ? snapshot : nil)
+            }
         }
     }
 

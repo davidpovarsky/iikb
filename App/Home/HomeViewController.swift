@@ -3,6 +3,10 @@ import KeyboardStore
 import KeyboardUI
 import SwiftUI
 import UIKit
+#if DEBUG && targetEnvironment(simulator)
+import CryptoKit
+import UniformTypeIdentifiers
+#endif
 
 /// iikb's home (docs/design.md, "The app"): whether the keyboard is on and what's left to set up, the microphone's
 /// switch, a field to try it, tiles for today's dictation and your taps, and a card for each setting you reach for,
@@ -156,6 +160,16 @@ struct HomeView: View {
             if !state.typing { bars = page[1] }
         }
         .appPage()
+#if DEBUG && targetEnvironment(simulator)
+        .overlay(alignment: .topTrailing) {
+            if ProcessInfo.processInfo.arguments.contains("-nivImageDropProbe") {
+                ImageDropProbeView()
+                    .frame(width: 240, height: 100)
+                    .padding(.top, 120)
+                    .padding(.trailing, 28)
+            }
+        }
+#endif
         .navigationTitle(LabL10n.text("Niv"))
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
@@ -347,3 +361,88 @@ private struct TryField: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView { view }
     func updateUIView(_ uiView: UITextView, context: Context) {}
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// A receiving process for installed-keyboard drag tests, never included in distribution builds.
+private struct ImageDropProbeView: UIViewRepresentable {
+    func makeUIView(context: Context) -> ImageDropProbe { ImageDropProbe() }
+    func updateUIView(_ uiView: ImageDropProbe, context: Context) {}
+}
+
+private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
+    private var receipts = 0
+    private var dropGeneration = 0
+    private var dropSessionID: ObjectIdentifier?
+    private var receivedDigest: String?
+    private var dropConcluded = false
+    init() {
+        super.init(frame: .zero)
+        text = "Drop image here"
+        textAlignment = .center
+        backgroundColor = .secondarySystemBackground
+        layer.cornerRadius = 12
+        clipsToBounds = true
+        isUserInteractionEnabled = true
+        isAccessibilityElement = true
+        accessibilityIdentifier = "niv.qa.imageDrop"
+        accessibilityLabel = "Image drop receiver"
+        accessibilityValue = "ready"
+        addInteraction(UIDropInteraction(delegate: self))
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+        session.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
+        UIDropProposal(operation: .copy)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+        guard let provider = session.items.first?.itemProvider else { return }
+        dropGeneration += 1
+        let generation = dropGeneration
+        dropSessionID = ObjectIdentifier(session as AnyObject)
+        receivedDigest = nil
+        dropConcluded = false
+        accessibilityValue = "loading"
+        provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
+            let digest = data.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
+            let failure = error?.localizedDescription
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.dropGeneration == generation, self.dropSessionID != nil else { return }
+                if let data, let digest, UIImage(data: data) != nil {
+                    receivedDigest = digest
+                    accessibilityValue = "loaded:" + digest
+                    publishCompletedDrop()
+                } else {
+                    dropSessionID = nil
+                    accessibilityValue = "failed:" + (failure ?? "not an image")
+                    text = "Image failed"
+                }
+            }
+        }
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, concludeDrop session: UIDropSession) {
+        guard dropSessionID == ObjectIdentifier(session as AnyObject) else { return }
+        dropConcluded = true
+        publishCompletedDrop()
+    }
+
+    private func publishCompletedDrop() {
+        guard dropConcluded, let digest = receivedDigest else { return }
+        receivedDigest = nil
+        dropSessionID = nil
+        receipts += 1
+        if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
+            accessibilityValue = "received:" + String(receipts) + ":" + digest
+        } else {
+            accessibilityValue = "received:" + digest
+        }
+        text = "Image received"
+    }
+}
+#endif

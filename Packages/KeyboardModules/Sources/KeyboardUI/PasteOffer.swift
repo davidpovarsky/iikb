@@ -9,6 +9,7 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
     private let subtitle = UILabel()
     private let pill = UIView()
     private var theme = KeyboardTheme.lightCurrent
+    private var imageOnly = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -52,9 +53,10 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         case .other: kind = ("Clipboard Content", "list.clipboard")
         }
         title.text = text?.trimmingCharacters(in: .whitespaces) ?? kind.name.map(KeyboardL10n.text)
-        title.isHidden = title.text == nil
-        image.image = (copied.kind == .image ? thumbnail : nil)
-            ?? kind.symbol.flatMap { UIImage(systemName: $0) }
+        imageOnly = copied.kind == .image
+        title.isHidden = imageOnly || title.text == nil
+        subtitle.isHidden = imageOnly
+        image.image = imageOnly ? thumbnail : kind.symbol.flatMap { UIImage(systemName: $0) }
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
@@ -64,8 +66,10 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
         pill.backgroundColor = theme.candidatePill.ui
-        drag.isEnabled = rich
-        accessibilityLabel = [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
+        let draggable = rich && (!imageOnly || thumbnail != nil)
+        if drag.isEnabled != draggable { drag.isEnabled = draggable }
+        accessibilityLabel = imageOnly ? KeyboardL10n.text("Image") :
+            [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
         accessibilityHint = rich ? KeyboardL10n.text(copied.hasTextFallback
             ? "Tap to insert plain text. Use the app’s Paste menu to keep formatting."
             : "Drag to a supported app or use its Paste menu.") : nil
@@ -76,11 +80,31 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         onDrag()
     }
 
+    func dragInteraction(_ interaction: UIDragInteraction, previewForLifting item: UIDragItem,
+        session: UIDragSession) -> UITargetedDragPreview?
+    {
+        guard imageOnly, image.window != nil, !image.isHidden else { return nil }
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        return UITargetedDragPreview(view: image, parameters: parameters)
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let scale = traitCollection.displayScale
         pill.frame = bounds.insetBy(dx: 8 / 3, dy: 2)
         pill.layer.cornerRadius = pill.bounds.height / 2
+        if imageOnly {
+            let side = max(0, min(bounds.width, bounds.height - 4))
+            image.frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+            title.frame = .zero
+            subtitle.frame = .zero
+            return
+        }
         var inset = bounds.insetBy(dx: 12, dy: 0)
         if !image.isHidden {
             let side = min(30, max(0, inset.height - 6))
