@@ -159,8 +159,9 @@ final class ChatPhotos: NSObject {
     }
 }
 
-/// Your newest photos, about 110 points each across the width, drawn at the size they're shown so the grid costs the
-/// keyboard little memory; each picked one shows its number. Without access to the library it says so, and Allow Photos opens iikb to ask.
+/// Your newest photos, about 110 points each across the width, or less where that's needed for a row to show whole,
+/// drawn at the size they're shown so the grid costs the keyboard little memory; each picked one shows its number.
+/// Without access to the library it says so, and Allow Photos opens iikb to ask.
 final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDragDelegate {
     var onTap: (PHAsset) -> Void = { _ in }
     var onDrag: ((PHAsset) -> [UIDragItem])? {
@@ -261,7 +262,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let gap: CGFloat = mediaShelfStyle ? 6 : Self.gap
         layout.minimumInteritemSpacing = gap
         layout.minimumLineSpacing = gap
-        let across = max(3, (bounds.width / (mediaShelfStyle ? 125 : 110)).rounded())
+        let whole = !mediaShelfStyle && bounds.height > 0 ? (bounds.width / max(bounds.height, 1)).rounded(.up) : 0
+        let across = max(3, (bounds.width / (mediaShelfStyle ? 125 : 110)).rounded(), whole)
         let side = max(1, ((bounds.width - gap * (across - 1)) / across).rounded(.down))
         let height = mediaShelfStyle ? max(44, ((bounds.height - gap) / 2).rounded(.down)) : side
         let size = CGSize(width: side, height: height)
