@@ -371,6 +371,10 @@ private struct ImageDropProbeView: UIViewRepresentable {
 
 private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
     private var receipts = 0
+    private var dropGeneration = 0
+    private var dropSessionID: ObjectIdentifier?
+    private var receivedDigest: String?
+    private var dropConcluded = false
     init() {
         super.init(frame: .zero)
         text = "Drop image here"
@@ -398,26 +402,47 @@ private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
 
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
         guard let provider = session.items.first?.itemProvider else { return }
+        dropGeneration += 1
+        let generation = dropGeneration
+        dropSessionID = ObjectIdentifier(session as AnyObject)
+        receivedDigest = nil
+        dropConcluded = false
         accessibilityValue = "loading"
         provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
             let digest = data.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
             let failure = error?.localizedDescription
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
+                guard let self, self.dropGeneration == generation, self.dropSessionID != nil else { return }
                 if let data, let digest, UIImage(data: data) != nil {
-                    receipts += 1
-                    if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
-                        accessibilityValue = "received:" + String(receipts) + ":" + digest
-                    } else {
-                        accessibilityValue = "received:" + digest
-                    }
-                    text = "Image received"
+                    receivedDigest = digest
+                    accessibilityValue = "loaded:" + digest
+                    publishCompletedDrop()
                 } else {
+                    dropSessionID = nil
                     accessibilityValue = "failed:" + (failure ?? "not an image")
                     text = "Image failed"
                 }
             }
         }
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, concludeDrop session: UIDropSession) {
+        guard dropSessionID == ObjectIdentifier(session as AnyObject) else { return }
+        dropConcluded = true
+        publishCompletedDrop()
+    }
+
+    private func publishCompletedDrop() {
+        guard dropConcluded, let digest = receivedDigest else { return }
+        receivedDigest = nil
+        dropSessionID = nil
+        receipts += 1
+        if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
+            accessibilityValue = "received:" + String(receipts) + ":" + digest
+        } else {
+            accessibilityValue = "received:" + digest
+        }
+        text = "Image received"
     }
 }
 #endif

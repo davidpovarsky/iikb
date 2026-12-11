@@ -244,7 +244,7 @@ final class NivInstalledClipboardTests: XCTestCase {
                 predicate: NSPredicate(format: "value == %@", "received:" + digest), object: receiver)
             let result = XCTWaiter.wait(for: [accepted], timeout: 15)
             shot("after-drag-" + String(index))
-            XCTAssertEqual(result, .completed, "Receiver state: " + String(describing: receiver.value))
+            XCTAssertEqual(result, .completed, "Data receipt and completed drop required: " + String(describing: receiver.value))
         }
     }
 }
