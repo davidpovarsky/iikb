@@ -356,7 +356,8 @@ public final class Corrector {
         return [Suggestion(word.text, .literal)] + alternatives
     }
 
-    func predictions(after previous: String?, earlier: String?, context: String) -> [Suggestion] {
+    func predictions(after previous: String?, earlier: String?, context: String,
+                     keep: (String) -> Bool = { _ in true }) -> [Suggestion] {
         if usesWeightedHebrew {
             return hebrewNextRanked(previous: previous, earlier: earlier, context: context).prefix(3)
                 .map { Suggestion($0, .candidate) }
@@ -383,7 +384,7 @@ public final class Corrector {
             .reversed().flatMap(memory.predictions(after:))
         return
             (personal + contextualWords(after: previous, earlier: earlier) + words)
-            .filter { seen.insert($0.lowercased()).inserted }
+            .filter { keep($0) && seen.insert($0.lowercased()).inserted }
             .prefix(3)
             .map { Suggestion($0, .candidate) }
     }
@@ -415,6 +416,19 @@ public final class Corrector {
     /// the text before the word.
     func completions(for typed: TypedWord, context: String?) -> [String] {
         guard rankingAvailable, let lexicon else { return [] }
+        if !usesWeightedHebrew, !Self.isHebrewWord(typed.text) {
+            if isElision(typed.text) {
+                return predictions(
+                    after: Words.plain(typed.text).lowercased(), earlier: typed.previous,
+                    context: (context ?? "") + typed.text,
+                    keep: { Self.takesElision($0) && !self.isElision($0) }
+                ).map { typed.text + $0.text }
+            }
+            if let (head, rest) = elided(typed) {
+                let after = TypedWord(rest.text, taps: rest.taps, previous: head.lowercased())
+                return completions(for: after, context: (context ?? "") + head).map { head + $0 }
+            }
+        }
         let earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
         let expected = context.flatMap(expected(after:))
         let model = languageModel(lexicon)
@@ -614,6 +628,13 @@ extension Corrector {
         }
         guard odds >= Self.apostropheLogOdds else { return nil }
         return added.word
+    }
+
+    /// A known Latin elision joins the following word; never apply this rule to Hebrew.
+    func isElision(_ word: String) -> Bool {
+        guard !usesWeightedHebrew, !Self.isHebrewWord(word) else { return false }
+        let plain = Words.plain(word)
+        return plain.last == "'" && lexicon?.isWord(plain.lowercased()) == true
     }
 
     /// A word whose part up to an apostrophe is a word of its own, French's "c'" in "c'est" and Italian's "dell'" in

@@ -189,7 +189,7 @@ extension TypingEngine {
         }
         revert = nil
         typing = WordTaps()
-        spaceAfterPick(in: document)
+        if corrector?.isElision(suggestion.text) != true { spaceAfterPick(in: document) }
         refreshShift()
         suggestionsChanged()
     }
