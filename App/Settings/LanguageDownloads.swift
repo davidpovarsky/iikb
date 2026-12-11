@@ -33,7 +33,8 @@ import KeyboardStore
     /// build's manifest names it, while the keyboard goes on with the old one until it's here.
     func reload() {
         for (id, item) in items where running[id] == nil {
-            if LanguageFiles.isCurrent(id, as: item) {
+            if LanguageFiles.isCurrent(id, as: item),
+                LanguageFiles.networkDownloads[id] == nil || LanguageFiles.isNetworkCurrent(id) {
                 states[id] = .ready
             } else if LanguageFiles.has(id) {
                 download(id)
@@ -60,25 +61,43 @@ import KeyboardStore
         states[id] = .downloading(0)
         running[id] = Task { [weak self] in
             let result: Result<Void, Download.Failure>
+            let needsWords = !LanguageFiles.isCurrent(id, as: item)
+            let model = LanguageFiles.isNetworkCurrent(id) ? nil : LanguageFiles.networkDownloads[id]
+            let wordBytes = needsWords ? item.size : 0
+            let total = Double(max(1, wordBytes + (model?.size ?? 0)))
+            var asset = id + ".lexicon"
             do throws(Download.Failure) {
-                try await LanguageFiles.install(id, from: item, resumingFrom: self?.resumeData[id]) { done in
-                    Task { @MainActor in
-                        guard let self, case .downloading = self.states[id] else { return }
-                        self.states[id] = .downloading(done)
+                if needsWords {
+                    try await LanguageFiles.install(id, from: item, resumingFrom: self?.resumeData[asset]) { done in
+                        Task { @MainActor in
+                            guard let self, case .downloading = self.states[id] else { return }
+                            self.states[id] = .downloading(Double(wordBytes) * done / total)
+                        }
+                    }
+                }
+                if let model, !Task.isCancelled {
+                    asset = id + ".network"
+                    try await LanguageFiles.installNetwork(id, resumingFrom: self?.resumeData[asset]) { done in
+                        Task { @MainActor in
+                            guard let self, case .downloading = self.states[id] else { return }
+                            self.states[id] = .downloading((Double(wordBytes) + Double(model.size) * done) / total)
+                        }
                     }
                 }
                 result = .success(())
             } catch {
                 result = .failure(error)
             }
-            self?.finish(id, result)
+            guard !Task.isCancelled else { return }
+            self?.finish(id, result, asset: asset)
         }
     }
 
     func cancel(_ id: String) {
         running[id]?.cancel()
         running[id] = nil
-        resumeData[id] = nil
+        resumeData[id + ".lexicon"] = nil
+        resumeData[id + ".network"] = nil
         picking.remove(id)
         states[id] = LanguageFiles.has(id) ? .ready : .absent
     }
@@ -90,18 +109,26 @@ import KeyboardStore
         merge()
     }
 
-    private func finish(_ id: String, _ result: Result<Void, Download.Failure>) {
+    private func finish(_ id: String, _ result: Result<Void, Download.Failure>, asset: String) {
         guard running[id] != nil else { return }
         running[id] = nil
         switch result {
         case .success:
-            resumeData[id] = nil
+            resumeData[id + ".lexicon"] = nil
+            resumeData[id + ".network"] = nil
             states[id] = .ready
             if picking.remove(id) != nil { picked(id) }
+            SettingsModel.shared.update { _ in }
             merge()
         case .failure(let failure):
-            resumeData[id] = failure.resumeData
+            resumeData[asset] = failure.resumeData
             states[id] = .failed(failure.reason)
+            // The optional model must never prevent a verified dictionary from being used.
+            if asset.hasSuffix(".network"), LanguageFiles.has(id) {
+                if picking.remove(id) != nil { picked(id) }
+                SettingsModel.shared.update { _ in }
+                merge()
+            }
         }
     }
 }

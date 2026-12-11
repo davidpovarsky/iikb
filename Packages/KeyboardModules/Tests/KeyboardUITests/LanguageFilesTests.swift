@@ -131,4 +131,28 @@ struct LanguageFilesTests {
         #expect(LanguageFiles.mergedLexicon(changedPacks, in: folder)?.isWord("zukunftsplanung") == true)
     }
 
+
+    @Test func optionalSpanishModelManifestAndCorruptFallback() throws {
+        let model = try #require(LanguageFiles.networkDownloads["es"])
+        #expect(model.size == 9_497_500)
+        #expect(model.sha256 == "9ebcff98aee0f61209192fad1fd0152e35f31011064ce58a62b9d71e2ad5c9ab")
+        #expect(LanguageFiles.networkDownloads["he"] == nil)
+        #expect(LanguageFiles.network("he", in: folder) == nil)
+        #expect(!LanguageFiles.isNetworkCurrent("es", in: folder))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let modelURL = try #require(LanguageFiles.networkURL("es", in: folder))
+        try Data("HXN1".utf8).write(to: modelURL)
+        try Data(model.sha256.utf8).write(to: modelURL.appendingPathExtension("sha256"))
+        #expect(!LanguageFiles.isNetworkCurrent("es", in: folder))
+        #expect(LanguageFiles.network("es", in: folder) == nil)
+        // A file of the expected size with a stale stamp must still fail integrity validation.
+        try Data(repeating: 0, count: model.size).write(to: modelURL)
+        #expect(!LanguageFiles.isNetworkCurrent("es", in: folder))
+        #expect(LanguageFiles.network("es", in: folder) == nil)
+        LanguageFiles.remove("es", in: folder)
+        #expect(!FileManager.default.fileExists(atPath: modelURL.path))
+        #expect(!FileManager.default.fileExists(atPath: modelURL.appendingPathExtension("sha256").path))
+    }
+
 }

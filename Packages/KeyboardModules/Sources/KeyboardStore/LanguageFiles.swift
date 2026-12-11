@@ -11,22 +11,26 @@ import KeyboardEnglish
 nonisolated public enum LanguageFiles {
     /// The files `Resources/Languages/manifest.json` lists, by language, which `scripts/languages` writes as it
     /// publishes them, so the app shows sizes and checks downloads without asking a server.
-    public static let downloads: [String: Download] = {
+    private static let manifestDownloads: (lexicons: [String: Download], networks: [String: Download]) = {
         struct Listed: Decodable {
             let id: String
             let size: Int
             let sha256: String
             let url: URL
         }
-        struct Manifest: Decodable { let lexicons: [Listed] }
+        struct Manifest: Decodable { let lexicons: [Listed]; let networks: [Listed]? }
         guard let url = Bundle.module.url(forResource: "manifest", withExtension: "json", subdirectory: "Languages"),
             let data = try? Data(contentsOf: url),  // file: bundled manifest
             let manifest = try? JSONDecoder().decode(Manifest.self, from: data)
-        else { return [:] }
-        return Dictionary(
-            manifest.lexicons.map { ($0.id, Download(url: $0.url, size: $0.size, sha256: $0.sha256)) },
-            uniquingKeysWith: { first, _ in first })
+        else { return ([:], [:]) }
+        func downloads(_ files: [Listed]) -> [String: Download] {
+            Dictionary(files.map { ($0.id, Download(url: $0.url, size: $0.size, sha256: $0.sha256)) },
+                       uniquingKeysWith: { first, _ in first })
+        }
+        return (downloads(manifest.lexicons), downloads(manifest.networks ?? []))
     }()
+    public static let downloads = manifestDownloads.lexicons
+    public static let networkDownloads = manifestDownloads.networks
 
     public static var folder: URL? {
         AppGroup.library?.appending(path: "Languages", directoryHint: .isDirectory)
@@ -181,6 +185,68 @@ nonisolated public enum LanguageFiles {
         return Lexicon(bytes: bytes)
     }
 
+    /// Optional upstream next-word models are separate from Niv's bundled Hebrew models.
+    public static func networkURL(_ id: String, in folder: URL? = folder) -> URL? {
+        guard networkDownloads[id] != nil else { return nil }
+        return folder?.appending(path: "\(id).network")
+    }
+
+    private static func networkStamp(_ id: String, in folder: URL?) -> URL? {
+        networkURL(id, in: folder)?.appendingPathExtension("sha256")
+    }
+
+    public static func installedNetwork(_ id: String, in folder: URL? = folder) -> String? {
+        guard let url = networkURL(id, in: folder),
+              let stamp = networkStamp(id, in: folder),
+              FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return try? String(contentsOf: stamp, encoding: .utf8) // file: language model stamp
+    }
+
+    /// Cheap cache signature. Replacing even a previously damaged model invalidates the keyboard's cached corrector.
+    public static func networkRevision(_ id: String, in folder: URL? = folder) -> String {
+        guard let url = networkURL(id, in: folder),
+              let stamp = installedNetwork(id, in: folder),
+              let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        else { return "" }
+        return "\(stamp):\(values.fileSize ?? 0):\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+    }
+
+    private static func verifiedNetworkBytes(_ id: String, in folder: URL?) -> Bytes? {
+        guard let item = networkDownloads[id], let url = networkURL(id, in: folder),
+              installedNetwork(id, in: folder) == item.sha256,
+              let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              values.fileSize == item.size, let bytes = Bytes.mapped(url) else { return nil }
+        let digest = bytes.withUnsafeBytes {
+            SHA256.hash(data: Data($0)).map { String(format: "%02x", $0) }.joined()
+        }
+        return digest == item.sha256 ? bytes : nil
+    }
+
+    public static func isNetworkCurrent(_ id: String, in folder: URL? = folder) -> Bool {
+        verifiedNetworkBytes(id, in: folder) != nil
+    }
+
+    public static func network(_ id: String, in folder: URL? = folder) -> Network? {
+        guard let bytes = verifiedNetworkBytes(id, in: folder) else { return nil }
+        return Network(bytes: bytes)
+    }
+
+    public static func installNetwork(
+        _ id: String, in folder: URL? = folder, resumingFrom resumeData: Data? = nil,
+        progress: @escaping @Sendable (Double) -> Void = { _ in }
+    ) async throws(Download.Failure) {
+        guard let item = networkDownloads[id], let url = networkURL(id, in: folder),
+              let stamp = networkStamp(id, in: folder) else {
+            throw Download.Failure(reason: "Language model unavailable.")
+        }
+        try await item.fetch(to: url, resumingFrom: resumeData, progress: progress)
+        do {
+            try Data(item.sha256.utf8).write(to: stamp, options: .atomic) // file: language model stamp
+        } catch {
+            throw Download.Failure(reason: error.localizedDescription)
+        }
+    }
+
     /// Downloads `id`'s file as `download` names it, which the keyboard reads only once it's whole and checked, then
     /// stamps it with the manifest entry it came from.
     public static func install(
@@ -199,7 +265,8 @@ nonisolated public enum LanguageFiles {
     }
 
     public static func remove(_ id: String, in folder: URL? = folder) {
-        for url in [url(of: id, in: folder), stamp(of: id, in: folder)].compactMap(\.self) {
+        for url in [url(of: id, in: folder), stamp(of: id, in: folder),
+                    networkURL(id, in: folder), networkStamp(id, in: folder)].compactMap(\.self) {
             try? FileManager.default.removeItem(at: url)
         }
     }

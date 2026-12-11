@@ -105,7 +105,7 @@ struct LanguageSettings: View {
         }
         let size =
             ["en", "he"].contains(language.id)
-            ? String(localized: "Built in") : (downloads.items[language.id]?.size ?? 0).formatted(.byteCount(style: .file))
+            ? String(localized: "Built in") : ((downloads.items[language.id]?.size ?? 0) + (LanguageFiles.networkDownloads[language.id]?.size ?? 0)).formatted(.byteCount(style: .file))
         return [name, size].compactMap(\.self).joined(separator: ", ")
     }
 }

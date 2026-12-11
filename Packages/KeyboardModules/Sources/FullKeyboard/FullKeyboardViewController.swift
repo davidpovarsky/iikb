@@ -788,15 +788,19 @@ open class FullKeyboardViewController: UIInputViewController {
         let ordered = here.filter { $0.0 == active } + here.filter { $0.0 != active }
         let typed = ordered.isEmpty ? [(Language.english, Lexicon.english)] : ordered
         let hebrew = typed[0].0 == .hebrew
-        let packs = typed.map { LanguagePack($0.0, lexicon: $0.1, network: $0.0 == .english ? .current : nil) }
-        let combined = !hebrew && packs.count > 1 ? LanguageFiles.mergedLexicon(packs) : nil
+        let wordPacks = typed.map { LanguagePack($0.0, lexicon: $0.1) }
+        let combined = !hebrew && wordPacks.count > 1 ? LanguageFiles.mergedLexicon(wordPacks) : nil
         let mode = hebrew ? engine.settings.hebrewPredictionMode : .mixed
-        let list = typed.map { "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "")" }.joined(separator: ",")
+        let list = typed.map {
+            "\($0.0.id) \(LanguageFiles.installed($0.0.id) ?? "") \(LanguageFiles.networkRevision($0.0.id))"
+        }.joined(separator: ",")
             + (hebrew ? "|" + mode.rawValue : "|latin:" + String(combined != nil))
         guard list != typing else { return }
         typing = list
+        let packs = typed.map { LanguagePack($0.0, lexicon: $0.1,
+            network: $0.0 == .english ? .current : LanguageFiles.network($0.0.id)) }
         let english = typed[0].0 == .english
-        let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : nil)
+        let network: Network? = english ? .current : (typed[0].0 == .hebrew ? LanguageFiles.hebrewNetwork : packs[0].network)
         let corrector = if let combined {
             Corrector(typing: packs, words: combined)
         } else {

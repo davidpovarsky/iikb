@@ -42,5 +42,14 @@
       "sha256": "f57bb37a5b664fbcac4666d26088d7820db2372b59bb0e4ec541e1d104446506",
       "url": "https://github.com/AVGVSTVS96/iikb/releases/download/languages-20261111-2328/sv.lexicon"
     }
+  ],
+  "networks": [
+    {
+      "id": "es",
+      "format": "HXN1",
+      "size": 9497500,
+      "sha256": "9ebcff98aee0f61209192fad1fd0152e35f31011064ce58a62b9d71e2ad5c9ab",
+      "url": "https://github.com/AVGVSTVS96/iikb/releases/download/languages-20261116-0854/es.network"
+    }
   ]
 }
