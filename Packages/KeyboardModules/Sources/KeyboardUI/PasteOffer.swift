@@ -4,6 +4,9 @@ import UIKit
 final class PasteOffer: UIControl, UIDragInteractionDelegate {
     var onDrag: () -> [UIDragItem] = { [] }
     private lazy var drag = UIDragInteraction(delegate: self)
+    #if DEBUG && targetEnvironment(simulator)
+        private var dragRequests = 0
+    #endif
     private let image = UIImageView()
     private let title = UILabel()
     private let subtitle = UILabel()
@@ -60,9 +63,7 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
-        subtitle.text = KeyboardL10n.text(
-            copied.hasTextFallback
-                ? (rich ? "Paste as Text" : "Paste") : "Drag or Paste in App")
+        subtitle.text = KeyboardL10n.text(rich ? "Drag or Paste in App" : "Paste")
         subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
@@ -73,18 +74,30 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
             imageOnly
             ? KeyboardL10n.text("Image")
             : [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
-        accessibilityHint =
-            rich
-            ? KeyboardL10n.text(
-                copied.hasTextFallback
-                    ? "Tap to insert plain text. Use the app’s Paste menu to keep formatting."
-                    : "Drag to a supported app or use its Paste menu.") : nil
+        accessibilityHint = rich ? KeyboardL10n.text("Drag to a supported app or use its Paste menu.") : nil
         setNeedsLayout()
     }
 
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
-        onDrag()
+        let items = onDrag()
+        #if DEBUG && targetEnvironment(simulator)
+            dragRequests += 1
+            accessibilityValue = "drag:\(dragRequests):items=\(items.count)"
+        #endif
+        return items
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+        func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: UIDragSession) {
+            accessibilityValue = "drag:\(dragRequests):began"
+        }
+
+        func dragInteraction(
+            _ interaction: UIDragInteraction, session: UIDragSession, didEndWith operation: UIDropOperation
+        ) {
+            accessibilityValue = "drag:\(dragRequests):ended=\(operation.rawValue)"
+        }
+    #endif
 
     func dragInteraction(
         _ interaction: UIDragInteraction, previewForLifting item: UIDragItem,

@@ -15,12 +15,7 @@ struct KeyboardControllerTests {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        board.setItems([
-            [
-                UTType.utf8PlainText.identifier: text,
-                "com.example.mention": Data([1, 2, 3]),
-            ]
-        ])
+        board.setItems([[UTType.utf8PlainText.identifier: text]])
         let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
@@ -84,6 +79,54 @@ struct KeyboardControllerTests {
                 }
             }
             #expect(bytes == png)
+        }
+    }
+
+    @Test func richClipboardOffersPreserveAllRepresentationsInsteadOfPastingFallbackText() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let text = "שלום formatted text"
+        let html = Data("<b>שלום</b> <i>formatted text</i>".utf8)
+        let custom = Data([1, 2, 3])
+        board.setItems([
+            [
+                UTType.utf8PlainText.identifier: text,
+                UTType.html.identifier: html,
+                "com.example.mention": custom,
+            ]
+        ])
+        let keyboard = try Keyboard(pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        let generation = board.changeCount
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while keyboard.bar.onPasteDrag().isEmpty && ContinuousClock.now < deadline { await Frame.next() }
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        #expect(offer.accessibilityLabel?.contains("Paste as Text") != true)
+        offer.sendActions(for: .touchUpInside)
+        #expect(keyboard.field.text.isEmpty)
+        #expect(keyboard.notice?.contains("original format") == true)
+        #expect(board.changeCount == generation)
+        #expect(board.string == text)
+        #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
+        #expect(board.data(forPasteboardType: "com.example.mention") == custom)
+
+        let provider = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
+        board.string = "a later copy must not change the drag already handed to the recipient"
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        for (type, expected) in [(UTType.html.identifier, html), ("com.example.mention", custom)] {
+            let bytes: Data = try await withCheckedThrowingContinuation { done in
+                _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
+                    if let data {
+                        done.resume(returning: data)
+                    } else {
+                        done.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                    }
+                }
+            }
+            #expect(bytes == expected)
         }
     }
 

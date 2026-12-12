@@ -161,17 +161,20 @@ final class NivInstalledClipboardTests: XCTestCase {
         add(a)
     }
 
+    func testConfigureInstalledKeyboardAccess() {
+        continueAfterFailure = false
+        enableKeyboard()
+        enablePasteFromOtherApps()
+        openKeyboard()
+        XCTAssertTrue(app.showsIikb(relaunching: false), app.debugDescription)
+        shot("installed-keyboard-access-configured")
+    }
+
     func testInstalledClipboardTextAndImageOffer() {
         continueAfterFailure = false
-        // The previous run already verified Full Access through the Settings UI.
+        // Run testConfigureInstalledKeyboardAccess once on this simulator before the acceptance sequence.
         let sample = "שלום  @Example @Example — clipboard QA"
-        UIPasteboard.general.setItems([
-            [
-                UTType.utf8PlainText.identifier: sample,
-                UTType.html.identifier: Data("<b>Clipboard QA</b>".utf8),
-            ]
-        ])
-        enablePasteFromOtherApps()
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: sample]])
         openKeyboard()
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
         if !offer.waitForExistence(timeout: 8) {
@@ -179,7 +182,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             XCTFail("Installed paste offer absent: " + app.debugDescription)
             return
         }
-        shot("installed-rich-text-offer")
+        shot("installed-plain-text-offer")
         offer.tap()
         let field = app.textViews.firstMatch
         let accepted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", sample), object: field)
@@ -196,8 +199,43 @@ final class NivInstalledClipboardTests: XCTestCase {
         openKeyboard()
         XCTAssertTrue(offer.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(offer.label.localizedCaseInsensitiveContains("Image"), offer.label)
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
         shot("installed-image-offer")
+    }
+
+    func testInstalledRichPastePreservesFormattingThroughTheSystemMenu() throws {
+        continueAfterFailure = false
+        let sample = "Bold italic שלום"
+        let styled = NSMutableAttributedString(string: sample, attributes: [.font: UIFont.systemFont(ofSize: 17)])
+        styled.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17), range: NSRange(location: 0, length: 4))
+        styled.addAttribute(.font, value: UIFont.italicSystemFont(ofSize: 17), range: NSRange(location: 5, length: 6))
+        let rtf = try styled.data(
+            from: NSRange(location: 0, length: styled.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: sample, UTType.rtf.identifier: rtf]])
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivRichPasteProbe"])
+        let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 10), app.debugDescription)
+        offer.tap()
+        let field = app.textViews.firstMatch
+        XCTAssertEqual(field.value as? String, "", "A rich offer must not silently insert its text fallback")
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: UTType.rtf.identifier), rtf)
+
+        // This is the receiving app's public edit menu, not a request to the extension to paste remotely.
+        field.press(forDuration: 1)
+        let menuPaste = app.menuItems["Paste"].firstMatch
+        let paste = menuPaste.exists ? menuPaste : app.buttons["Paste"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 8) && paste.isHittable, app.debugDescription)
+        paste.tap()
+        let receipt = app.descendants(matching: .any).matching(identifier: "niv.qa.richPaste").firstMatch
+        let digest = SHA256.hash(data: Data(sample.utf8)).map { String(format: "%02x", $0) }.joined()
+        let expected = "received:\(digest):bold=4:italic=6"
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", expected), object: receipt)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 10), .completed, receipt.debugDescription)
+        XCTAssertEqual(field.value as? String, sample)
+        shot("installed-system-rich-paste")
     }
 
     func testInstalledImageDragLoadsPublicImageInHost() throws {
@@ -247,7 +285,9 @@ final class NivInstalledClipboardTests: XCTestCase {
                 object: receiver)
             let result = XCTWaiter.wait(for: [accepted], timeout: 15)
             shot("same-host-after-" + String(index))
-            XCTAssertEqual(result, .completed, "Drag " + String(index + 1) + ": " + String(describing: receiver.value))
+            XCTAssertEqual(
+                result, .completed,
+                "Drag \(index + 1): receiver=\(receiver.value as Any), source=\(offer.value as Any)")
         }
     }
 
@@ -282,7 +322,9 @@ final class NivInstalledClipboardTests: XCTestCase {
             let result = XCTWaiter.wait(for: [accepted], timeout: 15)
             shot("after-drag-" + String(index))
             XCTAssertEqual(
-                result, .completed, "Data receipt and completed drop required: " + String(describing: receiver.value))
+                result, .completed,
+                "Data receipt and completed drop required: receiver=\(receiver.value as Any), source=\(offer.value as Any)"
+            )
         }
     }
 }
