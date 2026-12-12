@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 /// already is one.
 final class ChatPhotos: NSObject {
     var changed: () -> Void = {}
+    var canDragContent: () -> Bool = { false }
     /// The photos attached, in the order picked, as each is ready to send.
     private(set) var attached: [UnsentPhoto] = []
     /// The grid while it's made: from the first tap on the paperclip until the chat closes or the keyboard goes.
@@ -22,6 +23,15 @@ final class ChatPhotos: NSObject {
         let grid = PhotoGrid()
         grid.picked = { [unowned self] in picked.map(\.asset) }
         grid.onTap = { [unowned self] in toggle($0) }
+        grid.canDragContent = { [weak self, weak grid] in
+            guard let self, let grid, self.shown === grid else { return false }
+            return self.canDragContent()
+        }
+        grid.onDrag = { [weak grid] asset in
+            guard let grid, grid.allowsContentDrag else { return [] }
+            return MediaDragPayload.photo(asset, canLoad: { [weak grid] in grid?.allowsContentDrag == true })
+                .map { [UIDragItem(itemProvider: $0)] } ?? []
+        }
         shown = grid
         return grid
     }
@@ -164,6 +174,7 @@ final class ChatPhotos: NSObject {
 /// Without access to the library it says so, and Allow Photos opens iikb to ask.
 final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDragDelegate {
     var onTap: (PHAsset) -> Void = { _ in }
+    var canDragContent: () -> Bool = { false }
     var onDrag: ((PHAsset) -> [UIDragItem])? {
         didSet { collection.dragInteractionEnabled = onDrag != nil }
     }
@@ -175,6 +186,16 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     var permissionAction: String? = "Allow Photos"
     /// Media toolbar uses the same PhotoKit-backed cells, without chat-selection rings.
     var mediaShelfStyle = false
+
+    var allowsContentDrag: Bool {
+        guard canDragContent(), window != nil, !collection.isHidden else { return false }
+        var view: UIView? = self
+        while let current = view {
+            guard !current.isHidden, current.alpha > 0 else { return false }
+            view = current.superview
+        }
+        return true
+    }
 
     private let layout = UICollectionViewFlowLayout()
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -300,7 +321,8 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
         at indexPath: IndexPath
     ) -> [UIDragItem] {
-        guard mediaShelfStyle, let onDrag, let assets, indexPath.item < assets.count else { return [] }
+        guard allowsContentDrag, let onDrag, let assets, indexPath.item >= 0, indexPath.item < assets.count
+        else { return [] }
         let access = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard access == .authorized || access == .limited else { return [] }
         return onDrag(assets.object(at: indexPath.item))
@@ -351,6 +373,9 @@ private final class PhotoCell: UICollectionViewCell {
         picture.image = nil
         picture.backgroundColor = theme.key.ui
         accessibilityLabel = KeyboardL10n.text("Photo")
+        #if DEBUG && targetEnvironment(simulator)
+            accessibilityValue = asset.localIdentifier
+        #endif
         let options = PHImageRequestOptions()
         options.deliveryMode = .opportunistic
         options.resizeMode = .fast

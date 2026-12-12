@@ -10,6 +10,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     UICollectionViewDragDelegate
 {
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
     var onImportFiles: () -> Void = {}
@@ -124,11 +125,16 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 grid.permissionAction = KeyboardL10n.text("Allow Photos")
                 grid.onAllow = { [weak self] in self?.onAllowPhotos() }
                 grid.onTap = { [weak self] asset in self?.copyPhoto(asset) }
-                grid.onDrag = { [weak self] asset in
-                    guard let self, self.fullAccess(), self.mode == .photos, self.window != nil, !self.isHidden
+                grid.canDragContent = { [weak self] in
+                    guard let self else { return false }
+                    return self.fullAccess() && self.canDragContent() && self.mode == .photos
+                }
+                grid.onDrag = { [weak self, weak grid] asset in
+                    guard let self, let grid, grid.allowsContentDrag
                     else { return [] }
                     self.cancelCopy()
-                    return MediaDragPayload.photo(asset).map { [UIDragItem(itemProvider: $0)] } ?? []
+                    return MediaDragPayload.photo(asset, canLoad: { [weak grid] in grid?.allowsContentDrag == true })
+                        .map { [UIDragItem(itemProvider: $0)] } ?? []
                 }
                 grid.onAvailability = { [weak self] available in
                     guard let self, self.mode == .photos else { return }
@@ -323,7 +329,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
         at indexPath: IndexPath
     ) -> [UIDragItem] {
-        guard fullAccess(), mode == .files, window != nil, !isHidden, entries.indices.contains(indexPath.item)
+        guard fullAccess(), canDragContent(), mode == .files, window != nil, !isHidden,
+            entries.indices.contains(indexPath.item)
         else { return [] }
         cancelCopy()
         return [UIDragItem(itemProvider: MediaDragPayload.file(entries[indexPath.item], shelf: shelf))]

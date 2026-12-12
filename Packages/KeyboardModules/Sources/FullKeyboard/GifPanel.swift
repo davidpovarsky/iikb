@@ -3,13 +3,13 @@ import KeyboardCore
 import KeyboardStore
 import KeyboardUI
 import UIKit
-import UniformTypeIdentifiers
 
 /// The GIF panel's results (docs/design.md, "GIF"): KLIPY's GIFs in two rows that scroll sideways (one in the compact
 /// layout), each at its own aspect ratio. A tap puts the GIF on the clipboard to paste, a hold lifts it to drag into the
 /// app's field; the clock shows the ones you sent.
 final class GifPanel: UIView, PanelContent, UIScrollViewDelegate {
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     /// A GIF went on the clipboard, at this change count.
     var onCopied: (Int) -> Void = { _ in }
     var onTurnOn: () -> Void = {}
@@ -132,6 +132,7 @@ final class GifPanel: UIView, PanelContent, UIScrollViewDelegate {
             tile.addAction(UIAction { [unowned self, unowned tile] _ in copy(tile) }, for: .touchUpInside)
             tile.copy = { [unowned self, unowned tile] in copy(tile) }
             tile.dropped = { [weak self] in self?.sent(gif) }
+            tile.canDragContent = { [weak self] in self?.canDragContent() == true && self?.fullAccess() == true }
             scroll.addSubview(tile)
             return tile
         }
@@ -216,6 +217,7 @@ extension GifSearch.Feed {
 /// it copies it; moved, it lifts out of the keyboard as the GIF's file, which the app takes in where it's dropped.
 private final class GifTile: UIControl, UIDragInteractionDelegate {
     let gif: Gif
+    var canDragContent: () -> Bool = { false }
     var dropped: () -> Void = {}
     var copy: () -> Void = {}
     /// UIControl keeps its own context menu's commit to itself, so the preview's tap comes through a delegate of its own.
@@ -248,12 +250,16 @@ private final class GifTile: UIControl, UIDragInteractionDelegate {
     }
 
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
-        let provider = NSItemProvider()
-        provider.registerDataRepresentation(forTypeIdentifier: UTType.gif.identifier, visibility: .all) { [gif] done in
-            Task { done(await GifClipboard.download(gif), nil) }
-            return nil
-        }
+        guard canDragContent(), let url = URL(string: gif.full.url),
+            let provider = ChatDragPayload.file(
+                ChatFile(name: url.lastPathComponent, url: url, type: "image/gif"), request: URLRequest(url: url),
+                allowed: { [weak self] in self?.canDragContent() == true })
+        else { return [] }
         return [UIDragItem(itemProvider: provider)]
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 
     func dragInteraction(

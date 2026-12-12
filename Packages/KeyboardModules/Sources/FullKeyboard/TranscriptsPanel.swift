@@ -9,6 +9,7 @@ import UIKit
 /// off the main thread.
 final class TranscriptsPanel: UIView, PanelContent, UICollectionViewDataSource, UICollectionViewDelegate {
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var onPaste: (String) -> Void = { _ in }
     var onTurnOn: () -> Void = {}
     var field: PanelField { .search(.init("Search transcripts", glyph: UIImage(systemName: "text.bubble"))) }
@@ -35,6 +36,8 @@ final class TranscriptsPanel: UIView, PanelContent, UICollectionViewDataSource, 
         list.delaysContentTouches = false
         list.dataSource = self
         list.delegate = self
+        list.dragDelegate = self
+        list.dragInteractionEnabled = true
         list.accessibilityIdentifier = "iikb.transcripts"
         [list.topEdgeEffect, list.bottomEdgeEffect, list.leftEdgeEffect, list.rightEdgeEffect].forEach {
             $0.isHidden = true
@@ -129,6 +132,16 @@ final class TranscriptsPanel: UIView, PanelContent, UICollectionViewDataSource, 
         onPaste(entries[indexPath.item].text)
     }
 
+    func dragItems(at indexPath: IndexPath) -> [UIDragItem] {
+        guard fullAccess(), canDragContent(), PanelTextDrag.visible(self), entries.indices.contains(indexPath.item)
+        else { return [] }
+        let entry = entries[indexPath.item]
+        guard let provider = PanelTextDrag.provider(entry.text) else { return [] }
+        let item = UIDragItem(itemProvider: provider)
+        item.localObject = PanelTextDrag.Selection(id: "transcripts:\(entry.id)", byteCount: entry.text.utf8.count)
+        return [item]
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         list.frame = bounds
@@ -144,5 +157,26 @@ final class TranscriptsPanel: UIView, PanelContent, UICollectionViewDataSource, 
             : CGSize(width: bounds.width, height: 44)
         if layout.itemSize != size { layout.itemSize = size }
         layout.invalidateLayout()
+    }
+}
+
+extension TranscriptsPanel: UICollectionViewDragDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession, at indexPath: IndexPath
+    ) -> [UIDragItem] {
+        dragItems(at: indexPath)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForAddingTo session: UIDragSession, at indexPath: IndexPath,
+        point: CGPoint
+    ) -> [UIDragItem] {
+        PanelTextDrag.adding(dragItems(at: indexPath), to: session)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    {
+        false
     }
 }

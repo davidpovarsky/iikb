@@ -8,8 +8,11 @@ import UIKit
 /// their own ahead, each a one-line badge. A tap types plain text, or restores the original rich content; holding one
 /// shows all of it, with Paste, Pin and Delete (UIKit's context menu). Only the items on screen are made, and their
 /// thumbnails decode off the main thread, so a long history opens as fast as a short one.
-final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout,
+    UICollectionViewDragDelegate
+{
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     /// What a row's length is counted in, Settings › Layout › Clipboard Length.
     var length: () -> ClipboardLength = { .characters }
     var onPaste: (String) -> Void = { _ in }
@@ -38,6 +41,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
 
     private let store: ClipboardStore
     private var search = 0
+    private var displayedSearch: Int?
     private var shown: Shown?
     /// The links found, newest first, of which the first `badges` show in section 0.
     private var links: [ClipboardHistory.Item] = []
@@ -52,6 +56,21 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     private let message = PanelNotice()
     private let thumbnails = NSCache<NSString, UIImage>()
     private static let gap = 6.0
+    private lazy var dragPreparation = ClipboardDragPreparation(store: store) { [weak self] in
+        self?.mayPrepareDrag == true
+    }
+
+    private final class DragContext {
+        let owner: ObjectIdentifier
+        let generation: Int
+        var contents: Set<ClipboardHistory.Item.Content> = []
+        var byteCount = 0
+
+        init(owner: ObjectIdentifier, generation: Int) {
+            self.owner = owner
+            self.generation = generation
+        }
+    }
 
     init(store: ClipboardStore) {
         self.store = store
@@ -62,6 +81,8 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         list.delaysContentTouches = false
         list.dataSource = self
         list.delegate = self
+        list.dragDelegate = self
+        list.dragInteractionEnabled = true
         list.accessibilityIdentifier = "iikb.clipboard"
         [list.topEdgeEffect, list.bottomEdgeEffect, list.leftEdgeEffect, list.rightEdgeEffect].forEach {
             $0.isHidden = true
@@ -92,6 +113,8 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
 
     func reset() {
         search += 1
+        displayedSearch = nil
+        invalidateDragContent()
         if fullAccess() { store.catchUp() }
         linksOnly = false
         linksButton.accessibilityTraits = .button
@@ -103,7 +126,10 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         linksButton.tintColor = linksOnly ? theme.prominent.ui : theme.candidate.ui
         let next = Shown(
             query: query, compact: metrics.toolbar.isCompact, theme: theme, length: length(), linksOnly: linksOnly)
-        guard next != shown else { return }
+        guard next != shown else {
+            prepareVisibleDrag()
+            return
+        }
         if query != shown?.query { notice = nil }
         shown = next
         refresh()
@@ -113,10 +139,12 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     private func refresh() {
         guard let shown, window != nil else { return }
         search += 1
+        displayedSearch = nil
+        invalidateDragContent()
         let request = search
         Task {
             let found = fullAccess() && store.loaded ? await store.matching(shown.query) : []
-            guard request == search else { return }
+            guard request == search, window != nil else { return }
             let links = found.filter { ClipTitle.site($0.content) != nil }
             display(
                 links: links, items: shown.linksOnly ? [] : found.filter { ClipTitle.site($0.content) == nil },
@@ -142,6 +170,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         let moved = (links + items).map(\.content) != (self.links + self.items).map(\.content)
         self.links = links
         self.items = items
+        displayedSearch = search
         layout.scrollDirection = shown.compact ? .horizontal : .vertical
         fitBadges()
         list.reloadData()
@@ -164,6 +193,141 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
 
     private func item(at path: IndexPath) -> ClipboardHistory.Item {
         path.section == 0 ? links[path.item] : items[path.item]
+    }
+
+    func invalidateDragContent() { dragPreparation.invalidate() }
+
+    private var visibleDragRect: CGRect {
+        guard list.window != nil else { return .null }
+        var rect = list.bounds
+        var ancestor: UIView? = list
+        while let view = ancestor {
+            guard !view.isHidden, view.alpha > 0.01 else { return .null }
+            if view.clipsToBounds { rect = rect.intersection(list.convert(view.bounds, from: view)) }
+            ancestor = view.superview
+        }
+        return rect
+    }
+
+    private var mayPrepareDrag: Bool {
+        fullAccess() && canDragContent() && shown != nil && displayedSearch == search
+            && !visibleDragRect.isEmpty && !visibleDragRect.isNull
+    }
+
+    private func dragContent(
+        at path: IndexPath, cell supplied: UICollectionViewCell? = nil
+    ) -> ClipboardHistory.Item.Content? {
+        let content: ClipboardHistory.Item.Content
+        if path.section == 0, path.item < badges, links.indices.contains(path.item) {
+            content = links[path.item].content
+        } else if path.section == 1, items.indices.contains(path.item) {
+            content = items[path.item].content
+        } else {
+            return nil
+        }
+        guard let cell = supplied ?? list.cellForItem(at: path),
+            let frame = list.layoutAttributesForItem(at: path)?.frame, frame.intersects(visibleDragRect),
+            (cell as? ClipRow)?.shown == content || (cell as? LinkBadge)?.shown == content
+        else { return nil }
+        return content
+    }
+
+    private func prepareVisibleDrag(
+        prioritizing path: IndexPath? = nil, displaying: (IndexPath, UICollectionViewCell)? = nil,
+        excluding: IndexPath? = nil
+    ) {
+        guard mayPrepareDrag else { return invalidateDragContent() }
+        var paths = list.indexPathsForVisibleItems
+        if let displaying, !paths.contains(displaying.0) { paths.append(displaying.0) }
+        let contents = paths.sorted().filter { $0 != excluding }.compactMap { index in
+            dragContent(at: index, cell: displaying?.0 == index ? displaying?.1 : nil)
+        }
+        let preferred = path.flatMap { dragContent(at: $0) }
+        dragPreparation.synchronize(contents, generation: search, prioritizing: preferred)
+    }
+
+    private func dragItems(at path: IndexPath, session: any UIDragSession) -> [UIDragItem] {
+        guard mayPrepareDrag, let content = dragContent(at: path) else { return [] }
+        prepareVisibleDrag(prioritizing: path)
+        guard let batch = dragPreparation.batch(for: content) else { return [] }
+        let context: DragContext
+        if let existing = session.localContext {
+            guard let own = existing as? DragContext else { return [] }
+            context = own
+        } else {
+            context = DragContext(owner: ObjectIdentifier(self), generation: search)
+        }
+        guard context.owner == ObjectIdentifier(self), context.generation == search,
+            !context.contents.contains(content),
+            batch.byteCount <= ClipboardStore.maximumRepresentationBytes - context.byteCount
+        else { return [] }
+        let items = batch.providers.map { UIDragItem(itemProvider: $0) }
+        guard !items.isEmpty else { return [] }
+        context.contents.insert(content)
+        context.byteCount += batch.byteCount
+        session.localContext = context
+        return items
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: any UIDragSession, at indexPath: IndexPath
+    ) -> [UIDragItem] {
+        dragItems(at: indexPath, session: session)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForAddingTo session: any UIDragSession, at indexPath: IndexPath,
+        point: CGPoint
+    ) -> [UIDragItem] {
+        guard session.localContext is DragContext else { return [] }
+        return dragItems(at: indexPath, session: session)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: any UIDragSession
+    ) -> Bool { false }
+
+    func collectionView(_ collectionView: UICollectionView, dragSessionDidEnd session: any UIDragSession) {
+        if let context = session.localContext as? DragContext, context.owner == ObjectIdentifier(self) {
+            session.localContext = nil
+        }
+        prepareVisibleDrag()
+    }
+
+    func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
+        prepareVisibleDrag(prioritizing: indexPath)
+        return true
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath
+    ) {
+        prepareVisibleDrag(displaying: (indexPath, cell))
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath
+    ) {
+        prepareVisibleDrag(excluding: list.cellForItem(at: indexPath) === cell ? indexPath : nil)
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { prepareVisibleDrag() }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            search += 1
+            displayedSearch = nil
+            invalidateDragContent()
+        } else {
+            refresh()
+        }
+    }
+
+    override var isHidden: Bool {
+        didSet {
+            if isHidden { invalidateDragContent() }
+        }
     }
 
     private func pick(_ item: ClipboardHistory.Item) {
@@ -419,6 +583,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         if fitBadges() { list.reloadData() }
         layout.badgeGap = compact ? stackGap : Self.gap
         layout.invalidateLayout()
+        prepareVisibleDrag()
     }
 }
 

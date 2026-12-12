@@ -6,6 +6,9 @@ import UIKit
 
 #if DEBUG && targetEnvironment(simulator)
     import CryptoKit
+    import ImageIO
+    import Photos
+    import Synchronization
     import UniformTypeIdentifiers
 #endif
 
@@ -46,6 +49,19 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
             }
             if ProcessInfo.processInfo.arguments.contains("-nivSeedMediaFile") {
                 seedSelectedFileFixture()
+            }
+            if ProcessInfo.processInfo.arguments.contains("-nivSeedPhotoFixtures") {
+                Task { [state] in
+                    do {
+                        let fixtures = try await NivPhotoFixtureSeed.create()
+                        state.photoFixtureReceipt =
+                            "ready:"
+                            + String(
+                                decoding: try JSONEncoder().encode(fixtures), as: UTF8.self)
+                    } catch {
+                        state.photoFixtureReceipt = "failed:" + error.localizedDescription
+                    }
+                }
             }
         #endif
         state.typed = !field.text.isEmpty
@@ -140,6 +156,7 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
     var typing = false
     #if DEBUG && targetEnvironment(simulator)
         var richPasteReceipt = "ready"
+        var photoFixtureReceipt = "loading"
     #endif
     @ObservationIgnored private lazy var clipboard: ClipboardStore = {
         let store = ClipboardStore()
@@ -210,6 +227,22 @@ struct HomeView: View {
                     ImageDropProbeView()
                     .frame(width: 240, height: 100)
                     .padding(.top, 120)
+                    .padding(.trailing, 28)
+                }
+                if ProcessInfo.processInfo.arguments.contains("-nivDirectPhotoDropProbe") {
+                    DirectPhotoDropProbeView()
+                    .frame(width: 240, height: 100)
+                    .padding(.top, 120)
+                    .padding(.trailing, 28)
+                }
+                if ProcessInfo.processInfo.arguments.contains("-nivSeedPhotoFixtures") {
+                    Text("Photo fixture receipt")
+                    .font(.caption)
+                    .padding(12)
+                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityIdentifier("niv.qa.photoFixtures")
+                    .accessibilityValue(state.photoFixtureReceipt)
+                    .padding(.top, 40)
                     .padding(.trailing, 28)
                 }
                 if ProcessInfo.processInfo.arguments.contains("-nivRichPasteProbe") {
@@ -532,6 +565,258 @@ private struct TryField: UIViewRepresentable {
                 accessibilityValue = "received:" + digest
             }
             text = isFile ? "File received" : "Image received"
+        }
+    }
+    nonisolated private struct NivPhotoFixtureReceipt: Codable, Sendable {
+        let assetID: String
+        let type: String
+        let name: String
+        let digest: String
+        let bytes: Int
+    }
+
+    nonisolated private struct NivEncodedPhotoFixture: Sendable {
+        let type: String
+        let name: String
+        let data: Data
+    }
+
+    nonisolated private final class NivPhotoSeedRecords: Sendable {
+        let values = Mutex<[NivPhotoFixtureReceipt]>([])
+    }
+
+    @MainActor private enum NivPhotoFixtureSeed {
+        static func create() async throws -> [NivPhotoFixtureReceipt] {
+            let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+            guard status == .authorized || status == .limited else { throw CocoaError(.fileReadNoPermission) }
+            if !Dictation.photosAllowed {
+                Dictation.photosAllowed = true
+                Dictation.send(.photos)
+            }
+            let encoded = try await Task.detached(priority: .userInitiated) { try images() }.value
+            let records = NivPhotoSeedRecords()
+            try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+                PHPhotoLibrary.shared().performChanges {
+                    for fixture in encoded {
+                        let request = PHAssetCreationRequest.forAsset()
+                        let options = PHAssetResourceCreationOptions()
+                        options.originalFilename = fixture.name
+                        options.contentType = UTType(fixture.type)
+                        request.addResource(with: .photo, data: fixture.data, options: options)
+                        guard let id = request.placeholderForCreatedAsset?.localIdentifier else { continue }
+                        let digest = SHA256.hash(data: fixture.data).map { String(format: "%02x", $0) }.joined()
+                        records.values.withLock {
+                            $0.append(
+                                NivPhotoFixtureReceipt(
+                                    assetID: id, type: fixture.type, name: fixture.name, digest: digest,
+                                    bytes: fixture.data.count))
+                        }
+                    }
+                } completionHandler: { success, error in
+                    if success {
+                        done.resume()
+                    } else {
+                        done.resume(throwing: error ?? CocoaError(.fileWriteUnknown))
+                    }
+                }
+            }
+            let receipts = records.values.withLock { $0 }
+            guard receipts.count == encoded.count else { throw CocoaError(.fileWriteUnknown) }
+            return receipts
+        }
+
+        nonisolated private static func images() throws -> [NivEncodedPhotoFixture] {
+            guard
+                let context = CGContext(
+                    data: nil, width: 128, height: 96, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            else { throw CocoaError(.fileWriteUnknown) }
+            context.setFillColor(CGColor(red: 0.1, green: 0.65, blue: 0.55, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 128, height: 96))
+            context.setFillColor(CGColor(red: 0.95, green: 0.8, blue: 0.1, alpha: 1))
+            context.fill(CGRect(x: 12, y: 16, width: 42, height: 56))
+            guard let image = context.makeImage() else { throw CocoaError(.fileWriteUnknown) }
+            let token = UUID().uuidString
+            let formats: [(UTType, String)] = [(.png, "png"), (.jpeg, "jpg"), (.heic, "heic")]
+            return try formats.map { type, ext in
+                guard let buffer = CFDataCreateMutable(nil, 0),
+                    let destination = CGImageDestinationCreateWithData(buffer, type.identifier as CFString, 1, nil)
+                else { throw CocoaError(.fileWriteUnknown) }
+                CGImageDestinationAddImage(
+                    destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+                guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+                return NivEncodedPhotoFixture(
+                    type: type.identifier, name: "Niv-Direct-Photo-" + token + "." + ext, data: buffer as Data)
+            }
+        }
+    }
+
+    nonisolated private struct NivPhotoReadReceipt: Codable, Sendable {
+        let digest: String
+        let bytes: Int
+        let type: String
+        let name: String?
+    }
+
+    nonisolated private struct NivPhotoDropReceipt: Codable, Sendable {
+        let count: Int
+        let type: String
+        let name: String
+        let registeredTypes: [String]
+        let representations: [String: NivPhotoReadReceipt]
+    }
+
+    private struct DirectPhotoDropProbeView: UIViewRepresentable {
+        func makeUIView(context: Context) -> DirectPhotoDropProbe { DirectPhotoDropProbe() }
+        func updateUIView(_ uiView: DirectPhotoDropProbe, context: Context) {}
+    }
+
+    private final class DirectPhotoDropProbe: UILabel, UIDropInteractionDelegate {
+        private let expectedType: String
+        private let rejects: Bool
+        private var generation = 0
+        private var sessionID: ObjectIdentifier?
+        private var concluded = false
+        private var receipt: NivPhotoDropReceipt?
+        private var count = 0
+
+        init() {
+            let arguments = ProcessInfo.processInfo.arguments
+            let option = arguments.firstIndex(of: "-nivPhotoDropType")
+            expectedType = option.flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } ?? ""
+            rejects = arguments.contains("-nivRejectPhotoDrop")
+            super.init(frame: .zero)
+            text = rejects ? "Photo drop disabled" : "Drop original photo here"
+            textAlignment = .center
+            numberOfLines = 2
+            backgroundColor = .secondarySystemBackground
+            layer.cornerRadius = 12
+            clipsToBounds = true
+            isUserInteractionEnabled = true
+            isAccessibilityElement = true
+            accessibilityIdentifier = "niv.qa.directPhotoDrop"
+            accessibilityLabel = "Original photo drop receiver"
+            accessibilityValue = "ready"
+            addInteraction(UIDropInteraction(delegate: self))
+        }
+
+        required init?(coder: NSCoder) { fatalError() }
+
+        func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+            let supported =
+                session.items.count == 1 && UTType(expectedType)?.conforms(to: .image) == true
+                && session.hasItemsConforming(toTypeIdentifiers: [expectedType, UTType.image.identifier])
+            accessibilityValue = rejects && supported ? "rejected:" + expectedType : "offered:\(supported)"
+            return supported && !rejects
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession)
+            -> UIDropProposal
+        {
+            UIDropProposal(operation: rejects ? .forbidden : .copy)
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+            guard !rejects, session.items.count == 1, let provider = session.items.first?.itemProvider else { return }
+            generation += 1
+            let current = generation
+            sessionID = ObjectIdentifier(session as AnyObject)
+            concluded = false
+            receipt = nil
+            let type = expectedType
+            let name = provider.suggestedName ?? ""
+            let registered = provider.registeredTypeIdentifiers
+            guard registered.contains(type), registered.contains(UTType.image.identifier) else {
+                accessibilityValue = "failed:missing original type or public.image"
+                sessionID = nil
+                return
+            }
+            accessibilityValue = "loading"
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    let concreteData = try await data(provider, type: type)
+                    let imageData = try await data(provider, type: UTType.image.identifier)
+                    let concreteFile = try await file(provider, type: type)
+                    let imageFile = try await file(provider, type: UTType.image.identifier)
+                    guard generation == current, sessionID != nil else { return }
+                    receipt = NivPhotoDropReceipt(
+                        count: count + 1, type: type, name: name, registeredTypes: registered,
+                        representations: [
+                            "concreteData": concreteData, "imageData": imageData,
+                            "concreteFile": concreteFile, "imageFile": imageFile,
+                        ])
+                    publish()
+                } catch {
+                    guard generation == current else { return }
+                    receipt = nil
+                    sessionID = nil
+                    accessibilityValue = "failed:" + error.localizedDescription
+                    text = "Photo failed"
+                }
+            }
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, concludeDrop session: UIDropSession) {
+            guard sessionID == ObjectIdentifier(session as AnyObject) else { return }
+            concluded = true
+            publish()
+        }
+
+        private func publish() {
+            guard concluded, let receipt else { return }
+            do {
+                accessibilityValue =
+                    "received:" + String(receipt.count) + ":"
+                    + String(
+                        decoding: try JSONEncoder().encode(receipt), as: UTF8.self)
+                count = receipt.count
+                self.receipt = nil
+                sessionID = nil
+                text = "Original photo received"
+            } catch {
+                self.receipt = nil
+                sessionID = nil
+                accessibilityValue = "failed:" + error.localizedDescription
+            }
+        }
+
+        private func data(_ provider: NSItemProvider, type: String) async throws -> NivPhotoReadReceipt {
+            try await withCheckedThrowingContinuation { done in
+                provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
+                    do {
+                        guard let data else { throw error ?? CocoaError(.fileReadUnknown) }
+                        done.resume(returning: try Self.inspect(data, name: nil))
+                    } catch { done.resume(throwing: error) }
+                }
+            }
+        }
+
+        private func file(_ provider: NSItemProvider, type: String) async throws -> NivPhotoReadReceipt {
+            try await withCheckedThrowingContinuation { done in
+                provider.loadFileRepresentation(forTypeIdentifier: type) { url, error in
+                    do {
+                        guard let url else { throw error ?? CocoaError(.fileReadUnknown) }
+                        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                        guard values.isRegularFile == true, let size = values.fileSize, size > 0,
+                            size <= ClipboardStore.maximumRepresentationBytes
+                        else { throw CocoaError(.fileReadTooLarge) }
+                        // file: the receiver's temporary photo drop file, read before its completion returns.
+                        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+                        done.resume(returning: try Self.inspect(data, name: url.lastPathComponent))
+                    } catch { done.resume(throwing: error) }
+                }
+            }
+        }
+
+        nonisolated private static func inspect(_ data: Data, name: String?) throws -> NivPhotoReadReceipt {
+            guard !data.isEmpty, data.count <= ClipboardStore.maximumRepresentationBytes,
+                let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0,
+                let type = CGImageSourceGetType(source)
+            else { throw CocoaError(.fileReadCorruptFile) }
+            return NivPhotoReadReceipt(
+                digest: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined(),
+                bytes: data.count, type: type as String, name: name)
         }
     }
 #endif

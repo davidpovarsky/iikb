@@ -22,6 +22,7 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
 
     var items: () -> [Item] = { [] }
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var onPick: (String) -> Void = { _ in }
     /// Opens a quicklink by its id.
     var onOpen: ((String) -> Void)?
@@ -69,6 +70,8 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
         list.delaysContentTouches = false
         list.dataSource = self
         list.delegate = self
+        list.dragDelegate = self
+        list.dragInteractionEnabled = true
         list.accessibilityIdentifier = "iikb.\(panel)"
         [list.topEdgeEffect, list.bottomEdgeEffect, list.leftEdgeEffect, list.rightEdgeEffect].forEach {
             $0.isHidden = true
@@ -180,6 +183,20 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
         onPick(listed[indexPath.item].id)
     }
 
+    func dragItems(at indexPath: IndexPath) -> [UIDragItem] {
+        guard fullAccess(), canDragContent(), PanelTextDrag.visible(self), refused == nil,
+            listed.indices.contains(indexPath.item)
+        else { return [] }
+        let item = listed[indexPath.item]
+        guard items().contains(where: { $0.id == item.id && $0.text == item.text && $0.name == item.name }),
+            let text = PanelTextDrag.resolved(item.text, link: !isSnippets),
+            let provider = PanelTextDrag.provider(text, link: !isSnippets, name: item.name)
+        else { return [] }
+        let dragged = UIDragItem(itemProvider: provider)
+        dragged.localObject = PanelTextDrag.Selection(id: "\(panel):\(item.id)", byteCount: text.utf8.count)
+        return [dragged]
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         list.frame = bounds
@@ -195,6 +212,27 @@ final class SnippetsPanel: UIView, PanelContent, UICollectionViewDataSource, UIC
             : CGSize(width: bounds.width, height: 44)
         if layout.itemSize != size { layout.itemSize = size }
         layout.invalidateLayout()
+    }
+}
+
+extension SnippetsPanel: UICollectionViewDragDelegate {
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession, at indexPath: IndexPath
+    ) -> [UIDragItem] {
+        dragItems(at: indexPath)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForAddingTo session: UIDragSession, at indexPath: IndexPath,
+        point: CGPoint
+    ) -> [UIDragItem] {
+        PanelTextDrag.adding(dragItems(at: indexPath), to: session)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, dragSessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    {
+        false
     }
 }
 

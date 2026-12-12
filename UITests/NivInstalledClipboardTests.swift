@@ -360,4 +360,279 @@ final class NivInstalledClipboardTests: XCTestCase {
             )
         }
     }
+
+    private struct PhotoFixture: Decodable {
+        let assetID: String
+        let type: String
+        let name: String
+        let digest: String
+        let bytes: Int
+    }
+
+    private struct PhotoRepresentation: Decodable {
+        let digest: String
+        let bytes: Int
+        let type: String
+        let name: String?
+    }
+
+    private struct PhotoReceipt: Decodable {
+        let count: Int
+        let type: String
+        let name: String
+        let registeredTypes: [String]
+        let representations: [String: PhotoRepresentation]
+    }
+
+    private func seedGalleryFixtures() throws -> [PhotoFixture] {
+        app.terminate()
+        app.launchArguments = [
+            "-iikbFocus", "NO", "-nivSeedPhotoFixtures", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
+        app.launch()
+        let allowNames = ["Allow Full Access", "Allow Access to All Photos", "Allow All Photos"]
+        let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label IN %@", allowNames)).firstMatch
+        let inApp = app.alerts.buttons.matching(NSPredicate(format: "label IN %@", allowNames)).firstMatch
+        if allow.waitForExistence(timeout: 3) {
+            allow.tap()
+        } else if inApp.exists {
+            inApp.tap()
+        }
+        let receipt = app.descendants(matching: .any).matching(identifier: "niv.qa.photoFixtures").firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 10), app.debugDescription)
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH %@ OR value BEGINSWITH %@", "ready:", "failed:"),
+            object: receipt)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, app.debugDescription)
+        let value = try XCTUnwrap(receipt.value as? String)
+        XCTAssertTrue(value.hasPrefix("ready:"), value + "\n" + springboard.debugDescription)
+        guard value.hasPrefix("ready:") else { throw CocoaError(.fileReadUnknown) }
+        let json = Data(value.dropFirst("ready:".count).utf8)
+        let attachment = XCTAttachment(data: json, uniformTypeIdentifier: UTType.json.identifier)
+        attachment.name = "direct-gallery-original-resource-receipts"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let fixtures = try JSONDecoder().decode([PhotoFixture].self, from: json)
+        XCTAssertEqual(fixtures.count, 3)
+        XCTAssertEqual(
+            Set(fixtures.map(\.type)), Set([UTType.png.identifier, UTType.jpeg.identifier, UTType.heic.identifier]))
+        XCTAssertEqual(Set(fixtures.map(\.assetID)).count, 3)
+        for fixture in fixtures {
+            XCTAssertFalse(fixture.assetID.isEmpty)
+            XCTAssertFalse(fixture.name.isEmpty)
+            XCTAssertEqual(fixture.digest.count, 64)
+            XCTAssertGreaterThan(fixture.bytes, 0)
+        }
+        return fixtures
+    }
+
+    private func directGalleryCell(_ fixture: PhotoFixture) -> XCUIElement {
+        let grid = app.descendants(matching: .any).matching(identifier: "niv.media.photos.grid").firstMatch
+        if !grid.exists {
+            let photos = app.buttons["niv.media.photos"].firstMatch
+            XCTAssertTrue(photos.waitForExistence(timeout: 10) && photos.isHittable, app.debugDescription)
+            photos.tap()
+        }
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription)
+        let cell = grid.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND value == %@", "niv.media.photo.", fixture.assetID)
+        ).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10) && cell.isHittable, app.debugDescription)
+        XCTAssertEqual(cell.value as? String, fixture.assetID)
+        return cell
+    }
+
+    private func directDrag(from source: XCUIElement, to receiver: XCUIElement) {
+        XCTAssertTrue(source.isHittable && receiver.isHittable, app.debugDescription)
+        source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.7, thenDragTo: receiver.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+            withVelocity: .slow, thenHoldForDuration: 0.25)
+    }
+
+    private func verifyDirectPhoto(
+        _ fixture: PhotoFixture, from cell: XCUIElement, to receiver: XCUIElement, count: Int,
+        pasteboardGeneration: Int
+    ) throws {
+        directDrag(from: cell, to: receiver)
+        let prefix = "received:" + String(count) + ":"
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH %@", prefix), object: receiver)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 15), .completed, receiver.debugDescription)
+        let value = try XCTUnwrap(receiver.value as? String)
+        XCTAssertTrue(value.hasPrefix(prefix), value)
+        guard value.hasPrefix(prefix) else { throw CocoaError(.fileReadUnknown) }
+        let receipt = try JSONDecoder().decode(PhotoReceipt.self, from: Data(value.dropFirst(prefix.count).utf8))
+        XCTAssertEqual(receipt.count, count)
+        XCTAssertEqual(receipt.type, fixture.type)
+        XCTAssertEqual(receipt.name, fixture.name)
+        XCTAssertTrue(receipt.registeredTypes.contains(fixture.type))
+        XCTAssertTrue(receipt.registeredTypes.contains(UTType.image.identifier))
+        XCTAssertEqual(
+            Set(receipt.representations.keys), Set(["concreteData", "imageData", "concreteFile", "imageFile"]))
+        for (key, representation) in receipt.representations {
+            XCTAssertEqual(representation.digest, fixture.digest, key)
+            XCTAssertEqual(representation.bytes, fixture.bytes, key)
+            XCTAssertEqual(representation.type, fixture.type, key)
+            if key.hasSuffix("File") {
+                XCTAssertEqual(representation.name, fixture.name, key)
+            } else {
+                XCTAssertNil(representation.name, key)
+            }
+        }
+        XCTAssertEqual(UIPasteboard.general.changeCount, pasteboardGeneration)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+    }
+
+    func testDirectFileCellDragPreservesOriginalFileWithoutCopying() throws {
+        continueAfterFailure = false
+        let name = "Niv-Clipboard-QA.pdf"
+        let bytes = Data("%PDF-1.7\nNiv selected file fixture\n%%EOF".utf8)
+        UIPasteboard.general.string = "Direct file drag must preserve this clipboard"
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivFileDropProbe", "-nivSeedMediaFile"])
+        let files = app.buttons["niv.media.files"].firstMatch
+        XCTAssertTrue(files.waitForExistence(timeout: 10) && files.isHittable, app.debugDescription)
+        files.tap()
+        let grid = app.collectionViews["niv.media.files.grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription)
+        let file = grid.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "niv.media.file.", name)
+        ).firstMatch
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.fileDrop").firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10) && file.isHittable, app.debugDescription)
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        shot("direct-file-cell-before-drag")
+        directDrag(from: file, to: receiver)
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "received:" + digest + ":name=" + name), object: receiver)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 15), .completed, receiver.debugDescription)
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+        shot("direct-file-cell-host-received")
+    }
+
+    func testActualGalleryPNGJPEGHEICDragPreservesAllOriginalRepresentations() throws {
+        continueAfterFailure = false
+        let fixtures = try seedGalleryFixtures()
+        let ordered = try [UTType.png, .jpeg, .heic].map { type in
+            try XCTUnwrap(fixtures.first { $0.type == type.identifier })
+        }
+        for (index, fixture) in ordered.enumerated() {
+            UIPasteboard.general.string = "Direct gallery clipboard guard " + fixture.type
+            let generation = UIPasteboard.general.changeCount
+            openKeyboard(extraArguments: ["-nivDirectPhotoDropProbe", "-nivPhotoDropType", fixture.type])
+            var cell = directGalleryCell(fixture)
+            let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directPhotoDrop").firstMatch
+            XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+            shot("direct-gallery-before-" + String(index))
+            try verifyDirectPhoto(fixture, from: cell, to: receiver, count: 1, pasteboardGeneration: generation)
+            if index == 0 {
+                if !cell.isHittable {
+                    app.textViews.firstMatch.tap()
+                    XCTAssertTrue(app.showsIikb(relaunching: false), app.debugDescription)
+                    cell = directGalleryCell(fixture)
+                }
+                try verifyDirectPhoto(fixture, from: cell, to: receiver, count: 2, pasteboardGeneration: generation)
+            }
+            shot("direct-gallery-received-" + String(index))
+        }
+        let again = try XCTUnwrap(ordered.first)
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivDirectPhotoDropProbe", "-nivPhotoDropType", again.type])
+        let cell = directGalleryCell(again)
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directPhotoDrop").firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+        try verifyDirectPhoto(again, from: cell, to: receiver, count: 1, pasteboardGeneration: generation)
+        shot("direct-gallery-original-asset-after-relaunch")
+    }
+
+    func testActualGalleryRejectedDropDoesNotCopyOrType() throws {
+        continueAfterFailure = false
+        let fixtures = try seedGalleryFixtures()
+        let fixture = try XCTUnwrap(fixtures.first { $0.type == UTType.png.identifier })
+        UIPasteboard.general.string = "Rejected gallery drag must preserve this clipboard"
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: [
+            "-nivDirectPhotoDropProbe", "-nivPhotoDropType", fixture.type, "-nivRejectPhotoDrop",
+        ])
+        let cell = directGalleryCell(fixture)
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directPhotoDrop").firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+        directDrag(from: cell, to: receiver)
+        let rejected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "rejected:" + fixture.type), object: receiver)
+        XCTAssertEqual(XCTWaiter.wait(for: [rejected], timeout: 10), .completed, receiver.debugDescription)
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+        shot("direct-gallery-rejected-without-copy")
+    }
+
+    private func clipboardCard(preview: String) -> XCUIElement {
+        let tool = app.buttons["iikb.tool.clipboard"].firstMatch
+        XCTAssertTrue(tool.waitForExistence(timeout: 10) && tool.isHittable, app.debugDescription)
+        tool.tap()
+        let list = app.collectionViews["iikb.clipboard"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10), app.debugDescription)
+        let card = list.descendants(matching: .any).matching(identifier: "iikb.clip." + String(preview.prefix(40)))
+            .firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10) && card.isHittable, app.debugDescription)
+        return card
+    }
+
+    func testDirectClipboardTextAndURLCardsDragIntoHostWithoutCopying() throws {
+        continueAfterFailure = false
+        let token = String(UUID().uuidString.prefix(8))
+        let samples = ["Direct " + token + " שלום English", "https://example.com/direct/" + token]
+        for (index, sample) in samples.enumerated() {
+            if index == 0 {
+                UIPasteboard.general.string = sample
+            } else {
+                UIPasteboard.general.url = try XCTUnwrap(URL(string: sample))
+            }
+            let generation = UIPasteboard.general.changeCount
+            openKeyboard()
+            let field = app.textViews.firstMatch
+            let card = clipboardCard(preview: sample)
+            XCTAssertEqual(field.value as? String, "")
+            XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+            shot("direct-clipboard-before-" + String(index))
+            directDrag(from: card, to: field)
+            let accepted = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", sample), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 10), .completed, field.debugDescription)
+            XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+            shot("direct-clipboard-received-" + String(index))
+        }
+    }
+
+    func testDirectClipboardRichCardDropsFormattingWithoutCopying() throws {
+        continueAfterFailure = false
+        let sample = "Bold italic " + String(UUID().uuidString.prefix(8)) + " שלום"
+        let styled = NSMutableAttributedString(string: sample, attributes: [.font: UIFont.systemFont(ofSize: 17)])
+        styled.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17), range: NSRange(location: 0, length: 4))
+        styled.addAttribute(.font, value: UIFont.italicSystemFont(ofSize: 17), range: NSRange(location: 5, length: 6))
+        let rtf = try styled.data(
+            from: NSRange(location: 0, length: styled.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: sample, UTType.rtf.identifier: rtf]])
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivRichPasteProbe"])
+        let field = app.textViews.firstMatch
+        let card = clipboardCard(preview: sample)
+        XCTAssertEqual(field.value as? String, "")
+        shot("direct-clipboard-rich-before-drag")
+        directDrag(from: card, to: field)
+        let receipt = app.descendants(matching: .any).matching(identifier: "niv.qa.richPaste").firstMatch
+        let digest = SHA256.hash(data: Data(sample.utf8)).map { String(format: "%02x", $0) }.joined()
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "received:\(digest):bold=4:italic=6"), object: receipt)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 10), .completed, receipt.debugDescription)
+        XCTAssertEqual(field.value as? String, sample)
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: UTType.rtf.identifier), rtf)
+        shot("direct-clipboard-rich-host-received")
+    }
+
 }

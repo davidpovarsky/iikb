@@ -264,6 +264,29 @@ public final class ClipboardStore {
         return payload?.itemProviders() ?? []
     }
 
+    @MainActor public struct ProviderBatch {
+        public let providers: [NSItemProvider]
+        public let byteCount: Int
+    }
+
+    public func itemProviders(
+        _ content: ClipboardHistory.Item.Content, maximumBytes: Int
+    ) async -> ProviderBatch? {
+        let limit = min(Self.maximumRepresentationBytes, max(0, maximumBytes))
+        let prepared: ClipboardRepresentations.Prepared? = await withCheckedContinuation { done in
+            queue.async { [disk] in
+                guard let payload = disk.representations(content), payload.providerByteCount <= limit else {
+                    return done.resume(returning: nil)
+                }
+                done.resume(returning: payload.prepared())
+            }
+        }
+        guard let prepared else { return nil }
+        let providers = prepared.itemProviders()
+        guard !providers.isEmpty else { return nil }
+        return ProviderBatch(providers: providers, byteCount: prepared.payload.providerByteCount)
+    }
+
     public func itemProviders(
         _ pasteboard: UIPasteboard = .general, change: Int,
         then done: @escaping @MainActor ([NSItemProvider]) -> Void
@@ -404,6 +427,12 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
     let version: Int
     let items: [Item]
     let text: String?
+
+    var providerByteCount: Int {
+        items.reduce(0) { total, item in
+            total + item.representations.reduce(0) { $0 + $1.data.count } + (item.file?.data.count ?? 0)
+        }
+    }
 
     static let maximumItems = 16
     static let maximumTypes = 64

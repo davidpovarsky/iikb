@@ -7,6 +7,10 @@ import UIKit
 public final class AlbumBubble: UIView, ChatBubble {
     /// A photo's bytes, which only the owner can fetch.
     public var fetch: (URL) async -> Data? = { _ in nil }
+    public var canDragContent: () -> Bool = { true }
+    /// The keyboard restricts selection exports; other app views retain UIKit text-drag behavior.
+    public var restrictsTextDrag: () -> Bool = { false }
+    public var onDragFile: (ChatFile) -> NSItemProvider? = { _ in nil }
     /// A photo came, so its shape is known.
     public var onLoad: () -> Void = {}
     /// A photo was tapped, to see it large.
@@ -37,6 +41,8 @@ public final class AlbumBubble: UIView, ChatBubble {
         photos.layer.mask = clip
         addSubview(photos)
         caption.bare = true
+        caption.canDragContent = { [weak self] in self?.canDragContent() == true }
+        caption.restrictsTextDrag = { [weak self] in self?.restrictsTextDrag() == true }
         addSubview(caption)
     }
 
@@ -54,6 +60,8 @@ public final class AlbumBubble: UIView, ChatBubble {
                 onLoad()
             }
             tile.onTap = { [unowned self] in onTap($0) }
+            tile.canDragContent = { [weak self] in self?.canDragContent() == true }
+            tile.onDragFile = { [weak self] in self?.onDragFile($0) }
             tile.drawn = drawn
             photos.addSubview(tile)
             tiles.append(tile)
