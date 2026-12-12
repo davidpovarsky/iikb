@@ -189,6 +189,7 @@ struct LearnedWordsTests {
     private func storedDomains(in memory: TypingMemory) throws -> [String: TypingMemory] {
         let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(memory)) as? [String: Any])
         let domains = try #require(json["hebrewDomains"])
-        return try JSONDecoder().decode([String: TypingMemory].self, from: JSONSerialization.data(withJSONObject: domains))
+        return try JSONDecoder().decode(
+            [String: TypingMemory].self, from: JSONSerialization.data(withJSONObject: domains))
     }
 }
