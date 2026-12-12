@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import KeyboardCore
 import Testing
@@ -514,6 +515,10 @@ struct ClipboardStoreTests {
         let store = ClipboardStore(folder: folder)
         await keep(store)
         let content = try #require(store.history.items.first?.content)
+        guard case .representations = content else {
+            Issue.record("URL became plain text")
+            return
+        }
         #expect(content.preview == url.absoluteString)
         #expect(await store.matching("EXAMPLE.COM").map(\.content) == [content])
         pasteboard.string = "changed"
@@ -544,6 +549,62 @@ struct ClipboardStoreTests {
         #expect(await restore(store, content))
         let restored = try #require(pasteboard.url)
         #expect(try Data(contentsOf: restored) == data)
+    }
+
+    @Test func urlPasteboardNativeRepresentationDiagnostics() throws {
+        let board = UIPasteboard.withUniqueName()
+        let source = URL.temporaryDirectory.appending(path: "clipboard-url-probe-\(UUID().uuidString).pdf")
+        defer {
+            UIPasteboard.remove(withName: board.name)
+            try? FileManager.default.removeItem(at: source)
+        }
+        try Data("%PDF-1.7\nURL fixture".utf8).write(to: source)
+        let url = URL(string: "https://example.com/שלום?source=niv")!
+        let fixtures: [(String, [[String: Any]])] = [
+            ("web-url-object", [[UTType.url.identifier: url]]),
+            ("web-url-data", [[UTType.url.identifier: Data(url.absoluteString.utf8)]]),
+            ("file-url-object", [[UTType.fileURL.identifier: source]]),
+            ("file-url-data", [[UTType.fileURL.identifier: Data(source.absoluteString.utf8)]]),
+        ]
+        for (name, items) in fixtures {
+            board.setItems(items)
+            #expect(board.numberOfItems == 1)
+            try logURLFixture(name, on: board)
+        }
+    }
+
+    private func logURLFixture(_ label: String, on board: UIPasteboard) throws {
+        let hadStrings = board.hasStrings
+        let hadURLs = board.hasURLs
+        let offer = String(describing: ClipboardStore.pasteOffer(board)?.kind)
+        let items = (board.types(forItemSet: nil) ?? []).enumerated().map { index, types in
+            types.map { type -> [String: Any] in
+                let set = IndexSet(integer: index)
+                let before = board.data(forPasteboardType: type, inItemSet: set)?.first
+                let value = board.values(forPasteboardType: type, inItemSet: set)?.first
+                let data = board.data(forPasteboardType: type, inItemSet: set)?.first
+                return [
+                    "type": type,
+                    "valueClass": value.map { String(reflecting: Swift.type(of: $0)) } ?? "missing",
+                    "typedURL": value is URL,
+                    "typedFileURL": (value as? URL)?.isFileURL == true,
+                    "dataBeforeValuesBytes": before?.count ?? -1,
+                    "dataBeforeValuesSHA256": before.map {
+                        SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
+                    } ?? "missing",
+                    "dataBytes": data?.count ?? -1,
+                    "dataSHA256": data.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
+                        ?? "missing",
+                ]
+            }
+        }
+        let snapshot: [String: Any] = [
+            "fixture": label, "hasStringsBeforeReads": hadStrings, "hasURLsBeforeReads": hadURLs,
+            "hasStrings": board.hasStrings, "hasURLs": board.hasURLs,
+            "items": items, "pasteOfferKindBeforeReads": offer,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys])
+        print("Clipboard URL fixture: \(String(decoding: data, as: UTF8.self))")
     }
 
     private func restore(_ store: ClipboardStore, _ content: ClipboardHistory.Item.Content) async -> Bool {

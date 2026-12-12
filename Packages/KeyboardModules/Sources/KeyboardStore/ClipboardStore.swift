@@ -486,19 +486,31 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
             for identifier in identifiers where !representations.contains(where: { $0.type == identifier }) {
                 guard pasteboard.changeCount == change else { throw CaptureError.changed }
                 guard identifier.utf8.count <= 512 else { throw CaptureError.exceedsLimit }
-                guard
-                    let data = pasteboard.data(forPasteboardType: identifier, inItemSet: IndexSet(integer: index))?
-                        .first
-                else { throw CaptureError.unavailable }
+                let set = IndexSet(integer: index)
+                let isFileURL = UTType(identifier)?.conforms(to: .fileURL) == true
+                let typedURL =
+                    isFileURL
+                    ? pasteboard.values(forPasteboardType: identifier, inItemSet: set)?.first as? URL : nil
+                let data: Data
+                if let original = pasteboard.data(forPasteboardType: identifier, inItemSet: set)?.first {
+                    data = original
+                } else if let typedURL, typedURL.isFileURL {
+                    let value = typedURL.absoluteString
+                    guard value.utf8.count <= ClipboardStore.maximumRepresentationBytes - bytes else {
+                        throw CaptureError.exceedsLimit
+                    }
+                    data = Data(value.utf8)
+                } else {
+                    throw CaptureError.unavailable
+                }
+                guard pasteboard.changeCount == change else { throw CaptureError.changed }
                 guard data.count <= ClipboardStore.maximumRepresentationBytes - bytes else {
                     throw CaptureError.exceedsLimit
                 }
                 bytes += data.count
                 representations.append(Representation(type: identifier, data: data))
-                if UTType(identifier)?.conforms(to: .fileURL) == true {
-                    let value = pasteboard.values(forPasteboardType: identifier, inItemSet: IndexSet(integer: index))?
-                        .first
-                    let url = (value as? URL) ?? String(data: data, encoding: .utf8).flatMap(URL.init(string:))
+                if isFileURL {
+                    let url = typedURL ?? String(data: data, encoding: .utf8).flatMap(URL.init(string:))
                     guard let url, url.isFileURL else { throw CaptureError.unavailable }
                     if let sourceFileURL {
                         guard sourceFileURL == url.standardizedFileURL else { throw CaptureError.unavailable }
@@ -738,6 +750,7 @@ nonisolated private struct Disk: Sendable {
         let content: ClipboardHistory.Item.Content?
         do {
             if pasteboard.numberOfItems > 1 || identifiers.count > 1
+                || identifiers.contains(where: { UTType($0)?.conforms(to: .url) == true })
                 || offer.kind == .formattedText || offer.kind == .file || offer.kind == .other || offer.kind == .link
             {
                 let payload = try ClipboardRepresentations.capture(pasteboard, change: change)

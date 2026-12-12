@@ -34,6 +34,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         ]
         app.launch()
         settings.launch()
+        // Settings can retain the Add New Keyboard sheet from an interrupted setup attempt.
+        let cancelAddKeyboard = settings.navigationBars["Add New Keyboard"].buttons["Cancel"].firstMatch
+        if cancelAddKeyboard.exists { cancelAddKeyboard.tap() }
         // Navigate the public Settings UI, including its iPad split-view layout.
         let general = settings.buttons["com.apple.settings.general"].firstMatch
         tapVisible(general, in: settings)
@@ -46,10 +49,8 @@ final class NivInstalledClipboardTests: XCTestCase {
             let add = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Add New Keyboard"))
                 .firstMatch
             tapVisible(add, in: settings)
-            let niv = settings.descendants(matching: .any).matching(
-                NSPredicate(
-                    format: "identifier == %@ OR label CONTAINS[c] %@", "com.itorah.niv.keyboard", "Niv Keyboard")
-            ).firstMatch
+            // Add New Keyboard identifies the containing app; installed keyboards use the extension ID.
+            let niv = settings.cells["com.itorah.niv"].firstMatch
             tapVisible(niv, in: settings)
         }
         tapVisible(installed, in: settings)
