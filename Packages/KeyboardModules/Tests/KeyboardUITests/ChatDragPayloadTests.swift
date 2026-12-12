@@ -19,7 +19,8 @@ struct ChatDragPayloadTests {
         let file = ChatFile(name: url.lastPathComponent, url: url, type: "application/pdf")
         var request = URLRequest(url: url)
         request.setValue("Bearer synthetic-test-only", forHTTPHeaderField: "Authorization")
-        let provider = try #require(ChatDragPayload.file(file, request: request, allowed: { true }))
+        let candidate = ChatDragPayload.file(file, request: request, allowed: { true })
+        let provider = try #require(candidate)
         #expect(provider.suggestedName == file.name)
         #expect(provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier))
         #expect(!provider.hasItemConformingToTypeIdentifier(UTType.url.identifier))
@@ -44,10 +45,10 @@ struct ChatDragPayloadTests {
         ] {
             let url = folder.appending(path: "צילום original." + (type.preferredFilenameExtension ?? "img"))
             try bytes.write(to: url)
-            let provider = try #require(
-                ChatDragPayload.file(
-                    ChatFile(name: url.lastPathComponent, url: url, type: type.preferredMIMEType),
-                    request: URLRequest(url: url), allowed: { true }))
+            let candidate = ChatDragPayload.file(
+                ChatFile(name: url.lastPathComponent, url: url, type: type.preferredMIMEType),
+                request: URLRequest(url: url), allowed: { true })
+            let provider = try #require(candidate)
             for identifier in [type.identifier, UTType.image.identifier] {
                 #expect(provider.hasItemConformingToTypeIdentifier(identifier))
                 #expect(try await data(provider, type: identifier) == bytes)
@@ -64,9 +65,9 @@ struct ChatDragPayloadTests {
         let bytes = Data("Selected chat text".utf8)
         try bytes.write(to: url)
         var allowed = true
-        let provider = try #require(
-            ChatDragPayload.file(
-                ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { allowed }))
+        let candidate = ChatDragPayload.file(
+            ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { allowed })
+        let provider = try #require(candidate)
         #expect(try await data(provider, type: UTType.plainText.identifier) == bytes)
         allowed = false
         await #expect(throws: (any Error).self) { try await fileData(provider, type: UTType.plainText.identifier) }
@@ -92,10 +93,10 @@ struct ChatDragPayloadTests {
         let bytes = encoded as Data
         let url = folder.appending(path: "animated original.gif")
         try bytes.write(to: url)
-        let provider = try #require(
-            ChatDragPayload.file(
-                ChatFile(name: url.lastPathComponent, url: url, type: "image/gif"), request: URLRequest(url: url),
-                allowed: { true }))
+        let candidate = ChatDragPayload.file(
+            ChatFile(name: url.lastPathComponent, url: url, type: "image/gif"), request: URLRequest(url: url),
+            allowed: { true })
+        let provider = try #require(candidate)
         #expect(try await data(provider, type: UTType.gif.identifier) == bytes)
         let dropped = try await fileData(provider, type: UTType.gif.identifier)
         #expect(dropped == bytes)
@@ -108,9 +109,9 @@ struct ChatDragPayloadTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appending(path: "removed.pdf")
         try Data("%PDF-1.7\nRemoved selection\n%%EOF".utf8).write(to: url)
-        let provider = try #require(
-            ChatDragPayload.file(
-                ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { true }))
+        let candidate = ChatDragPayload.file(
+            ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { true })
+        let provider = try #require(candidate)
         try FileManager.default.removeItem(at: url)
         await #expect(throws: (any Error).self) { try await fileData(provider, type: UTType.pdf.identifier) }
         #expect(!FileManager.default.fileExists(atPath: url.path))
@@ -123,13 +124,15 @@ struct ChatDragPayloadTests {
         let bytes = Data(repeating: 0xa5, count: ClipboardStore.maximumRepresentationBytes)
         try bytes.write(to: url)
         let file = ChatFile(name: url.lastPathComponent, url: url, type: "application/octet-stream")
-        let boundary = try #require(ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true }))
+        let boundaryCandidate = ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true })
+        let boundary = try #require(boundaryCandidate)
         #expect(try await data(boundary, type: UTType.data.identifier) == bytes)
         let handle = try FileHandle(forWritingTo: url)
         try handle.seekToEnd()
         try handle.write(contentsOf: Data([0xff]))
         try handle.close()
-        let overflow = try #require(ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true }))
+        let overflowCandidate = ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true })
+        let overflow = try #require(overflowCandidate)
         await #expect(throws: (any Error).self) { try await data(overflow, type: UTType.data.identifier) }
         await #expect(throws: (any Error).self) { try await fileData(overflow, type: UTType.data.identifier) }
         #expect(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes.count + 1)
@@ -141,9 +144,9 @@ struct ChatDragPayloadTests {
         let url = folder.appending(path: "cancelled.pdf")
         let bytes = Data("%PDF-1.7\nKeep the source\n%%EOF".utf8)
         try bytes.write(to: url)
-        let provider = try #require(
-            ChatDragPayload.file(
-                ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { true }))
+        let candidate = ChatDragPayload.file(
+            ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url), allowed: { true })
+        let provider = try #require(candidate)
         await #expect(throws: (any Error).self) {
             let _: Data = try await withCheckedThrowingContinuation { continuation in
                 let progress = provider.loadDataRepresentation(forTypeIdentifier: UTType.pdf.identifier) {
@@ -167,7 +170,8 @@ struct ChatDragPayloadTests {
         let bytes = Data("%PDF-1.7\nOnly the selected file\n%%EOF".utf8)
         try bytes.write(to: url)
         let file = ChatFile(name: "../escape.pdf", url: url, type: "application/pdf")
-        let provider = try #require(ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true }))
+        let candidate = ChatDragPayload.file(file, request: URLRequest(url: url), allowed: { true })
+        let provider = try #require(candidate)
         #expect(provider.suggestedName == "File.pdf")
         #expect(try await fileData(provider, type: UTType.pdf.identifier) == bytes)
         #expect(
