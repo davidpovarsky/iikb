@@ -155,6 +155,9 @@ extension TypingEngine {
         let logged = begins(.pick(suggestion))
         defer { if logged { ends() } }
         attach(document)
+        if defersSuggestions && suggestion.kind != .literal {
+            guard !suggestionsAreStale, suggestions.contains(suggestion) else { return }
+        }
         if suggestion.kind == .snippet { return accept(snippet: suggestion.text, in: document) }
         if case .answer(let replacing) = suggestion.kind {
             return accept(answer: suggestion.text, replacing: replacing, in: document)
@@ -199,6 +202,7 @@ extension TypingEngine {
         let logged = begins(.pickEmoji(emoji))
         defer { if logged { ends() } }
         attach(document)
+        guard !defersSuggestions || !suggestionsAreStale && emojiSuggestions.contains(emoji) else { return }
         let (word, tail) = suggested
         guard text.before[..<word.startIndex] == suggestionsBefore else { return }
         emojiHistory.use(emoji)
