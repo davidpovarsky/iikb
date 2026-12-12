@@ -70,6 +70,7 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
                 defer { try? FileManager.default.removeItem(at: folder) }
                 let file = folder.appending(path: "Niv-Clipboard-QA.pdf")
+                // file: a synthetic simulator fixture, removed after MediaShelf imports it.
                 try Data("%PDF-1.7\nNiv selected file fixture\n%%EOF".utf8).write(to: file)
                 _ = try MediaShelf().add(file)
             } catch {
@@ -473,6 +474,7 @@ private struct TryField: UIViewRepresentable {
             if isFile {
                 let name = provider.suggestedName ?? ""
                 provider.loadFileRepresentation(forTypeIdentifier: UTType.pdf.identifier) { [weak self] url, error in
+                    // file: the receiver's temporary drop file, read inside its completion.
                     let digest = url.flatMap { try? Data(contentsOf: $0) }.map {
                         SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
                     }
