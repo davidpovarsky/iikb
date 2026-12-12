@@ -55,7 +55,7 @@ nonisolated public enum Backup {
 
     private static var library: URL { .libraryDirectory }
 
-    /// What the keyboard learned, its emoji and GIF picks, its copy of the clipboard, and its settings.
+    /// What the keyboard learned, its emoji and GIF picks, and its settings.
     public static var keyboard: [Folder] {
         [
             ("keyboard/support", .applicationSupportDirectory),
@@ -68,7 +68,7 @@ nonisolated public enum Backup {
         [("app", .applicationSupportDirectory), ("app/Preferences", library.appending(path: "Preferences"))]
     }
 
-    /// The clipboard history, the taps the keyboard shares, and the settings both sides read.
+    /// The taps the keyboard shares and the settings both sides read. Clipboard history stays on the device.
     public static var group: [Folder] {
         AppGroup.library.map { [("group/Library", $0)] } ?? []
     }
@@ -77,7 +77,7 @@ nonisolated public enum Backup {
     /// typing log, which leaves the iPhone only when it's shared.
     /// A file marked as left out of backups (`Download`'s) is left out too.
     private static let skipped: Set<String> = [
-        "FluidAudio", "Personal", "Languages", "Caches", "SessionLogs", "media-shelf",
+        "FluidAudio", "Personal", "Languages", "Caches", "SessionLogs", "media-shelf", "clipboard",
     ]
 
     /// Sends what changed in the background, letting the app or keyboard finish even as it goes away. `skip` names files
@@ -153,7 +153,8 @@ nonisolated public enum Backup {
         return (try? manager.moveItem(at: downloaded, to: url)) != nil ? .fetched : .failed
     }
 
-    private static func contents(of folder: Folder) -> [(name: String, url: URL, size: Int, modified: Int)] {
+    static func contents(of folder: Folder) -> [(name: String, url: URL, size: Int, modified: Int)] {
+        guard !skipped.contains(folder.url.lastPathComponent) else { return [] }
         let keys: Set<URLResourceKey> = [
             .isRegularFileKey, .fileSizeKey, .contentModificationDateKey, .isExcludedFromBackupKey,
         ]

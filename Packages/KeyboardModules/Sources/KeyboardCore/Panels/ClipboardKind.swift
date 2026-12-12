@@ -12,7 +12,7 @@ extension ClipboardHistory.Item.Content {
     public var kind: Kind {
         switch self {
         case .image: return .image
-        case .textFile: return .text
+        case .textFile, .representations: return .text
         case .text(let text):
             let trimmed = text.trimmed
             guard !trimmed.isEmpty, trimmed.count <= 2048,

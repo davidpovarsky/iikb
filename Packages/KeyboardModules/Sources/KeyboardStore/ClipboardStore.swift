@@ -20,6 +20,7 @@ public final class ClipboardStore {
         var seen = 0
         /// The clipboard changes since the last one read that iOS gave nothing for, the latest two.
         var unread: [Int]?
+        var exceedsLimit: Bool?
     }
 
     private let disk: Disk
@@ -62,6 +63,9 @@ public final class ClipboardStore {
         let unread = saved?.unread?.count ?? 0
         return unread >= 2 || (unread == 1 && history.items.isEmpty)
     }
+
+    nonisolated public static let maximumRepresentationBytes = 20 * 1024 * 1024
+    public var exceedsLimit: Bool { saved?.exceedsLimit == true }
 
     /// Inspect representations without loading the payload.
     nonisolated public static func pasteOffer(_ pasteboard: UIPasteboard = .general) -> Copied? {
@@ -234,14 +238,44 @@ public final class ClipboardStore {
         image name: String, to pasteboard: UIPasteboard = .general,
         then copied: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
-        update(then: copied) { saved, disk in
-            // file: clipboard blob
-            guard let data = try? Data(contentsOf: disk.folder.appending(path: name)),
-                let type = UTType(filenameExtension: (name as NSString).pathExtension)
+        restore(.image(name), to: pasteboard, then: copied)
+    }
+
+    public func restore(
+        _ content: ClipboardHistory.Item.Content, to pasteboard: UIPasteboard = .general,
+        then restored: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) {
+        update(then: restored) { saved, disk in
+            guard let payload = disk.representations(content),
+                let items = disk.restoredItems(payload, content: content)
             else { return false }
-            pasteboard.setData(data, forPasteboardType: type.identifier)
-            saved.seen = pasteboard.changeCount
+            pasteboard.setItems(items, options: [.localOnly: true])
+            let change = pasteboard.changeCount
+            guard ClipboardRepresentations.matches(items, on: pasteboard, change: change) else { return false }
+            saved.seen = change
             return true
+        }
+    }
+
+    public func itemProviders(_ content: ClipboardHistory.Item.Content) async -> [NSItemProvider] {
+        let payload = await withCheckedContinuation { done in
+            queue.async { [disk] in done.resume(returning: disk.representations(content)?.prepared()) }
+        }
+        return payload?.itemProviders() ?? []
+    }
+
+    public func itemProviders(
+        _ pasteboard: UIPasteboard = .general, change: Int,
+        then done: @escaping @MainActor ([NSItemProvider]) -> Void
+    ) {
+        queue.async {
+            let payload = (try? ClipboardRepresentations.capture(pasteboard, change: change))?.prepared()
+            DispatchQueue.main.async {
+                guard pasteboard.changeCount == change, Self.pasteOffer(pasteboard) != nil else {
+                    return done([])
+                }
+                done(payload?.itemProviders() ?? [])
+            }
         }
     }
 
@@ -262,7 +296,21 @@ public final class ClipboardStore {
     /// A small image for an image item's row, decoded at the size it shows, so a big screenshot never fills the
     /// keyboard's memory. It reads the file, so call it off the main thread.
     nonisolated public func thumbnail(_ name: String, side: CGFloat) -> UIImage? {
-        Self.thumbnail(of: file(name), side: side)
+        if name.hasSuffix(".clipboard"), let payload = disk.readRepresentations(name) {
+            for item in payload.items {
+                for representation in item.representations
+                where UTType(representation.type)?.conforms(to: .image) == true {
+                    if let image = Self.thumbnail(data: representation.data, side: side) { return image }
+                }
+                if let file = item.file, UTType(file.type)?.conforms(to: .image) == true,
+                    let image = Self.thumbnail(data: file.data, side: side)
+                {
+                    return image
+                }
+            }
+            return nil
+        }
+        return Self.thumbnail(of: file(name), side: side)
     }
 
     /// An image item's file.
@@ -325,7 +373,279 @@ public final class ClipboardStore {
     }
 }
 
-/// The history's files: `history.json` and a file per image or large text, in the folder, with the same in the backup.
+nonisolated private struct ClipboardRepresentations: Codable, Sendable {
+    struct Representation: Codable, Sendable {
+        let type: String
+        let data: Data
+    }
+
+    struct File: Codable, Sendable {
+        let name: String
+        let type: String
+        let data: Data
+    }
+
+    struct Item: Codable, Sendable {
+        let representations: [Representation]
+        var file: File?
+    }
+
+    struct Prepared: Sendable {
+        let payload: ClipboardRepresentations
+        let files: [ClipboardFileLease?]
+
+        @MainActor func itemProviders() -> [NSItemProvider] { payload.itemProviders(files: files) }
+    }
+
+    enum CaptureError: Error {
+        case unavailable, changed, privateContent, exceedsLimit
+    }
+
+    let version: Int
+    let items: [Item]
+    let text: String?
+
+    static let maximumItems = 16
+    static let maximumTypes = 64
+    static let maximumEncodedBytes = ClipboardStore.maximumRepresentationBytes + 128 * 1024
+
+    var preview: String { String((text ?? items.compactMap(\.file?.name).first ?? "").prefix(300)) }
+
+    var name: String {
+        var hash = SHA256()
+        func add(_ data: Data) {
+            hash.update(data: Data("\(data.count):".utf8))
+            hash.update(data: data)
+        }
+        add(Data("niv.clipboard.\(version)".utf8))
+        add(Data("\(items.count)".utf8))
+        for item in items {
+            add(Data("\(item.representations.count)".utf8))
+            for value in item.representations.sorted(by: { $0.type < $1.type }) {
+                add(Data(value.type.utf8))
+                add(value.data)
+            }
+            add(Data([item.file == nil ? 0 : 1]))
+            if let file = item.file {
+                add(Data(file.name.utf8))
+                add(Data(file.type.utf8))
+                add(file.data)
+            }
+        }
+        add(Data([text == nil ? 0 : 1]))
+        add(Data((text ?? "").utf8))
+        return hash.finalize().map { String(format: "%02x", $0) }.joined() + ".clipboard"
+    }
+
+    var isValid: Bool {
+        guard version == 1, !items.isEmpty, items.count <= Self.maximumItems else { return false }
+        var bytes = text?.utf8.count ?? 0
+        var types = 0
+        for item in items {
+            guard !item.representations.isEmpty,
+                Set(item.representations.map(\.type)).count == item.representations.count
+            else { return false }
+            types += item.representations.count
+            for value in item.representations {
+                guard !value.type.isEmpty, value.type.utf8.count <= 512,
+                    !ClipboardStore.concealed.contains(value.type)
+                else { return false }
+                bytes += value.data.count
+            }
+            if let file = item.file {
+                guard !file.name.isEmpty, file.name != ".", file.name != "..",
+                    !file.name.contains("/"), !file.name.contains("\0"), file.name.utf8.count <= 255,
+                    !file.type.isEmpty, file.type.utf8.count <= 512
+                else { return false }
+                bytes += file.data.count
+            }
+            guard types <= Self.maximumTypes, bytes <= ClipboardStore.maximumRepresentationBytes else { return false }
+        }
+        return true
+    }
+
+    static func capture(_ pasteboard: UIPasteboard, change: Int) throws -> Self {
+        guard pasteboard.changeCount == change else { throw CaptureError.changed }
+        guard let types = pasteboard.types(forItemSet: nil), !types.isEmpty, types.count == pasteboard.numberOfItems
+        else { throw CaptureError.unavailable }
+        guard !types.flatMap({ $0 }).contains(where: ClipboardStore.concealed.contains) else {
+            throw CaptureError.privateContent
+        }
+        guard types.count <= maximumItems, types.reduce(0, { $0 + $1.count }) <= maximumTypes else {
+            throw CaptureError.exceedsLimit
+        }
+        let text = pasteboard.string ?? pasteboard.url.flatMap { $0.isFileURL ? nil : $0.absoluteString }
+        var bytes = text?.utf8.count ?? 0
+        guard bytes <= ClipboardStore.maximumRepresentationBytes else { throw CaptureError.exceedsLimit }
+        var items: [Item] = []
+        for (index, identifiers) in types.enumerated() {
+            guard !identifiers.isEmpty else { throw CaptureError.unavailable }
+            var representations: [Representation] = []
+            var file: File?
+            var sourceFileURL: URL?
+            for identifier in identifiers where !representations.contains(where: { $0.type == identifier }) {
+                guard pasteboard.changeCount == change else { throw CaptureError.changed }
+                guard identifier.utf8.count <= 512 else { throw CaptureError.exceedsLimit }
+                guard
+                    let data = pasteboard.data(forPasteboardType: identifier, inItemSet: IndexSet(integer: index))?
+                        .first
+                else { throw CaptureError.unavailable }
+                guard data.count <= ClipboardStore.maximumRepresentationBytes - bytes else {
+                    throw CaptureError.exceedsLimit
+                }
+                bytes += data.count
+                representations.append(Representation(type: identifier, data: data))
+                if UTType(identifier)?.conforms(to: .fileURL) == true {
+                    let value = pasteboard.values(forPasteboardType: identifier, inItemSet: IndexSet(integer: index))?
+                        .first
+                    let url = (value as? URL) ?? String(data: data, encoding: .utf8).flatMap(URL.init(string:))
+                    guard let url, url.isFileURL else { throw CaptureError.unavailable }
+                    if let sourceFileURL {
+                        guard sourceFileURL == url.standardizedFileURL else { throw CaptureError.unavailable }
+                        continue
+                    }
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    guard
+                        let info = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .contentTypeKey]),
+                        info.isRegularFile == true, let size = info.fileSize
+                    else { throw CaptureError.unavailable }
+                    guard size <= ClipboardStore.maximumRepresentationBytes - bytes else {
+                        throw CaptureError.exceedsLimit
+                    }
+                    let remaining = ClipboardStore.maximumRepresentationBytes - bytes
+                    // file: clipboard file explicitly supplied through the pasteboard
+                    guard let handle = try? FileHandle(forReadingFrom: url) else { throw CaptureError.unavailable }
+                    defer { try? handle.close() }
+                    let contents: Data
+                    do { contents = try handle.read(upToCount: remaining + 1) ?? Data() } catch {
+                        throw CaptureError.unavailable
+                    }
+                    guard contents.count <= remaining else { throw CaptureError.exceedsLimit }
+                    let type = info.contentType ?? UTType(filenameExtension: url.pathExtension) ?? .data
+                    file = File(name: url.lastPathComponent, type: type.identifier, data: contents)
+                    sourceFileURL = url.standardizedFileURL
+                    bytes += contents.count
+                }
+            }
+            items.append(Item(representations: representations, file: file))
+        }
+        guard pasteboard.changeCount == change else { throw CaptureError.changed }
+        guard ClipboardStore.pasteOffer(pasteboard) != nil else { throw CaptureError.privateContent }
+        let payload = Self(version: 1, items: items, text: text)
+        guard payload.isValid else { throw CaptureError.exceedsLimit }
+        return payload
+    }
+
+    static func matches(_ items: [[String: Any]], on pasteboard: UIPasteboard, change: Int) -> Bool {
+        guard pasteboard.changeCount == change, let types = pasteboard.types(forItemSet: nil),
+            types.count == items.count, pasteboard.numberOfItems == items.count
+        else { return false }
+        for (index, item) in items.enumerated() {
+            guard Set(item.keys).isSubset(of: Set(types[index])) else { return false }
+            for (type, expected) in item {
+                guard pasteboard.changeCount == change else { return false }
+                let set = IndexSet(integer: index)
+                if let data = expected as? Data {
+                    guard pasteboard.data(forPasteboardType: type, inItemSet: set)?.first == data else { return false }
+                } else if let url = expected as? URL {
+                    let value = pasteboard.values(forPasteboardType: type, inItemSet: set)?.first
+                    let actual = (value as? URL) ?? (value as? String).flatMap(URL.init(string:))
+                    guard actual == url else { return false }
+                } else {
+                    return false
+                }
+            }
+        }
+        return pasteboard.changeCount == change && ClipboardStore.pasteOffer(pasteboard) != nil
+    }
+
+    func prepared() -> Prepared? {
+        do {
+            let files = try items.map { try $0.file.map(ClipboardFileLease.init) }
+            return Prepared(payload: self, files: files)
+        } catch { return nil }
+    }
+
+    @MainActor private func itemProviders(files: [ClipboardFileLease?]) -> [NSItemProvider] {
+        var providers: [NSItemProvider] = []
+        for (index, item) in items.enumerated() {
+            let lease = files[index]
+            let provider: NSItemProvider
+            if let lease {
+                guard let native = NSItemProvider(contentsOf: lease.url) else { return [] }
+                provider = native
+            } else {
+                provider = NSItemProvider()
+            }
+            provider.suggestedName = item.file?.name
+            for representation in item.representations {
+                if let lease, UTType(representation.type)?.conforms(to: .fileURL) == true {
+                    if !provider.registeredTypeIdentifiers.contains(representation.type) {
+                        provider.registerDataRepresentation(forTypeIdentifier: representation.type, visibility: .all) {
+                            done in
+                            let urlProvider = NSItemProvider(object: lease.url as NSURL)
+                            return urlProvider.loadDataRepresentation(forTypeIdentifier: UTType.url.identifier) {
+                                data, error in
+                                done(data, error)
+                            }
+                        }
+                    }
+                    continue
+                }
+                provider.registerDataRepresentation(forTypeIdentifier: representation.type, visibility: .all) { done in
+                    done(representation.data, nil)
+                    return nil
+                }
+            }
+            if !provider.registeredTypeIdentifiers.contains(UTType.image.identifier),
+                let image = item.representations.first(where: { UTType($0.type)?.conforms(to: .image) == true })
+            {
+                provider.registerDataRepresentation(forTypeIdentifier: UTType.image.identifier, visibility: .all) {
+                    done in
+                    done(image.data, nil)
+                    return nil
+                }
+            }
+            if let file = item.file, let lease {
+                provider.registerFileRepresentation(forTypeIdentifier: file.type, fileOptions: [], visibility: .all) {
+                    done in
+                    let progress = Progress(totalUnitCount: 1)
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        guard !progress.isCancelled else { return done(nil, false, CocoaError(.userCancelled)) }
+                        done(lease.url, false, nil)
+                        progress.completedUnitCount = 1
+                    }
+                    return progress
+                }
+            }
+            providers.append(provider)
+        }
+        return providers
+    }
+}
+
+nonisolated private final class ClipboardFileLease: Sendable {
+    let directory: URL
+    let url: URL
+
+    init(_ file: ClipboardRepresentations.File) throws {
+        directory = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        url = directory.appending(path: file.name)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            // file: temporary clipboard drag representation
+            try file.data.write(to: url, options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
+        }
+    }
+
+    deinit { try? FileManager.default.removeItem(at: directory) }
+}
+
+/// The history's files: `history.json` and local payload files, with the same in the backup.
 nonisolated private struct Disk: Sendable {
     let folder: URL
     let backup: URL?
@@ -338,6 +658,7 @@ nonisolated private struct Disk: Sendable {
 
     func locked<T>(_ body: () -> T) -> T {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        excludeFromBackup(folder)
         // file: lock
         let descriptor = open(folder.appending(path: "lock").path(percentEncoded: false), O_CREAT | O_RDWR, 0o600)
         guard descriptor >= 0 else { return body() }
@@ -385,6 +706,16 @@ nonisolated private struct Disk: Sendable {
                     content: .textFile(name: name, preview: String(text.prefix(300))),
                     found: found.timeIntervalSince1970)
             })
+        saved.history.add(
+            files.filter { $0.hasSuffix(".clipboard") }.compactMap { name in
+                guard let payload = readRepresentations(name, from: backup) else { return nil }
+                let found =
+                    (try? FileManager.default.attributesOfItem(atPath: backup.appending(path: name).path)[
+                        .modificationDate] as? Date)
+                    ?? .now
+                return ClipboardHistory.Item(
+                    content: .representations(name: name, preview: payload.preview), found: found.timeIntervalSince1970)
+            })
         if save(saved) {
             FileManager.default.createFile(
                 atPath: backup.appending(path: Self.moved).path(percentEncoded: false), contents: nil)
@@ -394,30 +725,64 @@ nonisolated private struct Disk: Sendable {
 
     /// Keeps what's on the clipboard if it changed since `saved` last looked, and says whether `saved` changed.
     func keep(_ pasteboard: UIPasteboard, at time: Double, in saved: inout ClipboardStore.Saved) -> Bool {
-        guard pasteboard.changeCount != saved.seen else { return false }
-        guard !pasteboard.types.contains(where: ClipboardStore.concealed.contains) else {
-            saved.seen = pasteboard.changeCount
+        let change = pasteboard.changeCount
+        guard change != saved.seen else { return false }
+        let identifiers = pasteboard.types(forItemSet: nil)?.flatMap { $0 } ?? pasteboard.types
+        guard !identifiers.contains(where: ClipboardStore.concealed.contains),
+            let offer = ClipboardStore.pasteOffer(pasteboard)
+        else {
+            saved.exceedsLimit = nil
+            saved.seen = change
             return true
         }
         let content: ClipboardHistory.Item.Content?
-        if pasteboard.hasStrings {
-            content = pasteboard.string.flatMap(saveText)
-        } else if pasteboard.hasURLs {
-            content = pasteboard.url.flatMap { saveText($0.absoluteString) }
-        } else if pasteboard.hasImages {
-            content = Self.imageData(pasteboard).map(saveImage)
-        } else {
-            saved.seen = pasteboard.changeCount
+        do {
+            if pasteboard.numberOfItems > 1 || identifiers.count > 1
+                || offer.kind == .formattedText || offer.kind == .file || offer.kind == .other || offer.kind == .link
+            {
+                let payload = try ClipboardRepresentations.capture(pasteboard, change: change)
+                content = saveRepresentations(payload)
+            } else if pasteboard.hasStrings {
+                let text = pasteboard.string
+                guard (text?.utf8.count ?? 0) <= ClipboardStore.maximumRepresentationBytes else {
+                    throw ClipboardRepresentations.CaptureError.exceedsLimit
+                }
+                content = text.flatMap(saveText)
+            } else if pasteboard.hasImages {
+                let image = Self.imageData(pasteboard)
+                guard (image?.data.count ?? 0) <= ClipboardStore.maximumRepresentationBytes else {
+                    throw ClipboardRepresentations.CaptureError.exceedsLimit
+                }
+                content = image.map(saveImage)
+            } else {
+                saved.seen = change
+                return true
+            }
+        } catch ClipboardRepresentations.CaptureError.exceedsLimit {
+            guard pasteboard.changeCount == change else { return false }
+            saved.exceedsLimit = true
+            saved.unread = nil
+            saved.seen = change
             return true
+        } catch ClipboardRepresentations.CaptureError.changed {
+            return false
+        } catch ClipboardRepresentations.CaptureError.privateContent {
+            saved.exceedsLimit = nil
+            saved.seen = change
+            return true
+        } catch {
+            content = nil
         }
+        guard pasteboard.changeCount == change else { return false }
+        saved.exceedsLimit = nil
         guard let content else {
             let unread = saved.unread ?? []
-            guard unread.last != pasteboard.changeCount else { return false }
-            saved.unread = Array((unread + [pasteboard.changeCount]).suffix(2))
+            guard unread.last != change else { return false }
+            saved.unread = Array((unread + [change]).suffix(2))
             return true
         }
         saved.unread = nil
-        saved.seen = pasteboard.changeCount
+        saved.seen = change
         if case .text(let text) = content, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         saved.history.keep(content, at: time)
         return true
@@ -428,6 +793,9 @@ nonisolated private struct Disk: Sendable {
             guard let name = content.fileName else { continue }
             try? FileManager.default.removeItem(at: folder.appending(path: name))
             if let backup { try? FileManager.default.removeItem(at: backup.appending(path: name)) }
+            if case .representations = content {
+                try? FileManager.default.removeItem(at: exports(name))
+            }
         }
     }
 
@@ -436,6 +804,7 @@ nonisolated private struct Disk: Sendable {
         let kept = Self.write(saved, to: folder)
         guard let backup else { return kept }
         try? FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
+        excludeFromBackup(backup)
         let files = Set(saved.history.items.compactMap { $0.content.fileName })
         let backedUp = Set(
             (try? FileManager.default.contentsOfDirectory(atPath: backup.path(percentEncoded: false))) ?? []
@@ -471,7 +840,105 @@ nonisolated private struct Disk: Sendable {
                 // file: clipboard blob
                 ?? backup.flatMap { try? String(contentsOf: $0.appending(path: name), encoding: .utf8) }
         case .image: return nil
+        case .representations(let name, _): return readRepresentations(name)?.text
         }
+    }
+
+    func representations(_ content: ClipboardHistory.Item.Content) -> ClipboardRepresentations? {
+        switch content {
+        case .representations(let name, _): return readRepresentations(name)
+        case .text, .textFile:
+            guard let text = text(content), text.utf8.count <= ClipboardStore.maximumRepresentationBytes else {
+                return nil
+            }
+            return ClipboardRepresentations(
+                version: 1,
+                items: [.init(representations: [.init(type: UTType.utf8PlainText.identifier, data: Data(text.utf8))])],
+                text: text)
+        case .image(let name):
+            // file: clipboard image
+            guard let data = try? Data(contentsOf: folder.appending(path: name), options: .mappedIfSafe),
+                data.count <= ClipboardStore.maximumRepresentationBytes,
+                let type = UTType(filenameExtension: (name as NSString).pathExtension)
+            else { return nil }
+            return ClipboardRepresentations(
+                version: 1, items: [.init(representations: [.init(type: type.identifier, data: data)])], text: nil)
+        }
+    }
+
+    func restoredItems(
+        _ payload: ClipboardRepresentations, content: ClipboardHistory.Item.Content
+    ) -> [[String: Any]]? {
+        var items: [[String: Any]] = []
+        for (index, item) in payload.items.enumerated() {
+            var values: [String: Any] = Dictionary(
+                uniqueKeysWithValues: item.representations.map { ($0.type, $0.data as Any) })
+            if let file = item.file {
+                guard let name = content.fileName else { return nil }
+                let directory = exports(name).appending(path: String(index), directoryHint: .isDirectory)
+                let url = directory.appending(path: file.name)
+                do {
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    // file: local clipboard file restored for system Paste
+                    try file.data.write(to: url, options: .atomic)
+                } catch { return nil }
+                for type in values.keys where UTType(type)?.conforms(to: .fileURL) == true {
+                    values[type] = url
+                }
+            }
+            items.append(values)
+        }
+        return items
+    }
+
+    func readRepresentations(_ name: String, from location: URL? = nil) -> ClipboardRepresentations? {
+        guard name.count == 74, name.hasSuffix(".clipboard"), name.prefix(64).allSatisfy({ $0.isHexDigit }) else {
+            return nil
+        }
+        let locations = location.map { [$0] } ?? ([folder] + (backup.map { [$0] } ?? []))
+        for location in locations {
+            // file: immutable clipboard representation archive
+            guard let handle = try? FileHandle(forReadingFrom: location.appending(path: name)) else { continue }
+            defer { try? handle.close() }
+            guard let data = try? handle.read(upToCount: ClipboardRepresentations.maximumEncodedBytes + 1),
+                data.count <= ClipboardRepresentations.maximumEncodedBytes,
+                let payload = try? PropertyListDecoder().decode(ClipboardRepresentations.self, from: data),
+                payload.isValid, payload.name == name
+            else { continue }
+            return payload
+        }
+        return nil
+    }
+
+    private func saveRepresentations(_ payload: ClipboardRepresentations) -> ClipboardHistory.Item.Content? {
+        guard payload.isValid else { return nil }
+        do {
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            let data = try encoder.encode(payload)
+            guard data.count <= ClipboardRepresentations.maximumEncodedBytes else { return nil }
+            let name = payload.name
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var url = folder.appending(path: name)
+            // file: immutable clipboard representation archive
+            try data.write(to: url, options: .atomic)
+            var resources = URLResourceValues()
+            resources.isExcludedFromBackup = true
+            try? url.setResourceValues(resources)
+            return .representations(name: name, preview: payload.preview)
+        } catch { return nil }
+    }
+
+    private func exports(_ name: String) -> URL {
+        folder.appending(path: "representations-exports", directoryHint: .isDirectory)
+            .appending(path: (name as NSString).deletingPathExtension, directoryHint: .isDirectory)
+    }
+
+    private func excludeFromBackup(_ folder: URL) {
+        var url = folder
+        var resources = URLResourceValues()
+        resources.isExcludedFromBackup = true
+        try? url.setResourceValues(resources)
     }
 
     private func saveText(_ text: String) -> ClipboardHistory.Item.Content? {
