@@ -25,10 +25,12 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The menu is in the keys' place (docs/design.md, "The menu"), until something in it is used or the More button is
     /// tapped again.
     private var menuOpen = false
+    private var clipboardDragVisible = false
     private var mediaMode: MediaToolbarMode?
     private lazy var mediaPanel: MediaPanel = {
         let panel = MediaPanel()
         panel.fullAccess = { [weak self] in self?.hasFullAccess == true }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onTurnOn = { [weak self] in self?.open(AppLink.settings) }
         panel.onAllowPhotos = { [weak self] in
             guard let self else { return }
@@ -108,6 +110,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private lazy var gifPanel: GifPanel? = Klipy.shared.map { klipy in
         let panel = GifPanel(klipy: klipy)
         panel.fullAccess = { [unowned self] in hasFullAccess }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.app = { [unowned self] in hostApp }
         panel.onCopied = { [unowned self] in clipboard.skip(changeCount: $0) }
         panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
@@ -118,6 +121,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private lazy var clipboardPanel: ClipboardPanel = {
         let panel = ClipboardPanel(store: clipboard)
         panel.fullAccess = { [unowned self] in hasFullAccess && isShown && !hostField.isPrivate }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onPaste = { [unowned self] text in
             guard hasFullAccess, isShown, !hostField.isPrivate else { return }
             paste(text)
@@ -141,6 +145,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let panel = SnippetsPanel(.snippets)
         panel.items = { [unowned self] in engine.snippets.map { SnippetsPanel.Item($0) } }
         panel.fullAccess = { [unowned self] in hasFullAccess }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onPick = { [unowned self] id in
             guard let snippet = engine.snippets.first(where: { $0.id == id }) else { return }
             insert(.snippet(snippet))
@@ -159,6 +164,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let panel = SnippetsPanel(.quicklinks)
         panel.items = { [unowned self] in quicklinks.map { SnippetsPanel.Item($0) } }
         panel.fullAccess = { [unowned self] in hasFullAccess }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onPick = { [unowned self] id in
             guard let link = quicklinks.first(where: { $0.id == id }) else { return }
             insert(.quicklink(link, opening: false))
@@ -176,6 +182,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let panel = FormPanel()
         panel.fill = { [unowned self] in engine.fill }
         panel.focuses = { [unowned self] in hasFullAccess }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onField = { [unowned self] in
             feedback(.other)
             handle(.field($0))
@@ -199,7 +206,12 @@ open class FullKeyboardViewController: UIInputViewController {
     private var panels: [Panel: PanelContent] {
         var all = builtInPanels
         for ext in extensions where engine.settings.extensions.contains(type(of: ext).id) {
-            for (panel, content) in ext.panels { all[panel] = content }
+            for (panel, content) in ext.panels {
+                if let transcripts = content as? TranscriptsPanel {
+                    transcripts.canDragContent = { [weak self] in self?.allowsContentDrag == true }
+                }
+                all[panel] = content
+            }
         }
         return all
     }
@@ -255,6 +267,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private lazy var chatPanel: ChatPanel = {
         let panel = ChatPanel(chats: chats)
         panel.fullAccess = { [unowned self] in hasFullAccess }
+        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
         panel.onSend = { [unowned self] in
             guard let line else { return }
@@ -501,6 +514,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         sources.onHint = { [unowned self] in render() }
         chats.changed = { [weak self] in self?.render() }
+        photos.canDragContent = { [weak self] in self?.allowsContentDrag == true }
         photos.changed = { [weak self] in
             guard let self else { return }
             keepChat()
@@ -1117,6 +1131,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         renderToolbar(metrics, context: context)
         renderMenu(context, metrics: metrics)
+        refreshClipboardDragVisibility()
         renderSuggestions()
 
         if keyboardHeightConstraint.constant != keysHeight {
@@ -1451,6 +1466,8 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func refreshPasteOffer() {
         guard isShown, hasFullAccess, !hostField.isPrivate else {
+            clipboardPanel.invalidateDragContent()
+            clipboardDragVisible = false
             engine.copied = nil
             pasteThumbnail = nil
             pasteItemProviders = []
@@ -1591,6 +1608,14 @@ open class FullKeyboardViewController: UIInputViewController {
     /// answer that finishes then draws nothing. It saves work, not crashes: those notifications don't always come
     /// (`hostField`).
     private var isShown: Bool { appeared && !hostAway }
+    private var allowsContentDrag: Bool { isShown && hasFullAccess && !hostField.isPrivate }
+
+    /// A menu shelf and the full panel share one history cache. Release it when either leaves the screen.
+    private func refreshClipboardDragVisibility() {
+        let visible = allowsContentDrag && PanelTextDrag.visible(clipboardPanel)
+        if clipboardDragVisible && !visible { clipboardPanel.invalidateDragContent() }
+        clipboardDragVisible = visible
+    }
     private var appeared = false
     private var hostAway = false
 
