@@ -553,9 +553,17 @@ struct ClipboardStoreTests {
     }
 
     private func liveProviders(_ store: ClipboardStore, change: Int) async -> [NSItemProvider] {
-        await withCheckedContinuation { done in
-            store.itemProviders(pasteboard, change: change) { done.resume(returning: $0) }
+        @MainActor final class Result {
+            var providers: [NSItemProvider] = []
         }
+        let result = Result()
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            store.itemProviders(pasteboard, change: change) {
+                result.providers = $0
+                done.resume()
+            }
+        }
+        return result.providers
     }
 
     private func representationBytes(_ board: UIPasteboard) throws -> [[String: Data]] {
