@@ -463,7 +463,9 @@ struct ClipboardStoreTests {
         #expect(providedURL.isFileURL)
         #expect(try Data(contentsOf: providedURL) == data)
         let urlBytes = try await providerData(providers[0], type: UTType.fileURL.identifier)
-        let serializedURL = try #require(String(data: urlBytes, encoding: .utf8).flatMap(URL.init(string:)))
+        let serializedURL =
+            try NSURL.object(
+                withItemProviderData: urlBytes, typeIdentifier: UTType.fileURL.identifier) as URL
         #expect(serializedURL.isFileURL)
         #expect(try Data(contentsOf: serializedURL) == data)
         store.remove(content)
@@ -573,6 +575,22 @@ struct ClipboardStoreTests {
         }
     }
 
+    @Test func invalidFileURLRepresentationsCannotReplaceHistoryOrOfferAFile() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ClipboardStore(folder: folder)
+        pasteboard.string = "keep me"
+        await keep(store)
+        let webURL = URL(string: "https://example.com/not-a-file")!
+        let encodedWebURL = try await providerData(NSItemProvider(object: webURL as NSURL), type: UTType.url.identifier)
+        for invalid in [Data([0xFF, 0x00, 0x41]), Data(webURL.absoluteString.utf8), encodedWebURL] {
+            pasteboard.setItems([[UTType.fileURL.identifier: invalid]])
+            await keep(store)
+            #expect(store.history.items.map(\.content) == [.text("keep me")])
+            #expect(!store.exceedsLimit)
+            #expect(await liveProviders(store, change: pasteboard.changeCount).isEmpty)
+        }
+    }
+
     private func logURLFixture(_ label: String, on board: UIPasteboard) throws {
         let hadStrings = board.hasStrings
         let hadURLs = board.hasURLs
@@ -583,11 +601,20 @@ struct ClipboardStoreTests {
                 let before = board.data(forPasteboardType: type, inItemSet: set)?.first
                 let value = board.values(forPasteboardType: type, inItemSet: set)?.first
                 let data = board.data(forPasteboardType: type, inItemSet: set)?.first
+                let decoded = data.flatMap { try? NSURL.object(withItemProviderData: $0, typeIdentifier: type) }
+                let plist = data.flatMap {
+                    try? PropertyListSerialization.propertyList(from: $0, options: [], format: nil)
+                }
                 return [
                     "type": type,
                     "valueClass": value.map { String(reflecting: Swift.type(of: $0)) } ?? "missing",
                     "typedURL": value is URL,
                     "typedFileURL": (value as? URL)?.isFileURL == true,
+                    "itemProviderURL": decoded != nil,
+                    "itemProviderFileURL": decoded?.isFileURL == true,
+                    "dataPrefixHex": data.map { $0.prefix(16).map { String(format: "%02x", $0) }.joined() }
+                        ?? "missing",
+                    "propertyListClass": plist.map { String(reflecting: Swift.type(of: $0)) } ?? "not a property list",
                     "dataBeforeValuesBytes": before?.count ?? -1,
                     "dataBeforeValuesSHA256": before.map {
                         SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
