@@ -37,15 +37,16 @@ open class FullKeyboardViewController: UIInputViewController {
             self.open(AppLink.Photos(back: self.hostApp).url)
         }
         panel.onImportFiles = { [weak self] in self?.open(AppLink.media) }
-        panel.onCopied = { [weak self] count, offer, thumbnail, _ in
-            guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate else { return }
+        panel.onCopied = { [weak self] count, offer, thumbnail, provider in
+            guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
+                self.clipboardBoard.changeCount == count
+            else { return }
             self.clipboard.skip(changeCount: count)
             self.explicitMedia = (count, offer)
             self.offeredClipboardChange = count
             self.pasteThumbnail = thumbnail
-            self.pasteItemProviders = []
+            self.pasteItemProviders = [provider]
             self.engine.copied = offer
-            self.preparePasteItemProviders(change: count)
             self.closeMedia()
             self.notice =
                 self.engine.pasteOffer == nil

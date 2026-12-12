@@ -101,6 +101,7 @@ final class NivInstalledClipboardTests: XCTestCase {
         app.launchArguments = [
             "-iikbFocus", "NO", "-iikbSettings", "access", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ]
+        UIPasteboard.general.string = "Niv clipboard permission fixture"
         app.launch()
         let pasteSetup = app.descendants(matching: .any).matching(identifier: "iikb.setup.paste").firstMatch
         XCTAssertTrue(pasteSetup.waitForExistence(timeout: 10), app.debugDescription)
@@ -237,6 +238,37 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 10), .completed, receipt.debugDescription)
         XCTAssertEqual(field.value as? String, sample)
         shot("installed-system-rich-paste")
+    }
+
+    func testExplicitFileCopyFromMediaShelfDragsOriginalFileIntoHost() throws {
+        continueAfterFailure = false
+        let name = "Niv-Clipboard-QA.pdf"
+        let bytes = Data("%PDF-1.7\nNiv selected file fixture\n%%EOF".utf8)
+        openKeyboard(extraArguments: ["-nivFileDropProbe", "-nivSeedMediaFile"])
+        let files = app.buttons["niv.media.files"].firstMatch
+        XCTAssertTrue(files.waitForExistence(timeout: 10) && files.isHittable, app.debugDescription)
+        files.tap()
+        let grid = app.collectionViews["niv.media.files.grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription)
+        let file = grid.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "niv.media.file.", name)
+        ).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10) && file.isHittable, app.debugDescription)
+        file.tap()
+        let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.fileDrop").firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 10) && offer.isHittable, app.debugDescription)
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+        shot("explicit-file-copy-before-drag")
+        offer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.7, thenDragTo: receiver.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+            withVelocity: .slow, thenHoldForDuration: 0.25)
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "received:" + digest + ":name=" + name), object: receiver)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 15), .completed, receiver.debugDescription)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+        shot("explicit-file-copy-host-received")
     }
 
     func testInstalledImageDragLoadsPublicImageInHost() throws {

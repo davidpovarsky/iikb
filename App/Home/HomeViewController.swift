@@ -44,6 +44,9 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
             if ProcessInfo.processInfo.arguments.contains("-nivRichPasteProbe") {
                 field.allowsEditingTextAttributes = true
             }
+            if ProcessInfo.processInfo.arguments.contains("-nivSeedMediaFile") {
+                seedSelectedFileFixture()
+            }
         #endif
         state.typed = !field.text.isEmpty
         NotificationCenter.default.addObserver(
@@ -59,6 +62,21 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
         tap.delegate = self
         view.addGestureRecognizer(tap)
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+        private func seedSelectedFileFixture() {
+            let folder = URL.temporaryDirectory.appending(path: "NivMediaQA-" + UUID().uuidString)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                defer { try? FileManager.default.removeItem(at: folder) }
+                let file = folder.appending(path: "Niv-Clipboard-QA.pdf")
+                try Data("%PDF-1.7\nNiv selected file fixture\n%%EOF".utf8).write(to: file)
+                _ = try MediaShelf().add(file)
+            } catch {
+                assertionFailure("Niv media fixture: \(error)")
+            }
+        }
+    #endif
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -185,7 +203,9 @@ struct HomeView: View {
         .appPage()
         #if DEBUG && targetEnvironment(simulator)
             .overlay(alignment: .topTrailing) {
-                if ProcessInfo.processInfo.arguments.contains("-nivImageDropProbe") {
+                if ProcessInfo.processInfo.arguments.contains("-nivImageDropProbe")
+                    || ProcessInfo.processInfo.arguments.contains("-nivFileDropProbe")
+                {
                     ImageDropProbeView()
                     .frame(width: 240, height: 100)
                     .padding(.top, 120)
@@ -403,6 +423,8 @@ private struct TryField: UIViewRepresentable {
     }
 
     private final class ImageDropProbe: UILabel, UIDropInteractionDelegate {
+        private let isFile = ProcessInfo.processInfo.arguments.contains("-nivFileDropProbe")
+        private var receivedName: String?
         private var receipts = 0
         private var dropGeneration = 0
         private var dropSessionID: ObjectIdentifier?
@@ -410,15 +432,15 @@ private struct TryField: UIViewRepresentable {
         private var dropConcluded = false
         init() {
             super.init(frame: .zero)
-            text = "Drop image here"
+            text = isFile ? "Drop file here" : "Drop image here"
             textAlignment = .center
             backgroundColor = .secondarySystemBackground
             layer.cornerRadius = 12
             clipsToBounds = true
             isUserInteractionEnabled = true
             isAccessibilityElement = true
-            accessibilityIdentifier = "niv.qa.imageDrop"
-            accessibilityLabel = "Image drop receiver"
+            accessibilityIdentifier = isFile ? "niv.qa.fileDrop" : "niv.qa.imageDrop"
+            accessibilityLabel = isFile ? "File drop receiver" : "Image drop receiver"
             accessibilityValue = "ready"
             addInteraction(UIDropInteraction(delegate: self))
         }
@@ -426,8 +448,9 @@ private struct TryField: UIViewRepresentable {
         required init?(coder: NSCoder) { fatalError() }
 
         func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
-            let supported = session.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
-            accessibilityValue = "offered:image=\(supported)"
+            let type = isFile ? UTType.pdf.identifier : UTType.image.identifier
+            let supported = session.hasItemsConforming(toTypeIdentifiers: [type])
+            accessibilityValue = "offered:\(isFile ? "file" : "image")=\(supported)"
             return supported
         }
 
@@ -444,8 +467,32 @@ private struct TryField: UIViewRepresentable {
             let generation = dropGeneration
             dropSessionID = ObjectIdentifier(session as AnyObject)
             receivedDigest = nil
+            receivedName = nil
             dropConcluded = false
             accessibilityValue = "loading"
+            if isFile {
+                let name = provider.suggestedName ?? ""
+                provider.loadFileRepresentation(forTypeIdentifier: UTType.pdf.identifier) { [weak self] url, error in
+                    let digest = url.flatMap { try? Data(contentsOf: $0) }.map {
+                        SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
+                    }
+                    let failure = error?.localizedDescription
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.dropGeneration == generation, self.dropSessionID != nil else { return }
+                        if let digest {
+                            receivedDigest = digest
+                            receivedName = name
+                            accessibilityValue = "loaded:" + digest
+                            publishCompletedDrop()
+                        } else {
+                            dropSessionID = nil
+                            accessibilityValue = "failed:" + (failure ?? "file unavailable")
+                            text = "File failed"
+                        }
+                    }
+                }
+                return
+            }
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
                 let digest = data.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
                 let failure = error?.localizedDescription
@@ -475,12 +522,14 @@ private struct TryField: UIViewRepresentable {
             receivedDigest = nil
             dropSessionID = nil
             receipts += 1
-            if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
+            if isFile {
+                accessibilityValue = "received:" + digest + ":name=" + (receivedName ?? "")
+            } else if ProcessInfo.processInfo.arguments.contains("-nivImageDropSequence") {
                 accessibilityValue = "received:" + String(receipts) + ":" + digest
             } else {
                 accessibilityValue = "received:" + digest
             }
-            text = "Image received"
+            text = isFile ? "File received" : "Image received"
         }
     }
 #endif

@@ -510,7 +510,7 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
                 bytes += data.count
                 representations.append(Representation(type: identifier, data: data))
                 if isFileURL {
-                    let url = typedURL ?? String(data: data, encoding: .utf8).flatMap(URL.init(string:))
+                    let url = typedURL ?? fileURL(data, type: identifier)
                     guard let url, url.isFileURL else { throw CaptureError.unavailable }
                     if let sourceFileURL {
                         guard sourceFileURL == url.standardizedFileURL else { throw CaptureError.unavailable }
@@ -549,6 +549,19 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
         return payload
     }
 
+    private static func fileURL(_ data: Data, type: String) -> URL? {
+        guard UTType(type)?.conforms(to: .fileURL) == true,
+            data.count <= ClipboardStore.maximumRepresentationBytes
+        else { return nil }
+        if let url = try? NSURL.object(withItemProviderData: data, typeIdentifier: type), url.isFileURL {
+            return url as URL
+        }
+        guard let text = String(data: data, encoding: .utf8), let url = URL(string: text), url.isFileURL else {
+            return nil
+        }
+        return url
+    }
+
     static func matches(_ items: [[String: Any]], on pasteboard: UIPasteboard, change: Int) -> Bool {
         guard pasteboard.changeCount == change, let types = pasteboard.types(forItemSet: nil),
             types.count == items.count, pasteboard.numberOfItems == items.count
@@ -562,7 +575,11 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
                     guard pasteboard.data(forPasteboardType: type, inItemSet: set)?.first == data else { return false }
                 } else if let url = expected as? URL {
                     let value = pasteboard.values(forPasteboardType: type, inItemSet: set)?.first
-                    let actual = (value as? URL) ?? (value as? String).flatMap(URL.init(string:))
+                    let actual =
+                        (value as? URL) ?? (value as? String).flatMap(URL.init(string:))
+                        ?? pasteboard.data(forPasteboardType: type, inItemSet: set)?.first.flatMap {
+                            fileURL($0, type: type)
+                        }
                     guard actual == url else { return false }
                 } else {
                     return false

@@ -22,6 +22,42 @@ enum MediaDragPayload {
         return provider
     }
 
+    static func copied(_ data: Data, type: String, name: String? = nil) -> NSItemProvider {
+        let image = UTType(type)?.conforms(to: .image) == true
+        let ext = UTType(type)?.preferredFilenameExtension ?? (image ? "img" : "data")
+        let fallback = (image ? "Image." : "File.") + ext
+        let filename = safeName(name ?? fallback, fallback: fallback)
+        let provider = NSItemProvider()
+        provider.suggestedName = filename
+        let identifiers = image && type != UTType.image.identifier ? [type, UTType.image.identifier] : [type]
+        for identifier in identifiers {
+            provider.registerDataRepresentation(forTypeIdentifier: identifier, visibility: .all) { completion in
+                completion(data, nil)
+                return nil
+            }
+        }
+        provider.registerFileRepresentation(forTypeIdentifier: type, fileOptions: [], visibility: .all) {
+            completion in
+            let progress = Progress(totalUnitCount: 1)
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    guard !progress.isCancelled else { throw CancellationError() }
+                    let folder = try temporaryFolder()
+                    defer { try? FileManager.default.removeItem(at: folder) }
+                    let url = folder.appending(path: filename)
+                    try data.write(to: url, options: [.atomic, .completeFileProtection])
+                    guard !progress.isCancelled else { throw CancellationError() }
+                    completion(url, false, nil)
+                } catch {
+                    completion(nil, false, error)
+                }
+                progress.completedUnitCount = 1
+            }
+            return progress
+        }
+        return provider
+    }
+
     static func file(_ entry: MediaShelf.Entry, shelf: MediaShelf) -> NSItemProvider {
         let provider = NSItemProvider()
         let name = safeName(entry.name, fallback: "File")
