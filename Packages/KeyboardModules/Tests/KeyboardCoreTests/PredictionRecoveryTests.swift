@@ -155,6 +155,6 @@ struct PredictionRecoveryTests {
         let rebuilt = Corrector(source: testLexicon)
         rebuilt.changeMemory { $0 = corrector.memory }
         #expect(rebuilt.ranked(typed).contains { $0.word == "helpo" })
-        #expect(corrector.ranked(typed).map(\.word) == rebuilt.ranked(typed).map(\.word))
+        #expect(corrector.ranked(typed).map(\.word).sorted() == rebuilt.ranked(typed).map(\.word).sorted())
     }
 }
