@@ -34,6 +34,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         ]
         app.launch()
         settings.launch()
+        // Settings can retain the Add New Keyboard sheet from an interrupted setup attempt.
+        let cancelAddKeyboard = settings.navigationBars["Add New Keyboard"].buttons["Cancel"].firstMatch
+        if cancelAddKeyboard.exists { cancelAddKeyboard.tap() }
         // Navigate the public Settings UI, including its iPad split-view layout.
         let general = settings.buttons["com.apple.settings.general"].firstMatch
         tapVisible(general, in: settings)
