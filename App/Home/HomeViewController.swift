@@ -235,6 +235,12 @@ struct HomeView: View {
                     .padding(.top, 120)
                     .padding(.trailing, 28)
                 }
+                if ProcessInfo.processInfo.arguments.contains("-nivDirectClipboardDropProbe") {
+                    DirectClipboardDropProbeView()
+                    .frame(width: 240, height: 100)
+                    .padding(.top, 120)
+                    .padding(.trailing, 28)
+                }
                 if ProcessInfo.processInfo.arguments.contains("-nivSeedPhotoFixtures") {
                     Text("Photo fixture receipt")
                     .font(.caption)
@@ -817,6 +823,153 @@ private struct TryField: UIViewRepresentable {
             return NivPhotoReadReceipt(
                 digest: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined(),
                 bytes: data.count, type: type as String, name: name)
+        }
+    }
+
+    nonisolated private struct NivClipboardReadReceipt: Codable, Sendable {
+        let type: String
+        let data: Data
+        let digest: String
+        let bytes: Int
+    }
+
+    nonisolated private struct NivClipboardItemReceipt: Codable, Sendable {
+        let registeredTypes: [String]
+        let name: String?
+        let representations: [String: NivClipboardReadReceipt]
+    }
+
+    nonisolated private struct NivClipboardDropReceipt: Codable, Sendable {
+        let count: Int
+        let items: [NivClipboardItemReceipt]
+    }
+
+    private struct DirectClipboardDropProbeView: UIViewRepresentable {
+        func makeUIView(context: Context) -> DirectClipboardDropProbe { DirectClipboardDropProbe() }
+        func updateUIView(_ uiView: DirectClipboardDropProbe, context: Context) {}
+    }
+
+    private final class DirectClipboardDropProbe: UILabel, UIDropInteractionDelegate {
+        private var generation = 0
+        private var sessionID: ObjectIdentifier?
+        private var concluded = false
+        private var receipt: NivClipboardDropReceipt?
+        private var count = 0
+
+        init() {
+            super.init(frame: .zero)
+            text = "Drop original clipboard items here"
+            textAlignment = .center
+            numberOfLines = 2
+            backgroundColor = .secondarySystemBackground
+            layer.cornerRadius = 12
+            clipsToBounds = true
+            isUserInteractionEnabled = true
+            isAccessibilityElement = true
+            accessibilityIdentifier = "niv.qa.directClipboardDrop"
+            accessibilityLabel = "Original clipboard drop receiver"
+            accessibilityValue = "ready"
+            addInteraction(UIDropInteraction(delegate: self))
+        }
+
+        required init?(coder: NSCoder) { fatalError() }
+
+        func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+            let supported = (1...4).contains(session.items.count)
+            accessibilityValue = "offered:" + String(session.items.count)
+            return supported
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession)
+            -> UIDropProposal
+        {
+            UIDropProposal(operation: (1...4).contains(session.items.count) ? .copy : .forbidden)
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+            guard (1...4).contains(session.items.count) else { return }
+            let providers = session.items.map(\.itemProvider)
+            generation += 1
+            let current = generation
+            let currentSession = ObjectIdentifier(session as AnyObject)
+            sessionID = currentSession
+            concluded = false
+            receipt = nil
+            accessibilityValue = "loading"
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    var items: [NivClipboardItemReceipt] = []
+                    var bytes = 0
+                    for provider in providers {
+                        let types = provider.registeredTypeIdentifiers
+                        let name = provider.suggestedName
+                        guard (1...8).contains(types.count), Set(types).count == types.count else {
+                            throw CocoaError(.fileReadCorruptFile)
+                        }
+                        var representations: [String: NivClipboardReadReceipt] = [:]
+                        for type in types {
+                            let loaded = try await data(provider, type: type)
+                            guard generation == current, sessionID == currentSession else { return }
+                            guard bytes <= 256 * 1024 - loaded.bytes else { throw CocoaError(.fileReadTooLarge) }
+                            bytes += loaded.bytes
+                            representations[type] = loaded
+                        }
+                        items.append(
+                            NivClipboardItemReceipt(
+                                registeredTypes: types, name: name, representations: representations))
+                    }
+                    guard generation == current, sessionID == currentSession else { return }
+                    receipt = NivClipboardDropReceipt(count: count + 1, items: items)
+                    publish()
+                } catch {
+                    guard generation == current, sessionID == currentSession else { return }
+                    receipt = nil
+                    sessionID = nil
+                    accessibilityValue = "failed:" + error.localizedDescription
+                    text = "Clipboard drop failed"
+                }
+            }
+        }
+
+        func dropInteraction(_ interaction: UIDropInteraction, concludeDrop session: UIDropSession) {
+            guard sessionID == ObjectIdentifier(session as AnyObject) else { return }
+            concluded = true
+            publish()
+        }
+
+        private func publish() {
+            guard concluded, let receipt else { return }
+            do {
+                accessibilityValue =
+                    "received:" + String(receipt.count) + ":"
+                    + String(
+                        decoding: try JSONEncoder().encode(receipt), as: UTF8.self)
+                count = receipt.count
+                self.receipt = nil
+                sessionID = nil
+                text = "Original clipboard items received"
+            } catch {
+                self.receipt = nil
+                sessionID = nil
+                accessibilityValue = "failed:" + error.localizedDescription
+            }
+        }
+
+        private func data(_ provider: NSItemProvider, type: String) async throws -> NivClipboardReadReceipt {
+            try await withCheckedThrowingContinuation { done in
+                provider.loadDataRepresentation(forTypeIdentifier: type) { data, error in
+                    do {
+                        guard let data else { throw error ?? CocoaError(.fileReadUnknown) }
+                        guard data.count <= 64 * 1024 else { throw CocoaError(.fileReadTooLarge) }
+                        done.resume(
+                            returning: NivClipboardReadReceipt(
+                                type: type, data: data,
+                                digest: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined(),
+                                bytes: data.count))
+                    } catch { done.resume(throwing: error) }
+                }
+            }
         }
     }
 #endif
