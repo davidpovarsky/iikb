@@ -635,4 +635,153 @@ final class NivInstalledClipboardTests: XCTestCase {
         shot("direct-clipboard-rich-host-received")
     }
 
+    private struct ClipboardFixture {
+        let preview: String
+        let items: [[String: Data]]
+        let attachmentName: String
+        let attachmentData: Data
+    }
+
+    private struct ClipboardReadReceipt: Decodable {
+        let type: String
+        let data: Data
+        let digest: String
+        let bytes: Int
+    }
+
+    private struct ClipboardItemReceipt: Decodable {
+        let registeredTypes: [String]
+        let name: String?
+        let representations: [String: ClipboardReadReceipt]
+    }
+
+    private struct ClipboardDropReceipt: Decodable {
+        let count: Int
+        let items: [ClipboardItemReceipt]
+    }
+
+    private func clipboardRichFixture() throws -> ClipboardFixture {
+        let token = String(UUID().uuidString.prefix(8))
+        let preview = "Direct multi " + token + " שלום"
+        let second = "RTFD second " + token + " עברית English "
+        let attachmentName = "Niv-RTFD-" + token + ".txt"
+        let attachmentData = Data(("Original attachment " + token + "\nשלום bytes").utf8)
+        let wrapper = FileWrapper(regularFileWithContents: attachmentData)
+        wrapper.preferredFilename = attachmentName
+        let attachment = NSTextAttachment()
+        attachment.fileWrapper = wrapper
+        let styled = NSMutableAttributedString(string: second, attributes: [.font: UIFont.systemFont(ofSize: 17)])
+        styled.append(NSAttributedString(attachment: attachment))
+        let rtfd = try styled.data(
+            from: NSRange(location: 0, length: styled.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+        let html = Data(
+            ("<!doctype html><html><head><meta charset=\"utf-8\"></head>"
+                + "<body><strong>" + preview + "</strong><p>Original HTML " + token + "</p></body></html>").utf8)
+        let fixture = ClipboardFixture(
+            preview: preview,
+            items: [
+                [
+                    UTType.utf8PlainText.identifier: Data(preview.utf8), UTType.html.identifier: html,
+                    "com.niv.qa.multi-first": Data([0x00, 0xFF, 0x01]) + Data(token.utf8),
+                ],
+                [
+                    UTType.utf8PlainText.identifier: Data(styled.string.utf8), UTType.flatRTFD.identifier: rtfd,
+                    "com.niv.qa.multi-second": Data(token.utf8) + Data([0xFE, 0x00, 0x02]),
+                ],
+            ],
+            attachmentName: attachmentName, attachmentData: attachmentData)
+        XCTAssertFalse(rtfd.isEmpty)
+        XCTAssertLessThan(fixture.items.flatMap(\.values).reduce(0) { $0 + $1.count }, 64 * 1024)
+        try verifyClipboardAttachment(rtfd, fixture: fixture)
+        return fixture
+    }
+
+    private func verifyClipboardAttachment(_ data: Data, fixture: ClipboardFixture) throws {
+        let content = try NSAttributedString(
+            data: data, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
+        var attachments: [NSTextAttachment] = []
+        content.enumerateAttribute(.attachment, in: NSRange(location: 0, length: content.length)) { value, _, _ in
+            if let attachment = value as? NSTextAttachment { attachments.append(attachment) }
+        }
+        XCTAssertEqual(attachments.count, 1)
+        let wrapper = try XCTUnwrap(attachments.first?.fileWrapper)
+        XCTAssertTrue(wrapper.isRegularFile)
+        XCTAssertEqual(wrapper.preferredFilename, fixture.attachmentName)
+        XCTAssertEqual(wrapper.regularFileContents, fixture.attachmentData)
+    }
+
+    private func verifyDirectClipboard(
+        _ fixture: ClipboardFixture, from card: XCUIElement, pasteboardGeneration: Int
+    ) throws {
+        let field = app.textViews.firstMatch
+        let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directClipboardDrop").firstMatch
+        XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
+        XCTAssertEqual(field.value as? String, "")
+        XCTAssertEqual(UIPasteboard.general.changeCount, pasteboardGeneration)
+        directDrag(from: card, to: receiver)
+        let prefix = "received:1:"
+        let accepted = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH %@", prefix), object: receiver)
+        XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 15), .completed, receiver.debugDescription)
+        let value = try XCTUnwrap(receiver.value as? String)
+        XCTAssertTrue(value.hasPrefix(prefix), value)
+        guard value.hasPrefix(prefix) else { throw CocoaError(.fileReadUnknown) }
+        let receipt = try JSONDecoder().decode(
+            ClipboardDropReceipt.self, from: Data(value.dropFirst(prefix.count).utf8))
+        XCTAssertEqual(receipt.count, 1)
+        XCTAssertEqual(receipt.items.count, fixture.items.count)
+        guard receipt.items.count == fixture.items.count else { throw CocoaError(.fileReadCorruptFile) }
+        for (index, expected) in fixture.items.enumerated() {
+            let actual = receipt.items[index]
+            XCTAssertEqual(Set(actual.registeredTypes), Set(expected.keys), "Item \(index)")
+            XCTAssertEqual(actual.registeredTypes.count, expected.count, "Item \(index)")
+            XCTAssertNil(actual.name, "Data-only item \(index) has no original filename")
+            XCTAssertEqual(Set(actual.representations.keys), Set(expected.keys), "Item \(index)")
+            for (type, bytes) in expected {
+                let loaded = try XCTUnwrap(actual.representations[type])
+                XCTAssertEqual(loaded.type, type)
+                XCTAssertEqual(loaded.data, bytes, "Item \(index), \(type)")
+                XCTAssertEqual(loaded.bytes, bytes.count, "Item \(index), \(type)")
+                XCTAssertEqual(
+                    loaded.digest, SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
+                    "Item \(index), \(type)")
+            }
+        }
+        let rtfd = try XCTUnwrap(receipt.items[1].representations[UTType.flatRTFD.identifier]?.data)
+        try verifyClipboardAttachment(rtfd, fixture: fixture)
+        XCTAssertEqual(field.value as? String, "")
+        XCTAssertEqual(UIPasteboard.general.changeCount, pasteboardGeneration)
+    }
+
+    func testDirectClipboardMultipleItemsPreserveHTMLAndRTFDRepresentations() throws {
+        continueAfterFailure = false
+        let fixture = try clipboardRichFixture()
+        UIPasteboard.general.setItems(fixture.items.map { $0.mapValues { $0 as Any } }, options: [.localOnly: true])
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
+        let card = clipboardCard(preview: fixture.preview)
+        shot("direct-multi-clipboard-before-drag")
+        try verifyDirectClipboard(fixture, from: card, pasteboardGeneration: generation)
+        shot("direct-multi-clipboard-all-representations-received")
+    }
+
+    func testDirectClipboardRichHistorySurvivesReplacementAndRelaunchWithoutCopying() throws {
+        continueAfterFailure = false
+        let fixture = try clipboardRichFixture()
+        UIPasteboard.general.setItems(fixture.items.map { $0.mapValues { $0 as Any } }, options: [.localOnly: true])
+        openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
+        _ = clipboardCard(preview: fixture.preview)
+        app.terminate()
+        let unrelated = "Unrelated clipboard " + UUID().uuidString
+        UIPasteboard.general.string = unrelated
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
+        let card = clipboardCard(preview: fixture.preview)
+        XCTAssertEqual(UIPasteboard.general.string, unrelated)
+        shot("direct-rich-history-after-clipboard-replacement")
+        try verifyDirectClipboard(fixture, from: card, pasteboardGeneration: generation)
+        XCTAssertEqual(UIPasteboard.general.string, unrelated)
+        shot("direct-rich-history-original-representations-received")
+    }
 }
