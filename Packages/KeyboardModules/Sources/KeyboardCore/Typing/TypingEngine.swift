@@ -772,6 +772,19 @@ public struct TypingEngine {
         let logged = begins(.leaveField)
         defer { if logged { ends() } }
         finishDraft(sent: false)
+        text = TextState()
+        history.clear()
+        forgetWord()
+        lineGoal = nil
+        crossing = nil
+        deleteSlide = nil
+        swiped = nil
+        takenBack = nil
+        rewritten = nil
+        suggestions = []
+        emojiSuggestions = []
+        suggestionsBefore = ""
+        suggestionsChanged()
     }
 
     /// The dictations still being followed, which the engine lets go of, for the next keyboard in the same field
