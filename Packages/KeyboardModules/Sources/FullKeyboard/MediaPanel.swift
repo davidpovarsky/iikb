@@ -13,7 +13,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
     var onImportFiles: () -> Void = {}
-    var onCopied: (Int, Copied, UIImage?, ClipboardStore.ImagePayload?) -> Void = { _, _, _, _ in }
+    var onCopied: @MainActor (Int, Copied, UIImage?, NSItemProvider) -> Void = { _, _, _, _ in }
     private let shelf: MediaShelf
     private(set) var mode: MediaToolbarMode?
     private var theme = KeyboardTheme.lightCurrent
@@ -255,11 +255,12 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
             options: [
                 .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
             ])
+        let change = UIPasteboard.general.changeCount
         let image = UTType(type)?.conforms(to: .image) == true
         let offer = Copied(text: image ? nil : name, kind: image ? .image : .file)
         let thumbnail = image ? ClipboardStore.thumbnail(data: data, side: 96) : nil
-        let payload = image ? ClipboardStore.ImagePayload(data: data, type: type) : nil
-        onCopied(UIPasteboard.general.changeCount, offer, thumbnail, payload)
+        let provider = MediaDragPayload.copied(data, type: type, name: name)
+        onCopied(change, offer, thumbnail, provider)
         UIAccessibility.post(
             notification: .announcement,
             argument: KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V."))

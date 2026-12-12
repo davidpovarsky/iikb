@@ -27,6 +27,19 @@ struct MediaDragPayloadTests {
         #expect(shelf.entries() == [entry])
     }
 
+    @Test func explicitlyCopiedFileKeepsItsNameAndBytesForDataAndFileReceivers() async throws {
+        var selected = Data("%PDF-1.7\nOriginal explicit copy\n%%EOF".utf8)
+        let original = selected
+        let provider = MediaDragPayload.copied(selected, type: UTType.pdf.identifier, name: "דוח original.pdf")
+        selected = Data("a later selection".utf8)
+        #expect(provider.suggestedName == "דוח original.pdf")
+        #expect(provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier))
+        #expect(!provider.hasItemConformingToTypeIdentifier(UTType.image.identifier))
+        #expect(try await data(provider, type: UTType.pdf.identifier) == original)
+        #expect(try await fileData(provider, type: UTType.pdf.identifier) == original)
+        #expect(selected != original)
+    }
+
     @Test func removingAnItemBeforeDropDoesNotExportStaleBytes() async throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -130,6 +130,70 @@ struct KeyboardControllerTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func explicitlyCopiedMediaStaysDraggableWithoutCapturingTransientClipboard(_ isImage: Bool) async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let bytes: Data
+        let type: UTType
+        if isImage {
+            bytes = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).pngData { context in
+                UIColor.systemTeal.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            }
+            type = .png
+        } else {
+            bytes = Data("%PDF-1.7\nNiv explicit copy\n%%EOF".utf8)
+            type = .pdf
+        }
+        board.setItems([[type.identifier: bytes, "org.nspasteboard.TransientType": Data([1])]])
+        let keyboard = try Keyboard("before", pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        let media = try #require(Keyboard.find(MediaPanel.self, in: keyboard.view))
+        let selected = Copied(text: isImage ? nil : "מסמך.pdf", kind: isImage ? .image : .file)
+        let thumbnail = isImage ? UIImage(data: bytes) : nil
+        let provider = MediaDragPayload.copied(bytes, type: type.identifier, name: isImage ? nil : "מסמך.pdf")
+        let generation = board.changeCount
+        media.onCopied(generation, selected, thumbnail, provider)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        let exported = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
+        offer.sendActions(for: .touchUpInside)
+        #expect(keyboard.field.text == "before")
+        #expect(board.changeCount == generation)
+
+        board.string = "new copy"
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        media.onCopied(generation, selected, thumbnail, provider)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        let received: Data = try await withCheckedThrowingContinuation { done in
+            _ = exported.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, error in
+                if let data {
+                    done.resume(returning: data)
+                } else {
+                    done.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                }
+            }
+        }
+        #expect(received == bytes)
+
+        board.setItems([[type.identifier: bytes, "org.nspasteboard.TransientType": Data([1])]])
+        keyboard.field.textContentType = .password
+        keyboard.textDidChange(nil)
+        media.onCopied(board.changeCount, selected, thumbnail, provider)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        keyboard.field.textContentType = nil
+        keyboard.textDidChange(nil)
+        keyboard.beginAppearanceTransition(false, animated: false)
+        keyboard.endAppearanceTransition()
+        media.onCopied(board.changeCount, selected, thumbnail, provider)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        #expect(keyboard.field.text == "before")
+    }
+
     @Test func privateAndHiddenFieldsCannotPasteFromLateActions() throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
