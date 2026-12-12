@@ -73,6 +73,60 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         kept.insert(Words.plain(word).lowercased())
     }
 
+    public mutating func stopKeeping(_ word: String) {
+        let key = Words.plain(word).lowercased()
+        kept.remove(key)
+        if let domains = hebrewDomains?.keys {
+            for domain in domains { hebrewDomains?[domain]?.stopKeeping(key) }
+        }
+    }
+
+    public struct LearnedWord: Equatable, Sendable {
+        public let key: String
+        public let kept: Bool
+        public fileprivate(set) var spellings: [String: Int] = [:]
+        public fileprivate(set) var apps: [String: Int] = [:]
+    }
+
+    public var learnedWords: [LearnedWord] {
+        var words = Dictionary(uniqueKeysWithValues: kept.map { ($0, LearnedWord(key: $0, kept: true)) })
+        for (word, count) in counts {
+            let key = word.lowercased()
+            words[key, default: LearnedWord(key: key, kept: false)].spellings[word] = count
+        }
+        for (app, history) in apps ?? [:] {
+            for (word, count) in history.counts {
+                let key = word.lowercased()
+                words[key, default: LearnedWord(key: key, kept: false)].apps[app, default: 0] += count
+            }
+        }
+        return words.values.sorted { $0.key < $1.key }
+    }
+
+    public mutating func forgetUsage(of word: String) {
+        let key = Words.plain(word).lowercased()
+        guard !key.isEmpty else { return }
+        Self.remove(key, from: &counts, following: &following, total: &total)
+        if let keys = apps?.keys {
+            for app in keys { apps?[app]?.forgetUsage(of: key) }
+        }
+        if let domains = hebrewDomains?.keys {
+            for domain in domains { hebrewDomains?[domain]?.forgetUsage(of: key) }
+        }
+    }
+
+    static func remove(
+        _ key: String, from counts: inout [String: Int], following: inout [String: [String: Int]], total: inout Int
+    ) {
+        counts = counts.filter { $0.key.lowercased() != key }
+        total = counts.values.reduce(0, +)
+        following = following.reduce(into: [:]) { result, entry in
+            guard !entry.key.split(separator: " ").contains(where: { $0.lowercased() == key }) else { return }
+            let next = entry.value.filter { $0.key.lowercased() != key }
+            if !next.isEmpty { result[entry.key] = next }
+        }
+    }
+
     public func isKept(_ word: String) -> Bool {
         kept.contains(Words.plain(word).lowercased())
     }
