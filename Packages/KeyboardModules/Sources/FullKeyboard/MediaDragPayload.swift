@@ -45,6 +45,7 @@ enum MediaDragPayload {
                     let folder = try temporaryFolder()
                     defer { try? FileManager.default.removeItem(at: folder) }
                     let url = folder.appending(path: filename)
+                    // file: this drag's temporary export, removed after the provider completion returns.
                     try data.write(to: url, options: [.atomic, .completeFileProtection])
                     guard !progress.isCancelled else { throw CancellationError() }
                     completion(url, false, nil)
