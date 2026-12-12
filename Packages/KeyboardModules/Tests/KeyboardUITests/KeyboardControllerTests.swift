@@ -184,6 +184,21 @@ struct KeyboardControllerTests {
         #expect(keyboard.panelInKeysPlace)
     }
 
+    @Test func actionsMakeRoomWhenSuggestionsFinishRanking() throws {
+        let keyboard = try Keyboard()
+        let bar = keyboard.bar
+        bar.micInBar = false
+        bar.update(tools: [.gif, .clipboard], theme: .lightCurrent)
+        bar.update([], emoji: [], enabled: false, theme: .lightCurrent)
+        bar.layoutIfNeeded()
+        let tool = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.tool.clipboard" })
+        let expanded = tool.frame.maxX
+        bar.update([Suggestion("the", .candidate)], emoji: [], enabled: true, theme: .lightCurrent)
+        bar.layoutIfNeeded()
+        let word = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.suggestion.0" })
+        #expect(!word.isHidden && tool.frame.maxX <= word.frame.minX && word.frame.minX < expanded)
+    }
+
     @Test func theEmojiKeyPutsTheEmojiKeyboardInTheKeysPlaceAndABCBringsThemBack() throws {
         let keyboard = try Keyboard()
         keyboard.keys.onEvent(.trigger(Key(.emoji)))
