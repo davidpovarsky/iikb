@@ -5,7 +5,7 @@ import UIKit
 
 /// The clipboard panel's results (docs/design.md, "Clipboard"): what you copied, pinned items first, as rows scrolling
 /// up and down (cards in one row scrolling sideways in the compact layout), with copied links out of them in a section of
-/// their own ahead, each a one-line badge. A tap types the text, or puts an image back on the clipboard; holding one
+/// their own ahead, each a one-line badge. A tap types plain text, or restores the original rich content; holding one
 /// shows all of it, with Paste, Pin and Delete (UIKit's context menu). Only the items on screen are made, and their
 /// thumbnails decode off the main thread, so a long history opens as fast as a short one.
 final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
@@ -13,6 +13,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     /// What a row's length is counted in, Settings › Layout › Clipboard Length.
     var length: () -> ClipboardLength = { .characters }
     var onPaste: (String) -> Void = { _ in }
+    var onRestored: () -> Void = {}
     var onTurnOn: () -> Void = {}
     /// The search row's notice changed.
     var changed: () -> Void = {}
@@ -166,18 +167,22 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
     }
 
     private func pick(_ item: ClipboardHistory.Item) {
+        guard fullAccess() else { return }
         switch item.content {
         case .text(let text): onPaste(text)
         case .textFile:
             let request = search
             Task {
-                guard let text = await store.text(item.content), request == search, window != nil else { return }
+                guard let text = await store.text(item.content), request == search, window != nil, fullAccess()
+                else { return }
                 onPaste(text)
             }
-        case .image(let name):
-            store.copy(image: name) { [weak self] copied in
-                guard let self else { return }
-                notice = copied ? "Copied. Paste it in your message." : "Couldn’t copy that image."
+        case .image, .representations:
+            let request = search
+            store.restore(item.content) { [weak self] copied in
+                guard let self, request == search, fullAccess() else { return }
+                if copied { return onRestored() }
+                notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
                 changed()
             }
         }
@@ -207,7 +212,10 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
         let row = collectionView.dequeueReusableCell(withReuseIdentifier: "clip", for: indexPath) as! ClipRow
         configure(row, item)
         row.accessibilityIdentifier = "iikb.clip.\(item.content.label)"
-        if case .image(let name) = item.content { thumbnail(name, for: row) }
+        switch item.content {
+        case .image(let name), .representations(let name, _): thumbnail(name, for: row)
+        case .text, .textFile: break
+        }
         return row
     }
 
@@ -365,7 +373,22 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
             let preview = ClipPreview(text: start)
             Task { [store] in if let text = await store.text(content) { preview.show(text) } }
             return preview
-        case .image(let name): return ClipPreview(image: store.thumbnail(name, side: 900))
+        case .image(let name):
+            let preview = ClipPreview(image: nil)
+            loadPreviewImage(name, into: preview)
+            return preview
+        case .representations(let name, let text):
+            let preview = ClipPreview(text: text)
+            loadPreviewImage(name, into: preview)
+            return preview
+        }
+    }
+
+    private func loadPreviewImage(_ name: String, into preview: ClipPreview) {
+        Task { [weak preview, store] in
+            let image = await Task.detached(priority: .userInitiated) { store.thumbnail(name, side: 900) }.value
+            guard let preview, let image else { return }
+            preview.show(image)
         }
     }
 
@@ -383,7 +406,7 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
             let image = await Task.detached(priority: .userInitiated) { store.thumbnail(name, side: 96) }.value
             guard let image else { return }
             thumbnails.setObject(image, forKey: name as NSString)
-            if row.shown == .image(name) { row.thumbnail = image }
+            if row.shown?.fileName == name { row.thumbnail = image }
         }
     }
 
@@ -603,7 +626,7 @@ extension KeyboardTheme {
 extension ClipboardHistory.Item.Content {
     fileprivate var label: String {
         switch self {
-        case .text(let text), .textFile(_, let text): String(text.prefix(40))
+        case .text(let text), .textFile(_, let text), .representations(_, let text): String(text.prefix(40))
         case .image(let name): name
         }
     }

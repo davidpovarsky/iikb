@@ -40,6 +40,11 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
         field.accessibilityLabel = LabL10n.text("Try iikb")
         // Keep UIKit’s system edit shortcuts on the host text field. The extension has its own native-style controls.
         LaunchOptions.configure(field)
+        #if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-nivRichPasteProbe") {
+                field.allowsEditingTextAttributes = true
+            }
+        #endif
         state.typed = !field.text.isEmpty
         NotificationCenter.default.addObserver(
             self, selector: #selector(refresh), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -78,6 +83,20 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
 
     @objc private func edited() {
         state.typed = !field.text.isEmpty
+        #if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-nivRichPasteProbe") {
+                let content = field.attributedText ?? NSAttributedString(string: "")
+                var bold = 0
+                var italic = 0
+                content.enumerateAttribute(.font, in: NSRange(location: 0, length: content.length)) { value, range, _ in
+                    guard let font = value as? UIFont else { return }
+                    if font.fontDescriptor.symbolicTraits.contains(.traitBold) { bold += range.length }
+                    if font.fontDescriptor.symbolicTraits.contains(.traitItalic) { italic += range.length }
+                }
+                let digest = SHA256.hash(data: Data(content.string.utf8)).map { String(format: "%02x", $0) }.joined()
+                state.richPasteReceipt = "received:\(digest):bold=\(bold):italic=\(italic)"
+            }
+        #endif
     }
 
     @objc private func focused() {
@@ -100,6 +119,9 @@ final class HomeViewController: UIHostingController<AnyView>, UIGestureRecognize
     var typed = false
     /// The field has the keys.
     var typing = false
+    #if DEBUG && targetEnvironment(simulator)
+        var richPasteReceipt = "ready"
+    #endif
     @ObservationIgnored private lazy var clipboard: ClipboardStore = {
         let store = ClipboardStore()
         store.onChange = { [unowned self, unowned store] in copied = store.history.items.count }
@@ -166,6 +188,16 @@ struct HomeView: View {
                 if ProcessInfo.processInfo.arguments.contains("-nivImageDropProbe") {
                     ImageDropProbeView()
                     .frame(width: 240, height: 100)
+                    .padding(.top, 120)
+                    .padding(.trailing, 28)
+                }
+                if ProcessInfo.processInfo.arguments.contains("-nivRichPasteProbe") {
+                    Text("Rich paste receipt")
+                    .font(.caption)
+                    .padding(12)
+                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityIdentifier("niv.qa.richPaste")
+                    .accessibilityValue(state.richPasteReceipt)
                     .padding(.top, 120)
                     .padding(.trailing, 28)
                 }
@@ -394,13 +426,16 @@ private struct TryField: UIViewRepresentable {
         required init?(coder: NSCoder) { fatalError() }
 
         func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
-            session.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+            let supported = session.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+            accessibilityValue = "offered:image=\(supported)"
+            return supported
         }
 
         func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession)
             -> UIDropProposal
         {
-            UIDropProposal(operation: .copy)
+            accessibilityValue = "hovering"
+            return UIDropProposal(operation: .copy)
         }
 
         func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {

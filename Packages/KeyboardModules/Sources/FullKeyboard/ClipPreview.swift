@@ -50,6 +50,10 @@ final class ClipPreview: UIViewController {
             show(text)
             return
         }
+        show(image)
+    }
+
+    func show(_ image: UIImage?) {
         let view = UIImageView(image: image)
         view.contentMode = .scaleAspectFit
         view.backgroundColor = .black
