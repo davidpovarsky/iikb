@@ -367,7 +367,10 @@ public final class SuggestionBar: UIView {
         }
         let shown = slots.indices.map { suggestions.indices.contains($0) ? suggestions[$0] : nil }
         if slots.map(\.suggestion) != shown { stylePicker.fold() }
-        self.enabled = enabled
+        if self.enabled != enabled {
+            self.enabled = enabled
+            setNeedsLayout()
+        }
         self.theme = theme
         for (index, slot) in slots.enumerated() {
             slot.configure(suggestions.indices.contains(index) ? suggestions[index] : nil, theme: theme)

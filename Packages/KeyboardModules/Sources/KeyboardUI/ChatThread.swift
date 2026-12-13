@@ -30,13 +30,19 @@ public struct ChatFile: Hashable, Sendable {
     /// A photo's size in pixels, when it's known, so its bubble takes its shape before it comes.
     public var width: Double?
     public var height: Double?
+    /// An opaque owner generation, forwarded with the selected file when its chat changes.
+    public var dragContext: UUID?
 
-    public init(name: String, url: URL, type: String? = nil, width: Double? = nil, height: Double? = nil) {
+    public init(
+        name: String, url: URL, type: String? = nil, width: Double? = nil, height: Double? = nil,
+        dragContext: UUID? = nil
+    ) {
         self.name = name
         self.url = url
         self.type = type
         self.width = width
         self.height = height
+        self.dragContext = dragContext
     }
 
     public var isImage: Bool { type?.hasPrefix("image/") == true }
@@ -62,6 +68,10 @@ public final class ChatThread: UIView, UIGestureRecognizerDelegate, UIScrollView
     public var onRead: () -> Void = {}
     /// A file's bytes, which only the owner can fetch.
     public var fetch: (URL) async -> Data? = { _ in nil }
+    public var canDragContent: () -> Bool = { true }
+    /// The keyboard restricts selection exports; other app views retain UIKit text-drag behavior.
+    public var restrictsTextDrag: () -> Bool = { false }
+    public var onDragFile: (ChatFile) -> NSItemProvider? = { _ in nil }
 
     private let scroll = UIScrollView()
     /// Messages fade out over a line and a bit as they scroll up under the tabs, and over less into the box below.
@@ -160,6 +170,9 @@ public final class ChatThread: UIView, UIGestureRecognizerDelegate, UIScrollView
     private func text() -> MessageBubble {
         let bubble = MessageBubble()
         bubble.onOpen = { [unowned self] in onOpen($0) }
+        bubble.canDragContent = { [weak self] in self?.canDragContent() == true }
+        bubble.restrictsTextDrag = { [weak self] in self?.restrictsTextDrag() == true }
+        bubble.onDragFile = { [weak self] in self?.onDragFile($0) }
         return bubble
     }
 
@@ -168,6 +181,9 @@ public final class ChatThread: UIView, UIGestureRecognizerDelegate, UIScrollView
         bubble.fetch = { [unowned self] in await fetch($0) }
         bubble.onLoad = { [unowned self] in setNeedsLayout() }
         bubble.onTap = { [unowned self] in open($0) }
+        bubble.canDragContent = { [weak self] in self?.canDragContent() == true }
+        bubble.restrictsTextDrag = { [weak self] in self?.restrictsTextDrag() == true }
+        bubble.onDragFile = { [weak self] in self?.onDragFile($0) }
         return bubble
     }
 
@@ -250,9 +266,14 @@ public final class ChatThread: UIView, UIGestureRecognizerDelegate, UIScrollView
 /// One message as Messages draws it, flat: yours on the accent color, the other side's on a key's, SF Pro 17 on 22 point
 /// lines, hugging its text, with markdown's bold, italics, code and links. The text is a `UITextView`, so holding it
 /// selects with iOS's handles and edit menu, links and web addresses are links, and a link held offers Open and Copy.
-public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate {
+public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate, UITextDragDelegate, UIDragInteractionDelegate
+{
     /// A link in the message was tapped, or Open picked from its menu.
     public var onOpen: (URL) -> Void = { _ in }
+    public var canDragContent: () -> Bool = { true }
+    /// The keyboard restricts selection exports; other app views retain UIKit text-drag behavior.
+    public var restrictsTextDrag: () -> Bool = { false }
+    public var onDragFile: (ChatFile) -> NSItemProvider? = { _ in nil }
     public private(set) var mine = false
     /// Whether the message above and below is from the same side, whose corners on that side tighten, as Messages'.
     public var joined = (above: false, below: false) { didSet { if joined != oldValue { setNeedsLayout() } } }
@@ -287,12 +308,16 @@ public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate {
         super.init(frame: frame)
         layer.insertSublayer(shape, at: 0)
         text.delegate = self
+        text.textDragDelegate = self
         text.isEditable = false
         text.isSelectable = true
         text.backgroundColor = .clear
         text.dataDetectorTypes = [.link]
         Self.lay(text)
         addSubview(text)
+        let drag = UIDragInteraction(delegate: self)
+        drag.isEnabled = true
+        addInteraction(drag)
     }
 
     private static func lay(_ text: UITextView) {
@@ -326,6 +351,11 @@ public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate {
     ) {
         if let shown, shown.content == content, shown.theme == theme { return }
         shown = (content, theme)
+        if case .file = content {
+            text.textDragInteraction?.isEnabled = !restrictsTextDrag()
+        } else {
+            text.textDragInteraction?.isEnabled = true
+        }
         self.mine = mine
         shape.fillColor = (mine ? theme.prominent.ui : theme.chatBubble.ui).cgColor
         alpha = pending ? 0.6 : 1
@@ -391,6 +421,29 @@ public final class MessageBubble: UIView, ChatBubble, UITextViewDelegate {
         shape.path = path.cgPath
         CATransaction.commit()
     }
+
+    public func textDraggableView(
+        _ textDraggableView: UIView & UITextDraggable, itemsForDrag request: UITextDragRequest
+    ) -> [UIDragItem] {
+        guard canDragContent(), drawn, !request.dragRange.isEmpty else { return [] }
+        if restrictsTextDrag() {
+            guard case .message? = shown?.content, request.isSelected else { return [] }
+        }
+        return request.suggestedItems
+    }
+
+    public func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession)
+        -> [UIDragItem]
+    {
+        guard canDragContent(), drawn, case .file(let file, _, _)? = shown?.content,
+            let provider = onDragFile(file)
+        else { return [] }
+        return [UIDragItem(itemProvider: provider)]
+    }
+
+    public func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    { false }
 
     public func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction)
         -> UIAction?

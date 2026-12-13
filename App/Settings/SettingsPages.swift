@@ -19,7 +19,7 @@ protocol Service: Hashable, Identifiable {
 extension Source: Service {
     static let noun = "Source"
     static let about =
-        "A source is a service you run that iikb tells what you type. With Full Access on, each one gets the app’s bundle ID and the text of the field you’re typing in, never passwords or codes, and can answer with a hint above the keys. Tap a hint to hide it."
+        "A source is a service you run that Niv tells what you type. With Full Access on, each one gets the app’s bundle ID and the text of the field you’re typing in, never passwords or codes, and can answer with a hint above the keys. Tap a hint to hide it."
     static var saved: [Source] { SettingsModel.shared.sources }
     static func save(_ service: Source, replacing old: Source?) { SettingsModel.shared.save(service, replacing: old) }
     static func delete(_ service: Source) {
@@ -30,7 +30,7 @@ extension Source: Service {
 extension ChatAccount: Service {
     static let noun = "Extension"
     static let about =
-        "An extension is a service you run whose chats open from the keyboard’s menu. With Full Access on, iikb gets its chats from it and sends it what you write and the photos you attach there, nothing else you type."
+        "An extension is a service you run whose chats open from the keyboard’s menu. With Full Access on, Niv gets its chats from it and sends it what you write and the photos you attach there, nothing else you type."
     static var saved: [ChatAccount] { SettingsModel.shared.chatAccounts }
     static func save(_ service: ChatAccount, replacing old: ChatAccount?) {
         SettingsModel.shared.save(service, replacing: old)
@@ -108,7 +108,7 @@ private struct ServiceForm<Item: Service>: View {
             Column {
                 Box(
                     footer: problem
-                        ?? "iikb sends the token with each request, so the \(Item.noun.lowercased()) can tell it’s you."
+                        ?? "Niv sends the token with each request, so the \(Item.noun.lowercased()) can tell it’s you."
                 ) {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
@@ -156,7 +156,7 @@ struct SetupSteps: View {
 
     var body: some View {
         SetupStep(
-            id: "added", done: status.isAdded, title: LabL10n.text("Add iikb"),
+            id: "added", done: status.isAdded, title: LabL10n.text("Add Niv"),
             detail: LabL10n.text(
                 status.keyboardRegistered
                     ? "Keyboard detected on this device."
@@ -231,7 +231,7 @@ struct SetupPage: View {
                 SetupSteps()
             }
             Box {
-                ActionRow(title: LabL10n.text("Open iikb in Settings"), symbol: "arrow.up.forward") {
+                ActionRow(title: LabL10n.text("Open Niv in Settings"), symbol: "arrow.up.forward") {
                     AppStatus.openSettings()
                 }
             }
@@ -259,7 +259,7 @@ struct PrivacyPage: View {
                     systemImage: ThisDevice.symbol
                 ).labelStyle(.aligned).row()
                 Label(
-                    "iikb goes online to download its voice model, search GIFs, ask the App Store the names of apps you type in, and send the field’s text and app ID to sources you add.",
+                    "Niv goes online to download its voice model, search GIFs, ask the App Store the names of apps you type in, and send the field’s text and app ID to sources you add.",
                     systemImage: "network"
                 ).labelStyle(.aligned).row()
             }
@@ -267,7 +267,7 @@ struct PrivacyPage: View {
                 Box(
                     header: LabL10n.text("Backup"),
                     footer:
-                        "iikb sends what it keeps to your server each time it changes, and the server keeps every version, so a lost \(ThisDevice.name), a reinstall or a bug can’t take it."
+                        "Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost \(ThisDevice.name), a reinstall or a bug can’t take it."
                 ) {
                     switch backup {
                     case nil: RowText(title: LabL10n.text("Checking your server…")).row()
@@ -280,7 +280,7 @@ struct PrivacyPage: View {
                     case .unreachable:
                         RowText(
                             title: LabL10n.text("Can’t reach your server"),
-                            detail: "iikb sends what changed the next time it can."
+                            detail: "Niv sends what changed the next time it can."
                         ).row()
                     }
                 }
@@ -290,7 +290,7 @@ struct PrivacyPage: View {
             Box(
                 footer:
                     LabL10n.text(
-                        "iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays."
+                        "Niv forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays."
                     )
             ) {
                 ActionRow(title: LabL10n.text("Reset Learned Words and Taps"), role: .destructive) {
@@ -329,7 +329,7 @@ struct PrivacyPage: View {
             clipboard.reload()
         }
         .confirmationDialog(
-            "iikb will forget the words it learned and everything it learned about your taps.",
+            "Niv will forget the words it learned and everything it learned about your taps.",
             isPresented: $confirmsReset, titleVisibility: .visible
         ) {
             Button("Reset", role: .destructive) { MemoryStore.reset() }
@@ -362,7 +362,7 @@ struct AboutPage: View {
             HStack(spacing: 16) {
                 Mark(size: 64)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("iikb").font(.display(28)).tracking(-0.045 * 28)
+                    Text("Niv").font(.display(28)).tracking(-0.045 * 28)
                     Text(Self.version).foregroundStyle(Color.appSecondary)
                 }
             }

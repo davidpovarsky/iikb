@@ -10,10 +10,11 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     UICollectionViewDragDelegate
 {
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
     var onAllowPhotos: () -> Void = {}
     var onImportFiles: () -> Void = {}
-    var onCopied: (Int, Copied, UIImage?, ClipboardStore.ImagePayload?) -> Void = { _, _, _, _ in }
+    var onCopied: @MainActor (Int, Copied, UIImage?, NSItemProvider) -> Void = { _, _, _, _ in }
     private let shelf: MediaShelf
     private(set) var mode: MediaToolbarMode?
     private var theme = KeyboardTheme.lightCurrent
@@ -124,11 +125,16 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 grid.permissionAction = KeyboardL10n.text("Allow Photos")
                 grid.onAllow = { [weak self] in self?.onAllowPhotos() }
                 grid.onTap = { [weak self] asset in self?.copyPhoto(asset) }
-                grid.onDrag = { [weak self] asset in
-                    guard let self, self.fullAccess(), self.mode == .photos, self.window != nil, !self.isHidden
+                grid.canDragContent = { [weak self] in
+                    guard let self else { return false }
+                    return self.fullAccess() && self.canDragContent() && self.mode == .photos
+                }
+                grid.onDrag = { [weak self, weak grid] asset in
+                    guard let self, let grid, grid.allowsContentDrag
                     else { return [] }
                     self.cancelCopy()
-                    return MediaDragPayload.photo(asset).map { [UIDragItem(itemProvider: $0)] } ?? []
+                    return MediaDragPayload.photo(asset, canLoad: { [weak grid] in grid?.allowsContentDrag == true })
+                        .map { [UIDragItem(itemProvider: $0)] } ?? []
                 }
                 grid.onAvailability = { [weak self] available in
                     guard let self, self.mode == .photos else { return }
@@ -255,11 +261,12 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
             options: [
                 .localOnly: true, .expirationDate: Date.now.addingTimeInterval(600),
             ])
+        let change = UIPasteboard.general.changeCount
         let image = UTType(type)?.conforms(to: .image) == true
         let offer = Copied(text: image ? nil : name, kind: image ? .image : .file)
         let thumbnail = image ? ClipboardStore.thumbnail(data: data, side: 96) : nil
-        let payload = image ? ClipboardStore.ImagePayload(data: data, type: type) : nil
-        onCopied(UIPasteboard.general.changeCount, offer, thumbnail, payload)
+        let provider = MediaDragPayload.copied(data, type: type, name: name)
+        onCopied(change, offer, thumbnail, provider)
         UIAccessibility.post(
             notification: .announcement,
             argument: KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V."))
@@ -322,7 +329,8 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         _ collectionView: UICollectionView, itemsForBeginning session: UIDragSession,
         at indexPath: IndexPath
     ) -> [UIDragItem] {
-        guard fullAccess(), mode == .files, window != nil, !isHidden, entries.indices.contains(indexPath.item)
+        guard fullAccess(), canDragContent(), mode == .files, window != nil, !isHidden,
+            entries.indices.contains(indexPath.item)
         else { return [] }
         cancelCopy()
         return [UIDragItem(itemProvider: MediaDragPayload.file(entries[indexPath.item], shelf: shelf))]
