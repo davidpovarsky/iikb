@@ -1,0 +1,314 @@
+{
+  "schema": "niv-installed-ab/1",
+  "fixtureSchema": "niv-installed-ab-fixture/1",
+  "preflightSchema": "niv-installed-ab-preflight/1",
+  "description": "One foreground host instance, one stream and one cold or warm pass per run. Both variants use the same frozen fixture. JSONL is emitted as NIV_AB_JSON|<JSON> and as a complete XCTest attachment.",
+  "fixture": {
+    "schema": "niv-installed-ab-fixture/1",
+    "fixtureID": "example-en",
+    "split": "development",
+    "segmentID": "example-en-01",
+    "domain": "english",
+    "language": "en",
+    "hebrewMode": "off",
+    "expectedText": "a ",
+    "plannedActions": [
+      {
+        "actionID": "a0001",
+        "kind": "key",
+        "value": "a",
+        "tokenIndex": 0
+      },
+      {
+        "actionID": "a0002",
+        "kind": "space",
+        "value": " ",
+        "tokenIndex": 0
+      }
+    ],
+    "plannedObservations": [
+      {
+        "eventID": "o0001",
+        "actionID": "a0001",
+        "when": "before",
+        "tokenIndex": 0,
+        "mode": "next",
+        "typedPrefix": "",
+        "target": "a"
+      },
+      {
+        "eventID": "o0002",
+        "actionID": "a0002",
+        "when": "after",
+        "tokenIndex": 0,
+        "mode": "commit",
+        "typedPrefix": "a",
+        "target": "a"
+      }
+    ],
+    "referenceKeystrokes": 2
+  },
+  "preflight": {
+    "schema": "niv-installed-ab-preflight/1",
+    "status": "verified",
+    "runID": "opaque-run-id",
+    "keyboard": "apple|niv",
+    "phase": "cold|warm",
+    "fixtureID": "example-en",
+    "fixtureSHA256": "64hex",
+    "sourceSHA": "40hex",
+    "sourceRole": "niv-source|qa-harness-source",
+    "buildNumber": "...",
+    "appBinarySHA256": "64hex",
+    "extensionBinarySHA256": "64hex for Niv; null for Apple",
+    "hostAppBinarySHA256": "64hex",
+    "hostInstanceID": "UUID from the actual foreground QA host",
+    "qaBundleIdentifier": "com.itorah.niv.qa.quicktype",
+    "deviceUDID": "actual dedicated simulator UDID",
+    "deviceType": "actual identical iPad model",
+    "osVersion": "...",
+    "osBuild": "...",
+    "verifiedAtEpochMs": 0,
+    "hostKeyboardShownAtEpochMs": 0,
+    "isolatedSyntheticDevice": true,
+    "containsPersonalData": false,
+    "settingsVerified": true,
+    "settingsEvidenceSHA256": "64hex",
+    "settings": {
+      "autocorrection": true,
+      "autocapitalization": false,
+      "predictive": true,
+      "cloudEnabled": false,
+      "sessionLog": false
+    },
+    "language": "he|en",
+    "hebrewMode": "modern|mixed|sacred|off",
+    "fullAccess": {
+      "verified": true,
+      "receiptSHA256": "64hex",
+      "atEpochMs": 0,
+      "extensionAppearanceEpochMs": 0,
+      "fullAccess": true,
+      "groupAvailable": true
+    },
+    "learning": {
+      "state": "cold|warm",
+      "resetVerified": true,
+      "resetEvidenceSHA256": "64hex",
+      "resetAtEpochMs": 0,
+      "previousRunID": null,
+      "previousTerminalSHA256": null,
+      "previousStatus": null,
+      "previousFixtureSHA256": null
+    },
+    "defaultSelectionSemanticsVerified": false,
+    "defaultSelectionEvidenceSHA256": null,
+    "notes": "fullAccess is null for Apple. Warm requires previousRunID, previousTerminalSHA256, previousStatus=complete and previousFixtureSHA256 matching this fixture; reset evidence remains the original cold reset. Apple sourceSHA/sourceRole identify the QA harness, never proprietary Apple source; buildNumber and osBuild identify the Apple implementation. appBinarySHA256 is Niv app for Niv and QA host for Apple; hostAppBinarySHA256 always identifies the QA host. notes is schema explanation, not emitted. Focus request precedes keyboard didShow; FullAccess appearance must be at or after focus request, not after didShow. Receipt at must be at or after appearance and no later than verifiedAt. Host receipt binds both focus and didShow timestamps.",
+    "hostFocusRequestedAtEpochMs": 0
+  },
+  "recordTypes": {
+    "header": {
+      "recordType": "header",
+      "schema": "niv-installed-ab/1",
+      "runID": "opaque-run-id",
+      "keyboard": "apple|niv",
+      "phase": "cold|warm",
+      "fixtureID": "...",
+      "fixtureSHA256": "...",
+      "segmentID": "...",
+      "split": "development|confirmation",
+      "domain": "modern|mixed|torah|english",
+      "language": "he|en",
+      "hebrewMode": "modern|mixed|sacred|off",
+      "sourceSHA": "40hex",
+      "sourceRole": "niv-source|qa-harness-source",
+      "buildNumber": "...",
+      "appBinarySHA256": "64hex",
+      "extensionBinarySHA256": "64hex|null",
+      "hostAppBinarySHA256": "64hex",
+      "deviceUDID": "...",
+      "deviceType": "...",
+      "osVersion": "...",
+      "osBuild": "...",
+      "hostInstanceID": "...",
+      "settings": {
+        "autocorrection": true,
+        "autocapitalization": false,
+        "predictive": true,
+        "cloudEnabled": false,
+        "sessionLog": false
+      },
+      "preflight": "Complete verified input object is retained here. See README for external receipt gates.",
+      "ordering": {
+        "kind": "visual-left-to-right",
+        "rankVerified": false,
+        "defaultSelectionSemanticsVerified": false
+      },
+      "plannedActionCount": 2,
+      "plannedObservationCount": 2,
+      "startedEpochMs": 0,
+      "startedNs": 0,
+      "latencyDefinition": "Input-end to first snapshot end in the final identical AX suffix after sampling the full1500ms start budget. The final synchronous AX call may overrun; report it explicitly. UI/AX interval-censored observation, not engine time; updates beyond the observation window remain unknown.",
+      "referenceKeystrokes": 2
+    },
+    "action": {
+      "recordType": "action",
+      "schema": "niv-installed-ab/1",
+      "runID": "...",
+      "segmentID": "...",
+      "phase": "cold|warm",
+      "actionID": "a0001",
+      "tokenIndex": 0,
+      "kind": "key|space|delete|pick",
+      "value": "a",
+      "inputStartNs": 0,
+      "inputEndNs": 0,
+      "beforeText": "",
+      "afterText": "a",
+      "status": "performed",
+      "keyIdentifier": "actual AX identifier",
+      "keyLabel": "actual AX label",
+      "keyFrame": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "pickedCandidate": null
+    },
+    "observation": {
+      "recordType": "observation",
+      "schema": "niv-installed-ab/1",
+      "runID": "...",
+      "segmentID": "...",
+      "phase": "cold|warm",
+      "eventID": "o0001",
+      "actionID": "a0001",
+      "when": "before|after",
+      "tokenIndex": 0,
+      "mode": "next|prefix|typo|commit",
+      "target": "a",
+      "typedPrefix": "",
+      "captureStatus": "observed|unavailable|unstable|ambiguous",
+      "inputStartNs": 0,
+      "inputEndNs": 0,
+      "snapshotStartNs": 0,
+      "snapshotEndNs": 0,
+      "stableObservedAtNs": 0,
+      "observedField": "",
+      "candidates": [],
+      "defaultSelectedText": null,
+      "defaultSelectedProvenance": null,
+      "samples": [
+        {
+          "startNs": 0,
+          "endNs": 0,
+          "observedField": "",
+          "captureStatus": "observed",
+          "candidates": [],
+          "defaultSelectedText": null,
+          "barStructure": {
+            "kind": "apple-prediction-buttons|niv-known-slots",
+            "containerIdentifier": "actual identifier or niv-known-three-slots",
+            "containerRawLabel": "actual container AX label; empty for synthesized Niv slot union",
+            "containerFrame": {
+              "x": 0,
+              "y": 0,
+              "width": 1,
+              "height": 1
+            },
+            "buttonCount": 3,
+            "nodes": [
+              {
+                "elementType": 0,
+                "identifier": "actual AX identifier",
+                "rawLabel": "actual AX label",
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1,
+                  "height": 1
+                },
+                "enabled": false,
+                "isCandidateSlot": true
+              }
+            ],
+            "emptyBasis": "null or recognized-disabled-empty-slots"
+          }
+        }
+      ],
+      "error": null,
+      "candidateShape": {
+        "text": "...",
+        "rawLabel": "...",
+        "kind": "candidate|literal|unknown",
+        "identifier": "...",
+        "visualSlot": 0,
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rank": null,
+        "selected": false,
+        "enabled": true
+      },
+      "notes": "candidateShape and notes describe the schema and are not emitted. Commit rows have successful field snapshots, candidates=[], samples=[], stableObservedAtNs=null; exclude them from bar/latency metrics. Failed captures emit null timing/default fields and cannot become a valid paired comparison. inputCause=initial only before any real key action; retain its ranking observation but exclude it from latency. Disabled slots remain raw and are excluded from selectable-hit metrics without shifting any fourth slot into view. defaultSelectedProvenance when nonnull is {kind:AX.isSelected-with-external-default-semantics-proof,evidenceSHA256:64hex}; pickedCandidate in action is null or the selected text. referenceKeystrokes is the frozen number of physical taps in the correct manual typing baseline, including spaces and any required shift/mode taps; our lower-case/plain-Hebrew fixtures need no shift or mode taps. Negative saved count represents extra input cost. Current field token is required to equal typedPrefix for prefix/typo, and next requires an empty field or trailing space. Every successful noncommit sample and its final observation retain barStructure. nodes excludes the Apple container and includes all its descendants. Niv nodes are the three known slots. buttonCount equals number of isCandidateSlot=true nodes. Apple requires1..3 visible button slots; Niv requires three exact known IDs. Zero recognized Apple button nodes is unavailable, never observed empty. Blank enabled slots are ambiguous. Empty candidates are valid only when emptyBasis=recognized-disabled-empty-slots, all known slots are disabled/blank and, for Apple, every descendant rawLabel is blank. All window fields and barStructure are null for commit. Full-window sampling starts each AX call before windowDeadlineNs=windowStartNs+budgetNs; budgetNs must equal1500000000. Samples span the deadline: the final synchronous call may return after it, but no call starts at/after it. windowEndNs is actual loop exit, at or after final sample end. overrunNs=max(0,final sample.endNs-windowDeadlineNs). If a processing gap leaves final sample.endNs before deadline, fail rather than issue a late call. Require final identical suffix of at least two samples, equal by observedField+candidates+defaultSelectedText+barStructure; stableObservedAtNs=first suffix sample.endNs. Keep all earlier samples including early equal pairs followed by changes. This finite window cannot prove no later changes. For every observed Apple sample, each nonempty rawLabel on a non-slot descendant must exactly match a recognized candidate-slot rawLabel; otherwise reject partial/unrecognized AX structure even when some button candidates were found.",
+      "inputCause": "initial|action",
+      "windowStartNs": 0,
+      "windowDeadlineNs": 0,
+      "windowEndNs": 0,
+      "budgetNs": 1500000000,
+      "overrunNs": 0,
+      "barStructure": {
+        "kind": "apple-prediction-buttons|niv-known-slots",
+        "containerIdentifier": "actual identifier or niv-known-three-slots",
+        "containerRawLabel": "actual container AX label; empty for synthesized Niv slot union",
+        "containerFrame": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "buttonCount": 3,
+        "nodes": [
+          {
+            "elementType": 0,
+            "identifier": "actual AX identifier",
+            "rawLabel": "actual AX label",
+            "frame": {
+              "x": 0,
+              "y": 0,
+              "width": 1,
+              "height": 1
+            },
+            "enabled": false,
+            "isCandidateSlot": true
+          }
+        ],
+        "emptyBasis": "null or recognized-disabled-empty-slots"
+      }
+    },
+    "terminal": {
+      "recordType": "terminal",
+      "schema": "niv-installed-ab/1",
+      "runID": "...",
+      "segmentID": "...",
+      "phase": "cold|warm",
+      "status": "complete|failed",
+      "actionCount": 2,
+      "observationCount": 2,
+      "actualText": "a ",
+      "expectedText": "a ",
+      "endedNs": 0,
+      "error": null
+    }
+  },
+  "coverage": "Exactly one header, one terminal, one action for every plannedAction actionID in order, and one observation for every plannedObservation eventID in execution order. No duplicates, missing records, unknown records or extra IDs. Complete means collection complete, never parity.",
+  "top1": "Unavailable unless a nonliteral candidate has explicit selected=true AND header.preflight.defaultSelectionSemanticsVerified=true AND a nonempty verified source evidence hash. Visual slot zero is not rank one.",
+  "top3": "Displayed-set metric over the observed first three visual slots, excluding confirmed literals. Unknown Niv kind is retained; fixture prefix/typo observations guarantee target != typedPrefix so a literal cannot create a target hit. Report that restriction and reject ambiguity when it is absent. Disabled candidates are excluded, and visualSlot must remain in 0..2. For an empty Apple candidate set require the explicit recognized disabled empty-slot structure; an empty result from filtering unknown descendants is invalid.",
+  "pairedGates": "Identical fixture hash, planned coverage, phase, domain, language, deviceType, osVersion and canonical settings; different dedicated deviceUDIDs; preflight verified status; complete terminal; exact typed input action sequence. Source/build identities remain distinct and explicit.",
+  "learning": "Compare cold vs warm only with original reset evidence and a verified preceding complete cold pass recorded in warm preflight. Same frozen stream repeated on the same dedicated variant device; this is within-stream adaptation, not held-out generalization. previousTerminalSHA256 hashes the original raw terminal JSON UTF-8 bytes without NIV_AB_JSON prefix or newline, never JSON reserialization.",
+  "confirmation": "The engine editor does not inspect confirmation fixture or raw observations while tuning. Collector/scorer may consume it mechanically and return aggregate results. Do not change its hash after freeze."
+}

@@ -1,0 +1,929 @@
+path	category	comparison	object	mode	bytes
+.claude/skills/verify/SKILL.md	תיעוד וראיות	נתיב משותף שהשתנה	a387cf3f417eca305f0984b782e221e213785e6f	100644	7932
+.claude/skills/verify/features/README.md	תיעוד וראיות	זהה למקור	89966fb1d03adb0c495fe297d26e3186a984d4fa	100644	1459
+.claude/skills/verify/features/autocorrect.md	תיעוד וראיות	נתיב משותף שהשתנה	31d6b9e7441744b38f4b01d58eafdcb297740456	100644	1019
+.claude/skills/verify/features/clipboard-tab.md	תיעוד וראיות	זהה למקור	7f8b8c594fde7cf98f63cb84ff5ccb5b998eabe5	100644	1245
+.claude/skills/verify/features/duo.md	תיעוד וראיות	זהה למקור	d0030ef64b460d49f5d1e22bf5edbb779b19093a	100644	1719
+.claude/skills/verify/features/emoji.md	תיעוד וראיות	נתיב משותף שהשתנה	54e66622a827fb05b081f085e43e67acdc61c78c	100644	2123
+.claude/skills/verify/features/every-tap-lands.md	תיעוד וראיות	נתיב משותף שהשתנה	eb2228bcdd09ba336bf752028d578cee9a795c25	100644	1052
+.claude/skills/verify/features/haptics.md	תיעוד וראיות	זהה למקור	d060672a7a4ea00de2c19d6cf8e1ca64e55431a9	100644	1015
+.claude/skills/verify/features/panels.md	תיעוד וראיות	נתיב משותף שהשתנה	7a3ab39f4ece54071b3efb3a6b258548a5631947	100644	1829
+.claude/skills/verify/features/settings.md	תיעוד וראיות	נתיב משותף שהשתנה	ff1cc93e0ab778b928a41292bb491b0160c4cac1	100644	1775
+.claude/skills/verify/features/snippets.md	תיעוד וראיות	נתיב משותף שהשתנה	5b2f92d12dc23a6bdc3e480ffd66cedae2b708cd	100644	1561
+.claude/skills/verify/features/sources.md	תיעוד וראיות	זהה למקור	efe3ebb02757fc2ecb73c79a2889f103fcd15d36	100644	861
+.claude/skills/verify/features/split.md	תיעוד וראיות	זהה למקור	b13776fd8272e2dbf3c00fd3116e52e6e9a0bf15	100644	780
+.claude/skills/verify/features/themes.md	תיעוד וראיות	זהה למקור	5ba8ed0231d6f9d71fb73ecd7942ab3e715f4027	100644	1096
+.claude/skills/verify/features/transcripts.md	תיעוד וראיות	זהה למקור	64ab4debfbaedd25c0d1d0a8464d54abab6ee6b8	100644	1972
+.claude/skills/verify/features/typing.md	תיעוד וראיות	נתיב משותף שהשתנה	bc928b3329a85b342e720b01b9ae638983ace0f1	100644	1484
+.claude/skills/verify/features/voice.md	תיעוד וראיות	נתיב משותף שהשתנה	31cdff72654840adea8d590908dc69e0334e3f5c	100644	2634
+.claude/skills/verify/features/writing-style.md	תיעוד וראיות	זהה למקור	035095c3c2fb57301814ccd4dda9575eb0c47a26	100644	1891
+.claude/skills/verify/features/your-taps.md	תיעוד וראיות	זהה למקור	8f74659e41928a3fb560d79504d7cddf1d6b4a55	100644	2073
+.git-blame-ignore-revs	אחר	זהה למקור	7b513646b8084a07e08219b782fdadce6072e923	100644	76
+.github/actions/mac/action.yml	בנייה וכלים	נתיב משותף שהשתנה	fc2bf153a1fa1bd54225cb9a845e96e27afd327d	100644	1402
+.github/workflows/android-proof.yml	בנייה וכלים	זהה למקור	862c9dfa7774f67ab77998b38387dba67f7c55a7	100644	1367
+.github/workflows/beta.yml	בנייה וכלים	זהה למקור	14cc7cfce26f71cfe509910c500672b3f0f52870	100644	769
+.github/workflows/check.yml	בנייה וכלים	זהה למקור	83a67c9b9c25424ee34493147b8b4dd06f374f3a	100644	640
+.github/workflows/eval.yml	בנייה וכלים	נתיב משותף שהשתנה	f35ffa21fe281f489794d3eaf7c2582622cab559	100644	1179
+.github/workflows/screens.yml	בנייה וכלים	נתיב משותף שהשתנה	61cf86e99fb11cf3116078d76b314c60929b6e76	100644	5663
+.github/workflows/shots.yml	בנייה וכלים	נתיב משותף שהשתנה	963879aa58fcfc1dd7eb29aa600e38137d95a7a2	100644	585
+.github/workflows/sim.yml	בנייה וכלים	נתיב משותף שהשתנה	72e796223551f7cf88e0dd3528b20d5a5cc35f27	100644	3053
+.gitignore	אחר	נתיב משותף שהשתנה	915594be0ba2f498d0c4f65587a322bf328255ea	100644	413
+.oxfmtrc.json	אחר	זהה למקור	314384e9bc10d8a74ae6eb5c4b6ae65b74a572ad	100644	238
+.swift-format	אחר	זהה למקור	e530a4fda9ce2c29fbd9c4d46ca134930ac9a1f5	100644	2815
+AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	a31eb700509efd54ce74b27f1ebc28495fa9d5ae	100644	3149
+ARCHITECTURE-proposal.md	תיעוד וראיות	זהה למקור	6b793a98fe6b0853c5ab13eba30c8c5c914775a9	100644	13211
+App/AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	565791ac70f533ece98f495c002a8df4eae394fa	100644	7499
+App/AppBackup.swift	מימוש נוסף	זהה למקור	8e59ce851268d3daa3f72b118275be64198f1af4	100644	1236
+App/AppDelegate.swift	מימוש נוסף	נתיב משותף שהשתנה	abaf99c9a68cdba87b372d51e44d9ea92a6a558b	100644	13338
+App/AppName.swift	מימוש נוסף	זהה למקור	55afd9ccd6a943ad577b5f61118557c31c1f9b74	100644	3264
+App/AppStatus.swift	מימוש נוסף	זהה למקור	0ced2d345b76727e687b3e8f67ffcb7925efaee3	100644	3117
+App/Assets.xcassets/AppIcon.appiconset/Contents.json	משאבים ותרגום	זהה למקור	a657e33672a3bdcb5b027d380916870f236af0e1	100644	208
+App/Assets.xcassets/AppIcon.appiconset/icon.png	משאבים ותרגום	זהה למקור	a8b593ac4817337daf2e60b7d794e4763e1d002e	100644	18210
+App/Assets.xcassets/Contents.json	משאבים ותרגום	זהה למקור	73c00596a7fca3f3d4bdd64053b69d86745f9e10	100644	63
+App/Clipboard/ClipboardPage.swift	מסכים ותצוגה	זהה למקור	368ea49c60c19e1a5975f718e4d6ca7e0f0ba093	100644	23866
+App/Design/Components.swift	רכיבי ממשק	זהה למקור	2615ebd238d01e9da1129558fbe65e6569ae332b	100644	23083
+App/Design/CopyButton.swift	רכיבי ממשק	זהה למקור	4198df8f48ae584ed8030d2e8833fa52ecfa1de7	100644	4390
+App/Design/DownloadRow.swift	רכיבי ממשק	זהה למקור	634da83cf4a48af47f7cb7524a75848fc327a77b	100644	5319
+App/Design/OrderRows.swift	רכיבי ממשק	זהה למקור	59cacd0e557c3cb1537ebd610916ba251fab9e54	100644	4431
+App/Design/SlotText.swift	רכיבי ממשק	זהה למקור	71c66ad2493dc1a96f87bdca741c4a769aab5877	100644	5277
+App/Design/Style.swift	רכיבי ממשק	זהה למקור	555ecd146431d43701d62b1704e1e4eb20171058	100644	6173
+App/Dictionary/VocabularyView.swift	מסכים ותצוגה	זהה למקור	ff91e89a02288431339eee8ced3dc555cf53d3f1	100644	5402
+App/Dictionary/VoiceVocabulary.swift	מימוש נוסף	נתיב משותף שהשתנה	17644fd13a92aa330213791aa48b0dc37c1dacb5	100644	842
+App/Home/HomeViewController.swift	מצב ובקרים	זהה למקור	5e545c801f4852da54349ad0efed75207f06437b	100644	14296
+App/LaunchOptions.swift	מימוש נוסף	נתיב משותף שהשתנה	83a772e002e7aabc4fcf3420c5154eb3c23ee105	100644	10326
+App/PrivacyInfo.xcprivacy	אחר	זהה למקור	5704beda8f6061dddefc74c325dba37bc5fdce4f	100644	598
+App/RankingProbe.swift	מימוש נוסף	זהה למקור	3fe0a4eb6821eb10d3c72b06022edb21602fb78e	100644	5020
+App/Settings.bundle/Feedback.plist	בנייה וכלים	זהה למקור	8447bc41168688bdb301446a9eedb94eb6ea8407	100644	1797
+App/Settings.bundle/Keys.plist	בנייה וכלים	זהה למקור	f0b8aea328a323acd1b83d6c085c325617f7bb7e	100644	5835
+App/Settings.bundle/Root.plist	בנייה וכלים	זהה למקור	6f90ca46d4a214fe75e870d999723f5d38074491	100644	1438
+App/Settings.bundle/Theme.plist	בנייה וכלים	זהה למקור	5f111340340616d846948f0842d0272e16470f3c	100644	1676
+App/Settings.bundle/Typing.plist	בנייה וכלים	זהה למקור	b5c8632b7e0b9d41ea34bd5471c03672fdb7e6d6	100644	3443
+App/Settings.bundle/Voice.plist	בנייה וכלים	זהה למקור	22a08025497aa49567066462ee50a009622757a6	100644	3996
+App/Settings/ChangelogPage.swift	מסכים ותצוגה	זהה למקור	0d5e8a7b7a76331774ba87347cec7d09addee75a	100644	2772
+App/Settings/CustomKeysSettings.swift	מימוש נוסף	נתיב משותף שהשתנה	bbdf7e623ad43284c5d330a0758727802ca59e8c	100644	6203
+App/Settings/KeyboardSettingsPages.swift	מסכים ותצוגה	נתיב משותף שהשתנה	a5dd978a37942be569cd01b50d8cfa7399e26eb8	100644	30285
+App/Settings/LanguageDownloads.swift	מימוש נוסף	זהה למקור	ebdceaa55766991f9db426086a28469db589f7f4	100644	3376
+App/Settings/LanguageSettings.swift	מימוש נוסף	זהה למקור	0c1cd737021790a9bc03aaf32324b7785a65c69d	100644	3962
+App/Settings/SettingsPage.swift	מסכים ותצוגה	נתיב משותף שהשתנה	617dd8c63d1446a0d0c7f6ebf5755d94dbd4f45f	100644	9215
+App/Settings/SettingsPages.swift	מסכים ותצוגה	נתיב משותף שהשתנה	10a287dbfdc5cb2ce5df6b2b3696e4418699a6c9	100644	16581
+App/Settings/TypingLogBox.swift	מימוש נוסף	זהה למקור	2c780449a903e9b6b4150b78d95871caa5c3f521	100644	2088
+App/Settings/VoiceSettingsPages.swift	מסכים ותצוגה	נתיב משותף שהשתנה	af512fcbc06c73937f62ec0f1736b1b749fe67b7	100644	11906
+App/Settings/changelog.tsv	אחר	נתיב משותף שהשתנה	52ca329dab74d8bf6d287d4839745337baa2382e	100644	2057
+App/Snippets/QuicklinksPage.swift	מסכים ותצוגה	זהה למקור	c7a8276e7a631eed32a20f913c4ff0b6c866eeaa	100644	6300
+App/Snippets/SnippetsPage.swift	מסכים ותצוגה	זהה למקור	f503767856ad37fb66b1b9ac2e768cc18fcad04d	100644	13078
+App/Snippets/TemplateField.swift	מימוש נוסף	זהה למקור	b88424276c2c35d1240b32466abe8bf606c53ae4	100644	9325
+App/Stats/Activity.swift	מימוש נוסף	זהה למקור	b9ec1dc1ca853f9b2bc811e9f6c55f773f84b25a	100644	5186
+App/Stats/AddComputer.swift	מימוש נוסף	זהה למקור	202d8dd042c8fe896c51a581a1cf8fe6bd7d3718	100644	2675
+App/Stats/Computers.swift	מימוש נוסף	זהה למקור	73a3a87d94142cfd4af933093e1027cc82bfefa1	100644	4960
+App/Stats/KeystrokeStats.swift	מימוש נוסף	זהה למקור	114adbfea7819de9c46f7d301db2e368579ade95	100644	2857
+App/Stats/Overview.swift	מסכים ותצוגה	זהה למקור	ea8d1c9b6b03eb27dac0378397018560cf81d814	100644	44703
+App/Stats/StatsPage.swift	מסכים ותצוגה	זהה למקור	cc4e27a6c66d90140cfd8ffc90df6c1e61b0d4f0	100644	8517
+App/Stats/StatsSections.swift	רכיבי ממשק	זהה למקור	d8f71118c770839412b9e01251bc1699317d3e81	100644	14241
+App/Stats/TapsPage.swift	מסכים ותצוגה	זהה למקור	f34190c30cc9e4d828763291eb16a1d79c8b1d52	100644	36280
+App/Transcripts/RecordingPlayer.swift	מימוש נוסף	זהה למקור	6eb2815ca971a78c08ae9c4c96bfa04241caf23c	100644	1601
+App/Transcripts/RecordingShare.swift	מימוש נוסף	זהה למקור	c7ea22c542468d07710c9f85b4f9f81517683550	100644	2762
+App/Transcripts/TranscribeAgain.swift	מימוש נוסף	נתיב משותף שהשתנה	96a50bca1df2267329cb58f502dd8fff64dd1ffb	100644	5330
+App/Transcripts/Transcripts.swift	מימוש נוסף	נתיב משותף שהשתנה	82f74cb379d73912f1cd3c964586a54079aadf56	100644	19486
+App/Transcripts/TranscriptsPage.swift	מסכים ותצוגה	זהה למקור	7dc0f7c711325e93245bac6738637a032663cf0d	100644	18501
+App/UpdateToast.swift	מימוש נוסף	זהה למקור	714b3d25dd943c2eac4f30d7771af03185327a64	100644	5551
+App/Voice/AGENTS.md	תיעוד וראיות	זהה למקור	fc56dbf294aef03cc702ad5df273b28cd6c82e80	100644	7794
+App/Voice/DictationBar.swift	מימוש נוסף	זהה למקור	6c9eed5816a83017b10d4a281232fc707f9bb893	100644	7105
+App/Voice/DictationStyle+App.swift	רכיבי ממשק	נתיב משותף שהשתנה	c9a20f394f94294d0ea4b24180a423dfb878795e	100644	2376
+App/Voice/HostApp.swift	מימוש נוסף	זהה למקור	d3f9435a084122f0782374918c38ae7db433845a	100644	2778
+App/Voice/JudgeProbe.swift	מימוש נוסף	זהה למקור	1ab849fe7198673f35f080ac299b0f8175fb59e1	100644	4822
+App/Voice/Listener.swift	מימוש נוסף	נתיב משותף שהשתנה	d0a7ca63bed313c587b866a0899916258c6e1127	100644	16627
+App/Voice/MicSwitch.swift	מימוש נוסף	נתיב משותף שהשתנה	8d1b8afb21bb1bc88b75a23306d813d571d26524	100644	3308
+App/Voice/VoiceLog.swift	מימוש נוסף	זהה למקור	d1183eb37af2627e9195c270c92cc94887661371	100644	1597
+App/iikb.entitlements	בנייה וכלים	זהה למקור	c5748275f02e75dd209c1dd5b5af8a9052255130	100644	299
+Config/Signing.xcconfig	בנייה וכלים	זהה למקור	ba8d65f9efc8b86a87ab5e8cb945fea6b8a1612b	100644	138
+Config/xtool/Controls-Info.plist	בנייה וכלים	זהה למקור	c9f638f59ba5b03715e88505aa2b30b96e912f6e	100644	429
+Config/xtool/Keyboard-Info.plist	בנייה וכלים	זהה למקור	5493bb51b5250318b9c9ca93a18735b37f674425	100644	976
+Config/xtool/iikb-Info.plist	בנייה וכלים	זהה למקור	122652d81c2c97df2261a91c9230e899a952483f	100644	1798
+Controls/Controls.entitlements	בנייה וכלים	זהה למקור	c5748275f02e75dd209c1dd5b5af8a9052255130	100644	299
+Controls/Metadata.appintents/extract.actionsdata	אחר	זהה למקור	574016311d602260f0c57c4497414880b46de51e	100644	1593
+Controls/Metadata.appintents/version.json	אחר	זהה למקור	dfb6bc80a5bd52f45c5641380aa8ae17d7aeb0bd	100644	53
+Controls/MicControl.swift	רכיבי ממשק	זהה למקור	ec0e4437b3d73900538e42f1dc6197c9f8f2fe43	100644	2469
+Keyboard/Keyboard.entitlements	בנייה וכלים	זהה למקור	c5748275f02e75dd209c1dd5b5af8a9052255130	100644	299
+Keyboard/KeyboardViewController.swift	מצב ובקרים	זהה למקור	69dfebf560362033e16d4d188732997e6583c360	100644	87
+Keyboard/PrivacyInfo.xcprivacy	אחר	זהה למקור	e08a130bce319577ff33577af8aa04e4ff1b87c2	100644	373
+LICENSE	אחר	זהה למקור	725df33d9446f6783c7b1f7f8259817dd81505e8	100644	1071
+PROGRESS.md	תיעוד וראיות	זהה למקור	9468f9ab16cc39cdaec3ef9275bc47430e8e9f5b	100644	90046
+Package.resolved	בנייה וכלים	זהה למקור	93b576819bdb3ed5ebdcd7130a3ff59001d35478	100644	397
+Package.swift	בנייה וכלים	נתיב משותף שהשתנה	9aa6ae75ed268c7074cd71ed8870b680cad39883	100644	2351
+Packages/KeyboardModules/Examples/MinimalKeyboard/KeyboardViewController.swift	מצב ובקרים	זהה למקור	4fedbc84ed87e6e8327134400739d38f894dfa69	100644	12096
+Packages/KeyboardModules/Package.swift	בנייה וכלים	נתיב משותף שהשתנה	21a6d625c0c5ef4d83a604ea6efe536bbd386adf	100644	3725
+Packages/KeyboardModules/Sources/FullKeyboard/AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	8c5e43a9b143193b4044234a72858fc34db4c9e7	100644	11961
+Packages/KeyboardModules/Sources/FullKeyboard/ChatPanel.swift	מסכים ותצוגה	נתיב משותף שהשתנה	65c23f696ae129c7c4d3ebf1d0dadfa560531504	100644	12013
+Packages/KeyboardModules/Sources/FullKeyboard/ChatPhotos.swift	מימוש נוסף	נתיב משותף שהשתנה	7f440e1ca545ed69e022a0a93f1c509f0edc299f	100644	14733
+Packages/KeyboardModules/Sources/FullKeyboard/ChatSeen.swift	מימוש נוסף	זהה למקור	605051fe1cd192d1fa6ea27473b5299208675e0f	100644	1613
+Packages/KeyboardModules/Sources/FullKeyboard/Chats.swift	מימוש נוסף	נתיב משותף שהשתנה	35ade074378dd765062bf68b088789eaf919358a	100644	15701
+Packages/KeyboardModules/Sources/FullKeyboard/ClipPreview.swift	מסכים ותצוגה	זהה למקור	0063c20772b2f44c9974d04fa93fcaf0b540661d	100644	3930
+Packages/KeyboardModules/Sources/FullKeyboard/ClipTitle.swift	מימוש נוסף	זהה למקור	c5fb538476d13a331c5f13177080a3499391beae	100644	6365
+Packages/KeyboardModules/Sources/FullKeyboard/ClipboardPanel.swift	מסכים ותצוגה	נתיב משותף שהשתנה	7907f911e80c2bcb466959e3bb5226d81e150e15	100644	27153
+Packages/KeyboardModules/Sources/FullKeyboard/FieldLines.swift	מימוש נוסף	זהה למקור	1071f79a3fc2a8c4ba4c5c0ff5abcbb57dd4ac60	100644	11749
+Packages/KeyboardModules/Sources/FullKeyboard/FirstFrame.swift	מימוש נוסף	זהה למקור	0e3b859d2ac9ffcc16ad1262185d6025270a79bb	100644	1512
+Packages/KeyboardModules/Sources/FullKeyboard/FormPanel.swift	מסכים ותצוגה	זהה למקור	abd01ca7579640d5c50a3fe4fee9173dbd812a08	100644	5880
+Packages/KeyboardModules/Sources/FullKeyboard/FullKeyboardViewController.swift	מצב ובקרים	נתיב משותף שהשתנה	5b539e35ca666d4bb055b8809347e89cd8bcfc17	100644	67959
+Packages/KeyboardModules/Sources/FullKeyboard/GifPanel.swift	מסכים ותצוגה	זהה למקור	f1aeb3243bdd810ee98fbc05bc490778e98ae6f6	100644	13115
+Packages/KeyboardModules/Sources/FullKeyboard/KeyClicks.swift	מימוש נוסף	זהה למקור	044c9443b0e79e2be106451d9f1864dbd4d5346a	100644	1052
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardExtension.swift	מימוש נוסף	נתיב משותף שהשתנה	22578fd38d45fd76d63629fd959c2d22c7293ca6	100644	3173
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardHealth.swift	מימוש נוסף	זהה למקור	64cad0e9100ee47fab67e7c68c667ecb418450f1	100644	5612
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardHost.swift	שירותים וגישור	זהה למקור	e6b759b0ad2329f81cd12fe4ed5a0b95c68963e3	100644	5048
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardMemory.swift	מימוש נוסף	זהה למקור	9566087b3efbba7ba95fba21e30e98b37a50d406	100644	1766
+Packages/KeyboardModules/Sources/FullKeyboard/Klipy.swift	מימוש נוסף	זהה למקור	ce2a44e998cbdf9880d34d4e82393541e6a26ce5	100644	5842
+Packages/KeyboardModules/Sources/FullKeyboard/LocalDictation.swift	מימוש נוסף	נתיב משותף שהשתנה	abf2fc947e893848a4f42ba13335b3a29f14adfe	100644	37031
+Packages/KeyboardModules/Sources/FullKeyboard/LookStrip.swift	מימוש נוסף	זהה למקור	aa9579951acecbb7581f92e7d8cd9b04cc41e838	100644	5284
+Packages/KeyboardModules/Sources/FullKeyboard/MeasuredField.swift	מימוש נוסף	זהה למקור	faaf41162a42f93f6af15cdbdadfe7467a214a8e	100644	1610
+Packages/KeyboardModules/Sources/FullKeyboard/MenuView.swift	מסכים ותצוגה	נתיב משותף שהשתנה	3d7223506680a883c02b441e9434bcb0258a8cd0	100644	7692
+Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/README.md	תיעוד וראיות	זהה למקור	5a7c8b5bdacbb59fe5bfbc21f7b40d3564cf3be7	100644	181
+Packages/KeyboardModules/Sources/FullKeyboard/Resources/fields.json	משאבים ותרגום	זהה למקור	21488ec9dd3407a6cc79c83f91770ab597cf23b9	100644	1419
+Packages/KeyboardModules/Sources/FullKeyboard/RewritePanel.swift	מסכים ותצוגה	זהה למקור	9ea8d9fe84b2d80206c4325828844ae1c3040786	100644	4247
+Packages/KeyboardModules/Sources/FullKeyboard/SnippetsPanel.swift	מסכים ותצוגה	זהה למקור	66b31e35e192da903c948f3b0672f8c33d2b59a6	100644	9171
+Packages/KeyboardModules/Sources/FullKeyboard/Sources.swift	מימוש נוסף	זהה למקור	284ffffd93915ad1d913e815d4333ef8a2afae57	100644	3925
+Packages/KeyboardModules/Sources/FullKeyboard/TranscriptsPanel.swift	מסכים ותצוגה	זהה למקור	eeb463c7ead475a74670eaee7eef18eaaf738c05	100644	6193
+Packages/KeyboardModules/Sources/FullKeyboard/VoiceExtension.swift	מימוש נוסף	נתיב משותף שהשתנה	227504f51d6315847beb4f419a1477338d7c8e24	100644	8221
+Packages/KeyboardModules/Sources/KeyboardArbiter/KeyboardArbiter.c	מימוש נוסף	זהה למקור	bd3ed1393d4c0c7565feb291a610ae6fa4c444b3	100644	772
+Packages/KeyboardModules/Sources/KeyboardArbiter/include/KeyboardArbiter.h	מימוש נוסף	זהה למקור	df7444c1d641f5a19dae20f9f071d480ad64e050	100644	407
+Packages/KeyboardModules/Sources/KeyboardCore/AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	95b9273ad8cbf49685654ff73026efbd5375c4d5	100644	44769
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift	מימוש נוסף	זהה למקור	4c0adb792d9920c3df566d6da72a673c1b8eb96f	100644	4632
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/AppWords.swift	מימוש נוסף	נתיב משותף שהשתנה	8e0cef672cd2c189fe28ff63f9f4ddd73e95c8ea	100644	1906
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Bytes.swift	מימוש נוסף	זהה למקור	b6a56b31bf11ef38f2cae740f55f30686e8364a0	100644	1268
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	מימוש נוסף	זהה למקור	828064c68bf736d1a040e481c8fd80d77eb8468a	100644	347
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	מימוש נוסף	נתיב משותף שהשתנה	19a4c92e95b84c7d3b71e8a59262c4a29b3c64e6	100644	47966
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Decoder.swift	מימוש נוסף	זהה למקור	ce8c3e9086d7448a4b089be703e01e21899dadf7	100644	13200
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/KeyMap.swift	מימוש נוסף	זהה למקור	5404eda0ef095e7b260c9264fad9a252c6852296	100644	2598
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/LanguageModel.swift	מודלים וחוזים	זהה למקור	ddcd57664ca6e9ecd58836f8067132ed35b5acc3	100644	6522
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/LetterKeys.swift	מימוש נוסף	זהה למקור	7d7f9401664b8c89da85d3782590d1c7a173f95d	100644	3166
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Lexicon.swift	מימוש נוסף	זהה למקור	e1b7bce421ded59f85b84bcdbac0519c07529420	100644	10914
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Math.swift	מימוש נוסף	זהה למקור	a7e28612da6d8572f44e51c17c58c9c7a3e1aa12	100644	1449
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Network.swift	שירותים וגישור	זהה למקור	31195312241f6e73ca2e7b60fa29834e30f93c17	100644	13102
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Swipe.swift	מימוש נוסף	זהה למקור	9e25e147fe91580aa2448c3f57b16cc861e59908	100644	7124
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeKernels.swift	מימוש נוסף	זהה למקור	72ced2e2edd0b0b6cd0c1f089dd06dd6340a2445	100644	6769
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeLayout.swift	מסכים ותצוגה	זהה למקור	9915ab16750e293fbcc5d46f30be9337383f180f	100644	5668
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeMath.swift	מימוש נוסף	זהה למקור	d4256e34869fa5a9e4ad202cfd6251ab2dc17a9a	100644	2056
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeNetwork.swift	שירותים וגישור	זהה למקור	0090a50109eb2296240b7a5012d74890d00738f1	100644	13851
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeSearch.swift	מימוש נוסף	זהה למקור	43a3e42a3b0b315286c3b7e5bb61722f6f0f456a	100644	10661
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Tap.swift	מימוש נוסף	זהה למקור	823cac001481354780af5b187bf9de7c1dc607a0	100644	797
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/TouchModel.swift	מודלים וחוזים	זהה למקור	670a07c8412456ebb146ae1aba4a4a108dcfb694	100644	15806
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/TypingMemory.swift	מימוש נוסף	נתיב משותף שהשתנה	9e3a9f4c86a526ab2ea4268b7b68a12e6b6244d9	100644	5324
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Accent.swift	מימוש נוסף	זהה למקור	c937c4822de8aa65eac856aec38ef785c5797871	100644	1632
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Alternates.swift	מימוש נוסף	זהה למקור	67afb7c877cb5c27b14061cb07cb99b58e66c062	100644	3981
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/BarLayout.swift	מסכים ותצוגה	זהה למקור	2f7f1a5be4003c59c475566fdafb2b6b7133d491	100644	5545
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/CompactPadLayouts.swift	מסכים ותצוגה	זהה למקור	dbc37188b7fd6a8dc3765920a921c493e6b2e4ea	100644	4181
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Emoji.swift	מימוש נוסף	זהה למקור	4aa3e8f7c0fbb36f922c832eee854b174cb10512	100644	12689
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Key.swift	מימוש נוסף	זהה למקור	937cabe09e0553b3b9e30c2e8181d5f9a12a755e	100644	4350
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyFace.swift	מימוש נוסף	זהה למקור	1fd05047e571bc5b30501a9e861e6e92c77b1621	100644	5469
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyGrid.swift	מימוש נוסף	זהה למקור	1ee2c13d3f885ab34a4e90017ed293136aa220b3	100644	12014
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardGeometry.swift	מימוש נוסף	זהה למקור	2f1fd60b6e156d5e00ef64060b5def81b12ede4d	100644	1973
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardMetrics.swift	מימוש נוסף	זהה למקור	5620586f580b9f640825a033bd9b1baf01dc5883	100644	17569
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardTheme.swift	רכיבי ממשק	זהה למקור	7936c39ede70e95f4cf411a9eac3ac297b2d312b	100644	5664
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Language.swift	מימוש נוסף	זהה למקור	4755db95357b54d0b6788d5017642dbc55de530b	100644	5467
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/LargePadLayouts.swift	מסכים ותצוגה	זהה למקור	50347567cdc2fb1da27c3c8ed7093606f17b78fe	100644	6441
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Layouts.swift	מסכים ותצוגה	נתיב משותף שהשתנה	fe8792b76b5fb8c0b58572d6aaf20e839e15aae3	100644	22081
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/OneHanded.swift	מימוש נוסף	זהה למקור	acc58905836c5b46daea82a4cfa561a3c39bdcb0	100644	376
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/PadLayouts.swift	מסכים ותצוגה	זהה למקור	f7c642f385a6ee888a1fa05cd992f1d23be71bc7	100644	4887
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/PhoneLayouts.swift	מסכים ותצוגה	זהה למקור	c667087ab97bceafa1d0b91663b098a47a49d085	100644	11668
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Region.swift	מימוש נוסף	זהה למקור	aa8f59dfef0360235165b3c7939387b16fc5a622	100644	3304
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Themes.swift	מימוש נוסף	זהה למקור	f68a1df6d0a9190eb6330dd2a9f2da3c937d2e7c	100644	10445
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Toolbar.swift	מימוש נוסף	זהה למקור	bd9f984186b7180db7ca78bb9a4103f97589433f	100644	6427
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/ClipboardHistory.swift	מימוש נוסף	זהה למקור	f6083a810aa7c81f2290eed04998559273a5a159	100644	5383
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/ClipboardKind.swift	מימוש נוסף	זהה למקור	3f8de63d7c7521a44cfd47610c6eee5fe4ba2db5	100644	5419
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/GifSearch.swift	מימוש נוסף	זהה למקור	8806378a23c17c42a06471928b497a73dff75f53	100644	4937
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Fill.swift	מימוש נוסף	זהה למקור	2743c06311f9d92a57270bcd3e2c9f2606e12f98	100644	2294
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Snippet.swift	מימוש נוסף	זהה למקור	02170064ce744e1b033dfbf092332a14fcc39aea	100644	3976
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Template.swift	רכיבי ממשק	זהה למקור	62d97e2af6528e0a2176cccf12e841c5c6d334f8	100644	6287
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/TypingEngine+Snippets.swift	מימוש נוסף	זהה למקור	9f7d981601190bc6cb9e24cb39c2ce6f3217a0da	100644	8683
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Calculation.swift	בנייה וכלים	זהה למקור	3c2b0875fe7289197b32c58eceae91c2a60d90ea	100644	16182
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/LetterCase.swift	בנייה וכלים	זהה למקור	0a4063ea99c93fc68db15ee6cc9ac6b120b54563	100644	6429
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Rewrite.swift	בנייה וכלים	זהה למקור	8185164f0caedd88bde36980ab04b03a898aa451	100644	2033
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/TextStyle.swift	בנייה וכלים	זהה למקור	f62ba7b67bdefd4cd541a3b7dc9044ed77b4ec48	100644	4414
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Unit.swift	בנייה וכלים	זהה למקור	152863f3a7733d5597c6eb4235b77c04204c9e4c	100644	5401
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift	מימוש נוסף	זהה למקור	7051f055dbe00371d63137869353cd0154e8e624	100644	333
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/CustomKeys.swift	מימוש נוסף	נתיב משותף שהשתנה	97393555d5a7c2c23b52873948833e076b0a64b8	100644	1621
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationDraft.swift	מימוש נוסף	נתיב משותף שהשתנה	f452d0921131f2704d4ac2130f444adcfc0382fe	100644	18773
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationEdit.swift	מימוש נוסף	זהה למקור	b0361f2b5d1afd6beb0ad497fe703f0de63bbf64	100644	30461
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationReading.swift	מימוש נוסף	זהה למקור	77080de86fdbd9d83e93690d18fa316d15b4bcc9	100644	1934
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationStyle.swift	רכיבי ממשק	זהה למקור	231ce6f102205b95a345f9fb6b32e3c900f62bf7	100644	44549
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationTextMode.swift	מימוש נוסף	זהה למקור	b7a06ff657e62d6e80b3bff94a7c5a7f858a7d14	100644	5562
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/EditHistory.swift	מימוש נוסף	נתיב משותף שהשתנה	2ac7de04b415e0a1c0422e8ff03e0f8d773a9fdb	100644	2812
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/ExtensionModel.swift	מודלים וחוזים	נתיב משותף שהשתנה	7e3ec392b58e2115f3172760f8971841a7ad5579	100644	5662
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/InputTraits.swift	מימוש נוסף	זהה למקור	3a7bf84270abf9969fa5676dd26a030b8e5944e4	100644	3613
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardDictation.swift	מימוש נוסף	נתיב משותף שהשתנה	3b87e206bae1d4ea80d0a157f1bae5789dc721c6	100644	17585
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardEvent.swift	מימוש נוסף	זהה למקור	e9d54df2a49a939b3157add2d6afa705a7fd8312	100644	3134
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardSettings.swift	מימוש נוסף	זהה למקור	f593077e660ca69adbb7322eb248daa0920c3400	100644	10610
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/LineDocument.swift	מימוש נוסף	זהה למקור	8bf196b8448f15d492651a8b699981362eff1cda	100644	2576
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Lines.swift	מימוש נוסף	זהה למקור	5a6a0efd1ba388002271ef217922d2c25cc6c575	100644	3840
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Panel.swift	מסכים ותצוגה	זהה למקור	e3b592d76958214e7982a81e3a044154e516650d	100644	1998
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SaidMarks.swift	מימוש נוסף	זהה למקור	d0c01985fdf51ba67d3c948223fc80e9a3acbe8a	100644	4664
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Sentences.swift	מימוש נוסף	זהה למקור	a6ff1a31f74bfd869082e2519b8d8c0f47a518d9	100644	2994
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SessionLog.swift	מימוש נוסף	זהה למקור	cf223e4ace4d577c5cc59ff901619a178e29de39	100644	7364
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/ShiftState.swift	מצב ובקרים	זהה למקור	d5252d99a4e90891e054a0f58f9786a9f835bc9a	100644	123
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SourceFeed.swift	מימוש נוסף	זהה למקור	78723f227652235e7466a27c63a7d82880a625b8	100644	3906
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Spoken.swift	מימוש נוסף	זהה למקור	6e40057b1f33c61a85a533ed033877deda81ecad	100644	4295
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenAddress.swift	מימוש נוסף	זהה למקור	e3ee30ecaeb0c28090bb85aafaadd6478c78d994	100644	12860
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenList.swift	מימוש נוסף	זהה למקור	e8a86e909fd540320b81ab8ceeaf28e7021691a2	100644	11857
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenNumber.swift	מימוש נוסף	זהה למקור	aef01f3b5c347300b8deb41c8aba269568a25b09	100644	13546
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Suggestion.swift	מימוש נוסף	זהה למקור	a524b1ae322ed74e5c71de8ba6ce0dafc8d560d2	100644	737
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TextDocument.swift	מימוש נוסף	זהה למקור	1a0731a7d16ccaeb01ec3698df9da65962e824ac	100644	427
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TextState.swift	מצב ובקרים	זהה למקור	1027017b8e50aa11d2a51358ef7d245472d34060	100644	6029
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TrackpadDrag.swift	מימוש נוסף	זהה למקור	04895205df0f9a3ec4b87c647047f6655156d05d	100644	1530
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Swipe.swift	מימוש נוסף	זהה למקור	d06786a74fc6dab57b8869d1b881dab95b19f5cc	100644	6603
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Tools.swift	מימוש נוסף	זהה למקור	12f02e741c399b1198fc5bfac92d918c8fa0a583	100644	3472
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Words.swift	מימוש נוסף	נתיב משותף שהשתנה	ac37a9a8d7996270542b09e8190c71877d0e27df	100644	26725
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	מימוש נוסף	נתיב משותף שהשתנה	1a58cfea2fb27bdf1ca0dc6e15e034ec16d7e68d	100644	41056
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	מימוש נוסף	זהה למקור	bf0942ecad4170fafd8423f6049759496f16aa04	100644	3973
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Vocabulary.swift	מימוש נוסף	נתיב משותף שהשתנה	39649b0ab2b8b89c755cf9051c631979324e9165	100644	18432
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Words.swift	מימוש נוסף	נתיב משותף שהשתנה	58adbfc8b1da22dc53cbf16a1244eace2f5eb6ca	100644	4237
+Packages/KeyboardModules/Sources/KeyboardEnglish/AGENTS.md	תיעוד וראיות	זהה למקור	b4ebbc493a8109056a85f35c62353316b25ee772	100644	1556
+Packages/KeyboardModules/Sources/KeyboardEnglish/Lexicon+English.swift	מימוש נוסף	זהה למקור	d96d31e2116fa5f4fe3edb8c880e4297617be2ea	100644	1412
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/LEXICON-LICENSE	משאבים ותרגום	זהה למקור	0f92aa525ba5bdb00ece2a62ff0bc6603ab703fa	100644	3859
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/NETWORK-LICENSE	משאבים ותרגום	זהה למקור	ba1057c74ef3d0c7e59c005fdc20e33e0de38c02	100644	834
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/SWIPE-LICENSE	משאבים ותרגום	זהה למקור	3316ea5a336aaf9b6eb1174d537f275cf66fde8d	100644	6731
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/emoji-search.txt	משאבים ותרגום	זהה למקור	d51019a3f11c934888ac7de524734fb0d4861e2f	100644	134669
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/emoji.txt	משאבים ותרגום	זהה למקור	76302f25beb527dc62ba4684efa8de7f9ec3e9d3	100644	117716
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.lexicon	משאבים ותרגום	זהה למקור	be2a0b3556bedde17d528658b8fca1614974da84	100644	2422328
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.network	משאבים ותרגום	זהה למקור	5878ee468da702267edbfeeb37705fdfc299d97c	100644	7939740
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.swipe	משאבים ותרגום	זהה למקור	6e5cd42138907546ad5d21c188ff3aa8c4b90a9a	100644	3764944
+Packages/KeyboardModules/Sources/KeyboardStore/AGENTS.md	תיעוד וראיות	זהה למקור	f4928228fc0a047599686e4fba7c1ac0f90481c0	100644	8403
+Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift	מימוש נוסף	זהה למקור	cc6c6bac21f4c0cc68d8f696f9e736208300499f	100644	1964
+Packages/KeyboardModules/Sources/KeyboardStore/Backup.swift	מימוש נוסף	זהה למקור	7c742b0ea8041a2d6abf4a29a7895b05865b79d2	100644	9596
+Packages/KeyboardModules/Sources/KeyboardStore/ChatAccount.swift	מימוש נוסף	נתיב משותף שהשתנה	8082ca994489c98856c8d255b8568b21d6a6032c	100644	5224
+Packages/KeyboardModules/Sources/KeyboardStore/ClipboardStore.swift	מצב ובקרים	זהה למקור	bf9d26f7b09e51ca394b8133a752513dbec36bcf	100644	18993
+Packages/KeyboardModules/Sources/KeyboardStore/Dictation.swift	מימוש נוסף	זהה למקור	1ca504e559530fc2894b2e64fbb59808953f058c	100644	19444
+Packages/KeyboardModules/Sources/KeyboardStore/Download.swift	מימוש נוסף	נתיב משותף שהשתנה	d0c99a9d4542076002df24e1412c9b8052292c28	100644	5067
+Packages/KeyboardModules/Sources/KeyboardStore/InstallLink.swift	מימוש נוסף	זהה למקור	98c9b63be65e193a878eee49ab67ba7076a0985d	100644	1487
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardHealthLog.swift	מימוש נוסף	זהה למקור	97de7f07e926c84161715a32a8935e97c95a2a6d	100644	2632
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardSignal.swift	מימוש נוסף	זהה למקור	43b4eeaa31c9f153c7266a9770a2071b2515f8f2	100644	867
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardVoiceLog.swift	מימוש נוסף	זהה למקור	06f42df60333da92f57caf73537af8de4c1b1c9b	100644	1164
+Packages/KeyboardModules/Sources/KeyboardStore/LanguageFiles.swift	מימוש נוסף	זהה למקור	6e1bd07fe17abc36e22c66d559529f1b060732dc	100644	4447
+Packages/KeyboardModules/Sources/KeyboardStore/LinkIcons.swift	מימוש נוסף	זהה למקור	ca55fbfb9f8c0798667660c13b18a3e562d40487	100644	6371
+Packages/KeyboardModules/Sources/KeyboardStore/MemoryStore.swift	מצב ובקרים	זהה למקור	0a21d2ad25cc8ce9c45d007a9b287529d3595c18	100644	8044
+Packages/KeyboardModules/Sources/KeyboardStore/PersonalNetwork.swift	שירותים וגישור	זהה למקור	37b3fee594d2e569ac0764220461ecaca66afbf4	100644	2198
+Packages/KeyboardModules/Sources/KeyboardStore/Recording.swift	מימוש נוסף	זהה למקור	cb02b987e333d3a69217dd8489a7ff27db6fc2fe	100644	8272
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Keys/README.md	תיעוד וראיות	זהה למקור	b117c94f62548ecee062945366e0cf06445f1906	100644	206
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/de.LICENSE	משאבים ותרגום	זהה למקור	8b3bca11805ca04186933f091b3a18a203f01845	100644	1369
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/es.LICENSE	משאבים ותרגום	זהה למקור	33773b977a698bbf96775f695eae880131b6b67f	100644	1369
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/fr.LICENSE	משאבים ותרגום	זהה למקור	6f1c9b933442a92644ae96d08b452add846ba9d6	100644	1369
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/it.LICENSE	משאבים ותרגום	זהה למקור	c3ba913e99fca781db8ceed206c7662437e41bed	100644	1369
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json	משאבים ותרגום	זהה למקור	ba0aaeb25da7ed5018cd5a41d72959104814ee62	100644	1613
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/pt.LICENSE	משאבים ותרגום	זהה למקור	917d8357e510a62d65f06dccd1328088d74d7ccc	100644	1504
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/sv.LICENSE	משאבים ותרגום	זהה למקור	5705754ab2716956c7b538c7753479b722b11e47	100644	1369
+Packages/KeyboardModules/Sources/KeyboardStore/SessionLogs.swift	מימוש נוסף	נתיב משותף שהשתנה	01300075711a1b33a776c3ee7a7f9a5fb04efe77	100644	2204
+Packages/KeyboardModules/Sources/KeyboardStore/SettingsStore.swift	מצב ובקרים	נתיב משותף שהשתנה	25c41c465d214246ce858a56d833f2f3869f91bd	100644	15348
+Packages/KeyboardModules/Sources/KeyboardStore/SnippetStore.swift	מצב ובקרים	זהה למקור	9a459190bdc6bc5aa5bad71890c332ad7ac94a04	100644	2573
+Packages/KeyboardModules/Sources/KeyboardStore/Source.swift	מימוש נוסף	זהה למקור	1a42c662df6aeae138741f6e6e4a4c054c539026	100644	2143
+Packages/KeyboardModules/Sources/KeyboardStore/StoredFile.swift	מימוש נוסף	זהה למקור	cb314eba13337ccf3584069ea5cc1e56aa1413c6	100644	3848
+Packages/KeyboardModules/Sources/KeyboardStore/TranscriptFeed.swift	מימוש נוסף	זהה למקור	31d9700784470e72e4ce46b174478e540318120b	100644	1644
+Packages/KeyboardModules/Sources/KeyboardStore/TypingStats.swift	מימוש נוסף	זהה למקור	0fd6532ba7ee638cff99ced94907cd6d02f1f919	100644	5664
+Packages/KeyboardModules/Sources/KeyboardStore/VocabularyFeed.swift	מימוש נוסף	זהה למקור	6decd0127821a007b1daeeefa1a9aee11be08e43	100644	734
+Packages/KeyboardModules/Sources/KeyboardUI/AGENTS.md	תיעוד וראיות	זהה למקור	764586a731abcf99d1c97e0e1bbc1f5f3118a133	100644	9169
+Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift	מימוש נוסף	זהה למקור	aad67b815b2da74f597602ed33d81506edbb9a59	100644	6173
+Packages/KeyboardModules/Sources/KeyboardUI/AlternatesView.swift	מסכים ותצוגה	זהה למקור	00462298b3d6f52c1baec584431f0f2de7a6304f	100644	7232
+Packages/KeyboardModules/Sources/KeyboardUI/ButtonScrollView.swift	מסכים ותצוגה	זהה למקור	04702a0a43283e3571ab849dc84d558ba90f7ee3	100644	1913
+Packages/KeyboardModules/Sources/KeyboardUI/CalloutView.swift	מסכים ותצוגה	זהה למקור	b578d3b2cae190eb079aafa61844c846badccff3	100644	4594
+Packages/KeyboardModules/Sources/KeyboardUI/CancelButton.swift	רכיבי ממשק	זהה למקור	373eec7696e815f806ff08ae4dabb2c2960f85cc	100644	2454
+Packages/KeyboardModules/Sources/KeyboardUI/ChatTabs.swift	מימוש נוסף	זהה למקור	83ecef2195d4b4566f86b1b95c6c55c9abf45618	100644	9097
+Packages/KeyboardModules/Sources/KeyboardUI/ChatThread.swift	מימוש נוסף	זהה למקור	ffb2a8efe188b36ed620a980f243f354672a6b37	100644	21938
+Packages/KeyboardModules/Sources/KeyboardUI/DeleteRepeat.swift	מימוש נוסף	נתיב משותף שהשתנה	605e08ac0a43f3d2b712651c8962b2525ffdcad9	100644	1030
+Packages/KeyboardModules/Sources/KeyboardUI/Dust.swift	מימוש נוסף	זהה למקור	ae5f9bae2923d85ed31376e3a51163c126788fab	100644	4912
+Packages/KeyboardModules/Sources/KeyboardUI/EmojiPanel.swift	מסכים ותצוגה	זהה למקור	a5c54351391d12f5ca49065f0cfddd55482d6073	100644	18628
+Packages/KeyboardModules/Sources/KeyboardUI/ExpanderView.swift	מסכים ותצוגה	זהה למקור	5dbf067939fb5dede28fc1d6656e6de56e7df882	100644	1886
+Packages/KeyboardModules/Sources/KeyboardUI/FormField.swift	מימוש נוסף	זהה למקור	514fd722e5a22631543755b8836e06697e7dc758	100644	3815
+Packages/KeyboardModules/Sources/KeyboardUI/Geometry.swift	מימוש נוסף	זהה למקור	e5c036a8695e108950dba9e6f191ceaf433f0696	100644	570
+Packages/KeyboardModules/Sources/KeyboardUI/HostLayout.swift	מסכים ותצוגה	זהה למקור	7a3f7d1956e943e29b60d78aa21820874084363d	100644	1729
+Packages/KeyboardModules/Sources/KeyboardUI/HostText.swift	מימוש נוסף	זהה למקור	881c27b8d381ed2c3408e372772f153992a1bb51	100644	940
+Packages/KeyboardModules/Sources/KeyboardUI/ImageBubble.swift	מימוש נוסף	זהה למקור	8b83845a6ea08720955ee57b361ad3f236d61d17	100644	9344
+Packages/KeyboardModules/Sources/KeyboardUI/KeyHaptics.swift	מימוש נוסף	זהה למקור	df8af639e9e4e4eba41e7b7dffba20876ad2eb03	100644	4756
+Packages/KeyboardModules/Sources/KeyboardUI/KeyView.swift	מסכים ותצוגה	זהה למקור	44f6a318f89e0c2e274038cad6a00ca53abd3657	100644	14975
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardFont.swift	מימוש נוסף	זהה למקור	fd5d06f4b29076a3d08b63d4b4c2461cf6392853	100644	847
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardInputView.swift	מסכים ותצוגה	זהה למקור	61220433025a3138e380cc4cf6cde5d8d02961b3	100644	593
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardPreviewView.swift	מסכים ותצוגה	נתיב משותף שהשתנה	6ac10a2df2035e1e42d2f3eb1f8d92c859227e12	100644	5484
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardStyle+UIKit.swift	רכיבי ממשק	זהה למקור	7761e03c0c3235e503e364e14379e7e891d5c1d1	100644	952
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardView+Touches.swift	מסכים ותצוגה	זהה למקור	acf32510d01b507ff0bba92c59b767e737286b73	100644	16690
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardView.swift	מסכים ותצוגה	זהה למקור	0494764a0bae9f346d950515bdaa239d453b1d07	100644	8055
+Packages/KeyboardModules/Sources/KeyboardUI/KeycapSwatchView.swift	מסכים ותצוגה	זהה למקור	2bc0e0946ac15b86967d31f91c958b6f5591dc37	100644	2524
+Packages/KeyboardModules/Sources/KeyboardUI/MenuShelf.swift	מימוש נוסף	זהה למקור	eecc7e92c7c944da5a518fd36a3ebd0a44593873	100644	5367
+Packages/KeyboardModules/Sources/KeyboardUI/MessageField.swift	מימוש נוסף	זהה למקור	d2d30e39967668322eba470cf48b6511b27942d8	100644	19695
+Packages/KeyboardModules/Sources/KeyboardUI/MicButton.swift	רכיבי ממשק	זהה למקור	24b18d2989deff99ccfead5cec37ed055d21c9e4	100644	15845
+Packages/KeyboardModules/Sources/KeyboardUI/Motion.swift	מימוש נוסף	זהה למקור	8fbf5d2e2ccf026078ee92fd48e9abe124a368a2	100644	1468
+Packages/KeyboardModules/Sources/KeyboardUI/PanelView.swift	מסכים ותצוגה	זהה למקור	49b391951290a8409e24366fa41108395ed3ac7e	100644	16120
+Packages/KeyboardModules/Sources/KeyboardUI/PasteOffer.swift	מימוש נוסף	זהה למקור	a919dedeaebd67a5cfa22e88bf4f056a3a7a4e28	100644	2374
+Packages/KeyboardModules/Sources/KeyboardUI/PendingStack.swift	מימוש נוסף	זהה למקור	2152e626a1b516cdd74761ac80c1670879d86ea7	100644	7831
+Packages/KeyboardModules/Sources/KeyboardUI/ProxyDocument.swift	מימוש נוסף	זהה למקור	6315ddb095c31bec43070ff40271e128a85104f4	100644	5214
+Packages/KeyboardModules/Sources/KeyboardUI/Region+Locale.swift	מימוש נוסף	זהה למקור	f625684510bfb404174da7a98683241bfd64f53f	100644	256
+Packages/KeyboardModules/Sources/KeyboardUI/StopShapes.swift	מימוש נוסף	זהה למקור	3f74eb86457f554a6b9da375c60f69d20aa02140	100644	4878
+Packages/KeyboardModules/Sources/KeyboardUI/StylePicker.swift	מימוש נוסף	זהה למקור	52ccccdb873d7b6e063ce3da9bb833d4ba811fc5	100644	6706
+Packages/KeyboardModules/Sources/KeyboardUI/SuggestionBar.swift	מימוש נוסף	נתיב משותף שהשתנה	89f4cb40706b58c1ac9e8e55eb618830aebf60cb	100644	44034
+Packages/KeyboardModules/Sources/KeyboardUI/TapCharts.swift	מימוש נוסף	זהה למקור	eb0c165aaeeb08580fd5862b0845d15a073aa3ad	100644	14701
+Packages/KeyboardModules/Sources/KeyboardUI/TapMapView.swift	מסכים ותצוגה	זהה למקור	4980b3ca3f52044b70aee872a5ff6137ab72a553	100644	16646
+Packages/KeyboardModules/Sources/KeyboardUI/Tools.swift	מימוש נוסף	זהה למקור	c9d0224cb36393f0f08a4ca0ccaed22fa4c3f5c5	100644	12182
+Packages/KeyboardModules/Sources/KeyboardUI/TouchTrace.swift	מימוש נוסף	זהה למקור	2bc50bc9b305ce34c43a8e382d398d1ad170cfac	100644	3793
+Packages/KeyboardModules/Sources/KeyboardUI/TrailView.swift	מסכים ותצוגה	זהה למקור	1cb0d5c21cf0777308d3b8f17441a91f34d01350	100644	2049
+Packages/KeyboardModules/Sources/KeyboardUI/Waveform.swift	מימוש נוסף	זהה למקור	c729f9412d95d86db03577dbe4481414fab44d7a	100644	10221
+Packages/KeyboardModules/Sources/VoiceCore/AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	3b27883b0c9fa8ea09835bc7fdac0db98c2b7f5b	100644	2363
+Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift	מימוש נוסף	נתיב משותף שהשתנה	8055aa8b4332798c413dad653a056f6a12d6f724	100644	3829
+Packages/KeyboardModules/Sources/VoiceCore/Parakeet.swift	מימוש נוסף	נתיב משותף שהשתנה	855a984c7648daef4ac997be03d87fa03845e40d	100644	10350
+Packages/KeyboardModules/Sources/VoiceCore/SpeechModel.swift	מודלים וחוזים	נתיב משותף שהשתנה	494014681e77c52faa6168eaf48d5e53c3a48832	100644	1753
+Packages/KeyboardModules/Sources/VoiceCore/Styled.swift	מימוש נוסף	זהה למקור	ecf71997064802b0cf462296e9e9424db9795d1e	100644	802
+Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift	בדיקות	זהה למקור	ab84570e7baeb339b9c2466be74133248ab2f2d8	100644	10069
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift	בדיקות	נתיב משותף שהשתנה	6254e88aca8ea3f26f850a72e257f4eeb713758f	100644	14550
+Packages/KeyboardModules/Tests/KeyboardCoreTests/AutocorrectTests.swift	בדיקות	נתיב משותף שהשתנה	f1acb1e3dbe13678f3489724a47bfe720bd62215	100644	17670
+Packages/KeyboardModules/Tests/KeyboardCoreTests/BarBenchTests.swift	בדיקות	זהה למקור	c65e8f8516b80396e31155915944065335ab308b	100644	5042
+Packages/KeyboardModules/Tests/KeyboardCoreTests/BarLayoutTests.swift	בדיקות	זהה למקור	a9cba02ac175b7321c2c8915085afdd8911c0e2e	100644	13431
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ClipboardHistoryTests.swift	בדיקות	זהה למקור	70a42b59d30cb541369934d2fde893bf51e5b959	100644	8653
+Packages/KeyboardModules/Tests/KeyboardCoreTests/CustomKeysTests.swift	בדיקות	נתיב משותף שהשתנה	918f5b3dfac02f19d5f7e5d645eb609c4b6ffbff	100644	8233
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationDraftTests.swift	בדיקות	זהה למקור	88de3418e89ce52c672f10f4eb1f0b14f9c2a17b	100644	21264
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationReadingTests.swift	בדיקות	זהה למקור	a99a79fde5f96bd483c012315ef0d9473b850be2	100644	5053
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationStyleTests.swift	בדיקות	זהה למקור	892bec64ccfe7db4d9df11dd9ed400629d02b45c	100644	21492
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationTests.swift	בדיקות	זהה למקור	23ca55d2f05231e834217ff663d5255aa102e917	100644	5000
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationTextModeTests.swift	בדיקות	זהה למקור	6d1c13c4b1d7d7a472a1fba15e6bb1f74e646e67	100644	2945
+Packages/KeyboardModules/Tests/KeyboardCoreTests/EditingTests.swift	בדיקות	זהה למקור	166b8c1354b435129aa5834e26b8d0070ee3e6ba	100644	5118
+Packages/KeyboardModules/Tests/KeyboardCoreTests/EmojiTests.swift	בדיקות	זהה למקור	3a5532a842f5278d87eaae44836e9dadf1d6ac46	100644	3284
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ExtensionModelTests.swift	בדיקות	נתיב משותף שהשתנה	a48e6b532a390fc08c711695ab8267803e2314f0	100644	4448
+Packages/KeyboardModules/Tests/KeyboardCoreTests/FieldBenchTests.swift	בדיקות	זהה למקור	60d0c8e7738284e033781e3b972e989cd64dc174	100644	3584
+Packages/KeyboardModules/Tests/KeyboardCoreTests/FormatTests.swift	בדיקות	זהה למקור	1bbc325079ce91099718577ee81d9195fb53cdd7	100644	5684
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GateTests.swift	בדיקות	זהה למקור	f0918e28d3af2cdf5667e53deeb3fee624cd6c50	100644	5251
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GeometryTests.swift	בדיקות	זהה למקור	9f64e746c150b7046b08400368dff5a19d531fba	100644	5024
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GifSearchTests.swift	בדיקות	זהה למקור	360121b63e70548fa5c6c2937814a0fa0220f64a	100644	3896
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HapticFeedbackTests.swift	בדיקות	זהה למקור	0fbf3439bea918c7b091da403f808f3b7504645a	100644	522
+Packages/KeyboardModules/Tests/KeyboardCoreTests/KeyboardDictationTests.swift	בדיקות	נתיב משותף שהשתנה	f779c2a67cda8feb2456690666e7fdef9eaca994	100644	25891
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LanguageTests.swift	בדיקות	זהה למקור	1c9b02d7a851ddce6066541eaf491e493f3e2f0e	100644	15260
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/LEXICON-LICENSE	בדיקות	זהה למקור	d797ee8efb77996950190c1e076b819d56eba5d1	100644	481
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/de.tsv	בדיקות	זהה למקור	5b5b16b9ad37f8e3c6df05baa1e5df4a4ddc860f	100644	117195
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/es.tsv	בדיקות	זהה למקור	b550240f66f2ed68af33d84ab13771aa4181004b	100644	114254
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LayoutTests.swift	בדיקות	זהה למקור	a36b075b6ff900afe32a70551026801ecb32e868	100644	24242
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LineDocumentTests.swift	בדיקות	נתיב משותף שהשתנה	c94c5d21f8bae8bc930d80e822446689807708ec	100644	4389
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LinesTests.swift	בדיקות	זהה למקור	6400b30c79fd7a68abb22ac5cf49b16d3f60785d	100644	4449
+Packages/KeyboardModules/Tests/KeyboardCoreTests/MemoryCodingTests.swift	בדיקות	נתיב משותף שהשתנה	db70934e03c6a246d8dcf2dc4ed29e4c4c159853	100644	3405
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NetworkTests.swift	בדיקות	זהה למקור	5fa354276a7d75d98a3f11679ceba5ec87b9eaae	100644	4646
+Packages/KeyboardModules/Tests/KeyboardCoreTests/OneHandedTests.swift	בדיקות	זהה למקור	37935e52e8c4a051fc8f497cf4bbb5d3457c2942	100644	6591
+Packages/KeyboardModules/Tests/KeyboardCoreTests/OneTimeCodeTests.swift	בדיקות	זהה למקור	b10f0165b68538ee9e24106e4ae530d4bff7351a	100644	1847
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PanelTests.swift	בדיקות	זהה למקור	0f7878e85780da6aeef16cf61d100f11738addcd	100644	7225
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PasteOfferTests.swift	בדיקות	זהה למקור	22b5429d51025728b4ca30b2c607c8bafe7fa5f7	100644	1545
+Packages/KeyboardModules/Tests/KeyboardCoreTests/RoundnessTests.swift	בדיקות	זהה למקור	f80f9c3ee3326d6a0eab82f1b62af1eb0d3bfa0d	100644	1556
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SavedFormatTests.swift	בדיקות	זהה למקור	9dba2bb16ef91236891f323d4c27406dbc445ccc	100644	5293
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SentencesTests.swift	בדיקות	זהה למקור	4111410dd491f075b58d8f8b8206c2e07086e0cb	100644	3133
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SessionLogTests.swift	בדיקות	זהה למקור	e22ac42e1d310fed5a391ced38f0035a787b256d	100644	6752
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SessionReplay.swift	בדיקות	זהה למקור	0506ad83c4b1725bb53a58f5de87c22f84fb37f5	100644	11320
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Sessions/corrects-two-typos.json	בדיקות	זהה למקור	2eb37c0b61f4882a0c388576d456d49f652000cc	100644	69057
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SnippetTests.swift	בדיקות	זהה למקור	c25eb8c7eb63bc79a9fac9f12a85d122a30f8f60	100644	10703
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SourceFeedTests.swift	בדיקות	זהה למקור	6d45e32fc075b583873924ebf63f917da3afa266	100644	4572
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SpacingTests.swift	בדיקות	זהה למקור	9105ad904e773089986297efc2b660ec16288bcb	100644	3648
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SplitTests.swift	בדיקות	זהה למקור	79e3277db20d16df3f2a5f9f55416533634ebe2e	100644	7365
+Packages/KeyboardModules/Tests/KeyboardCoreTests/StrayKeyTests.swift	בדיקות	זהה למקור	0b14c7fe7af01e5043c5f5c5eaad1cde375d9e78	100644	7746
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SwipeTests.swift	בדיקות	זהה למקור	39f5398cb37cab92899d8eeae59d4a70d5404fd0	100644	10025
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SwipeTypingTests.swift	בדיקות	נתיב משותף שהשתנה	479d43d07fbb0f97558f5f3fde77d84f7409bb87	100644	13816
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TestDocument.swift	בדיקות	זהה למקור	c4a3b98677edf048d041477e815f2b9758cd30db	100644	2298
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextStateStressTests.swift	בדיקות	זהה למקור	9b11cf06a6bbfdea9641e88d25bd91ef8018c92b	100644	14283
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextStateTests.swift	בדיקות	זהה למקור	7fcdb09691e152a3948db9d17909fa824badf3d0	100644	5012
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextToolsTests.swift	בדיקות	זהה למקור	ce648c9dc5be82a0235c7f2c011ffd8311f4bbee	100644	14324
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ThemeTests.swift	בדיקות	זהה למקור	53906fd44bfd02935e31e5aed8f59d92e983eea0	100644	4794
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TrackpadDragTests.swift	בדיקות	זהה למקור	7fa695fe09c6650de56ed18320963f374e1522f2	100644	2107
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingDetailsTests.swift	בדיקות	זהה למקור	a56126147b17a697733491261fd2d649eb6e3ac4	100644	12065
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingEngineTests.swift	בדיקות	זהה למקור	b112b1fb6a28c962270005da89f056c41f25b210	100644	10849
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingModelTests.swift	בדיקות	זהה למקור	d7cd361f672b76b759b08c50343361c2a6200659	100644	34192
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingTallyTests.swift	בדיקות	זהה למקור	8c1f1ae91b38c5f215e2e2b9a825af7a424eb755	100644	3788
+Packages/KeyboardModules/Tests/KeyboardCoreTests/UndoTests.swift	בדיקות	זהה למקור	7715fa106f22f86af8ff1ad54f7a99ac677fa524	100644	4003
+Packages/KeyboardModules/Tests/KeyboardCoreTests/VocabularyTests.swift	בדיקות	זהה למקור	71f0a34477e1d5c07ff81e004baa663d3d0edb1f	100644	5253
+Packages/KeyboardModules/Tests/KeyboardCoreTests/WordListSource.swift	בדיקות	זהה למקור	cf3716fcbb72330545decaac1f25e5715c9c019c	100644	1507
+Packages/KeyboardModules/Tests/KeyboardCoreTests/swipe.reference	בדיקות	זהה למקור	7a15c27112b1c0869ab8f816cd78cfd167b3f79a	100644	24772
+Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardStoreTests.swift	בדיקות	זהה למקור	cad82b31a7148f90f91fedbb6920f13257d18cc4	100644	11071
+Packages/KeyboardModules/Tests/KeyboardUITests/DictationRequestTests.swift	בדיקות	זהה למקור	dd3970abd56a9c28954db7a8466fbe14467e83b3	100644	817
+Packages/KeyboardModules/Tests/KeyboardUITests/EnglishEmojiTests.swift	בדיקות	זהה למקור	f0cc12400c21d35059320ab662cd7dbb74a75378	100644	836
+Packages/KeyboardModules/Tests/KeyboardUITests/EnglishLexiconTests.swift	בדיקות	זהה למקור	59f5c181e9911d0f6df50d98eb6ef92b7af63a86	100644	1510
+Packages/KeyboardModules/Tests/KeyboardUITests/Evaluation.swift	בדיקות	זהה למקור	a42386c4fe29ac142beac8a7d73fdf28ddddffa7	100644	36026
+Packages/KeyboardModules/Tests/KeyboardUITests/GifPanelTests.swift	בדיקות	זהה למקור	0fd182bdf2044aea56f0c0421ae8bad677106c44	100644	7069
+Packages/KeyboardModules/Tests/KeyboardUITests/GifTests.swift	בדיקות	זהה למקור	7b0b602c0aa69df41803e231f29b088a0ff32547	100644	1144
+Packages/KeyboardModules/Tests/KeyboardUITests/KeyboardHostTests.swift	בדיקות	זהה למקור	56cf5e4ef6bc32709a230acdeab14f427d3424bf	100644	571
+Packages/KeyboardModules/Tests/KeyboardUITests/LanguageFilesTests.swift	בדיקות	נתיב משותף שהשתנה	8a99fe3095a38c13920c51d5f762406ffa70afd8	100644	3216
+Packages/KeyboardModules/Tests/KeyboardUITests/LocalDictationTests.swift	בדיקות	זהה למקור	701ac720e75ff94b3a66e49ff5d6bd3e49f3c663	100644	852
+Packages/KeyboardModules/Tests/KeyboardUITests/MemoryStoreTests.swift	בדיקות	זהה למקור	f414505e3fb50efa9ae2d7322f4e655ebae887bd	100644	7634
+Packages/KeyboardModules/Tests/KeyboardUITests/OwnerTyping.swift	בדיקות	נתיב משותף שהשתנה	84c5e9cd118011f229e4097cc8f97826762ab134	100644	5019
+Packages/KeyboardModules/Tests/KeyboardUITests/PeopleTyping.swift	בדיקות	נתיב משותף שהשתנה	3a7694932179e89643deae745b59ad7d50f92130	100644	5692
+Packages/KeyboardModules/Tests/KeyboardUITests/RealTyping.swift	בדיקות	נתיב משותף שהשתנה	b9b2c264df107376463508578643322ebf96b022	100644	11829
+Packages/KeyboardModules/Tests/KeyboardUITests/StoredFileTests.swift	בדיקות	זהה למקור	573246a6fd806d50856ee85d4f9d632c53e32902	100644	1659
+Packages/KeyboardModules/Tests/KeyboardUITests/SwipeEvaluation.swift	בדיקות	נתיב משותף שהשתנה	4af2d6653f2238baae210118788182e7c5f8dccb	100644	31286
+Packages/KeyboardModules/Tests/KeyboardUITests/TextCheckerSource.swift	בדיקות	זהה למקור	7caf76908ccd73ddf5e99ad25312dbeb1dfe8dff	100644	1190
+Packages/KeyboardModules/Tests/KeyboardUITests/TouchReplayTests.swift	בדיקות	זהה למקור	add90697a7f232388f506d885a8a215c2df01f3f	100644	8414
+Packages/KeyboardModules/Tests/KeyboardUITests/TranscriberTests.swift	בדיקות	נתיב משותף שהשתנה	88d72ff25e0f1a19dd3bdd4cd50366c05c7cfb91	100644	1394
+Packages/KeyboardModules/Tests/KeyboardUITests/chat.txt	בדיקות	זהה למקור	c59b75556feb5166d2860556f85d25f379910b07	100644	36018
+Packages/KeyboardModules/Tests/KeyboardUITests/klipy.json	בדיקות	זהה למקור	78ed90c77f7d073c6ac4369cffde6e41361a5602	100644	3959
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.de.txt	בדיקות	זהה למקור	38e2b8642343aa88408eb27c26c5c4e75ee26558	100644	21020
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.es.txt	בדיקות	זהה למקור	23198ff07ad1dc118e2bf1b1bd521adbcc39d1d6	100644	17663
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.fr.txt	בדיקות	זהה למקור	27430c7b0d8a2cb9a376b4ee0819e10b8f75652e	100644	18102
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.it.txt	בדיקות	זהה למקור	0765b09c2fa27adabf66dee6790eadbcdfdf6003	100644	17745
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.pt.txt	בדיקות	זהה למקור	c1708a5a12a1023417a77969726800760cd0ae91	100644	16687
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.sv.txt	בדיקות	זהה למקור	e84df7110de61951a0d4dcdd73b1c7bcd4be045c	100644	17874
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.txt	בדיקות	זהה למקור	b15956f79f19275f7b93125b85ccc64d5280ae33	100644	14813
+Packages/KeyboardModules/Tools/LexiconBuilder/main.swift	בנייה וכלים	זהה למקור	7d0462bec6b14cb8dd20b4c3b48a75af3ab42e6a	100644	796
+Packages/KeyboardModules/Tools/NetworkBuilder/main.swift	בנייה וכלים	זהה למקור	fab474da635033d82c1e5f7dece49c5532ba83aa	100644	1249
+Packages/KeyboardModules/Tools/SwipeBuilder/main.swift	בנייה וכלים	זהה למקור	2b7cbd421635c9df577ad2927ecfa92da2c13fe6	100644	903
+Packages/Voice/Package.swift	בנייה וכלים	נתיב משותף שהשתנה	19c15d59b57dfc9826e6540f95219bb375a3fc91	100644	1730
+Packages/Voice/Sources/VoiceCapture/AGENTS.md	תיעוד וראיות	זהה למקור	c97196ba3d5270cc8472b98e5630d6d7f39d0ade	100644	4256
+Packages/Voice/Sources/VoiceCapture/Capture.swift	מימוש נוסף	זהה למקור	375a92593924e2c65be31e4728094a1bde0e792a	100644	2986
+Packages/Voice/Sources/VoiceCapture/Microphone.swift	מימוש נוסף	זהה למקור	0764232b4240ba91e68b7efa394aed4be5c70b35	100644	18878
+Packages/Voice/Sources/VoiceCapture/MicrophoneChoices.swift	מימוש נוסף	זהה למקור	7546bd4ad0bf2d0319ee0b2e975dc822829025b8	100644	3367
+Packages/Voice/Sources/VoiceEditor/AGENTS.md	תיעוד וראיות	זהה למקור	cec40c886199c421ddfce641d43ee13ead69de15	100644	4084
+Packages/Voice/Sources/VoiceEditor/Editor.swift	מימוש נוסף	זהה למקור	3c90a86d4b124c670ccbe6e836c6524f3c503184	100644	8815
+Packages/Voice/Sources/VoiceEditor/Weights.swift	מימוש נוסף	זהה למקור	3e06f65301041a8781b376fa46bab18fc28f5c22	100644	2458
+Packages/Voice/Sources/VoiceModels/AGENTS.md	תיעוד וראיות	זהה למקור	d00a88c83e0546a91c5285790070ac5cc612bafc	100644	11021
+Packages/Voice/Sources/VoiceModels/CleanModel.swift	מודלים וחוזים	זהה למקור	0fde5176cd6e8b4bc795d7342e0d5c91f076fa75	100644	7886
+Packages/Voice/Sources/VoiceModels/Memory.swift	מימוש נוסף	זהה למקור	703d212e8632af8766a56ec9baddbe17955d8eff	100644	971
+Packages/Voice/Sources/VoiceModels/VoiceModel.swift	מודלים וחוזים	נתיב משותף שהשתנה	c2c35dcd1eee4fb7ede717510616281cac2591d6	100644	7657
+Packages/Voice/Sources/VoiceModels/VoiceProbe.swift	מימוש נוסף	נתיב משותף שהשתנה	0e77e6b0a041fd44d2b0baaf5d22bc9934b4dfb8	100644	6866
+README.md	תיעוד וראיות	נתיב משותף שהשתנה	2f991d7a8e0f81a8e55116f9b387e3780a4f70fd	100644	12140
+TestFlight/Description.en-US.txt	אחר	זהה למקור	76029fc7a07370de2e076e5c1c33751f511effdc	100644	312
+TestFlight/WhatToTest.en-US.txt	אחר	נתיב משותף שהשתנה	e1dc9d2030577bae9b57d0641def526e4d75c7c2	100644	693
+Tools/FieldBench/cases.jsonl	בנייה וכלים	זהה למקור	0b36efa0b66eb28a8d6388fae4fd449444d15ee5	100644	9211
+Tools/FieldBench/make.py	בנייה וכלים	זהה למקור	8517122adc2d907fb4d9fc22e968e952a126124a	100644	746
+Tools/VoiceBench/Edit/main.swift	בנייה וכלים	זהה למקור	a49482a1e4a2a1bfb021b007f1ab3551dfbc0985	100644	1758
+Tools/VoiceBench/Package.swift	בנייה וכלים	זהה למקור	6c961a56fa76fa8dcf9052c5677ae57011c025db	100644	675
+Tools/VoiceBench/Sources/KeyboardStore/AppGroup.swift	בנייה וכלים	נתיב משותף שהשתנה	86342119a91772acb544b628600047abadd3784d	100644	413
+Tools/VoiceBench/Sources/KeyboardStore/Recording.swift	קישור סמלי	זהה למקור	f3088e6a26f736a000a6f706ae51f194b0db6b33	120000	74
+Tools/VoiceBench/Sources/VoiceBench/main.swift	בנייה וכלים	זהה למקור	7dff913dc61a9c16acec0bb913641a69d31e65fd	100644	5195
+Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift	קישור סמלי	זהה למקור	497aa4cf7844aa75cd2499d9ebcb9deb91516886	120000	69
+Tools/VoiceBench/Sources/VoiceCore/SpeechModel.swift	קישור סמלי	ללא התאמה במקור	664f5799ccc3f7cd5ad09531e033a8f0ee5252a3	120000	72
+Tools/VoiceBench/Text/main.swift	בנייה וכלים	זהה למקור	0747510b7e258da42fd85966a587760e1b2095b5	100644	4863
+UITests/AppShots.swift	בדיקות	זהה למקור	1009cbe304cf5634931112056bd58eb23820ad82	100644	3754
+UITests/AppleBar.swift	בדיקות	זהה למקור	dc1b1eeb7100167f0a82b754bd4a9f63ad689b61	100644	4265
+UITests/AppleEmojiShots.swift	בדיקות	זהה למקור	71760e0394d77ddb127c1a7bc178580e1426aa70	100644	2847
+UITests/AppleSplitShots.swift	בדיקות	זהה למקור	a9918e54feed84da01f1f731e48508c3352fb6d1	100644	2252
+UITests/AppleTypingProbe.swift	בדיקות	זהה למקור	ddaad674786b8e1009453695c03db52dcbdb6f3a	100644	5571
+UITests/BackTests.swift	בדיקות	זהה למקור	6fb4b8fc3f0baf0e262fc83a36df1bff4860c10e	100644	2142
+UITests/BarShots.swift	בדיקות	זהה למקור	b3c14169613f4a5a3812922411fd69429f64a97d	100644	2552
+UITests/CaptureTests.swift	בדיקות	זהה למקור	20b999d7c7225aabe47aff91c4c102f8f96181ba	100644	2464
+UITests/ChatBoxDeviceTests.swift	בדיקות	זהה למקור	1e45741b2da209bf3ca05184338a543d78c95d3a	100644	14846
+UITests/ChatPhotoTests.swift	בדיקות	זהה למקור	9cb6d2ff7b1fe8980096d58fb471f48eb3b6c1e6	100644	19883
+UITests/ChatTests.swift	בדיקות	זהה למקור	96bee34c9527ef7ef22a00200bf4201ab0955e35	100644	9507
+UITests/DictationEditTests.swift	בדיקות	זהה למקור	7842753d0c333e409d5dcb9b947ce1e8a4f994ed	100644	3284
+UITests/EventSynthesis.h	בדיקות	זהה למקור	46246e7e31be3980b99481e034cd373b6107e8ba	100644	810
+UITests/FastTypingTests.swift	בדיקות	ללא התאמה במקור	d445b8d865e59a492921884de60929ed05880ba6	100644	4090
+UITests/FirstTapTests.swift	בדיקות	זהה למקור	ee2789f15bf55863e9760a2c1754fad568bf4787	100644	2341
+UITests/HomeTests.swift	בדיקות	זהה למקור	b01ba49e52072079e3465c9427357867fdbf9f96	100644	1685
+UITests/IikbKeys.swift	בדיקות	זהה למקור	838c11a386b34c3ca056373ce688e312fb43bb62	100644	1447
+UITests/KeyboardDictationTests.swift	בדיקות	זהה למקור	3b59c85ed92386545e9758daa8f9836479b22e72	100644	1888
+UITests/LanguageTests.swift	בדיקות	זהה למקור	1d5d40c81853ebba44cc3459df4807d0771f5913	100644	7100
+UITests/MenuShots.swift	בדיקות	זהה למקור	1eaa24068d3b86a8c3d2661424142af23726dff9	100644	2660
+UITests/MicControlTests.swift	בדיקות	זהה למקור	3bd6cb36667e0c3f338bf92f3ebd8376164dc195	100644	3612
+UITests/OneHandedTests.swift	בדיקות	ללא התאמה במקור	7e2dda3fb4557dfe7140d95176cf76bd854362ba	100644	2800
+UITests/PadShots.swift	בדיקות	זהה למקור	75f85fc85ce000e82dc9cf56ee8cfee0dea2f91f	100644	5927
+UITests/PanelTests.swift	בדיקות	ללא התאמה במקור	c1b8d17b20395dea315640b4841d3bb2b9d8bbfc	100644	9927
+UITests/ParityShots.swift	בדיקות	ללא התאמה במקור	69bf1d5ecee5734b5abe850dae1f7da83701f635	100644	18756
+UITests/PasteFromOtherApps.swift	בדיקות	זהה למקור	08cde05ee2227a0ea83925e86e94226e279f09e5	100644	1512
+UITests/RecordingShareTests.swift	בדיקות	זהה למקור	01eec7a4ee752accc569a92c262ff028e4ef4859	100644	2310
+UITests/SettingsAppTests.swift	בדיקות	זהה למקור	247fc43829464242d195b8cb14e48192390e3c06	100644	4655
+UITests/SnippetPagesTests.swift	בדיקות	זהה למקור	62ad5a42bcb30f114afaa7d05446c46f24be2a62	100644	3608
+UITests/SnippetTypingTests.swift	בדיקות	ללא התאמה במקור	cb91c2f79c1adb7aadd38c595e885d9731a9a18a	100644	4814
+UITests/SourceTests.swift	בדיקות	זהה למקור	05eaae5ffcb1a9c7a87fe7b0374c6859a9c5db94	100644	2806
+UITests/StrayKeyTests.swift	בדיקות	ללא התאמה במקור	2a29bf821a8100765fe56fa5eb9739473a22ce40	100644	1441
+UITests/SuggestionShots.swift	בדיקות	זהה למקור	636000f005e3f197b8a1410725830e55babedcce	100644	1696
+UITests/SuggestionTests.swift	בדיקות	ללא התאמה במקור	662df4c6f92effdd9af5b403c232040b37cc24b9	100644	4834
+UITests/SwipeBench.swift	בדיקות	זהה למקור	8d21f755c5b00a7070d561a0c58a0f473e7a5dc2	100644	8046
+UITests/SwipeShots.swift	בדיקות	זהה למקור	ff2f793ed671129a1d0c2779828396e255c252ca	100644	2608
+UITests/SwipeTests.swift	בדיקות	ללא התאמה במקור	9bf2d4f13e12fa11e6aeb9a0474833455cd5ec18	100644	4140
+UITests/TextToolsShots.swift	בדיקות	זהה למקור	44adbf385dc1a6d5778e438cd3b725f5217eb8b8	100644	8504
+UITests/ToolPanelTests.swift	בדיקות	ללא התאמה במקור	fa8d1aec2edca6c9cd36c091faf29d166310e486	100644	24925
+UITests/TranscriptEndTests.swift	בדיקות	זהה למקור	c177e00eefd6cb2c07a93ca989ca7416138abb8d	100644	1917
+UITests/TypingDetailsTests.swift	בדיקות	ללא התאמה במקור	19f742520facdc59126ecc6bc1d93455a795c713	100644	6077
+UITests/TypingTests.swift	בדיקות	ללא התאמה במקור	5434c3c46a63620423e16eeece9ffb47c9efdc71	100644	5041
+UITests/UpdateTests.swift	בדיקות	זהה למקור	29a51aa7597470a03fcbfd8a3c9128cce19142be	100644	1876
+UITests/VoiceTests.swift	בדיקות	נתיב משותף שהשתנה	74027e8669720060678a8b4017b4e720d9c2bb7c	100644	10186
+android/.gitignore	אחר	זהה למקור	5eabf1d1df71ec326595367346edc518999e0646	100644	67
+android/AGENTS.md	תיעוד וראיות	זהה למקור	7c4518c7c06c93a89b0e24105d4cc94564b4ce24	100644	20150
+android/Package.swift	בנייה וכלים	זהה למקור	497e390140ef83e2e8505f5ad47c1d4477d61352	100644	748
+android/Sources/CJNI/module.modulemap	אחר	זהה למקור	1662d9d2c314c65f0a89ea7f553a80cf3fdf5185	100644	58
+android/Sources/CJNI/shim.h	מימוש נוסף	זהה למקור	775edf1b391c2dac442087b6d90aa53ea3f6dc73	100644	17
+android/Sources/KeyboardAndroid/App.swift	מימוש נוסף	זהה למקור	9a9351df7832fee6838be24d1132ad4117c433e0	100644	5784
+android/Sources/KeyboardAndroid/Bridge.swift	שירותים וגישור	זהה למקור	517d7d3ba0f4b7aee9f111104b5ccd2f3b45df4f	100644	16384
+android/Sources/KeyboardAndroid/Clips.swift	מימוש נוסף	זהה למקור	c928ac671efe33fa41068d79c04c93f39b72e122	100644	5768
+android/Sources/KeyboardAndroid/Frame.swift	מימוש נוסף	זהה למקור	b4173845486d146cb85f38a8038c8278ac598bff	100644	10033
+android/Sources/KeyboardAndroid/Gifs.swift	מימוש נוסף	זהה למקור	123a8e4d8e18204b3a87247e69d2efb2c01fc4c1	100644	4530
+android/Sources/KeyboardAndroid/HostDocument.swift	מימוש נוסף	זהה למקור	b3ae7402474b99d367521602151a8c6defffad0b	100644	2692
+android/Sources/KeyboardAndroid/JNI.swift	מימוש נוסף	זהה למקור	ba1116fbdf1648a6d6ead996d0e23a7877c0a053	100644	2474
+android/Sources/KeyboardAndroid/Keyboard.swift	מימוש נוסף	זהה למקור	6b49e8ea76901170c291b55cff9d5d734f40e5b8	100644	17189
+android/Sources/KeyboardAndroid/Line.swift	מימוש נוסף	זהה למקור	98ce1260903ff793c275d2766bfb94eee853d814	100644	2120
+android/Sources/KeyboardAndroid/Sources.swift	מימוש נוסף	זהה למקור	3c8529d8c8f183b497671217a6476a37f9dbea01	100644	4524
+android/Sources/KeyboardAndroid/Stats.swift	מימוש נוסף	זהה למקור	3bc483608375f6df8928aa474058f5605b0ea1f1	100644	8170
+android/Sources/KeyboardAndroid/Swatch.swift	מימוש נוסף	זהה למקור	4cc1efbfa99a515607c6b280da90e2ef76512f74	100644	1303
+android/app/build.gradle.kts	מימוש נוסף	זהה למקור	4dceb4f9f50c3fb0b6acff83b20ed8204f975144	100644	8397
+android/app/proguard-rules.pro	אחר	זהה למקור	86611709c0f84dd885b1b6e6c44df983fdafd50c	100644	357
+android/app/src/main/AndroidManifest.xml	אחר	זהה למקור	8773ed61470711289a93c2a2c8ca7eb5dc76b3f9	100644	3617
+android/app/src/main/assets/licenses/roboto-mono.txt	משאבים ותרגום	זהה למקור	8e7df338d36eb52c49548ecc58afcb7eb3f73898	100644	4395
+android/app/src/main/kotlin/com/shahidy/iikb/Folds.kt	מימוש נוסף	זהה למקור	a8d497d6c5855e429844eb54f886f186c81ab1e4	100644	680
+android/app/src/main/kotlin/com/shahidy/iikb/Iikb.kt	מימוש נוסף	זהה למקור	7177c5946fb0bea301439ef37b963104292cbdd8	100644	352
+android/app/src/main/kotlin/com/shahidy/iikb/Services.kt	שירותים וגישור	זהה למקור	d8067607ebe549d3b9e3541a74da2bacccf565be	100644	3009
+android/app/src/main/kotlin/com/shahidy/iikb/Settings.kt	מימוש נוסף	זהה למקור	02f213ce863ce94619ed98bec698ea616947afb9	100644	3851
+android/app/src/main/kotlin/com/shahidy/iikb/Text.kt	מימוש נוסף	זהה למקור	fcb5f7c49082152b7be7c7b7d6ff27638b2769ec	100644	10581
+android/app/src/main/kotlin/com/shahidy/iikb/ThisDevice.kt	מימוש נוסף	זהה למקור	94c8ae0adcdc89a8daee2988447d6b7d9a1124b9	100644	206
+android/app/src/main/kotlin/com/shahidy/iikb/Transcripts.kt	מימוש נוסף	זהה למקור	e4bcfc196e1de9f6853396a2404d2d1fe2b927d5	100644	5225
+android/app/src/main/kotlin/com/shahidy/iikb/TypingStats.kt	מימוש נוסף	זהה למקור	1b7010d69a6ae508d97e45443c494dd39d753540	100644	1781
+android/app/src/main/kotlin/com/shahidy/iikb/Vocabulary.kt	מימוש נוסף	זהה למקור	200ef5ad57d73bd299976fd64ee14fae58e6f3ac	100644	2840
+android/app/src/main/kotlin/com/shahidy/iikb/app/AllowPhotos.kt	מימוש נוסף	זהה למקור	f0611218bb6da405fa6ba64acc56a9d01ba6087d	100644	1186
+android/app/src/main/kotlin/com/shahidy/iikb/app/App.kt	מימוש נוסף	זהה למקור	398020b4dda78e9eab39faaf97127c17b3defa33	100644	11192
+android/app/src/main/kotlin/com/shahidy/iikb/app/Core.kt	מימוש נוסף	זהה למקור	ddb319fd15a8479e7f172accd91db3d3ce16a445	100644	4572
+android/app/src/main/kotlin/com/shahidy/iikb/app/Dictionary.kt	מימוש נוסף	זהה למקור	2e7e3cc01aa88685aa173f0a537a47bf55a7f383	100644	4848
+android/app/src/main/kotlin/com/shahidy/iikb/app/Glass.kt	מימוש נוסף	זהה למקור	8bbc650f46227225f9cee6176aeeeea0022c7f95	100644	5052
+android/app/src/main/kotlin/com/shahidy/iikb/app/Home.kt	מימוש נוסף	זהה למקור	2147dc8c53562b25a861f784137f35cb3d993066	100644	11606
+android/app/src/main/kotlin/com/shahidy/iikb/app/KeyboardPages.kt	מסכים ותצוגה	זהה למקור	bada298b3be69d818fddc2ae584dd43a52962bbf	100644	20930
+android/app/src/main/kotlin/com/shahidy/iikb/app/MainActivity.kt	מימוש נוסף	זהה למקור	e507848ded43d5b74e6ec7f3e8de84c8a0b9eda8	100644	6244
+android/app/src/main/kotlin/com/shahidy/iikb/app/Rows.kt	רכיבי ממשק	זהה למקור	114d238064781c2191512da7497de8d501229e02	100644	29780
+android/app/src/main/kotlin/com/shahidy/iikb/app/ServicesPage.kt	מסכים ותצוגה	זהה למקור	8129250811e47411b62dcc759ccc9f37c999153f	100644	5127
+android/app/src/main/kotlin/com/shahidy/iikb/app/SettingsPages.kt	מסכים ותצוגה	זהה למקור	c668e63cf3d7322dd294f02fed28bfa97ec357af	100644	17785
+android/app/src/main/kotlin/com/shahidy/iikb/app/Sheet.kt	מסכים ותצוגה	זהה למקור	d1a2561817b2a36719897e47a9d7f31170a82029	100644	10181
+android/app/src/main/kotlin/com/shahidy/iikb/app/Store.kt	מצב ובקרים	זהה למקור	1be9fd1a93c88999e0d6010000bd21ba9ccc43de	100644	3154
+android/app/src/main/kotlin/com/shahidy/iikb/app/Style.kt	רכיבי ממשק	זהה למקור	fa0a3807035ba89e706f8950e4f59fca1afca743	100644	4918
+android/app/src/main/kotlin/com/shahidy/iikb/app/Symbols.kt	מימוש נוסף	זהה למקור	9b8628b2625d3a52036e995b9b06f3ff68f83ef8	100644	24004
+android/app/src/main/kotlin/com/shahidy/iikb/app/VoicePage.kt	מסכים ותצוגה	זהה למקור	40c84924d2957ac0a62425ba4f6515075b288483	100644	6883
+android/app/src/main/kotlin/com/shahidy/iikb/app/WritingStyle.kt	רכיבי ממשק	זהה למקור	5d19b7384b60ca758ad1777f49176bd090f769c0	100644	7685
+android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard/ClipboardPage.kt	מסכים ותצוגה	זהה למקור	370e6484d6e3950cd75c33a258de280bda991776	100644	15339
+android/app/src/main/kotlin/com/shahidy/iikb/app/design/Cards.kt	רכיבי ממשק	זהה למקור	7efcb5c4be42b75e8ae596286356d4b3718958bb	100644	26594
+android/app/src/main/kotlin/com/shahidy/iikb/app/design/Glyphs.kt	רכיבי ממשק	זהה למקור	3306e9643a5a0dbba7f6b72a1ba38d099d0b79f9	100644	1033
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Activity.kt	מימוש נוסף	זהה למקור	dc53f81f925fcfdd051ee704b0b9a6132c0c7b81	100644	7599
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Charts.kt	מימוש נוסף	זהה למקור	c47a0f2ee05e47ba103e9277f28a532e7a7f33f3	100644	9689
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Computers.kt	מימוש נוסף	זהה למקור	90514c1df5da60bcf92abeeb469655647552ed49	100644	7922
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/DeviceStats.kt	מימוש נוסף	זהה למקור	806eea2b83754606a4aae4887b17f6ccbbfb6c3b	100644	9156
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Overview.kt	מסכים ותצוגה	זהה למקור	3739b108f527a61b7dd3d23c8eec399d7e6b30d6	100644	29181
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/StatsPage.kt	מסכים ותצוגה	זהה למקור	773d81443d2f43600401a62de03e50c0a66fa3b6	100644	14189
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapBoard.kt	מימוש נוסף	זהה למקור	608cd814b733ff292be03c4281be204cdcf854ec	100644	9305
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapMap.kt	מימוש נוסף	זהה למקור	0bbcc58bf457507233efc7013d53bf89e234720a	100644	20493
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapsPage.kt	מסכים ותצוגה	זהה למקור	d82afe4f4e829aff37b7801bf86b8b422748e967	100644	20939
+android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/RecordingShare.kt	מימוש נוסף	זהה למקור	45bb32fc1d8c4462ce51549bab1ec2bf2f88d408	100644	5387
+android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/TranscriptsPage.kt	מסכים ותצוגה	זהה למקור	a429d72fa7fa1095c9ec7cfa6fcc0786226ad600	100644	26357
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt	מימוש נוסף	זהה למקור	be34eaaf664e3afbee35a11a38b1785fa725fffb	100644	4099
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatPanel.kt	מסכים ותצוגה	זהה למקור	b4aba8682e3ec427ac9dc687249e75dead79fdfc	100644	44331
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatPhotos.kt	מימוש נוסף	זהה למקור	ea7176de843c4d87452adfb2290e591f570d4775	100644	12983
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatSeen.kt	מימוש נוסף	זהה למקור	3cee9e75c4ee944e1bab7c21ef82fca6dc2f2824	100644	1773
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatTabs.kt	מימוש נוסף	זהה למקור	8211580012355b5f700bc00e182368be662ff1a1	100644	10203
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Chats.kt	מימוש נוסף	זהה למקור	d9e315d47e5b6de76b9e55d148ac85fa989864c6	100644	15230
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ClipboardPanel.kt	מסכים ותצוגה	זהה למקור	6ac313ae4c2461745eb68bc7341b477772beca1e	100644	22741
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Clips.kt	מימוש נוסף	זהה למקור	d158471934ae5b912e56f5b8b4513bce66b419f2	100644	6468
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Dust.kt	מימוש נוסף	זהה למקור	e9beb43725750f7ec90bbfa742f16e93a1af2b49	100644	4299
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/EmojiPanel.kt	מסכים ותצוגה	זהה למקור	af5190c22c3003753dd6eea5276ba1450eb2ed05	100644	10098
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Faded.kt	מימוש נוסף	זהה למקור	be299661f168ff23783e2e05beb6e0cabeda6dc5	100644	1229
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Feedback.kt	מימוש נוסף	זהה למקור	a9daade4be20b76f6b36af89b0679d5ba2237e41	100644	2302
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Field.kt	מימוש נוסף	זהה למקור	d784bf469b523f23179768aa52eae71a188ed377	100644	3082
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Frame.kt	מימוש נוסף	זהה למקור	f3912dae8507a1d60b088d7bd951ed70631674a6	100644	6056
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/GifPanel.kt	מסכים ותצוגה	זהה למקור	d6518584b7a66f5e3f27d78b6c9267be7f128602	100644	7655
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/GifShadow.kt	מימוש נוסף	זהה למקור	337b96e51e27f6d38e8ad013d41009618b7299de	100644	1208
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Gifs.kt	מימוש נוסף	זהה למקור	ffd68f8c9f318f0b79650df880b60cd102b819a3	100644	5065
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Glyphs.kt	מימוש נוסף	זהה למקור	2beaf56c2f11bb57650227ee7b14a4605ef96592	100644	22898
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/IikbService.kt	שירותים וגישור	זהה למקור	afc42bfa29d8a24d138c9462b30b81f941d210b9	100644	45847
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/KeyPainter.kt	מימוש נוסף	זהה למקור	68e6fbdf10b5c26705ee79fb5e83baeb16cb054b	100644	9031
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/KeyboardView.kt	מסכים ותצוגה	זהה למקור	b71dc7399690cc3135dfc045ae56edd1e616d9e9	100644	48554
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Klipy.kt	מימוש נוסף	זהה למקור	9c5f5ecc743e2facb1d1bca698a28d76738bbcb3	100644	6305
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/LookRows.kt	רכיבי ממשק	זהה למקור	09e482469b1e20863a96591d9bf3a861dd4829aa	100644	7016
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Menu.kt	מימוש נוסף	זהה למקור	9d77d1825952be00a47cbaa7fd434e72879bafa7	100644	15496
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/MicBar.kt	מימוש נוסף	זהה למקור	ae825837909e78ae94fc92d6e885368e385536a5	100644	36648
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Motion.kt	מימוש נוסף	זהה למקור	2d5a079925fc0238dc5130079a94663618989d86	100644	4205
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Native.kt	מימוש נוסף	זהה למקור	fa2c6bf943e31abcba9bad2a2046d4a01c7136d9	100644	6318
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Overlay.kt	מימוש נוסף	זהה למקור	f922540de5fde725d6c45f2879d2cf5742771ce6	100644	12923
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Peek.kt	מימוש נוסף	זהה למקור	46a90b1444038e2a4642736bdde6c51b534ea9f0	100644	24141
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/PendingStack.kt	מימוש נוסף	זהה למקור	ffaab6058a6277b4bff6cb64a376c443b56fbec5	100644	8675
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/SiteIcons.kt	מימוש נוסף	זהה למקור	8ba03c736ac9eaf9ac1638f86ab39a2f17e2c116	100644	7238
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Sources.kt	מימוש נוסף	זהה למקור	5f3c95bfb0913830886444d1ea9f51d57b405ecf	100644	3834
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/StylePicker.kt	מימוש נוסף	זהה למקור	df3a3b2108cef1d2c5c8e604fa5dd324de66126e	100644	7064
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Trail.kt	מימוש נוסף	זהה למקור	5306c17bfadd35f1e66a60628df0510146efa359	100644	1688
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/TranscriptsPanel.kt	מסכים ותצוגה	זהה למקור	501fe1d16ff36b59396f7440226a32024d3ac9d9	100644	4915
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Waveform.kt	מימוש נוסף	זהה למקור	1b5926293702d6eb73b5076d4c49c34f440c5c31	100644	7398
+android/app/src/main/kotlin/com/shahidy/iikb/voice/AndroidSpeech.kt	מימוש נוסף	זהה למקור	0d41e434e553959007401021f62c71cab3109d66	100644	6584
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Dictation.kt	מימוש נוסף	זהה למקור	23305c97459af1ff81cf7fa1b72fe1b3b1a750b7	100644	9248
+android/app/src/main/kotlin/com/shahidy/iikb/voice/LatinJoiner.kt	מימוש נוסף	זהה למקור	86c7f4beec6b7801dfa8cea481d4899a9609adf4	100644	2850
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Microphone.kt	מימוש נוסף	זהה למקור	df974dc1d5123c9b237b8fc5f773a9ac7b503582	100644	5732
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Microphones.kt	מימוש נוסף	זהה למקור	faed53b3875d12325c0a03effdd36ce5e73fe998	100644	4340
+android/app/src/main/kotlin/com/shahidy/iikb/voice/ModelFiles.kt	מימוש נוסף	זהה למקור	cb906dcce136b4ce2fa2769182724f139241e700	100644	3664
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Parakeet.kt	מימוש נוסף	זהה למקור	ed2922fb0383ff60dfb95acff398ca88a74b8d1e	100644	6546
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Recording.kt	מימוש נוסף	זהה למקור	0dbf12a0657820f4d5dfa626d8b04b11818a7eba	100644	2208
+android/app/src/main/kotlin/com/shahidy/iikb/voice/VoiceModel.kt	מודלים וחוזים	זהה למקור	1b994297b93d45667a42af3c51712b3b0c717b91	100644	5965
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Windows.kt	מימוש נוסף	זהה למקור	d25e1587649673b2ebfae8623a526ce865ff105f	100644	12438
+android/app/src/main/res/font/roboto_mono.ttf	משאבים ותרגום	זהה למקור	40b096237c7c250667af80bbc5ae3f0678312c5d	100644	88120
+android/app/src/main/res/mipmap-anydpi/ic_launcher.xml	אחר	זהה למקור	1644e1c6c3ed172cc40a8c45adcde3d98aad31a6	100644	259
+android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png	משאבים ותרגום	זהה למקור	60cad1879e829af83fc1922042e92cdeeff13d5a	100644	1811
+android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png	משאבים ותרגום	זהה למקור	bc478707aae3aad4f73b4eabc7ea7caaef8a7cb6	100644	1255
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png	משאבים ותרגום	זהה למקור	bff3055ec5f0dacadd6870e50c259715dcda8957	100644	2324
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png	משאבים ותרגום	זהה למקור	bf422e6533bc740a02d10893b248e49b90577867	100644	3149
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png	משאבים ותרגום	זהה למקור	e219edace0feb332d1d1a831b6b3995318392538	100644	4057
+android/app/src/main/res/values/strings.xml	אחר	זהה למקור	6eadf70e7e5804896bbd584de59ec12f8c64efd5	100644	108
+android/app/src/main/res/values/themes.xml	אחר	זהה למקור	3fb267a5f35f7628b69e4bf5c13b33581d70a772	100644	225
+android/app/src/main/res/xml/files.xml	אחר	זהה למקור	b6c7a453f658e2424e7381ff58aca6a51eebb47e	100644	256
+android/app/src/main/res/xml/method.xml	אחר	זהה למקור	380c5cb73cd0f22c145eeb5ccdfcaa39a61642fb	100644	387
+android/app/src/main/res/xml/network.xml	אחר	זהה למקור	3383fbc934a6fd1514a6481bf57681fa11790f51	100644	396
+android/build.gradle.kts	מימוש נוסף	זהה למקור	86acfea458fb2bd897564c6a1c8181abe2b54544	100644	176
+android/changelog.tsv	אחר	זהה למקור	e57e731bd3712879188d4a66192c603072d43afe	100644	2177
+android/download/index.html	מימוש נוסף	זהה למקור	ffa1bf440917d4ecee4160f39c2bd7ca43329847	100644	6143
+android/download/vercel.json	אחר	זהה למקור	8630205b89773fccc15f4ccd0b9af9d17e6f829c	100644	387
+android/gradle.properties	אחר	זהה למקור	34d838a9232db252ae052f0a0fb8ea8a87e8dcbb	100644	133
+android/gradle/libs.versions.toml	בנייה וכלים	זהה למקור	437423273f29ad0bfb7ba02e412c2a2dc0ecf3c9	100644	1476
+android/gradle/wrapper/gradle-wrapper.jar	אחר	זהה למקור	51cbd2a6f8121b2ce12daf979b128058fb9672ee	100644	49154
+android/gradle/wrapper/gradle-wrapper.properties	אחר	זהה למקור	94c356a03a3bb60b2e852748e5a3a3cb36aada9c	100644	281
+android/gradlew	אחר	זהה למקור	249efbb032ce46a80c687c0723eb172e85f6a136	100755	8656
+android/gradlew.bat	אחר	זהה למקור	3185a43f78fabec15ca99b0ca6bf1e666218d5ca	100644	4776
+android/settings.gradle.kts	מימוש נוסף	זהה למקור	01d2924cd170462160f3ba16bc398a7feab68459	100644	721
+brand/BRAND.md	תיעוד וראיות	זהה למקור	84c4d5c47fa68b53badbf634cff24b08ce8f5e8d	100644	6253
+brand/brand.css	מימוש נוסף	זהה למקור	2e3b8a861c793fca865b1b84b8741104c115760a	100644	1253
+brand/fonts/README.md	תיעוד וראיות	זהה למקור	b600d1ca67c2a5afbdbe74cac897a59bd8d4d806	100644	191
+brand/fonts/texgyreheros-bold.woff2	משאבים ותרגום	זהה למקור	426ffdf308ce314bbc62e8c0f907b2e5c5948331	100644	52424
+brand/fonts/texgyreheros-regular.woff2	משאבים ותרגום	זהה למקור	e2e8e4c8a916f94637c79197317b6f3de699611e	100644	52272
+brand/logo/gen.ts	מימוש נוסף	זהה למקור	c9ad78d3904e2c4ccf6f0bbae522671537d59e25	100644	4492
+brand/logo/out/apple-touch-icon.png	משאבים ותרגום	זהה למקור	1924d2c21415aa6a37a11406bfc978814adeb4bb	100644	2941
+brand/logo/out/direction-poster.svg	משאבים ותרגום	זהה למקור	96f1fddcf537f9c58650cdf458bcc41d6bf7581b	100644	1537
+brand/logo/out/direction-spacebar.svg	משאבים ותרגום	זהה למקור	e970ae99d7f0793181232396358e8acfcac67626	100644	1604
+brand/logo/out/favicon.svg	משאבים ותרגום	זהה למקור	f6fba57b18b60332a5a335c25a0c9916d5a78502	100644	1400
+brand/logo/out/icon-1024.png	משאבים ותרגום	זהה למקור	162a97cbd2eee164b16a2037a499efcdd64b8c5c	100644	17524
+brand/logo/out/icon-512.png	משאבים ותרגום	זהה למקור	41e8c8c2b7d9c2a8908e36d755ff73741052a25a	100644	8435
+brand/logo/out/icon-light.svg	משאבים ותרגום	זהה למקור	d6046a7f032a64d6a118b1d0e977a937d3fe3894	100644	1526
+brand/logo/out/icon-rounded.svg	משאבים ותרגום	זהה למקור	3303f191277836da19b512c3c70897706c8e1aa0	100644	1537
+brand/logo/out/icon.svg	משאבים ותרגום	זהה למקור	2be8173a84ba9a561762284b3e24a68efdadaaca	100644	1526
+brand/logo/out/wordmark-ink-1024.png	משאבים ותרגום	זהה למקור	5174d5b3532b09c1eba6427a96bafe48faa1afc9	100644	15328
+brand/logo/out/wordmark-ink-512.png	משאבים ותרגום	זהה למקור	5879bd111ec8efc60ba49ba29b7ed120eea36cf0	100644	6955
+brand/logo/out/wordmark-ink.svg	משאבים ותרגום	זהה למקור	e0dfe736689c4976f1dde7062c6210be422320d9	100644	1279
+brand/logo/out/wordmark-paper-1024.png	משאבים ותרגום	זהה למקור	5ac7e894a69d1454e49f84f8290f68d1584c1d06	100644	16885
+brand/logo/out/wordmark-paper-512.png	משאבים ותרגום	זהה למקור	5b934d2d7cac313cf62c23bb759a0123ac514fb8	100644	7678
+brand/logo/out/wordmark-paper.svg	משאבים ותרגום	זהה למקור	1095e519bd85648755564c503c387dca266b51d9	100644	1279
+brand/og/frames.sh	בנייה וכלים	זהה למקור	03c5d24432689228d3f244a7440fc9a40bc89873	100755	591
+brand/og/frames/s00.webp	משאבים ותרגום	זהה למקור	5c9ef8f364a034535247aa1ab8caa4f3b01d303a	100644	22618
+brand/og/frames/s01.webp	משאבים ותרגום	זהה למקור	15504afa1ffbd624d670150e4b1cc4daa3acc7b7	100644	23150
+brand/og/frames/s02.webp	משאבים ותרגום	זהה למקור	265b46680bbf7e30b1d28f2b3f201504e4c74c38	100644	23316
+brand/og/frames/s03.webp	משאבים ותרגום	זהה למקור	99a9184cb28f4ade3f247e667b61f825f354eb65	100644	23984
+brand/og/frames/s04.webp	משאבים ותרגום	זהה למקור	d49e219e9e1dc3a770d055fbd121330e8c3db7e0	100644	23612
+brand/og/frames/s05.webp	משאבים ותרגום	זהה למקור	96b0a2390f0c92e426d6907d04e73de24d204221	100644	23660
+brand/og/frames/s06.webp	משאבים ותרגום	זהה למקור	d06ce76c53c3ffd36227b445babe8b9b4cf22025	100644	24304
+brand/og/frames/s07.webp	משאבים ותרגום	זהה למקור	ef6ad05e88ea9738652335e7fd0d0482b0f7ccdc	100644	24444
+brand/og/frames/s08.webp	משאבים ותרגום	זהה למקור	89914547e3ebe293c35d938e455a7d56862350d8	100644	27072
+brand/og/frames/s09.webp	משאבים ותרגום	זהה למקור	bdab81b0767bf9b366a85c456ff85befea978282	100644	24052
+brand/og/frames/s10.webp	משאבים ותרגום	זהה למקור	4d334dd071000c7b8af0f69f3f9efd8dcf4f6d75	100644	22238
+brand/og/frames/s11.webp	משאבים ותרגום	זהה למקור	2281690a9e24437d391ac5bf5bd8d6e4a2f86be7	100644	23116
+brand/og/frames/s12.webp	משאבים ותרגום	זהה למקור	8ab149c3bc2c69c01df00fc34d4e69d73659ec10	100644	23780
+brand/og/frames/s13.webp	משאבים ותרגום	זהה למקור	ab273829b9187b3358b7d5ff98efc52ebbbd58d0	100644	24230
+brand/og/frames/s14.webp	משאבים ותרגום	זהה למקור	535f1baa55eeec0cbe252f6e283b7ebe5f0e7448	100644	25156
+brand/og/frames/s15.webp	משאבים ותרגום	זהה למקור	cff4450d145dc60bdb923be77ca27d4f62a8d28e	100644	25448
+brand/og/frames/s16.webp	משאבים ותרגום	זהה למקור	80f6ace0f3123355162239d4dab44d14cd7c6625	100644	27102
+brand/og/frames/s17.webp	משאבים ותרגום	זהה למקור	0de3364c3efef797d1af94cba3546ea4f30a8e49	100644	26886
+brand/og/frames/s18.webp	משאבים ותרגום	זהה למקור	adff6a0252b7c14c785b82dbec5026d4b7f3169f	100644	27204
+brand/og/frames/s19.webp	משאבים ותרגום	זהה למקור	d63da985e358571fa8160cab7fe99513601b056e	100644	27220
+brand/og/frames/s20.webp	משאבים ותרגום	זהה למקור	df0d9701b1f3cf2f56e951814d12412d43a3dc12	100644	27308
+brand/og/frames/s21.webp	משאבים ותרגום	זהה למקור	6d34171f97fdea35465ad80e6f51ee636809b52d	100644	27248
+brand/og/frames/s22.webp	משאבים ותרגום	זהה למקור	390a1139017d37b5a493435269526e1a5798508f	100644	22504
+brand/og/frames/s23.webp	משאבים ותרגום	זהה למקור	390a1139017d37b5a493435269526e1a5798508f	100644	22504
+brand/og/frames/s24.webp	משאבים ותרגום	זהה למקור	2b87bb5d00db5ae05efdc38ca092c159a643ae82	100644	22736
+brand/og/frames/s25.webp	משאבים ותרגום	זהה למקור	dafd80d47b4618c8511c02ee3f3ce1b7d30b8572	100644	25258
+brand/og/frames/s26.webp	משאבים ותרגום	זהה למקור	bc92f545050b950cdc2efc4d478b5806fd0fa49e	100644	23282
+brand/og/frames/s27.webp	משאבים ותרגום	זהה למקור	f4e1de0b41399b45671b508c8dc2e54bde308580	100644	23158
+brand/og/frames/s28.webp	משאבים ותרגום	זהה למקור	e7632408795d6c52fbf79d84f4e98b47cab8a781	100644	23312
+brand/og/frames/s29.webp	משאבים ותרגום	זהה למקור	d96b4542280632e4b85e62d47bdc65412c3ec18b	100644	24486
+brand/og/frames/s30.webp	משאבים ותרגום	זהה למקור	c7523de4d5743ffa81e2ceb585bb6d7a5c2b4bd7	100644	23518
+brand/og/frames/s31.webp	משאבים ותרגום	זהה למקור	af1efd45749f9768ca07591a90958bd067e76175	100644	24244
+brand/og/frames/s32.webp	משאבים ותרגום	זהה למקור	02bb062b9f6454f9e31cda298fd6e4772fe9ffd9	100644	24416
+brand/og/frames/s33.webp	משאבים ותרגום	זהה למקור	cd042d8c758685d5311022984f04c08bfc3951e0	100644	24440
+brand/og/frames/s34.webp	משאבים ותרגום	זהה למקור	44a64d895de3e0a097009704d02b58764cce9198	100644	24990
+brand/og/frames/s35.webp	משאבים ותרגום	זהה למקור	56e217c4d2d99ff449bba2554494ea30dcaab6f3	100644	28564
+brand/og/frames/s36.webp	משאבים ותרגום	זהה למקור	abc9e72f8d703efd26c8b839fcd3b527384437e6	100644	22736
+brand/og/index.html	מימוש נוסף	זהה למקור	7cde5c6cf6126dc686a8deb80719be596a6f1e42	100644	1612
+brand/og/out/github.png	משאבים ותרגום	זהה למקור	8376eaaea79ff03d9d2752cdec276f41e3ec39f3	100644	83310
+brand/og/out/og.mp4	אחר	זהה למקור	6c7fa01bf950bca500072e7c2ee20b770ac07813	100644	59720
+brand/og/out/og.png	משאבים ותרגום	זהה למקור	5fd34b5211dba512554aa955a76ab154f9f12cdb	100644	42059
+brand/og/render.sh	בנייה וכלים	זהה למקור	ae0af9c37923c882a5ba0d028f090be2c0c3f8b6	100644	1641
+brand/readme/header-dark.html	מימוש נוסף	זהה למקור	48c7573914f8bd44f94e6aceb19f0a2f84be53b3	100644	622
+brand/readme/header-dark.png	משאבים ותרגום	זהה למקור	b0f4b7f90536f33d9b05e824466cbb8bc12af108	100644	33375
+brand/readme/header-light.html	מימוש נוסף	זהה למקור	a950fc597a076bbd2f55952021a573ff843617ea	100644	621
+brand/readme/header-light.png	משאבים ותרגום	זהה למקור	066e9bc3e85be846fde47edd73a8d2ae6a9368b6	100644	33517
+brand/specimen.html	מימוש נוסף	זהה למקור	556c4447d6b56afdfb9688b7cdfa9abe3c02cb8c	100644	6431
+bun.lock	בנייה וכלים	זהה למקור	f4878dc11785e2b3b69172149d41452b8c65cf8c	100644	123835
+bunfig.toml	בנייה וכלים	זהה למקור	36a3e9fb95aebbc1d22519198ddc146cd9f7c452	100644	43
+ci_scripts/appstore.xcconfig	בנייה וכלים	זהה למקור	b8543b6c036150ef182a19e170d1aa96f78879f1	100644	234
+ci_scripts/ci_post_clone.sh	בנייה וכלים	זהה למקור	dce0d956a698b1ac29658eddf45b61e3f18339e1	100755	1341
+ci_scripts/ci_post_xcodebuild.sh	בנייה וכלים	זהה למקור	a0b7dcd1904d0266de2e71db83e32ef58bbc7cf1	100755	1286
+copy/MESSAGING.md	תיעוד וראיות	זהה למקור	ce318cbeedcf26f8163ba87d30a4e96e28d51273	100644	3122
+copy/facts.json	אחר	זהה למקור	ee332921eef023798947bb56679fe29b229e9614	100644	1434
+copy/facts.ts	מימוש נוסף	זהה למקור	39913fb784863cb197cf222332216e3d4c5fa3e9	100644	6577
+docs/apple-and-iikb.png	תיעוד וראיות	זהה למקור	b459ec9294a89c8c434098bdd5dcdaf22c5e567b	100644	134706
+docs/backup.md	תיעוד וראיות	זהה למקור	3eae06e1331e15dd27fdab92f3e1990b2f4ebb50	100644	11122
+docs/build-a-keyboard.md	תיעוד וראיות	זהה למקור	ed40af6b11a2178e3c62071c448c7d596db62801	100644	9054
+docs/computers.md	תיעוד וראיות	זהה למקור	0153b2356a33277b7715b1ff99d70798d6a8efbb	100644	2667
+docs/design.md	תיעוד וראיות	זהה למקור	def33d655806c157b50f2db8d4cd4388f885b593	100644	91594
+docs/duo.png	תיעוד וראיות	זהה למקור	42f9afd4ef43472d48a3c4778aba3fd8faf861b3	100644	268726
+docs/extensions.md	תיעוד וראיות	נתיב משותף שהשתנה	5f534f3d6891e82f6d2053929bea43f127abb944	100644	6459
+docs/privacy.md	תיעוד וראיות	זהה למקור	a36bc7ac9bcaf7793dc3a9012e2cc2218e92a94e	100644	3510
+docs/sources.md	תיעוד וראיות	זהה למקור	8f5f93579e4455da6ddd57ad89404a160034bce3	100644	7741
+docs/stats.md	תיעוד וראיות	זהה למקור	662f8920adce9fb286c58175a7793c9536f1d395	100644	5151
+docs/taps-dark.png	תיעוד וראיות	זהה למקור	4d1f0347ad405fc5e015617ccd95cacc2ac23ecb	100644	271835
+docs/taps-light.png	תיעוד וראיות	זהה למקור	7ace863de2dc1dceb8b7ed0a46c90fef0f783d40	100644	275623
+docs/themes.png	תיעוד וראיות	זהה למקור	f38106585faccc311249657234c320b021e48f99	100644	272366
+docs/trackpad.md	תיעוד וראיות	זהה למקור	52220322f8074473fbc915525b362e974a83212f	100644	2486
+docs/voice.png	תיעוד וראיות	זהה למקור	49c09acde094f1d14ff6f7c0e6a7eb336f2d5a43	100644	130794
+extensions/iikb.test.ts	בדיקות	זהה למקור	f1ad52888b5eb727b6149f9995080e5055e96ab2	100644	2942
+extensions/iikb.ts	מימוש נוסף	זהה למקור	268481272aae7e9c30fd3eecce42f107fb49de8c	100644	3305
+mac/share	אחר	זהה למקור	9c33c6a7bd855fdc7c1be365607a1668d2dbbafd	100755	4629
+oxlint.config.ts	מימוש נוסף	זהה למקור	570bba45602bb78911f57c335d2a36edd22bf4be	100644	2199
+package.json	בנייה וכלים	זהה למקור	f16669c8407c10dece97d81d85ac0ee11deef8a4	100644	671
+project.yml	בנייה וכלים	זהה למקור	f3f35d5bc322178e881e6f8dd5e82e134936a593	100644	5371
+scripts/AGENTS.md	תיעוד וראיות	נתיב משותף שהשתנה	f8d6fc94b3b0ee4b6f4852dd5004f09e108db61d	100644	45500
+scripts/android	בנייה וכלים	זהה למקור	148f7cab016436701ee2a81b2d7f67bbff0d7710	100755	1975
+scripts/android-download	בנייה וכלים	זהה למקור	32e1f5a16454cb2de0cc6f15c2f1ed47fb049323	100755	1420
+scripts/android-emulator	בנייה וכלים	זהה למקור	a429fd4dbedd4c357e8f0da8374859e4326dbe61	100755	1048
+scripts/android-firebase	בנייה וכלים	זהה למקור	0834f89a93037c5e97eb0d9d2180d897eeae9219	100755	1072
+scripts/android-gif-proof.py	בנייה וכלים	זהה למקור	9f74accc4318ca5e9227d992629bf1674632cbce	100644	2566
+scripts/android-shots	בנייה וכלים	זהה למקור	cc1bfd213fb7169d9836933fd92c5abfcbb96dea	100755	1574
+scripts/android-shots.py	בנייה וכלים	נתיב משותף שהשתנה	2cd6a32a9407c5b9bcf7f438d43a1d06a133282b	100644	44211
+scripts/applebar	בנייה וכלים	זהה למקור	429e20b34b9b0dacc76aa7d64452290fefd0aced	100755	1141
+scripts/appleemoji	בנייה וכלים	זהה למקור	6beb720ed91e39b33c0ca92af03bb8099b3b9c46	100755	1741
+scripts/appleprobe	בנייה וכלים	זהה למקור	37b854df870a3a5580d9c49c4a737eccd42434b9	100755	1562
+scripts/backup	בנייה וכלים	נתיב משותף שהשתנה	1e2dec596b2c739b17ab643189397993e9150605	100755	5029
+scripts/barbench	בנייה וכלים	נתיב משותף שהשתנה	8b8623c3683948d33d50defca01d0576e963eaa3	100755	861
+scripts/barmatch.py	בנייה וכלים	זהה למקור	d0fba1eb226e8d242801840974a666b3ba791737	100644	2595
+scripts/beta-cut	בנייה וכלים	נתיב משותף שהשתנה	452ecf3330f23c2575837db808e744d7b18b09a3	100755	2744
+scripts/build	בנייה וכלים	זהה למקור	1f253546fbbdfba4bb23ea04e3cdce35da129791	100755	954
+scripts/capture	בנייה וכלים	זהה למקור	721defa99e0fc27c9472306e3313e2f6e21ac375	100755	1254
+scripts/chatdevice	בנייה וכלים	זהה למקור	ea57280654cdd28ebb9b064e9a0011e834d7e2d2	100755	1503
+scripts/chats.ts	בנייה וכלים	זהה למקור	4b3941302f070d7b00ce2a8d4e19267fd438ffb4	100644	6356
+scripts/chattest	בדיקות	זהה למקור	02a7a68511c152cce9b99d960dbc677c424e1b2d	100755	2528
+scripts/check	בנייה וכלים	נתיב משותף שהשתנה	973aa7fa13a0b5c14f8478b935a074dd475354c9	100755	963
+scripts/ci	בנייה וכלים	נתיב משותף שהשתנה	f6dcd9cd954a13eff19e3ad18e1c165d72c121d8	100755	3111
+scripts/clean	בנייה וכלים	זהה למקור	566363f473fe730f086db2a377fd1b7945a431cb	100755	2776
+scripts/clean.txt	בנייה וכלים	זהה למקור	af1ea7d6a3bcbd100823d420305c67e4a27535f4	100644	1543
+scripts/cleanup.txt	בנייה וכלים	זהה למקור	5e92338b566bd97b01dade1f6f6f4c7cd366eeed	100644	3319
+scripts/clock.c	בנייה וכלים	זהה למקור	7e7ccad52b6a22fec95294f40c31f60b874dc4fc	100644	3671
+scripts/controltest	בדיקות	זהה למקור	aa292921c93f3cf035c6a4177457a341bfebd34f	100755	1512
+scripts/coretest	בדיקות	נתיב משותף שהשתנה	c36bb9b7c6c4d724c33f34c780e76b0c2eaab418	100755	949
+scripts/devicehub.c	בנייה וכלים	זהה למקור	0a8926710681f5c8a1a1247e8864d2156a5bed8d	100644	3874
+scripts/duoshot-check.swift	בנייה וכלים	זהה למקור	9d6edc8404ebc71d53b44b8fac10ba08ed70284a	100644	1620
+scripts/duoshots	בנייה וכלים	זהה למקור	75088ad2f1db3e28ee380b62989cb036d210b2d6	100755	6789
+scripts/edited.py	בנייה וכלים	זהה למקור	bb5219676722aad17e0c1c6e54bec46a73040728	100644	944
+scripts/edits.txt	בנייה וכלים	זהה למקור	50a82ac66bff40cb1d195b429d59f13a2e86af00	100644	9920
+scripts/edittest	בדיקות	זהה למקור	27f38df8b64e50caad8e5a99a29af55850427fe4	100755	3147
+scripts/emoji-search.py	בנייה וכלים	זהה למקור	af79417761a40e255658c16b3b9088bb5ab85ed4	100644	3383
+scripts/emoji.py	בנייה וכלים	זהה למקור	a03cc5fc83e143e681e3531eca4711da98cc7f22	100644	5032
+scripts/eval	בנייה וכלים	נתיב משותף שהשתנה	f0f80b3cc68211e3b0084b87df5cdbcc232379f1	100755	8113
+scripts/eval.expected	בנייה וכלים	נתיב משותף שהשתנה	ce25b5a40ad4477c9ceac82399623614c73e674e	100644	28876
+scripts/expo	בנייה וכלים	נתיב משותף שהשתנה	56e4ac7e74effb309cc3c4b888a78ea21122d2f4	100755	4426
+scripts/fieldbench	בנייה וכלים	זהה למקור	0b6488ff43f9a5745f63c6d70c8bfef00f627b29	100755	1007
+scripts/format	בנייה וכלים	נתיב משותף שהשתנה	4f0de322ef7e65ada9e98ec11be059c767a8ec15	100755	390
+scripts/formats	בנייה וכלים	זהה למקור	bbd6234e2b71dabfc3f16cded2d4c1dd1adf3e6f	100755	425
+scripts/formats.txt	בנייה וכלים	זהה למקור	96a243dad7a2c1a230340b3a2f30f4b874e61e63	100644	9058
+scripts/gate	בנייה וכלים	זהה למקור	4eb009bbcf6b2871cf453e687a0d564ac6fd5c89	100755	689
+scripts/gate.txt	בנייה וכלים	נתיב משותף שהשתנה	43f10c37ebb4be225eaa285777cf73ec4c7e2108	100644	1653
+scripts/hooks/pre-push	בנייה וכלים	זהה למקור	c3662f65e36b833df8f009d7407e70d9a6185dbd	100755	217
+scripts/iphone-paths.txt	בנייה וכלים	זהה למקור	1827f91193fabf341173e008a4c2d5f0ef0f6c57	100644	439
+scripts/judgeprobe	בנייה וכלים	זהה למקור	7213d0877fc4c58dac944cee1540ce257fe8b9fd	100755	1621
+scripts/keyboardvoicetest	בדיקות	זהה למקור	79432d6a01627a011696a55f5f6e6a77f09f2318	100755	3044
+scripts/keystroke	בנייה וכלים	זהה למקור	25cbc8ebd75d496b7052dffc0f4e94d0dad6ff62	100755	842
+scripts/language.py	בנייה וכלים	זהה למקור	06e8adc89630a4f6feef7e5dc05db40e3b2a53fe	100644	20496
+scripts/languages	בנייה וכלים	זהה למקור	9dc10603d8b412cefd0ab1a567290f2463ace878	100755	1663
+scripts/launchtime	בנייה וכלים	זהה למקור	8516b43e4416ffb72815047796e85a7a6ec09cb4	100755	1453
+scripts/layoutmenu	בנייה וכלים	ללא התאמה במקור	de4348789b3233cac0117417b2255439d8aca837	100755	1529
+scripts/lexicon	בנייה וכלים	נתיב משותף שהשתנה	4931996bea850a97345502a8ec557db4ff5a86b4	100755	976
+scripts/lexicon.py	בנייה וכלים	זהה למקור	ed0bf828ee913d4235576507a1df5e6106ff034d	100644	5949
+scripts/llama	בנייה וכלים	נתיב משותף שהשתנה	6fdd49a66fbd7732a385efeb3758597f121176cb	100755	1660
+scripts/looktest	בדיקות	ללא התאמה במקור	709539cb515aacfa3bf198c0e85bf2bd1981af7c	100755	1557
+scripts/loopback.swift	בנייה וכלים	זהה למקור	bba072dc031443f539e275a584c66e1b6c55fa15	100644	1620
+scripts/mac	בנייה וכלים	זהה למקור	b11e2837c1fd711fd6d63b6f61b943871b61bc6e	100755	775
+scripts/memory	בנייה וכלים	זהה למקור	07b39eb76c4becda434696d22847ad14c646dde0	100755	1081
+scripts/menushots	בנייה וכלים	זהה למקור	e159a7d7171e91f3a0d13f6d772858e346660350	100755	3083
+scripts/montage.py	בנייה וכלים	זהה למקור	7f6f74d0bf08568c16e418028204211442d48d67	100644	1308
+scripts/network	בנייה וכלים	נתיב משותף שהשתנה	8f2fb4cb19655f4799bc50c1a15b96d4c0d3a95d	100755	549
+scripts/network.py	בנייה וכלים	זהה למקור	3e0de3a84bfb06fde2feb96614267a8f44e520cd	100644	10561
+scripts/owner.py	בנייה וכלים	זהה למקור	a58e77467d034117bbd551154af46d9e3c2f918f	100644	5632
+scripts/padshots	בנייה וכלים	זהה למקור	818cd7623109ba9725d01675731ba3879cff0880	100755	2696
+scripts/paneltest	בדיקות	ללא התאמה במקור	c9e2b28fdfb8fcb156329d0f83aa607238745b3e	100755	2126
+scripts/parity	בנייה וכלים	נתיב משותף שהשתנה	55ab21c48a04e24612c2e43fbb063f9dd09790dc	100755	5153
+scripts/personal	בנייה וכלים	נתיב משותף שהשתנה	c9164bc9c4c916b77efe76f362df332363cdf82b	100755	303
+scripts/personal.py	בנייה וכלים	זהה למקור	b33930f93c1f269832d3b384ea8a8b070a0e1dc7	100644	11352
+scripts/phone	בנייה וכלים	נתיב משותף שהשתנה	7a9582c6c273cdf39cb9ef73d9a10a2131e5aa66	100755	14930
+scripts/phototest	בדיקות	זהה למקור	09912f717e14fe5799864971fef566477bc36464	100755	6424
+scripts/public-review.ts	בנייה וכלים	זהה למקור	0100be52c57dfe77271a19fd02d77c93f2deec58	100755	8983
+scripts/rankprobe	בנייה וכלים	זהה למקור	44d38aa73f45f67f24906d26d1a30dc05f49e1b4	100755	2336
+scripts/realtyping.py	בנייה וכלים	נתיב משותף שהשתנה	b9de875241f885570fd14b356b450c5d74fc9f47	100644	13021
+scripts/replay	בנייה וכלים	זהה למקור	03c6c8e230946429fc5e95d1cba64f052258f4ca	100755	1078
+scripts/resign	בנייה וכלים	זהה למקור	a88ff7193a44cd29b94c1f42279c9c71b44ec5f5	100755	2858
+scripts/restore	בנייה וכלים	זהה למקור	597240e591e33fdb9b5173a8e13dd097f2a30615	100755	6836
+scripts/rivals	בנייה וכלים	זהה למקור	10a28789217ae1030324d6a88f4c7caccad3f12f	100755	201
+scripts/rivals.py	בנייה וכלים	זהה למקור	9775ed649bd077934f71dd441b87b795dec16f52	100644	12499
+scripts/rivals.txt	בנייה וכלים	זהה למקור	ed4b879e14c00a083b976c3508ff5b239c4908a6	100644	8431
+scripts/rollback	בנייה וכלים	זהה למקור	ae8e8bf5f0d55072aabe448efecc6a4fdad6ace8	100755	781
+scripts/screens-watch	בנייה וכלים	נתיב משותף שהשתנה	df530c2e46fc2982173e63c2ba5d37deb036652e	100755	3475
+scripts/screens.py	בנייה וכלים	נתיב משותף שהשתנה	240b144068051e0a97bc9f933f9f10d1320011dd	100644	8237
+scripts/sharetest	בדיקות	זהה למקור	577d7a28903f09fa3d3a493e14f190c0f18349da	100755	2592
+scripts/shotdiff.py	בנייה וכלים	זהה למקור	c5011d22aca728a194a4429444b659c576ee38fb	100644	4043
+scripts/shots	בנייה וכלים	זהה למקור	4883cf493acf1b037adc2cd921d9bcc3edc3008d	100755	1156
+scripts/sim	בנייה וכלים	נתיב משותף שהשתנה	5cfa38c1470fec3ea6780f4b978205468927e1e9	100755	30764
+scripts/site	בנייה וכלים	זהה למקור	cb31f8395dc882929e59a3f2014c47ca062b892e	100755	338
+scripts/source.py	בנייה וכלים	זהה למקור	f824f5843e7768995567efa58f71e8f4c4d52754	100755	920
+scripts/sourcetest	בדיקות	זהה למקור	56aba176e33914a6b0e719456f223f66658094a2	100755	1390
+scripts/stages.py	בנייה וכלים	זהה למקור	3fc96fbd222f47d5b76b1a689a80069a177c1970	100644	8735
+scripts/stoptest	בדיקות	זהה למקור	e779c2d5e55984f8f70af776534c3d8baa2c50c9	100755	2438
+scripts/swipe	בנייה וכלים	נתיב משותף שהשתנה	40cc06290618b6e1aa9625a02b7781844bc73001	100755	1772
+scripts/swipe.py	בנייה וכלים	נתיב משותף שהשתנה	7bd175d62939369dfcee2fb494ce9c9bf8397689	100644	14081
+scripts/swipebench	בנייה וכלים	זהה למקור	f9ccd836912fc4f5ee41b8e4e44b9ec6ba4907f3	100755	1725
+scripts/swipebench-hello.tsv	בנייה וכלים	זהה למקור	7f11c6fc356b537871d99162e3e9b1d65773ba31	100644	692
+scripts/swipebench-sample.py	בנייה וכלים	זהה למקור	4027059bca47915460a96b638226736f7927ea1f	100644	1502
+scripts/swipebench.LICENSE	בנייה וכלים	זהה למקור	ec291119bbe24f53550be7f7652d397360a00a26	100644	1219
+scripts/swipebench.tsv	בנייה וכלים	זהה למקור	b7e74a80fd96b6a75e67b2693fc346a0f2db2b8a	100644	518246
+scripts/swipescore.py	בנייה וכלים	זהה למקור	5e3216353cf66369aef529d53a116f13715d4ac7	100755	874
+scripts/swipeshots	בנייה וכלים	זהה למקור	64ba7594b8b0617fddf86a743c12c4b4ee64d7c9	100755	1400
+scripts/sync	בנייה וכלים	זהה למקור	d7a8e92024c2d1eb8be5481a1255e32b2c2c05ca	100755	1087
+scripts/test	בדיקות	נתיב משותף שהשתנה	7f13f6ef3d0167573e4dec3a01534ecb031559b7	100755	605
+scripts/texttoolshots	בנייה וכלים	זהה למקור	cd3ac560fecd66cfac271bc2a8c4adc57d3ccace	100755	2242
+scripts/tool	בנייה וכלים	נתיב משותף שהשתנה	510f3778a3e4f2988470192222325933b13cd0d6	100755	760
+scripts/typing	בנייה וכלים	זהה למקור	9f956b97ceb4046f1b5bf2abfbadf5907653914c	100755	1241
+scripts/uitest	בדיקות	זהה למקור	9592ed78755894b6baed40284cc4d7ca8cbb74f2	100755	654
+scripts/updatetest	בדיקות	זהה למקור	255d2abf1a2738891326eb89379c7d034e852047	100755	365
+scripts/verify	בנייה וכלים	נתיב משותף שהשתנה	c54d699d1db85e1737e5ee6d6cea8f1556670bed	100755	5619
+scripts/voiceapp.py	בנייה וכלים	זהה למקור	226217966a226ee6ecb2a8456ae37367c3980a08	100644	5628
+scripts/voicebench	בנייה וכלים	זהה למקור	0904bc0745d84c39a44a64c3f8e77fe0b59c8048	100755	2103
+scripts/voicecorpus.py	בנייה וכלים	זהה למקור	03cbaa87e1923265a2a1925f8b0f919bed9267bd	100644	21949
+scripts/voicehealth.py	בנייה וכלים	זהה למקור	b16d41543d09f78eb60626e237740518d304acaf	100644	5142
+scripts/voicelabel	בנייה וכלים	זהה למקור	a6b2bb1015c07aa61069bfcfef7f899421c5b623	100755	183
+scripts/voicelabel.py	בנייה וכלים	זהה למקור	b8ca894f3a739dd641d025921de5b77d162861d7	100644	6169
+scripts/voiceloop	בנייה וכלים	נתיב משותף שהשתנה	9e8947a7daa03fc2dc5fa75bd3580e1066a70fd0	100755	446
+scripts/voiceloop.py	בנייה וכלים	זהה למקור	76dccdfba97284328ecf50f535b61dea25d4cb71	100644	35735
+scripts/voiceprobe	בנייה וכלים	נתיב משותף שהשתנה	a73b6f04f9787cff0e3a5c967d6550ea9105818f	100755	1772
+scripts/voicescore.py	בנייה וכלים	זהה למקור	b676d19d136a11381951bec7387d189729ce9bfe	100644	7205
+scripts/voicespoken.txt	בנייה וכלים	זהה למקור	ee2276a50d560404a8f8138ad7ec8aa0173f800d	100644	4392
+scripts/voicetest	בדיקות	נתיב משותף שהשתנה	13558ef7415c0b2ffbe829c4af1fa5fc53b47112	100755	1550
+scripts/web	בנייה וכלים	נתיב משותף שהשתנה	cea87b5888165ef7c1de66d0edc02901e582fc69	100755	853
+server/backup.test.ts	בדיקות	זהה למקור	ba4759e04c2aec9aefaddf80283af32df3f8eaa1	100644	9396
+server/backup.ts	שירותים וגישור	זהה למקור	a0940e5656887f0c25cb8c41cc10b036c0796759	100644	5981
+server/keystroke.ts	שירותים וגישור	זהה למקור	14164f21bcc7a273f33643bdad8684fe52a168ac	100644	3565
+shots/demo/.gitignore	אחר	זהה למקור	c18dd8d83ceed1806b50b0aaa46beb7e335fff13	100644	13
+shots/demo/env	אחר	זהה למקור	2f176cb3c4cbfc11dde8c0d08be8246f957ca7a9	100644	502
+shots/demo/make.py	מימוש נוסף	זהה למקור	cf85175d33bf90d48d4aa6e85820195054c21b1b	100755	20513
+simulators/app.json	אחר	זהה למקור	0cfd014ac1753130b11cc8972b7a3a3be17d3fbb	100644	229
+simulators/package.json	בנייה וכלים	זהה למקור	2d2584f47d7c7dcdc6e69874eef4b04eb4f2253a	100644	51
+sources/record.test.ts	בדיקות	זהה למקור	c0b18bd29e8a81befc54f544347b283dd326943b	100644	2943
+sources/record.ts	מודלים וחוזים	זהה למקור	4ed5fb405130335a9d0d5e02c1a762ab7828a041	100644	3824
+tsconfig.json	אחר	זהה למקור	ffd8c8b453da236652dd686ca9b5dd8119979d24	100644	525
+web/AGENTS.md	תיעוד וראיות	זהה למקור	c1f8142b66dbe0615a5b6c3532b849b6360a813e	100644	2605
+web/Package.resolved	בנייה וכלים	זהה למקור	f72f13efab11d9d87f64f4e715bda7d69a7a1276	100644	669
+web/Package.swift	בנייה וכלים	זהה למקור	d51c7899474b741607107094f8f20098997793e7	100644	704
+web/Sources/KeyboardWeb/Frame.swift	מימוש נוסף	זהה למקור	245fe19bbe98324365b0a4d0171bd0f13922879d	100644	4403
+web/Sources/KeyboardWeb/main.swift	מימוש נוסף	זהה למקור	29aa5e5b43d73187de583ca020b4943a07823e7a	100644	6540
+web/changes.ts	מימוש נוסף	זהה למקור	71b2097bc96678e0592b0a74b435666a32389341	100644	1936
+web/demo/app.js	מימוש נוסף	זהה למקור	f65deda920183f0fabe92c687ccbd605f81348ba	100644	21916
+web/demo/haptics.js	מימוש נוסף	זהה למקור	f830df4c637ac532c5e7074c2dee32402555fadb	100644	1262
+web/demo/settings.js	מימוש נוסף	זהה למקור	1bfedf9221d968d2cb7246eafe9e9f60b93841f2	100644	2903
+web/demo/spelling.js	מימוש נוסף	זהה למקור	bb79503a3470b84d8dbcff88d86bc7c429c973ed	100644	3280
+web/demo/style.css	רכיבי ממשק	זהה למקור	f147ca6703cc1daa1d506509b6456dd73568f342	100644	9967
+web/redirect/vercel.json	אחר	זהה למקור	50eb5433abce92669d9790dbc002a061da5bc0c9	100644	115
+web/site/.gitignore	אחר	זהה למקור	fa8bddac7edc42079cc829030a1db4659b906bb8	100644	40
+web/site/app/device.css	מימוש נוסף	זהה למקור	176513a270646ad517a9d7bf24f9c10d1235f31f	100644	17264
+web/site/app/globals.css	מימוש נוסף	זהה למקור	269dc1c86734330a80af052bd29a7f90b37cfe2a	100644	4196
+web/site/app/layout.tsx	מסכים ותצוגה	זהה למקור	6511f37625d7b5d22447c3afb9b80d183332ed2a	100644	1992
+web/site/app/page.tsx	מסכים ותצוגה	זהה למקור	a3b5414771f0213f25eae4018fe64a830a0f09c4	100644	13069
+web/site/components.json	אחר	זהה למקור	f382eb79e22a42ad32685df41f70ea739f73d65d	100644	516
+web/site/components/.gitkeep	אחר	זהה למקור	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	100644	0
+web/site/components/site/chart.tsx	רכיבי ממשק	זהה למקור	d802cfebab43f09aaad8c1310f4adfd2aa0da435	100644	4858
+web/site/components/site/code.tsx	רכיבי ממשק	זהה למקור	7a1cf2218705e8b2f258c9337ce1aad5d371115b	100644	1146
+web/site/components/site/fold.tsx	רכיבי ממשק	זהה למקור	902ec6532d9b4047173dac1cbed1571c1386b917	100644	11430
+web/site/components/site/footer.tsx	רכיבי ממשק	זהה למקור	21a76c0c2f6ebae77f0e02b3b165cb9269074b5c	100644	5262
+web/site/components/site/header.tsx	רכיבי ממשק	זהה למקור	49ad8f8f7399e115d8a55c1a37c8d71e19f60b8c	100644	3281
+web/site/components/site/icons.tsx	רכיבי ממשק	זהה למקור	c0d889bde906383ccf44957a99e9607d954792bc	100644	1540
+web/site/components/site/keys.tsx	רכיבי ממשק	זהה למקור	0c1f8899973f97ef0194bdf7fda292d2e9d2a0dc	100644	2409
+web/site/components/site/section.tsx	רכיבי ממשק	זהה למקור	873ac5a8642751fa07e0d6be8355ddbeedfb7cb0	100644	1390
+web/site/components/site/shot.tsx	רכיבי ממשק	זהה למקור	2ce6a356e7b2ee0af6bee7a6f7852e401b340e2f	100644	1255
+web/site/components/site/themes.tsx	רכיבי ממשק	זהה למקור	fccd5319935383498eeaa6d535a7c16e3d9dc38e	100644	3604
+web/site/components/site/voice.tsx	רכיבי ממשק	זהה למקור	50ffa508332be755551975421f9316690cc73abd	100644	2804
+web/site/components/ui/badge.tsx	רכיבי ממשק	זהה למקור	c444f0281cc48ce43c4f0e7492358d0fa7866f23	100644	1894
+web/site/components/ui/button.tsx	רכיבי ממשק	זהה למקור	ad9ecc05b9ece9a5d63f633f23ae92fca3077704	100644	3457
+web/site/components/ui/card.tsx	רכיבי ממשק	זהה למקור	a9e9d8fe671016e94b3ec46f074de2a936dcd344	100644	2554
+web/site/components/ui/dropdown-menu.tsx	רכיבי ממשק	זהה למקור	b1db8b2a160b30ae8a25c5a343e4c76f59d50f4c	100644	8753
+web/site/components/ui/separator.tsx	רכיבי ממשק	זהה למקור	c142e236abddae08793ca33a67364af10443a90c	100644	535
+web/site/components/ui/tabs.tsx	רכיבי ממשק	זהה למקור	65469978097bfd25e269ffb291a177fe46b8e0f6	100644	3469
+web/site/lib/brand.ts	מימוש נוסף	זהה למקור	9845cf42e3ee89ab29d73fedf4761b8a12ba9bf7	100644	1845
+web/site/lib/bus.ts	מימוש נוסף	זהה למקור	ab9c5318cbd323f4288bd3751d24fdeddcb22ed1	100644	515
+web/site/lib/data.ts	מימוש נוסף	זהה למקור	9d555962e8f5aa7f152503221ccb9f0b1c46a690	100644	1397
+web/site/lib/icons.js	מימוש נוסף	זהה למקור	a0f93dae993cfd1baf706b641a954056abdff698	100644	2682
+web/site/lib/keyboard.js	מימוש נוסף	זהה למקור	19db12a1303a07030ceef1edd8c17c3b029685be	100644	11416
+web/site/lib/themes.js	מימוש נוסף	זהה למקור	4741120641052c759040589969523434e2804409	100644	3585
+web/site/lib/utils.ts	מימוש נוסף	זהה למקור	fe0d16987935134462183adc79bc673e421b8df4	100644	25
+web/site/lib/wordmark.js	מימוש נוסף	זהה למקור	717dd1620112b201dd8e7c19d28739115434c332	100644	9498
+web/site/next.config.ts	מימוש נוסף	זהה למקור	5744b2d2296c16c2b96fa2365edf3fd7b5e7dadf	100644	260
+web/site/package.json	בנייה וכלים	זהה למקור	346b299a359ecf07fd690ee74c1afd82a85c2bc3	100644	611
+web/site/postcss.config.mjs	מימוש נוסף	זהה למקור	61e36849cf7cfa9f1f71b4a3964a4953e3e243d3	100644	94
+web/site/public/apple-touch-icon.png	משאבים ותרגום	זהה למקור	1924d2c21415aa6a37a11406bfc978814adeb4bb	100644	2941
+web/site/public/favicon.svg	משאבים ותרגום	זהה למקור	f6fba57b18b60332a5a335c25a0c9916d5a78502	100644	1400
+web/site/public/fonts/CommitMono-OFL.txt	משאבים ותרגום	זהה למקור	75ef8ea523403e19c377bcb39e631032f8408440	100644	4300
+web/site/public/fonts/README.md	תיעוד וראיות	זהה למקור	010c77842b5d5b73d49f395c993e59d3232f2d73	100644	332
+web/site/public/fonts/commit-mono-400.woff2	משאבים ותרגום	זהה למקור	6819d486940639c38fe790b9982372df506bd84c	100644	23984
+web/site/public/fonts/texgyreheros-bold.woff2	משאבים ותרגום	זהה למקור	426ffdf308ce314bbc62e8c0f907b2e5c5948331	100644	52424
+web/site/public/fonts/texgyreheros-regular.woff2	משאבים ותרגום	זהה למקור	e2e8e4c8a916f94637c79197317b6f3de699611e	100644	52272
+web/site/public/icon-512.png	משאבים ותרגום	זהה למקור	41e8c8c2b7d9c2a8908e36d755ff73741052a25a	100644	8435
+web/site/public/og.mp4	אחר	זהה למקור	6c7fa01bf950bca500072e7c2ee20b770ac07813	100644	59720
+web/site/public/og.png	משאבים ותרגום	זהה למקור	5fd34b5211dba512554aa955a76ab154f9f12cdb	100644	42059
+web/site/public/shots/README.md	תיעוד וראיות	זהה למקור	f22160b9f28ed45bd7bb093b5120168f4d5005f3	100644	792
+web/site/public/shots/kb-clipboard-dark.webp	משאבים ותרגום	זהה למקור	eb29a16bbe6fb306daca906c90cf9be9ccf54a6b	100644	23660
+web/site/public/shots/kb-clipboard-light.webp	משאבים ותרגום	זהה למקור	78ed5b601d39d0b5b0b628f226afc79b64f19646	100644	25918
+web/site/public/shots/kb-emoji-dark.webp	משאבים ותרגום	זהה למקור	6fbe716deb870355ec48391f86ac242eff0bd6ad	100644	22254
+web/site/public/shots/kb-emoji-light.webp	משאבים ותרגום	זהה למקור	14c83cada6d1dbc5ac0de666026672c222219828	100644	26508
+web/site/public/shots/kb-gif-dark.webp	משאבים ותרגום	זהה למקור	d16a37a51e057d54b11306d57b6a0262630b97b9	100644	57808
+web/site/public/shots/kb-gif-light.webp	משאבים ותרגום	זהה למקור	85628efbba193520a05367e7285d78afbd6e485d	100644	61956
+web/site/public/shots/kb-transcripts-dark.webp	משאבים ותרגום	זהה למקור	33320e21b1fd2e1ed2160665f875b48d2e0dcd17	100644	26318
+web/site/public/shots/kb-transcripts-light.webp	משאבים ותרגום	זהה למקור	6936da44bada38ebc66482300fb57771398dcaeb	100644	28224
+web/site/public/shots/kb-typing-dark.webp	משאבים ותרגום	זהה למקור	8ee4d8248fc937171fd7c683c4d79a4dbb3307eb	100644	19774
+web/site/public/shots/kb-typing-light.webp	משאבים ותרגום	זהה למקור	2a07facd783b0f6f84ceefa580e58e00c8db0837	100644	23454
+web/site/public/shots/kb-voice-dark.webp	משאבים ותרגום	זהה למקור	628f98bec0c90e9349f5a6e1c7a2e615a68e7449	100644	21534
+web/site/public/shots/kb-voice-light.webp	משאבים ותרגום	זהה למקור	04fdec20c8d33dcedd4968c72c2e90f39e620621	100644	25664
+web/site/public/shots/phone-chat-dark.webp	משאבים ותרגום	זהה למקור	0b1af795a37e3c45a98a5018d4fd8455f812ef40	100644	45446
+web/site/public/shots/phone-chat-light.webp	משאבים ותרגום	זהה למקור	41c015dbf26625ffaaa75d79ca637532a3391c1d	100644	49514
+web/site/public/shots/phone-menu-dark.webp	משאבים ותרגום	זהה למקור	db949bdf895d900e9cb51ef8e321fc1c5592fea8	100644	76044
+web/site/public/shots/phone-menu-light.webp	משאבים ותרגום	זהה למקור	75117d34c192965ed248590b1e88ad70466a883e	100644	80986
+web/site/tsconfig.json	אחר	זהה למקור	9b01ff3a39ca117be48a458fae259955f2162b4a	100644	783
+xtool.yml	בנייה וכלים	זהה למקור	0c68ee769c59faaa8c4bb431873c604de058ee5c	100644	710
