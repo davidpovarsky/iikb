@@ -6,9 +6,11 @@ import UniformTypeIdentifiers
 /// A photo in a chat, as Messages shows one: the picture itself, rounded as a bubble, up to 240 wide, in its shape
 /// before it comes when the file says its size. A tap opens it large; holding it is iOS's own context menu: the photo
 /// larger above Copy, which copies the original file.
-public final class ImageBubble: UIView, ChatBubble, UIContextMenuInteractionDelegate {
+public final class ImageBubble: UIView, ChatBubble, UIContextMenuInteractionDelegate, UIDragInteractionDelegate {
     /// The file's bytes, which only the owner can fetch.
     public var fetch: (URL) async -> Data? = { _ in nil }
+    public var canDragContent: () -> Bool = { true }
+    public var onDragFile: (ChatFile) -> NSItemProvider? = { _ in nil }
     /// The photo came, so its size is known.
     public var onLoad: () -> Void = {}
     /// The photo was tapped, to see it large.
@@ -51,6 +53,9 @@ public final class ImageBubble: UIView, ChatBubble, UIContextMenuInteractionDele
         picture.layer.mask = shape
         addSubview(picture)
         addInteraction(UIContextMenuInteraction(delegate: self))
+        let drag = UIDragInteraction(delegate: self)
+        drag.isEnabled = true
+        addInteraction(drag)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         isAccessibilityElement = true
         accessibilityTraits = .image
@@ -96,6 +101,17 @@ public final class ImageBubble: UIView, ChatBubble, UIContextMenuInteractionDele
     @objc private func tapped() {
         if picture.image != nil { onTap(self) }
     }
+
+    public func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession)
+        -> [UIDragItem]
+    {
+        guard canDragContent(), drawn, let file, let provider = onDragFile(file) else { return [] }
+        return [UIDragItem(itemProvider: provider)]
+    }
+
+    public func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession)
+        -> Bool
+    { false }
 
     /// The photo at most `side` pixels on its longer side, decoded off the main thread, so a big one never holds the
     /// keyboard's memory at full size.
@@ -192,11 +208,17 @@ private final class PhotoPreview: UIViewController {
 
 /// A photo opened from its bubble, as large as the thread, over the messages until a tap closes it. Holding it is the
 /// bubble's own menu.
-final class PhotoView: UIView {
+final class PhotoView: UIView, UIDragInteractionDelegate {
     var onClose: () -> Void = {}
     private let picture = UIImageView()
+    private let file: ChatFile?
+    private let canDragContent: () -> Bool
+    private let onDragFile: (ChatFile) -> NSItemProvider?
 
     init(_ bubble: ImageBubble, fetch: @escaping (URL) async -> Data?, theme: KeyboardTheme) {
+        file = bubble.file
+        canDragContent = bubble.canDragContent
+        onDragFile = bubble.onDragFile
         super.init(frame: .zero)
         backgroundColor = theme.card.ui
         accessibilityIdentifier = "iikb.chat.photo"
@@ -204,6 +226,9 @@ final class PhotoView: UIView {
         picture.contentMode = .scaleAspectFit
         picture.isUserInteractionEnabled = true
         picture.addInteraction(UIContextMenuInteraction(delegate: bubble))
+        let drag = UIDragInteraction(delegate: self)
+        drag.isEnabled = true
+        picture.addInteraction(drag)
         addSubview(picture)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(close)))
         guard let file = bubble.file else { return }
@@ -219,6 +244,15 @@ final class PhotoView: UIView {
 
     @objc private func close() {
         onClose()
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        guard canDragContent(), let file, let provider = onDragFile(file) else { return [] }
+        return [UIDragItem(itemProvider: provider)]
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 
     override func layoutSubviews() {

@@ -12,6 +12,7 @@ final class FormPanel: UIView, PanelContent {
     var onNext: () -> Void = {}
     /// Whether the field may show iOS's caret, which needs Full Access.
     var focuses: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var field: PanelField { .own(input) }
 
     private let input = FormField()
@@ -34,6 +35,8 @@ final class FormPanel: UIView, PanelContent {
         preview.numberOfLines = 0
         preview.lineBreakMode = .byTruncatingTail
         preview.accessibilityIdentifier = "iikb.form.preview"
+        preview.isUserInteractionEnabled = true
+        preview.addInteraction(UIDragInteraction(delegate: self))
         input.onDone = { [unowned self] in onNext() }
         [chips, preview].forEach(addSubview)
     }
@@ -106,12 +109,19 @@ final class FormPanel: UIView, PanelContent {
         super.layoutSubviews()
         let row: CGFloat = 32
         let compact = shown?.compact == true
+        let compactPreview = compact && bounds.width >= 500 && shown?.fill.problem == nil && dragText != nil
+        preview.isHidden = compact && shown?.fill.problem == nil && !compactPreview
         if compact, !preview.isHidden {
-            preview.frame = bounds.insetBy(dx: 4, dy: 0)
-            return
+            if !compactPreview {
+                preview.frame = bounds.insetBy(dx: 4, dy: 0)
+                return
+            }
         }
+        let previewWidth = compactPreview ? min(260, bounds.width * 0.4) : 0
+        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
         chips.frame = CGRect(
-            x: 0, y: compact ? (bounds.height - row) / 2 : 4, width: bounds.width, height: row)
+            x: compactPreview && rtl ? previewWidth + 12 : 0, y: compact ? (bounds.height - row) / 2 : 4,
+            width: bounds.width - (compactPreview ? previewWidth + 12 : 0), height: row)
         titleButton?.configuration?.baseForegroundColor = shown?.theme.label.ui
         var x: CGFloat = 0
         for view in ([titleButton].compactMap { $0 } + buttons) {
@@ -123,7 +133,44 @@ final class FormPanel: UIView, PanelContent {
         if let at = shown?.fill.at, buttons.indices.contains(at) {
             chips.scrollRectToVisible(buttons[at].frame.insetBy(dx: -12, dy: 0), animated: false)
         }
+        if compactPreview {
+            preview.frame = CGRect(
+                x: rtl ? 4 : chips.frame.maxX + 12, y: 0, width: previewWidth - 4, height: bounds.height)
+            return
+        }
         let top = chips.frame.maxY + 10
         preview.frame = CGRect(x: 4, y: top, width: bounds.width - 8, height: max(bounds.height - top, 0))
+    }
+
+    private var dragText: (text: String, link: Bool)? {
+        guard let current = fill(), current == shown?.fill, current.problem == nil else { return nil }
+        let text = current.preview.text
+        guard !text.isEmpty else { return nil }
+        let link: Bool
+        switch current.goal {
+        case .type(_, let value, _, _): link = value
+        case .open: link = true
+        case .keep:
+            guard let resolved = PanelTextDrag.resolved(text, link: false) else { return nil }
+            return (resolved, false)
+        }
+        return (text, link)
+    }
+
+    func dragPreviewItems() -> [UIDragItem] {
+        guard focuses(), canDragContent(), PanelTextDrag.visible(preview), let content = dragText,
+            let provider = PanelTextDrag.provider(content.text, link: content.link, name: shown?.fill.title)
+        else { return [] }
+        return [UIDragItem(itemProvider: provider)]
+    }
+}
+
+extension FormPanel: UIDragInteractionDelegate {
+    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        dragPreviewItems()
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 }

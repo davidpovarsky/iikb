@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// in it, a selection, a cut or a paste, goes to the owner, which applies it to the document and shows it again.
 /// Focus inside a keyboard needs Full Access, without which iOS ends the keyboard (keyboardkit.com, "Text input
 /// crashes in iOS 17"), so the owner asks for a caret only with it.
-public final class MessageField: UIView, UITextViewDelegate {
+public final class MessageField: UIView, UITextViewDelegate, UITextDragDelegate, UITextDropDelegate {
     /// The caret or selection iOS picked, in characters.
     public var onSelect: (Range<Int>) -> Void = { _ in }
     /// iOS replaced `range`, in characters, with the string: a cut, a paste.
@@ -22,6 +22,10 @@ public final class MessageField: UIView, UITextViewDelegate {
     public var onRemove: (Int) -> Void = { _ in }
     /// Paste in the box's edit menu, with photos on the clipboard: their items, each still to be read.
     public var onPastePhotos: ([NSItemProvider]) -> Void = { _ in }
+    public var canDragContent: () -> Bool = { true }
+    /// The keyboard restricts selection exports; other app views retain UIKit text-drag behavior.
+    public var restrictsTextDrag: () -> Bool = { false }
+    public var onDragPhoto: (URL) -> NSItemProvider? = { _ in nil }
 
     /// The box is iOS's Liquid Glass, as the tabs, More and the mic around it are.
     private let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
@@ -87,6 +91,8 @@ public final class MessageField: UIView, UITextViewDelegate {
         glass.isUserInteractionEnabled = false
         addSubview(glass)
         field.delegate = self
+        field.textDragDelegate = self
+        field.textDropDelegate = self
         field.backgroundColor = .clear
         field.textContainerInset = Self.inset
         field.textContainer.lineFragmentPadding = 0
@@ -269,6 +275,8 @@ public final class MessageField: UIView, UITextViewDelegate {
             thumb.accessibilityIdentifier = "iikb.chat.photo.\(index)"
             thumb.removeIdentifier = "iikb.chat.photo.\(index).remove"
             thumb.onRemove = { [unowned self] in onRemove(index) }
+            thumb.canDragContent = { [weak self] in self?.canDragContent() == true }
+            thumb.onDrag = { [weak self] in self?.onDragPhoto(url) }
             thumb.show(theme)
             strip.addSubview(thumb)
             return thumb
@@ -323,10 +331,28 @@ public final class MessageField: UIView, UITextViewDelegate {
     }
 
     public func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText: String) -> Bool {
+        // WARNING: an in-app text move can ask to delete its source; this draft only exports a copy.
+        // https://developer.apple.com/documentation/uikit/uidraginteractiondelegate/draginteraction(_:sessionallowsmoveoperation:)
+        if restrictsTextDrag(), textView.isTextDragActive, replacementText.isEmpty { return false }
         guard !showing, let text = shown?.text else { return true }
         let start = text.characters(fromUTF16: range.location)
         onReplace(start..<max(text.characters(fromUTF16: range.location + range.length), start), replacementText)
         return false
+    }
+
+    public func textDraggableView(
+        _ textDraggableView: UIView & UITextDraggable, itemsForDrag request: UITextDragRequest
+    ) -> [UIDragItem] {
+        guard canDragContent(), !restrictsTextDrag() || request.isSelected, !request.dragRange.isEmpty else {
+            return []
+        }
+        return request.suggestedItems
+    }
+
+    public func textDroppableView(
+        _ textDroppableView: UIView & UITextDroppable, proposalForDrop request: UITextDropRequest
+    ) -> UITextDropProposal {
+        restrictsTextDrag() && request.isSameView ? UITextDropProposal(operation: .copy) : request.suggestedProposal
     }
 }
 
@@ -356,8 +382,10 @@ private final class Field: UITextView {
 
 /// An attached photo in the box: the picture, rounded, and a ✕ in its corner that takes it off; beside the words, a
 /// circle without one.
-private final class Thumb: UIView {
+private final class Thumb: UIView, UIDragInteractionDelegate {
     var onRemove: () -> Void = {}
+    var canDragContent: () -> Bool = { false }
+    var onDrag: () -> NSItemProvider? = { nil }
     var beside = false { didSet { if beside != oldValue { setNeedsLayout() } } }
     var removeIdentifier: String? {
         get { remove.accessibilityIdentifier }
@@ -374,6 +402,10 @@ private final class Thumb: UIView {
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         picture.layer.cornerCurve = .continuous
+        picture.isUserInteractionEnabled = true
+        let drag = UIDragInteraction(delegate: self)
+        drag.isEnabled = true
+        picture.addInteraction(drag)
         addSubview(picture)
         var look = UIButton.Configuration.filled()
         look.cornerStyle = .capsule
@@ -410,7 +442,17 @@ private final class Thumb: UIView {
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        !beside && remove.frame.insetBy(dx: -8, dy: -8).contains(point) ? remove : nil
+        if !beside && remove.frame.insetBy(dx: -8, dy: -8).contains(point) { return remove }
+        return super.hitTest(point, with: event)
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
+        guard canDragContent(), let provider = onDrag() else { return [] }
+        return [UIDragItem(itemProvider: provider)]
+    }
+
+    func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: UIDragSession) -> Bool {
+        false
     }
 
     @concurrent nonisolated private static func thumbnail(_ url: URL) async -> UIImage? {

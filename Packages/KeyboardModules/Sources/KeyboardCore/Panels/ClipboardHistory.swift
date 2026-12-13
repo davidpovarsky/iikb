@@ -5,19 +5,20 @@ public struct ClipboardHistory: Codable, Hashable, Sendable {
         public enum Content: Codable, Hashable, Sendable {
             case text(String)
             case textFile(name: String, preview: String)
+            case representations(name: String, preview: String)
             /// An image, by the name of the file the store saved it under (its hash, so a copy of the same image is the same item).
             case image(String)
 
             public var preview: String? {
                 switch self {
-                case .text(let text), .textFile(_, let text): text
+                case .text(let text), .textFile(_, let text), .representations(_, let text): text
                 case .image: nil
                 }
             }
 
             public var fileName: String? {
                 switch self {
-                case .textFile(let name, _), .image(let name): name
+                case .textFile(let name, _), .representations(let name, _), .image(let name): name
                 case .text: nil
                 }
             }

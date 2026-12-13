@@ -8,6 +8,7 @@ import UIKit
 /// height, and a tap on the messages puts them away.
 final class ChatPanel: UIView, PanelContent {
     var fullAccess: () -> Bool = { false }
+    var canDragContent: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
     var onSend: () -> Void = {}
     /// The box was tapped with the keys down.
@@ -53,6 +54,9 @@ final class ChatPanel: UIView, PanelContent {
     }
 
     private let chats: Chats
+    private var dragChat: Chats.Chat?
+    private var dragContext = UUID()
+    private var dragFiles: Set<ChatFile> = []
     private var shown: Shown?
     private let thread = ChatThread()
     private let message = PanelNotice()
@@ -71,6 +75,12 @@ final class ChatPanel: UIView, PanelContent {
             if typing { onBrowse() }
         }
         thread.fetch = { [chats] in await chats.data(at: $0) }
+        thread.canDragContent = { [weak self] in self?.canDragContent() == true }
+        thread.restrictsTextDrag = { true }
+        thread.onDragFile = { [weak self] in self?.drag($0) }
+        composer.canDragContent = { [weak self] in self?.canDragContent() == true }
+        composer.restrictsTextDrag = { true }
+        composer.onDragPhoto = { [weak self] in self?.dragPhoto($0) }
         composer.onSend = { [unowned self] in onSend() }
         composer.onTap = { [unowned self] in
             chats.again()
@@ -127,20 +137,50 @@ final class ChatPanel: UIView, PanelContent {
             ? "Loading chats…" : chats.list.isEmpty ? "No chats yet." : chats.loaded && empty ? "No messages yet." : nil
         message.show(
             missing ?? (empty ? chats.problem : nil) ?? quiet, turnOn: missing != nil, oneRow: false, theme: theme)
-        thread.show(
-            chats.messages.suffix(40).map { message in
-                ChatMessage(
-                    text: message.text, mine: message.mine, pending: message.pending == true,
-                    failed: message.failed == true,
-                    files: (message.files ?? []).compactMap { file in
-                        chats.url(of: file).map {
-                            ChatFile(
-                                name: file.name, url: $0, type: file.type, width: file.width, height: file.height)
-                        }
-                    })
-            },
-            footnote: empty ? nil : chats.problem, theme: theme)
+        if dragChat?.id != chats.open?.id || dragChat?.service != chats.open?.service {
+            dragChat = chats.open
+            dragContext = UUID()
+        }
+        let messages = chats.messages.suffix(40).map { message in
+            ChatMessage(
+                text: message.text, mine: message.mine, pending: message.pending == true,
+                failed: message.failed == true,
+                files: (message.files ?? []).compactMap { file in
+                    chats.url(of: file).map {
+                        ChatFile(
+                            name: file.name, url: $0, type: file.type, width: file.width, height: file.height,
+                            dragContext: dragContext)
+                    }
+                })
+        }
+        dragFiles = Set(messages.flatMap(\.files))
+        thread.show(messages, footnote: empty ? nil : chats.problem, theme: theme)
         setNeedsLayout()
+    }
+
+    private func drag(_ file: ChatFile) -> NSItemProvider? {
+        guard canDragContent(), fullAccess(), dragFiles.contains(file), file.dragContext == dragContext,
+            let chat = dragChat, chat.id == chats.open?.id, chat.service == chats.open?.service
+        else { return nil }
+        var request = URLRequest(url: file.url)
+        if !file.url.isFileURL, let token = chat.service.token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        return ChatDragPayload.file(file, request: request) { [weak self] in
+            guard let self else { return false }
+            return canDragContent() && fullAccess() && chats.open?.id == chat.id && chats.open?.service == chat.service
+                && dragContext == file.dragContext
+                && dragFiles.contains(file)
+        }
+    }
+
+    private func dragPhoto(_ url: URL) -> NSItemProvider? {
+        guard canDragContent(), fullAccess(), url.isFileURL, photos.contains(url) else { return nil }
+        return ChatDragPayload.file(ChatFile(name: url.lastPathComponent, url: url), request: URLRequest(url: url)) {
+            [weak self] in
+            guard let self else { return false }
+            return canDragContent() && fullAccess() && photos.contains(url)
+        }
     }
 
     override func layoutSubviews() {

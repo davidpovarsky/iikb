@@ -250,24 +250,11 @@ struct ClipboardPage: View {
 
     /// Puts an item back on the clipboard. It's already in the history, so the store skips it rather than keeping it again.
     private func copy(_ item: ClipboardHistory.Item) {
-        switch item.content {
-        case .text(let text):
-            UIPasteboard.general.string = text
-            store.skip(changeCount: UIPasteboard.general.changeCount)
-        case .textFile:
-            Task {
-                guard let text = await store.text(item.content) else { return }
-                UIPasteboard.general.string = text
-                store.skip(changeCount: UIPasteboard.general.changeCount)
-                copied = item.content
-            }
-            picked = item.content
-            return
-        case .image(let name):
-            store.copy(image: name)
-        }
-        copied = item.content
+        copied = nil
         picked = item.content
+        store.restore(item.content) { restored in
+            if restored { copied = item.content }
+        }
     }
 
     private var empty: some View {
@@ -368,6 +355,8 @@ private struct ClipDetail: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                 case .image(let name):
                     FullImage(file: store.file(name))
+                case .representations(let name, let preview):
+                    ClipboardRepresentationPreview(name: name, preview: preview, store: store)
                 }
             }
             .background(Color.appCard, in: .rect(cornerRadius: AppStyle.cardRadius, style: .continuous))
@@ -412,6 +401,38 @@ private struct FullImage: View {
     }
 }
 
+/// The original image when present, otherwise a readable preview of the preserved clipboard content.
+private struct ClipboardRepresentationPreview: View {
+    let name: String
+    let preview: String
+    let store: ClipboardStore
+    @State private var image: UIImage?
+    @State private var loaded = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("Image")
+            } else if loaded {
+                Text(preview).textSelection(.enabled).padding(20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                Color.clear.aspectRatio(4 / 3, contentMode: .fit)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: name) {
+            loaded = false
+            let store = store
+            let name = name
+            let thumbnail = await Task.detached { store.thumbnail(name, side: 1600) }.value
+            guard !Task.isCancelled else { return }
+            image = thumbnail
+            loaded = true
+        }
+    }
+}
+
 private struct ClipRow: View {
     let item: ClipboardHistory.Item
     let copied: Bool
@@ -431,6 +452,15 @@ private struct ClipRow: View {
                             .frame(width: 64, height: 64)
                             .clipShape(.rect(cornerRadius: 8, style: .continuous))
                             .accessibilityLabel("Image")
+                    }
+                case .representations(let name, let preview):
+                    if let image = thumbnail(name) {
+                        Image(uiImage: image).resizable().scaledToFit()
+                            .frame(width: 64, height: 64)
+                            .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                            .accessibilityLabel("Image")
+                    } else {
+                        Label(preview, systemImage: "doc.richtext").lineLimit(4)
                     }
                 }
                 Group {

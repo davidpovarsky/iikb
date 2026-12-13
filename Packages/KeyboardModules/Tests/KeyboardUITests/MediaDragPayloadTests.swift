@@ -1,5 +1,7 @@
 import Foundation
+import ImageIO
 import KeyboardStore
+import Synchronization
 import Testing
 import UIKit
 import UniformTypeIdentifiers
@@ -25,6 +27,19 @@ struct MediaDragPayloadTests {
         let direct = try await data(provider, type: entry.type)
         #expect(direct == bytes)
         #expect(shelf.entries() == [entry])
+    }
+
+    @Test func explicitlyCopiedFileKeepsItsNameAndBytesForDataAndFileReceivers() async throws {
+        var selected = Data("%PDF-1.7\nOriginal explicit copy\n%%EOF".utf8)
+        let original = selected
+        let provider = MediaDragPayload.copied(selected, type: UTType.pdf.identifier, name: "דוח original.pdf")
+        selected = Data("a later selection".utf8)
+        #expect(provider.suggestedName == "דוח original.pdf")
+        #expect(provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier))
+        #expect(!provider.hasItemConformingToTypeIdentifier(UTType.image.identifier))
+        #expect(try await data(provider, type: UTType.pdf.identifier) == original)
+        #expect(try await fileData(provider, type: UTType.pdf.identifier) == original)
+        #expect(selected != original)
     }
 
     @Test func removingAnItemBeforeDropDoesNotExportStaleBytes() async throws {
@@ -93,6 +108,60 @@ struct MediaDragPayloadTests {
         for unsafe in ["", ".", "..", "../escape", "/absolute", "a/b", "a\\\\b", "a\\0b"] {
             #expect(MediaDragPayload.safeName(unsafe, fallback: "File") == "File")
         }
+    }
+
+    @Test func photoStreamKeepsExactChunksAndRejectsOverflowWithoutPartialAppend() throws {
+        var buffer = PhotoDragBuffer(limit: 7)
+        try buffer.append(Data([0, 255, 0]))
+        try buffer.append(Data([4, 5, 6, 7]))
+        #expect(buffer.data == Data([0, 255, 0, 4, 5, 6, 7]))
+        #expect(throws: CocoaError.self) { try buffer.append(Data([8])) }
+        #expect(buffer.data == Data([0, 255, 0, 4, 5, 6, 7]))
+        var empty = PhotoDragBuffer(limit: 2)
+        #expect(throws: CocoaError.self) { try empty.append(Data([1, 2, 3])) }
+        #expect(empty.data.isEmpty)
+        #expect(PhotoDragBuffer().limit == 20 * 1024 * 1024)
+    }
+
+    @Test func photoCancellationBeforeLoadingCompletesExactlyOnce() {
+        let state = Mutex((calls: 0, cancelled: false))
+        let request = PhotoDragRequest { result in
+            state.withLock { state in
+                state.calls += 1
+                if case .failure(let error) = result { state.cancelled = error is CancellationError }
+            }
+        }
+        request.cancel()
+        request.cancel()
+        let result = state.withLock { $0 }
+        #expect(result.calls == 1)
+        #expect(result.cancelled)
+    }
+
+    @Test func photoFileLeasePreservesEncodedPNGJPEGHEICAndCleansUpAtRelease() throws {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 16)).image { context in
+            UIColor.systemOrange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 12, height: 16))
+        }
+        let cgImage = try #require(image.cgImage)
+        for type in [UTType.png, .jpeg, .heic] {
+            let encoded = NSMutableData()
+            let destination = try #require(
+                CGImageDestinationCreateWithData(encoded, type.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, cgImage, nil)
+            #expect(CGImageDestinationFinalize(destination))
+            let bytes = encoded as Data
+            let name = "צילום original." + (type.preferredFilenameExtension ?? "img")
+            var lease: PhotoDragFile? = try PhotoDragFile(bytes, name: name)
+            let url = try #require(lease?.url)
+            let directory = try #require(lease?.directory)
+            #expect(url.lastPathComponent == name)
+            #expect(try Data(contentsOf: url) == bytes)
+            lease = nil
+            #expect(!FileManager.default.fileExists(atPath: directory.path))
+        }
+        #expect(throws: CocoaError.self) { try PhotoDragFile(Data([1]), name: "../outside.png") }
+        #expect(throws: CocoaError.self) { try PhotoDragFile(Data(), name: "empty.png") }
     }
 
     private func fileData(_ provider: NSItemProvider, type: String) async throws -> Data {

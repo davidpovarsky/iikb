@@ -11,7 +11,7 @@
 "Add Quicklink" = "הוסף קישור מהיר";
 "Add Snippet" = "הוסף קטע מלל";
 "Add Word" = "הוסף מילה";
-"Add iikb" = "הוסף את iikb";
+"Add iikb" = "הוסף את ניב";
 "After you dictate, iikb keeps the mic on this long, so the mic beside the suggestions starts and stops without leaving your app. Hold it to turn the mic off." = "לאחר ההכתבה, המיקרופון נשאר פעיל למשך הזמן שנבחר כדי לאפשר התחלה וסיום בלי לעזוב את היישום. לחץ לחיצה ממושכת כדי לכבות אותו.";
 "All Set" = "מוכן";
 "All time" = "כל התקופה";
@@ -182,7 +182,7 @@
 "Open" = "פתח";
 "Open Link" = "פתח קישור";
 "Open Settings" = "פתח הגדרות";
-"Open iikb in Settings" = "פתח את iikb בהגדרות";
+"Open iikb in Settings" = "פתח את ניב בהגדרות";
 "Opens Stats" = "פתיחת סטטיסטיקה";
 "Pace" = "קצב";
 "Paste" = "הדבק";
@@ -271,16 +271,16 @@
 "Transcript" = "תמלול";
 "Transcripts" = "תמלולים";
 "Try Again" = "נסה שוב";
-"Try iikb" = "נסה את iikb";
-"Type something with iikb" = "הקלד משהו באמצעות iikb";
-"Type to try iikb" = "הקלד כדי לנסות את iikb";
+"Try iikb" = "נסה את ניב";
+"Type something with iikb" = "הקלד משהו באמצעות ניב";
+"Type to try iikb" = "הקלד כדי לנסות את ניב";
 "Typed" = "הוקלד";
 "Typical length" = "אורך טיפוסי";
 "Typing" = "הקלדה";
 "Typing Log" = "יומן הקלדה";
 "Typing speed" = "מהירות הקלדה";
 "Up to date" = "מעודכן";
-"Update iikb" = "עדכן את iikb";
+"Update iikb" = "עדכן את ניב";
 "Use This Transcript" = "השתמש בתמלול זה";
 "Voice" = "קול";
 "Voice Model" = "מודל קולי";
@@ -302,7 +302,7 @@
 "iOS 5" = "iOS 5";
 "iikb Settings" = "הגדרות ניב";
 "iikb forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays." = "המקלדת תשכח את המילים ואת דפוסי המגע שלמדה בכל היישומים. המילון האישי יישמר.";
-"iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license." = "iikb מחקה את מקלדת Apple ולומדת את דפוסי המגע. הקוד פתוח ברישיון MIT.";
+"iikb types like Apple’s keyboard and learns where your thumbs land. It’s open source, under the MIT license." = "ניב מחקה את מקלדת Apple ולומדת את דפוסי המגע. הקוד פתוח ברישיון MIT.";
 "iikb will forget the words it learned and everything it learned about your taps." = "המילים שנלמדו וכל דפוסי ההקשות שנלמדו יימחקו.";
 "in clipboard" = "בלוח ההעתקה";
 "missed" = "הוחטאו";
@@ -349,7 +349,7 @@
 "Predictive Text shows three suggestions above the keys, and the next word before you type it." = "חיזוי מלל מציג שלוש הצעות מעל המקשים ומציע את המילה הבאה לפני הקלדתה.";
 "Smart Punctuation curls quotes and turns two hyphens into a dash. Double tap shift for caps lock, and the space bar for a period and a space." = "פיסוק חכם משנה את צורת המרכאות וממיר שני מקפים לקו מפריד. לחיצה כפולה על מקש Shift נועלת רישיות, ולחיצה כפולה על הרווח מוסיפה נקודה ורווח.";
 "What shows above your thumb as you press a key: the letter in a bubble of its own, or the key grown up into it, as on Apple’s keyboard." = "קובע מה מופיע מעל האצבע בלחיצה על מקש: האות בבועה נפרדת או המקשה מתרחב לבועה, כמו במקלדת Apple.";
-"iikb types your Text Replacements from Settings › General › Keyboard › Text Replacement." = "iikb משתמשת בקיצורי החלפת המלל מהגדרות › כללי › מקלדת › החלפת מלל.";
+"iikb types your Text Replacements from Settings › General › Keyboard › Text Replacement." = "ניב משתמשת בקיצורי החלפת המלל מהגדרות › כללי › מקלדת › החלפת מלל.";
 
 "Word said today" = "מילה שנאמרה היום";
 "Words said today" = "מילים שנאמרו היום";
@@ -357,8 +357,8 @@
 "taps learned" = "הקשות שנלמדו";
 "Tap learned" = "הקשה שנלמדה";
 "Taps learned" = "הקשות שנלמדו";
-"iikb is one of your keyboards." = "iikb היא אחת המקלדות שלך.";
-"Turn on Keyboards › iikb." = "הפעל את iikb ברשימת המקלדות.";
+"iikb is one of your keyboards." = "ניב היא אחת המקלדות שלך.";
+"Turn on Keyboards › iikb." = "הפעל את ניב ברשימת המקלדות.";
 "For voice typing, haptics, GIFs, the clipboard, sources and your taps." = "להקלדה קולית, משוב רטט, GIF, לוח ההעתקה, מקורות ולמידת הקשות.";
 "Set it to Allow, so the clipboard keeps what you copy." = "בחר באפשרות ״אפשר״ כדי לשמור את התוכן שהעתקת בלוח ההעתקה.";
 "Keyboard detected on this device." = "המקלדת זוהתה במכשיר.";
@@ -482,12 +482,47 @@
 "KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "KenLM ברישיון LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
 "Source and Third-Party Licenses" = "קוד מקור ורישיונות צד שלישי";
 
-"Suggestions with Physical Keyboard" = "הצגת שורת ההשלמות בחיבור מקלדת פיזית";
+"Suggestions with Physical Keyboard" = "השלמות במקלדת פיזית";
 "With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard." = "בעת חיבור מקלדת פיזית, יוצג רק סרגל ההשלמות כשהאפשרות מופעלת. אחרת ניב מבקשת מ־iPadOS להסתיר את המקלדת.";
 "Cloud Hebrew Prediction" = "חיזוי עברית בענן";
 "Enable Cloud Prediction" = "הפעלת חיזוי בענן";
-"With Full Access, cloud prediction sends a short recent Hebrew typing context to Niv. Registration is automatic. Passwords, dedicated input fields, selections and Torah mode stay local. Local suggestions always work." = "עם גישה מלאה, החיזוי בענן שולח לניב הקשר עברי קצר מההקלדה האחרונה. הרישום מתבצע אוטומטית. סיסמאות, שדות ייעודיים, בחירות ומצב קודש נשארים במכשיר. ההשלמות המקומיות פועלות תמיד.";
+"With Full Access, cloud prediction sends a short recent Hebrew typing context to Niv. Registration is automatic. Passwords, dedicated input fields, selections and Torah mode stay local. Local suggestions always work." = "עם גישה מלאה, הקשר עברי קצר מההקלדה נשלח לניב. הרישום אוטומטי. סיסמאות, שדות קלט ייעודיים, טקסט נבחר ומצב קודש נשארים במכשיר. החיזוי המקומי זמין תמיד.";
 "Cloud prediction is off" = "חיזוי בענן כבוי";
 "Connecting automatically…" = "מתחבר אוטומטית…";
 "Connected automatically" = "מחובר אוטומטית";
 "Cloud unavailable — local prediction active" = "הענן אינו זמין — החיזוי המקומי פעיל";
+
+"Type to try Niv" = "הקלד כדי לנסות את ניב";
+"Niv’s own keys, flat, as iOS 27 draws them." = "מקשי ניב שטוחים, במראה של iOS 27.";
+"Show only the suggestions bar while using a physical keyboard." = "הצגת שורת ההשלמות בלבד בעת שימוש במקלדת פיזית.";
+"Cloud Prediction" = "חיזוי בענן";
+"Improve Word Suggestions" = "שיפור הצעות המילים";
+"A short typing context is sent to the cloud to improve Hebrew suggestions." = "הקשר קצר מההקלדה נשלח לענן לשיפור ההצעות בעברית.";
+"Privacy" = "פרטיות";
+"Predictive Text shows three suggestions above the keys, and the next word before you type it. With it off, GIFs, Transcripts and Clipboard take their place. Slide to Type types a word as you swipe across its letters." = "שלוש הצעות מופיעות מעל המקשים, כולל הצעת המילה הבאה. בכיבוי החיזוי יוצגו במקומן קובצי GIF, תמלולים ולוח העתקה. אפשר להקליד מילה בהחלקה על אותיותיה.";
+"Double-tap shift." = "לחיצה כפולה על מקש הרישיות.";
+"Double-tap space for a period and a space." = "לחיצה כפולה על הרווח מוסיפה נקודה ורווח.";
+"Niv uses replacements from Settings › General › Keyboard › Text Replacement. This opens Niv’s app settings." = "ניב משתמשת בהחלפות המלל שבהגדרות › כללי › מקלדת › החלפת מלל. הכפתור פותח את הגדרות ניב.";
+"Automatic follows the app you’re typing in, light or dark." = "המצב האוטומטי מתאים את המראה לבהיר או לכהה לפי היישום שבו מקלידים.";
+"Bigger Keys" = "מקשים גדולים יותר";
+"More Space" = "יותר מרווח";
+"1 to 0 above the letters. The keyboard grows upward." = "שורת ספרות מעל האותיות. המקלדת גדלה כלפי מעלה.";
+"Digits in the corners of the top letters. Hold a letter to type its digit." = "ספרות בפינות השורה העליונה. לחיצה ארוכה על אות מקלידה את הספרה שלה.";
+"One row that scrolls sideways, as in landscape, so the keyboard stays short in portrait too." = "שורה אחת בגלילה אופקית, לשמירה על מקלדת נמוכה גם במצב לאורך.";
+"Split puts half the keys under each thumb on the open iPhone Duo in landscape. One-Handed moves them toward one thumb on an iPhone in portrait, on the Duo only folded. The keyboard’s menu has both too." = "פריסה מפוצלת מניחה מחצית מהמקשים ליד כל אגודל ב־iPhone Duo פתוח לרוחב. פריסה ליד אחת מקרבת אותם לאגודל ב־iPhone לאורך, וב־Duo כשהוא מקופל. שתיהן זמינות גם בתפריט המקלדת.";
+"Standard is Apple’s keyboard’s own tap. Each step taps as you pick it." = "העוצמה הרגילה תואמת למקלדת Apple. בכל שינוי מורגש משוב בעוצמה שנבחרה.";
+"Haptics need Allow Full Access." = "משוב הרטט דורש גישה מלאה.";
+"Apple’s key sounds, while Sound is on in iOS Settings › Sounds & Haptics › Keyboard Feedback." = "צלילי המקשים של Apple, אם צלילי המקלדת מופעלים בהגדרות iOS.";
+
+"Add Niv" = "הוסף את ניב";
+"Open Niv in Settings" = "פתח את ניב בהגדרות";
+"A source is a service you run that Niv tells what you type. With Full Access on, each one gets the app’s bundle ID and the text of the field you’re typing in, never passwords or codes, and can answer with a hint above the keys. Tap a hint to hide it." = "מקור הוא שירות שלך שמקבל מניב את ההקלדה. עם גישה מלאה, הוא מקבל את מזהה היישום ואת תוכן שדה ההקלדה, ללא סיסמאות או קודים. המקור יכול להציג רמז מעל המקשים; לחיצה עליו מסתירה אותו.";
+"An extension is a service you run whose chats open from the keyboard’s menu. With Full Access on, Niv gets its chats from it and sends it what you write and the photos you attach there, nothing else you type." = "תוסף הוא שירות שלך שהשיחות שלו נפתחות מתפריט המקלדת. עם גישה מלאה, ניב מקבלת ממנו את השיחות ושולחת אליו רק את ההודעות והתמונות שמצורפות בהן, ללא הקלדות אחרות.";
+"Niv sends the token with each request, so the source can tell it’s you." = "ניב שולחת את אסימון הגישה בכל בקשה, כדי שהמקור יוכל לזהות אותך.";
+"Niv sends the token with each request, so the extension can tell it’s you." = "ניב שולחת את אסימון הגישה בכל בקשה, כדי שהתוסף יוכל לזהות אותך.";
+"Niv goes online to download its voice model, search GIFs, ask the App Store the names of apps you type in, and send the field’s text and app ID to sources you add." = "ניב מתחברת לרשת להורדת מודל הקול, לחיפוש קובצי GIF, לבירור שמות היישומים מול App Store ולשליחת תוכן שדה ההקלדה ומזהה היישום למקורות שהוספת.";
+"Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost iPhone, a reinstall or a bug can’t take it." = "השרת שלך מקבל עדכון בכל שינוי ושומר את כל הגרסאות, כדי להגן על הנתונים באובדן המכשיר, בהתקנה מחדש או בתקלה.";
+"Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost iPad, a reinstall or a bug can’t take it." = "השרת שלך מקבל עדכון בכל שינוי ושומר את כל הגרסאות, כדי להגן על הנתונים באובדן המכשיר, בהתקנה מחדש או בתקלה.";
+"Niv sends what changed the next time it can." = "ניב תשלח את השינויים כשיתאפשר חיבור לשרת.";
+"Niv forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays." = "המקלדת תשכח את המילים ואת דפוסי המגע שלמדה בכל היישומים. המילון האישי יישמר.";
+"Niv will forget the words it learned and everything it learned about your taps." = "המילים שנלמדו וכל דפוסי ההקשות שנלמדו יימחקו.";

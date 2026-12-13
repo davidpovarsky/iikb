@@ -57,7 +57,7 @@ struct TryPreview: View {
         let screen = ThisDevice.screen
         VStack(spacing: 14) {
             if trying {
-                TextField("Type to try iikb", text: $text, axis: .vertical)
+                TextField("Type to try Niv", text: $text, axis: .vertical)
                     .font(.title3)
                     .focused($focused)
                     .lineLimit(3...6)
@@ -271,7 +271,7 @@ private struct ThemeSettings: View {
                                 .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(appearance.title)
+                            .accessibilityLabel(LabL10n.text(appearance.title))
                             .accessibilityAddTraits(
                                 model.settings.themeAppearance == appearance ? [.isSelected, .isButton] : .isButton)
                         }
@@ -286,7 +286,7 @@ private struct ThemeSettings: View {
     static func detail(of theme: ThemeName) -> String {
         switch theme {
         case .apple: "System-inspired keys that adapt to light and dark appearance."
-        case .standard: "iikb’s own keys, flat, as iOS 27 draws them."
+        case .standard: "Niv’s own keys, flat, as iOS 27 draws them."
         case .clear: "Only the letters, no keys around them."
         case .physical: "Solid keys, dark or light."
         case .mechanical: "Raised keycaps you can almost press."
@@ -329,7 +329,7 @@ struct TypingSettings: View {
         if ThisDevice.isPad {
             Box(
                 footer: LabL10n.text(
-                    "With a physical keyboard connected, show only the suggestion bar when enabled. Otherwise Niv asks iPadOS to hide the keyboard."
+                    "Show only the suggestions bar while using a physical keyboard."
                 )
             ) {
                 ToggleRow(
@@ -358,7 +358,7 @@ struct TypingSettings: View {
                 MenuRow(
                     title: LabL10n.text("Currency Symbol"), selection: model.binding(\.currency),
                     choices: Currency.allCases
-                ) { $0 == .automatic ? "Automatic (\($0.symbol(in: .current)))" : $0.title }
+                ) { $0 == .automatic ? "\(LabL10n.text("Automatic")) (\($0.symbol(in: .current)))" : $0.title }
             }
         }
         Box(header: LabL10n.text("Text Replacements")) {
@@ -369,7 +369,7 @@ struct TypingSettings: View {
                     RowText(
                         title: LabL10n.text("Open Settings"),
                         detail:
-                            "iikb types the ones in General › Keyboard › Text Replacement. This opens Settings › Apps › iikb."
+                            "Niv uses replacements from Settings › General › Keyboard › Text Replacement. This opens Niv’s app settings."
                     )
                     Image(systemName: "arrow.up.forward")
                         .font(.footnote.weight(.semibold))
@@ -416,7 +416,7 @@ private struct LayoutSettings: View {
                 title: LabL10n.text("Skin Tone"), selection: model.binding(\.skinTone),
                 choices: [nil] + SkinTone.allCases.map(Optional.some)
             ) { tone in
-                "✋\(tone.map { String($0.modifier) } ?? "") \(tone?.title ?? "Default")"
+                "✋\(tone.map { String($0.modifier) } ?? "") \(LabL10n.text(tone?.title ?? "Default"))"
             }
             if here.largePanels {
                 ToggleRow(
@@ -557,7 +557,7 @@ private struct CharacterPreviewPicker: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(preview.title)
+                    .accessibilityLabel(LabL10n.text(preview.title))
                     .accessibilityAddTraits(
                         model.settings.characterPreview == preview ? [.isSelected, .isButton] : .isButton)
                 }
@@ -622,9 +622,9 @@ struct StopSlider<Level: Hashable>: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Text(title).foregroundStyle(.primary)
+                Text(LabL10n.text(title)).foregroundStyle(.primary)
                 Spacer()
-                Text(name(level)).foregroundStyle(Color.appSecondary)
+                Text(LabL10n.text(name(level))).foregroundStyle(Color.appSecondary)
             }
             GeometryReader { geometry in
                 let step = (geometry.size.width - thumb) / CGFloat(levels.count - 1)
@@ -657,9 +657,9 @@ struct StopSlider<Level: Hashable>: View {
             }
             .frame(height: thumb)
             HStack {
-                Text(ends.low)
+                Text(LabL10n.text(ends.low))
                 Spacer()
-                Text(ends.high)
+                Text(LabL10n.text(ends.high))
             }
             .overlay { Text("Standard") }
             .font(.footnote)
@@ -667,8 +667,8 @@ struct StopSlider<Level: Hashable>: View {
         }
         .row()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(name(level))
+        .accessibilityLabel(LabL10n.text(label))
+        .accessibilityValue(LabL10n.text(name(level)))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: pick(index + 1)
@@ -716,14 +716,14 @@ struct MenuRow<Value: Hashable>: View {
 
     var body: some View {
         Menu {
-            Picker(title, selection: $selection) {
-                ForEach(choices, id: \.self) { Text(label($0)).tag($0) }
+            Picker(LabL10n.text(title), selection: $selection) {
+                ForEach(choices, id: \.self) { Text(LabL10n.text(label($0))).tag($0) }
             }
         } label: {
             HStack {
-                Text(title).foregroundStyle(.primary)
+                Text(LabL10n.text(title)).foregroundStyle(.primary)
                 Spacer()
-                Text(label(selection)).foregroundStyle(Color.appSecondary)
+                Text(LabL10n.text(label(selection))).foregroundStyle(Color.appSecondary)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.appSecondary)
