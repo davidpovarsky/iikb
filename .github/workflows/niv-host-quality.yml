@@ -1,0 +1,25 @@
+name: Niv pinned host quality baseline
+run-name: Niv B27 versus 7446 host fusion baseline
+on:
+  push:
+    branches: [experiment/niv-host-quality-1a06208c]
+    paths:
+      - scripts/hanlin-hebrew/qa-quicktype-comparison/host-baseline/**
+      - .github/workflows/niv-host-quality.yml
+permissions:
+  contents: read
+concurrency:
+  group: niv-pinned-host-quality-1a06208c
+  cancel-in-progress: false
+jobs:
+  host-baseline:
+    if: ${{ contains(github.event.head_commit.message, '[niv-host-baseline]') && github.event.repository.private == false }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run the original pinned comparison
+        run: python3 scripts/hanlin-hebrew/qa-quicktype-comparison/host-baseline/run_host_pair.py
