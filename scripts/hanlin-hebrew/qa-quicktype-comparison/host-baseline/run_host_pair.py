@@ -12,7 +12,8 @@ import sys
 
 BASELINE = "b8c8b985ebc6337c0f2cd4a51798f8535be1669a"
 CANDIDATE = "7446ce3bf78e26c2cf71cd4fb15cca841f717785"
-RECIPE_SHA = "0726eb10a109f28032f715a539264ba7887cf593ca3cf65f1329a765819f9fef"
+RECIPE_SHA = "e786f8f125ec09df5a661b919b843a421c28e8a7dd456975f51b166475eff740"
+ORIGINAL_RECIPE_SHA = "0726eb10a109f28032f715a539264ba7887cf593ca3cf65f1329a765819f9fef"
 GIB = 1024**3
 
 
@@ -34,7 +35,10 @@ def main():
         raise RuntimeError("Only the existing public repository is eligible.")
     recipe = Path(__file__).with_name("paired_fusion.py")
     if hashlib.sha256(recipe.read_bytes()).hexdigest() != RECIPE_SHA:
-        raise RuntimeError("Recovered recipe changed.")
+        raise RuntimeError("Reviewed driver-path recipe changed.")
+    original = recipe.with_name("paired_fusion_original.py")
+    if hashlib.sha256(original.read_bytes()).hexdigest() != ORIGINAL_RECIPE_SHA:
+        raise RuntimeError("Recovered original recipe changed.")
 
     repository = Path(captured(["git", "rev-parse", "--show-toplevel"]))
     temporary = Path(os.environ["RUNNER_TEMP"])
@@ -73,6 +77,7 @@ def main():
         "baseline": BASELINE,
         "candidate": CANDIDATE,
         "recipe_sha256": RECIPE_SHA,
+        "original_recipe_sha256": ORIGINAL_RECIPE_SHA,
     }
     print("NIV_HOST_ADMISSION " + json.dumps(admission, ensure_ascii=False), flush=True)
     if free_disk < 10 * GIB or available_memory < 5 * GIB:

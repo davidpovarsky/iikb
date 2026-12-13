@@ -1,0 +1,39 @@
+name: Niv learning diagnostics
+run-name: Niv public event learning diagnostics
+on:
+  push:
+    branches: [experiment/niv-host-quality-1a06208c]
+    paths:
+      - Packages/KeyboardModules/Sources/KeyboardCore/**
+      - Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewAppLearningTests.swift
+      - Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewExplicitKeepTests.swift
+      - .github/workflows/niv-learning-diagnostic.yml
+permissions:
+  contents: read
+concurrency:
+  group: niv-learning-diagnostic-1a06208c
+  cancel-in-progress: false
+jobs:
+  learning-diagnostic:
+    if: ${{ contains(github.event.head_commit.message, '[niv-learning-diagnostic]') && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    container: swift:6.4.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify resource margins
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+          disk=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')
+          echo "Available memory KiB: $available; free disk KiB: $disk"
+          test "$available" -ge 5242880
+          test "$disk" -ge 10485760
+          swift --version
+          git rev-parse HEAD
+      - name: Exercise real public typing and acceptance events
+        run: scripts/coretest --jobs 2 --filter 'Hebrew(AppLearning|ExplicitKeep)Tests'

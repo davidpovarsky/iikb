@@ -381,7 +381,7 @@ def run_pair(args):
     results = out / "results"
     if results.exists():
         fail("results already exist; do not overwrite evidence")
-    swift = Path(args.swift).resolve(strict=True)
+    swift = Path(args.swift).absolute()
     if not swift.is_file() or not os.access(swift, os.X_OK):
         fail("explicit swift executable is not executable")
     verify_inputs(manifest)
