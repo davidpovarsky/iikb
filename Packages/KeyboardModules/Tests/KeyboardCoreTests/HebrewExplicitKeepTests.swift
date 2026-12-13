@@ -29,6 +29,16 @@ struct HebrewExplicitKeepTests {
         return engine
     }
 
+    private func openField(_ text: String, in engine: inout TypingEngine) -> TestDocument {
+        engine.leaveField()
+        let document = TestDocument(text)
+        let report = engine.documentChanged(document)
+        #expect(report == .changed)
+        #expect(engine.text.before == text)
+        #expect(engine.text.owned == 0)
+        return document
+    }
+
     private func type(_ word: String, in engine: inout TypingEngine, document: TestDocument) {
         for character in word {
             let glyph = String(character)
@@ -37,8 +47,7 @@ struct HebrewExplicitKeepTests {
     }
 
     private func bar(in engine: inout TypingEngine, prefix: String = "") -> [String] {
-        let document = TestDocument("אמר " + prefix)
-        engine.documentChanged(document)
+        _ = openField("אמר " + prefix, in: &engine)
         return engine.suggestions.map(\.text)
     }
 
@@ -51,8 +60,7 @@ struct HebrewExplicitKeepTests {
         #expect(!bar(in: &keyboard).contains(learnedWord))
         #expect(!bar(in: &keyboard, prefix: "מז").contains(learnedWord))
 
-        let first = TestDocument("אמר ")
-        keyboard.documentChanged(first)
+        let first = openField("אמר ", in: &keyboard)
         type(learnedWord, in: &keyboard, document: first)
         let literal = try #require(keyboard.suggestions.first { $0.kind == .literal && $0.text == learnedWord })
         keyboard.accept(literal, in: first)
@@ -63,8 +71,7 @@ struct HebrewExplicitKeepTests {
         #expect(bar(in: &keyboard).contains(learnedWord))
         #expect(bar(in: &keyboard, prefix: "מז").contains(learnedWord))
 
-        let second = TestDocument("אמר ")
-        keyboard.documentChanged(second)
+        let second = openField("אמר ", in: &keyboard)
         type(learnedWord, in: &keyboard, document: second)
         keyboard.handle(.type(Key(.space), Tap(x: 0, y: 0, key: " ")), in: second)
         #expect(second.text == "אמר \(learnedWord) ")

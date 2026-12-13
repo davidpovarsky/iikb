@@ -31,11 +31,20 @@ struct HebrewAppLearningTests {
         return engine
     }
 
+    private func openField(_ text: String, in engine: inout TypingEngine) -> TestDocument {
+        engine.leaveField()
+        let document = TestDocument(text)
+        let report = engine.documentChanged(document)
+        #expect(report == .changed)
+        #expect(engine.text.before == text)
+        #expect(engine.text.owned == 0)
+        return document
+    }
+
     private func train(_ word: String, app: String?, in engine: inout TypingEngine, times: Int = 8) {
         engine.changeApp(app)
         for _ in 0..<times {
-            let document = TestDocument("אמר ")
-            engine.documentChanged(document)
+            let document = openField("אמר ", in: &engine)
             for character in word {
                 let glyph = String(character)
                 engine.handle(.type(.character(glyph), Tap(x: 0, y: 0, key: glyph)), in: document)
@@ -47,8 +56,7 @@ struct HebrewAppLearningTests {
 
     private func bar(in engine: inout TypingEngine, app: String?, prefix: String = "") -> [String] {
         engine.changeApp(app)
-        let document = TestDocument("אמר " + prefix)
-        engine.documentChanged(document)
+        _ = openField("אמר " + prefix, in: &engine)
         return engine.suggestions.map(\.text)
     }
 
