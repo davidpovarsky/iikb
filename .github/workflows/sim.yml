@@ -61,6 +61,13 @@ jobs:
           path: shots/raw/
           if-no-files-found: ignore
       - if: failure()
+        name: Save app and keyboard crash reports
+        run: |
+          mkdir -p build/uitest
+          for report in ~/Library/Logs/DiagnosticReports/{iikb,Keyboard}*.ips; do
+            if [ -f "$report" ]; then cp "$report" build/uitest/; fi
+          done
+      - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: logs

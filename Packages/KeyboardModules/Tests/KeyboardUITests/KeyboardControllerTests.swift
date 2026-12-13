@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 @testable import FullKeyboard
 @testable import KeyboardCore
+@testable import KeyboardStore
 @testable import KeyboardUI
 
 /// The whole keyboard in this process, as iOS shows it in an app but over a field of the test's own (`Field`): the
@@ -285,10 +286,100 @@ struct KeyboardControllerTests {
             !keyboard.keys.isHidden && keyboard.panel.isHidden, "More from a panel closes it and gives the keys back")
     }
 
+    @Test func turningOffVoiceHidesItsMicAndShelvesAndIgnoresOldActions() throws {
+        let previous = SettingsStore.load()
+        defer { SettingsStore.save(previous) }
+        var settings = KeyboardSettings.initial
+        SettingsStore.save(settings)
+        let oldSession = SettingsStore.voiceSession
+        settings.extensions.remove(.voice)
+        SettingsStore.save(settings)
+        let session = SettingsStore.voiceSession
+        #expect(session != nil && session != oldSession)
+        let keyboard = try Keyboard()
+        #expect(!keyboard.bar.micInBar)
+        keyboard.bar.onMic()
+        #expect(keyboard.notice == nil)
+        keyboard.bar.onTool(.transcripts)
+        #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+        keyboard.bar.onMore()
+        #expect(Keyboard.find(TranscriptsPanel.self, in: keyboard.menu) == nil)
+        keyboard.menu.onOpen(.clipboard)
+        #expect(keyboard.panelInKeysPlace)
+        keyboard.beginAppearanceTransition(false, animated: false)
+        keyboard.endAppearanceTransition()
+        settings.extensions.insert(.voice)
+        SettingsStore.save(settings)
+        #expect(SettingsStore.voiceSession == session)
+        keyboard.beginAppearanceTransition(true, animated: false)
+        keyboard.endAppearanceTransition()
+        keyboard.view.layoutIfNeeded()
+        #expect(keyboard.bar.micInBar)
+        keyboard.bar.onTool(.transcripts)
+        #expect(keyboard.panelInKeysPlace)
+    }
+
     @Test func anActionInTheBarOpensItsPanel() throws {
         let keyboard = try Keyboard()
         keyboard.bar.onTool(.clipboard)
         #expect(keyboard.panelInKeysPlace)
+    }
+
+    @Test func snippetsAndQuicklinksShareTheMenuAndFillWithoutFullAccess() throws {
+        let previous = SettingsStore.load()
+        let snippets = SnippetStore.snippets()
+        let links = SnippetStore.quicklinks()
+        defer {
+            SnippetStore.save(snippets)
+            SnippetStore.save(links)
+            SettingsStore.save(previous)
+        }
+        var settings = KeyboardSettings.initial
+        SettingsStore.save(settings)
+        let greeting = Snippet(name: "Hello", text: "Hello {argument}!")
+        let link = Quicklink(name: "Docs", link: "https://example.invalid")
+        SnippetStore.save([greeting])
+        SnippetStore.save([Quicklink]())
+        let keyboard = try Keyboard()
+        keyboard.bar.onMore()
+        let shelf = try #require(Keyboard.find(SnippetsPanel.self, in: keyboard.menu))
+        #expect(Keyboard.all(SnippetsPanel.self, in: keyboard.menu).count == 1)
+        #expect(shelf.items().map(\.id) == [greeting.id])
+        #expect(shelf.onCreate?() == .fullAccess)
+        shelf.onPick(greeting.id)
+        let form = try #require(Keyboard.find(FormPanel.self, in: keyboard.panel))
+        #expect(keyboard.menu.isHidden && !keyboard.keys.isHidden && keyboard.field.text.isEmpty)
+        keyboard.keys.onEvent(.type(Key(.character("a")), Tap(x: 0, y: 0, key: "a")))
+        form.onNext()
+        #expect(keyboard.field.text == "Hello a!" && keyboard.panel.isHidden)
+
+        keyboard.bar.onMore()
+        SnippetStore.save([link])
+        keyboard.settingsChanged()
+        let rows = Keyboard.all(SnippetsPanel.self, in: keyboard.menu)
+        #expect(rows.count == 2)
+        let quicklinks = try #require(rows.first { $0.items().first?.id == link.id })
+        quicklinks.onPick(link.id)
+        #expect(keyboard.field.text == "Hello a!https://example.invalid" && keyboard.menu.isHidden)
+
+        keyboard.bar.onTool(.snippets)
+        #expect(Keyboard.find(SnippetsPanel.self, in: keyboard.panel) === shelf)
+        shelf.onPick(greeting.id)
+        #expect(Keyboard.find(FormPanel.self, in: keyboard.panel) === form)
+        settings.extensions.remove(.snippets)
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(keyboard.panel.isHidden && !keyboard.keys.isHidden)
+        keyboard.bar.onTool(.quicklinks)
+        #expect(keyboard.panel.isHidden)
+        keyboard.bar.onMore()
+        #expect(Keyboard.find(SnippetsPanel.self, in: keyboard.menu) == nil)
+        settings.extensions.insert(.snippets)
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(Keyboard.all(SnippetsPanel.self, in: keyboard.menu).count == 2)
+        shelf.onPick(greeting.id)
+        #expect(keyboard.panel.isHidden && !keyboard.menu.isHidden)
     }
 
     @Test func actionsMakeRoomWhenSuggestionsFinishRanking() throws {
@@ -304,6 +395,187 @@ struct KeyboardControllerTests {
         bar.layoutIfNeeded()
         let word = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.suggestion.0" })
         #expect(!word.isHidden && tool.frame.maxX <= word.frame.minX && word.frame.minX < expanded)
+    }
+
+    @Test func onlyTheChatServiceGetsItsTokenWhenLoadingAttachments() throws {
+        let service = ChatAccount(name: "Notes", url: URL(string: "https://example.invalid/chats")!, token: "test")
+        func authorization(_ address: String) throws -> String? {
+            let url = try #require(URL(string: address))
+            return Chats.attachment(url, for: service)?.value(forHTTPHeaderField: "Authorization")
+        }
+        #expect(try authorization("https://example.invalid/photos/a") == "Bearer test")
+        #expect(try authorization("https://media.example.invalid/photos/a") == nil)
+        #expect(try authorization("https://example.invalid:8080/photos/a") == nil)
+        #expect(try authorization("http://example.invalid/photos/a") == nil)
+    }
+
+    @Test func aChatsShelfCardOpensItsOwnDocumentAndOnlySendHandsItOver() throws {
+        try withChats { account in
+            let keyboard = try Keyboard("Host field", fullAccess: true)
+            let host = try #require(keyboard.destinationID)
+            keyboard.bar.onMore()
+            let shelf = try #require(Keyboard.find(ChatShelf.self, in: keyboard.menu))
+            let card = try #require(Keyboard.all(UIControl.self, in: shelf).first { $0.accessibilityLabel == "Two" })
+            card.sendActions(for: .touchUpInside)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: keyboard.panel))
+            let second = try #require(keyboard.destinationID)
+            #expect(second != host)
+            let box = try #require(Keyboard.find(MessageField.self, in: keyboard.panel))
+            #expect(keyboard.panelInKeysPlace && panel.room == .grown && !keyboard.panel.showsBack)
+
+            keyboard.write(.dictated("hello"))
+            keyboard.changed()
+            #expect(panel.line.text == "hello" && keyboard.panelInKeysPlace)
+            box.onTap()
+            #expect(!keyboard.keys.isHidden)
+            keyboard.keys.onEvent(.trigger(Key(.return)))
+            box.onReplace(6..<6, "there")
+            #expect(panel.line.text == "hello\nthere")
+            #expect(!UnsentStore.load().contains { $0.service == account.id })
+            box.onSelect(6..<11)
+            keyboard.write(.text("again"))
+            keyboard.changed()
+            panel.onPick(0)
+            #expect(keyboard.destinationID != second && keyboard.destinationID != host)
+            #expect(panel.line.text.isEmpty)
+            panel.onBrowse()
+            #expect(keyboard.panelInKeysPlace)
+            keyboard.bar.onChat(1)
+            #expect(keyboard.destinationID == second)
+            #expect(panel.line.text == "hello\nagain")
+
+            box.onSend()
+            let message = try #require(UnsentStore.load().first { $0.service == account.id })
+            #expect(message.chat == "two" && message.text == "hello\nagain")
+            #expect(panel.line.text.isEmpty)
+            keyboard.bar.onMore()
+            #expect(keyboard.destinationID == host)
+            #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+            keyboard.write(.text("!"))
+            #expect(keyboard.field.text == "Host field!")
+        }
+    }
+
+    @Test func aChatNeedsARealDestinationAndLosesItEvenWhileTheHostIsAway() throws {
+        try withChats { account in
+            let keyboard = try Keyboard("Host", fullAccess: true)
+            let host = try #require(keyboard.fieldID)
+            keyboard.bar.onMore()
+            keyboard.menu.onOpen(.chats)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: keyboard.panel))
+            #expect(keyboard.destinationID == nil)
+            panel.onPick(0)
+            #expect(keyboard.destinationID == host + "/" + account.id + "one")
+            NotificationCenter.default.post(name: .NSExtensionHostDidEnterBackground, object: nil)
+            var settings = SettingsStore.load()
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            NotificationCenter.default.post(name: .NSExtensionHostDidBecomeActive, object: nil)
+            #expect(keyboard.panel.isHidden && keyboard.destinationID == host)
+            #expect(keyboard.field.text == "Host")
+        }
+    }
+
+    @Test func chatsReturnWithTheKeysInTheSameFieldAndLeaveOnARealFieldChange() throws {
+        try withChats { _ in
+            let first = try Keyboard("Host", fullAccess: true)
+            first.bar.onMore()
+            first.menu.onOpen(.chats)
+            let box = try #require(Keyboard.find(MessageField.self, in: first.panel))
+            box.onTap()
+            first.write(.text("Draft"))
+            first.beginAppearanceTransition(false, animated: false)
+            first.endAppearanceTransition()
+
+            let denied = try Keyboard("Host", fieldID: first.field.documentIdentifier)
+            #expect(denied.panel.isHidden)
+            let next = try Keyboard("Host", fullAccess: true, fieldID: first.field.documentIdentifier)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: next.panel))
+            #expect(panel.line.text == "Draft" && !next.keys.isHidden)
+            next.textDidChange(nil)
+            #expect(!next.panel.isHidden)
+            next.field.documentIdentifier = UUID()
+            next.textDidChange(nil)
+            #expect(next.panel.isHidden && !next.keys.isHidden)
+            next.write(.text("!"))
+            #expect(next.field.text == "Host!")
+        }
+    }
+
+    @Test func chatsNeedFullAccessAndDisablingThemRemovesAnOpenShelfOrPanel() throws {
+        try withChats { _ in
+            let denied = try Keyboard()
+            denied.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: denied.menu) == nil)
+            denied.show(.chats)
+            #expect(denied.panel.isHidden)
+
+            let keyboard = try Keyboard("Host", fullAccess: true)
+            keyboard.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) != nil)
+            var settings = SettingsStore.load()
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(!keyboard.menu.isHidden && Keyboard.find(ChatShelf.self, in: keyboard.menu) == nil)
+            keyboard.show(.chats)
+            #expect(keyboard.panel.isHidden)
+
+            settings.extensions.insert(.chats)
+            settings.extensions.remove(.voice)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) != nil)
+            #expect(Keyboard.find(TranscriptsPanel.self, in: keyboard.menu) == nil && !keyboard.bar.micInBar)
+            keyboard.menu.onOpen(.chats)
+            let box = try #require(Keyboard.find(MessageField.self, in: keyboard.panel))
+            box.onAttach()
+            #expect(Keyboard.find(PhotoGrid.self, in: keyboard.view) != nil)
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(Keyboard.find(PhotoGrid.self, in: keyboard.view) == nil)
+            #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+            keyboard.write(.text("!"))
+            #expect(keyboard.field.text == "Host!")
+
+            settings.extensions.insert(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            keyboard.show(.chats)
+            #expect(!keyboard.panel.isHidden)
+            keyboard.allowsFullAccess = false
+            keyboard.settingsChanged()
+            #expect(keyboard.panel.isHidden && !keyboard.keys.isHidden)
+
+            keyboard.allowsFullAccess = true
+            ChatAccountStore.save([])
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            keyboard.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) == nil)
+        }
+    }
+
+    private func withChats(_ run: (ChatAccount) throws -> Void) throws {
+        let accounts = ChatAccountStore.load()
+        let settings = SettingsStore.load()
+        let shown = Chats.shown.read().value
+        let account = ChatAccount(name: "Notes", url: URL(string: "https://example.invalid/\(UUID())")!)
+        defer {
+            for message in UnsentStore.load() where message.service == account.id { UnsentStore.remove(message) }
+            if let shown { Chats.shown.save(shown) } else { Chats.shown.remove() }
+            ChatAccountStore.save(accounts)
+            SettingsStore.save(settings)
+        }
+        SettingsStore.save(.initial)
+        ChatAccountStore.save([account])
+        let list = ["One", "Two"].map {
+            Chats.Shown.Listed(service: account.id, id: $0.lowercased(), name: $0, line: nil, pinned: false)
+        }
+        try #require(Chats.shown.save(Chats.Shown(list: list, seen: [:])))
+        try run(account)
     }
 
     @Test func theEmojiKeyPutsTheEmojiKeyboardInTheKeysPlaceAndABCBringsThemBack() throws {
@@ -360,19 +632,24 @@ struct KeyboardControllerTests {
     @Test func aFreedKeyboardLeavesNothingForItsRequestsToReach() async throws {
         weak var freed: Keyboard?
         weak var clipboard: UIView?
+        weak var snippets: UIView?
         weak var gifs: UIView?
         do {
             let keyboard = try Keyboard()
             keyboard.allowsFullAccess = true
+            keyboard.bar.onTool(.snippets)
+            snippets = Keyboard.find(SnippetsPanel.self, in: keyboard.view)
             keyboard.bar.onTool(.clipboard)
             clipboard = Keyboard.find(ClipboardPanel.self, in: keyboard.view)
             keyboard.bar.onTool(.gif)
-            gifs = try #require(Keyboard.find(GifPanel.self, in: keyboard.view), "the GIF panel needs the KLIPY key")
+            gifs = Keyboard.find(GifPanel.self, in: keyboard.view)
+            try #require(gifs != nil, "the GIF panel needs the KLIPY key")
+            try #require(clipboard != nil && snippets != nil)
             freed = keyboard
         }
-        #expect(clipboard != nil)
-        for _ in 0..<600 where freed != nil || clipboard != nil || gifs != nil { await Frame.next() }
-        #expect(freed == nil && clipboard == nil && gifs == nil, "a freed keyboard's panels go with it")
+        for _ in 0..<600 where freed != nil || clipboard != nil || snippets != nil || gifs != nil { await Frame.next() }
+        #expect(
+            freed == nil && clipboard == nil && snippets == nil && gifs == nil, "a freed keyboard's panels go with it")
     }
 }
 
@@ -413,9 +690,11 @@ private final class Keyboard: FullKeyboardViewController {
     }
     override var hasFullAccess: Bool { allowsFullAccess }
 
-    init(_ text: String = "", pasteboard: UIPasteboard = .withUniqueName()) throws {
+    init(_ text: String = "", fullAccess: Bool = false, fieldID: UUID = UUID(), pasteboard: UIPasteboard = .withUniqueName()) throws {
         testPasteboard = pasteboard
         field = Field(text)
+        field.documentIdentifier = fieldID
+        allowsFullAccess = fullAccess
         super.init(nibName: nil, bundle: nil)
         loadViewIfNeeded()
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 340)

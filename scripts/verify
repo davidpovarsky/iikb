@@ -3,7 +3,7 @@
 # simulator, the iPhone Duo folded unless named, after KeyboardUI's package tests: one build of the app, Full Access on
 # and shots/demo's made-up transcripts in the app, then the keyboard coming up in an app, what reaches it through the
 # App Group, iOS and the clipboard (ExtensionTests and the few below), the app's pages, and a newer build on the
-# install link (each test capped at 5 minutes, as GitHub's Macs need, a failure retried once, and what iikb logged in
+# install link (each test capped at 5 minutes, with what iikb logged in
 # the simulator kept beside the test log). Behavior is tested in process: scripts/coretest on Linux, KeyboardUITests
 # in the package part.
 # scripts/verify ["iPhone 17"] [iPhone-17] (OPEN=1 unfolds; ORIENTATION=landscape; PARTS="package extension update")
@@ -43,7 +43,7 @@ uitest() {
   TEST_RUNNER_IIKB_SHOTS=$prefix TEST_RUNNER_IIKB_ORIENTATION=${ORIENTATION:-portrait} \
     xcodebuild test-without-building -collect-test-diagnostics never -project iikb.xcodeproj -scheme iikb -destination "id=$ID" \
     -derivedDataPath build/uitest -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-    -retry-tests-on-failure -test-iterations 2 -collect-test-diagnostics never "$@" > "$log" 2>&1 || {
+    "$@" > "$log" 2>&1 || {
     failed=1
     xcrun simctl spawn "$ID" log show --start "$start" --style compact --predicate \
       'processImagePath CONTAINS "iikb" OR (process == "runningboardd" AND eventMessage CONTAINS "iikb")' \

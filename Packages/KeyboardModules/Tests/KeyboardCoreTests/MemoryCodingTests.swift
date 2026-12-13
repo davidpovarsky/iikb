@@ -4,6 +4,31 @@ import Testing
 @testable import KeyboardCore
 
 struct MemoryCodingTests {
+    @Test func oldKeepsCountAsOneChoiceBetweenApostropheSpellings() throws {
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? [String: Any])
+        json["kept"] = ["well", "dont"]
+        let memory = try JSONDecoder().decode(TypingMemory.self, from: JSONSerialization.data(withJSONObject: json))
+        let corrector = Corrector(source: SessionReplay.lexicon, network: SessionReplay.network)
+        corrector.changeMemory { $0 = memory }
+        #expect(memory.apostropheLogOdds(for: "well") == -Math.log(2))
+        #expect(corrector.correction(for: TypedWord("well", previous: "soon"), context: "Soon ") == "we'll")
+        #expect(corrector.correction(for: TypedWord("dont", previous: "i"), context: "I ") == nil)
+    }
+
+    @Test func explicitApostropheChoicesSurviveSavingAndStayBounded() throws {
+        var memory = TypingMemory()
+        for _ in 0..<100 { memory.choose("We’ll", over: "well") }
+        memory.choose("It's", over: "It")
+        memory.choose("It‘s", over: "Its")
+        memory.keep("its")
+        let loaded = try JSONDecoder().decode(TypingMemory.self, from: JSONEncoder().encode(memory))
+        #expect(loaded == memory)
+        #expect(loaded.apostropheLogOdds(for: "well") == Math.log(4))
+        #expect(loaded.apostropheLogOdds(for: "its") == 0)
+        #expect(!loaded.isKept("its"))
+    }
+
     @Test func memorySavedBeforeRecentTapsStillLoads() throws {
         var memory = TypingMemory()
         memory.touches.learn([TapSample(tap: Tap(x: 7.6, y: 2.5, key: "m"), intended: "m")], on: .standard)

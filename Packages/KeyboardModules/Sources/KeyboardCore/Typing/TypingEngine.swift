@@ -130,9 +130,13 @@ public struct TypingEngine {
         case .nextKeyboard, .switchLanguage, .globeSpacer, .dictate, .dismiss, .emoji:
             return
         case .undo:
-            return replay(history.undo(before: text.before).map { ($0.removed, $0.inserted.count) }, in: document)
+            guard panel == nil, canUndo else { return }
+            return replay(
+                history.undo(before: text.before, in: corrector).map { ($0.removed, $0.inserted.count) }, in: document)
         case .redo:
-            return replay(history.redo(before: text.before).map { ($0.inserted, $0.removed.count) }, in: document)
+            guard panel == nil, canRedo else { return }
+            return replay(
+                history.redo(before: text.before, in: corrector).map { ($0.inserted, $0.removed.count) }, in: document)
         case .character, .space, .return, .tab, .delete, .snippetPrefix:
             break
         }
@@ -281,7 +285,7 @@ public struct TypingEngine {
 
     /// Writes back what an undo or redo gives, as its own step, which typing next doesn't join.
     private mutating func replay(_ edit: (string: String, replacing: Int)?, in document: some TextDocument) {
-        guard let edit, panel == nil else { return }
+        guard let edit else { return }
         forgetWord()
         replaying = true
         write(edit.string, replacing: edit.replacing, in: document)
@@ -495,19 +499,10 @@ public struct TypingEngine {
         return true
     }
 
-    /// Deleting by the word ends the word being typed, and one autocorrect is waiting to learn is unlearned, since words
-    /// you delete teach nothing.
     private mutating func forgetDeletedWord() {
         lastSpace = nil
         revert = nil
-        if typing.letters.isEmpty, let pending {
-            let head = Substring(text.before).dropLast(while: { !Words.isWordCharacter($0) })
-            if head.hasSuffix(pending.word) {
-                let context = Words.context(before: Words.current(in: String(head)), in: String(head))
-                corrector?.forget(pending.word, after: context.previous, earlier: context.earlier)
-            }
-            self.pending = nil
-        }
+        if typing.letters.isEmpty { pending = nil }
         typing = WordTaps()
     }
 
@@ -675,8 +670,8 @@ public struct TypingEngine {
         if report == .changed {
             deleteHeld = false
             deleteSlide = nil
-            history.clear()
             if text.isEmpty, !sessionEnded { keepWord(in: known) }
+            history.clear()
             sessionEnded = false
             forgetWord()
         }
@@ -713,7 +708,7 @@ public struct TypingEngine {
         if !text.selected.isEmpty {
             history.clear()
         } else if !replaying {
-            history.record(replacing: count, of: text.before, with: string)
+            history.record(replacing: count, of: text, with: string, in: corrector)
         }
         sessionEnded = false
         crossing = nil

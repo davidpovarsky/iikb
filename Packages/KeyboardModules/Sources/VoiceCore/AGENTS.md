@@ -10,3 +10,4 @@ It sits in the keyboard's package, not Voice's, because Voice is on KeyboardStor
 - `Tools/VoiceBench` builds `Parakeet.swift` and `SpeechModel.swift` from here and `Recording.swift` from KeyboardStore through symlinks, with its own `AppGroup` and `SettingsStore`, so the bench runs the app's own path.
 
 Niv freezes the active keyboard language on the recording. Hebrew and other non-English layouts use the supported Apple on-device speech module with an explicit locale; the existing English Parakeet preference is not changed. The app prepares assets before audio format negotiation, while the keyboard only checks readiness. Non-English text keeps the recognizer output rather than passing through the English styling rules.
+- `Tools/VoiceBench` links `Parakeet.swift` and KeyboardStore's `Recording.swift` with its own `AppGroup`.

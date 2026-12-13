@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies iikb's data off the iPhone the Mac reaches into ~/.local/share/iikb/backup here: the app's, the
-# keyboard's and the App Group's files, all but the models (Parakeet's and Clean's). Nothing is deleted there, and a
+# keyboard's and the App Group's files, all but the models. Nothing is deleted there, and a
 # file a backup replaces is kept under versions/<time>, so one wiped on the phone can be put back. In the day after an
 # install left iikb a new, empty container (`reinstalls`, docs/backup.md), a
 # file the iPhone holds at under half the size of the backup's (over 4 KB) is kept under smaller/<time> rather than over
@@ -33,7 +33,7 @@ mkdir -p "$out/app/recordings" "$out/keyboard" "$out/group"
 IFS='
 '
 for name in $(list "Library/Application Support"); do
-  case $name in (FluidAudio|recordings|Clean) ;; (*) copy appDataContainer "$id" "Library/Application Support/$name" "app/$name" ;; esac
+  case $name in (FluidAudio|recordings|Clean|Whisper) ;; (*) copy appDataContainer "$id" "Library/Application Support/$name" "app/$name" ;; esac
 done
 copy appDataContainer "$id" Library/Preferences app/Preferences
 if [ -z "$have" ]; then

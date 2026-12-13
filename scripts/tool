@@ -2,6 +2,7 @@
 # Runs one of Packages/KeyboardModules/Tools here on Linux, in a package of it and KeyboardCore alone, in Release:
 # scripts/tool LexiconBuilder words.tsv en.lexicon
 set -e
+. "$(dirname "$0")/cpu-share"
 root=$(cd "$(dirname "$0")/.." && pwd)
 tool=$1
 shift

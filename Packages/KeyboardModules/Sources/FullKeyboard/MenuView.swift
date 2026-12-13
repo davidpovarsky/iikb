@@ -7,6 +7,10 @@ import UIKit
 /// the keys' place at their height, so nothing above it moves as it opens; layouts and iikb Settings stay on holding 123,
 /// where you type. Under the shelves, a scroll away, the keyboard's theme and stop animation, picked in place.
 final class MenuView: UIView {
+    static let order: [Panel] = [
+        .clipboard, .transcripts, .gif, .snippets, .quicklinks, .chats, .textStyles, .changeCase,
+    ]
+
     var onOpen: (Panel) -> Void = { _ in }
     var onSettings: () -> Void = {}
     var onTheme: (ThemeName) -> Void = { _ in }
@@ -62,6 +66,10 @@ final class MenuView: UIView {
 
     /// Opens the menu with these shelves: each panel's results are reset, as a panel's are when it opens.
     func open(_ shelves: [(Panel, PanelResults)]) {
+        guard isHidden || !self.shelves.elementsEqual(shelves, by: { $0.panel == $1.0 && $0.content === $1.1 }) else {
+            return
+        }
+        isHidden = false
         self.shelves.forEach { $0.shelf.removeFromSuperview() }
         self.shelves = shelves.map { panel, content in
             let shelf = MenuShelf(
@@ -74,6 +82,12 @@ final class MenuView: UIView {
         scroll.contentOffset = .zero
         opened = true
         setNeedsLayout()
+    }
+
+    func close() {
+        isHidden = true
+        shelves.forEach { $0.shelf.removeFromSuperview() }
+        shelves = []
     }
 
     func show(
@@ -193,6 +207,13 @@ final class MenuView: UIView {
 
 #if STAGE
     extension MenuView {
+        func scrollToShelf(_ panel: Panel) {
+            layoutIfNeeded()
+            guard let row = shelves.first(where: { $0.panel == panel }) else { return }
+            scroll.contentOffset.y = max(
+                0, min(row.shelf.frame.minY - Self.gap, scroll.contentSize.height - scroll.bounds.height))
+        }
+
         func scrollToEnd() {
             layoutIfNeeded()
             scroll.contentOffset.y = max(scroll.contentSize.height - scroll.bounds.height, 0)

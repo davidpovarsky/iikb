@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+. "$(dirname "$0")/cpu-share"
+cd "$(dirname "$0")/.."
+root=$PWD
+voice=$root/Packages/Voice/Sources
+tag=$(grep -oE 'whisper.cpp/releases/download/b[0-9]+' Packages/Voice/Package.swift | cut -d/ -f4)
+url=$(grep -oE 'https://[^"]+\.bin' "$voice/VoiceModels/WhisperModel.swift")
+digest=$(sed -n 's/.*sha256: "\([a-f0-9]\{64\}\)".*/\1/p' "$voice/VoiceModels/WhisperModel.swift")
+mkdir -p "build/whisper/$tag"
+cd "build/whisper/$tag"
+
+fetch() {
+    if ! echo "$2  $3" | sha256sum -c --status 2>/dev/null; then
+        curl -fsSL "$1" -o "$3.part"
+        echo "$2  $3.part" | sha256sum -c -
+        mv "$3.part" "$3"
+    fi
+}
+
+fetch "https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/$tag" \
+    6896da37782405144d9c26160d51bac9eca265dfe6b15c744b25342aa46fd56b source.tar.gz
+fetch "$url" "$digest" small.bin
+size=$(sed -n 's/.*size: \([0-9_]*\),.*/\1/p' "$voice/VoiceModels/WhisperModel.swift" | tr -d _)
+test "$(stat -c %s small.bin)" = "$size"
+fetch 'https://upload.wikimedia.org/wikipedia/commons/1/1f/George_W_Bush_Columbia_FINAL.ogg' \
+    97a6384767e2fc3fb27c7593831aa19115d909fcdb85a1e389359ecc4b92a1e8 speech.ogg
+fetch 'https://raw.githubusercontent.com/Uberi/speech_recognition/d2de540df50ce609a2df4910fac3961a0eb1ed8e/examples/french.aiff' \
+    2bdb86e8d511a6f8e784188edc1bea6a504c703ab8ac5826246fece8b7e44582 french.aiff
+
+if [ ! -f build/bin/libwhisper.so ]; then
+    mkdir -p source
+    tar -xzf source.tar.gz --strip-components=1 -C source
+    cmake -S source -B build -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DWHISPER_BUILD_TESTS=OFF
+    cmake --build build --target whisper -j4
+fi
+echo 'module whisper { header "source/include/whisper.h" link "whisper" export * }' > module.modulemap
+swiftc -swift-version 6 -package-name Voice -enable-experimental-feature CheckImplementationOnly -O \
+    -I . -I source/ggml/include -L build/bin -Xlinker -rpath -Xlinker "$PWD/build/bin" \
+    "$voice/VoiceWhisper/Whisper.swift" "$root/scripts/whispertest.swift" -o check
+ffmpeg -v error -y -i source/samples/jfk.wav -ar 16000 -ac 1 -f f32le jfk.pcm
+ffmpeg -v error -y -i speech.ogg -t 48 -ar 16000 -ac 1 -f f32le long.pcm
+ffmpeg -v error -y -i french.aiff -ar 16000 -ac 1 -f f32le french.pcm
+ffmpeg -v error -y -f lavfi -i 'anoisesrc=color=white:amplitude=0.001:r=16000:d=3:s=17' -f f32le noise.pcm
+./check

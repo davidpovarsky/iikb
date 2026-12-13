@@ -17,17 +17,19 @@ public enum ModelState: Equatable, Sendable {
     case failed(String)
 }
 
-/// The speech model voice typing writes with, picked in Settings: one of NVIDIA's Parakeets, run on the Neural Engine by
-/// FluidAudio and downloaded from Hugging Face once, or Apple's SpeechTranscriber. It only ever writes finished
-/// recordings (`write`), so it never stands between you and the microphone: a dictation made while the picked Parakeet
-/// gets ready is recorded as any other and written once it's ready. Either way the sound never leaves the iPhone.
 @Observable public final class VoiceModel {
+    #if IIKB_WHISPER
+        public static let models = SpeechModel.all + [.whisperSmall]
+    #else
+        public static let models = SpeechModel.all
+    #endif
     public static let shared = VoiceModel()
 
-    public private(set) var model = SpeechModel.picked
+    public private(set) var model: SpeechModel
     public private(set) var state = ModelState.loading { didSet { if state != oldValue { onState?() } } }
     @ObservationIgnored public var onState: (() -> Void)?
-    @ObservationIgnored private var parakeet: Task<Transcriber, any Error>?
+    @ObservationIgnored private var preparation: Task<SpeechModel.Write, any Error>?
+    @ObservationIgnored private var loadID = 0
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var appleTasks: [String: Task<Void, any Error>] = [:]
     private var appleStates: [String: ModelState] = [:] {
@@ -40,19 +42,26 @@ public enum ModelState: Equatable, Sendable {
     @ObservationIgnored public var micIsOn = false {
         didSet {
             CleanModel.shared.micIsOn = micIsOn
-            if !micIsOn { letGoIfIdle() }
+            if micIsOn { prepareEnabledLanguages() } else { letGoIfIdle() }
         }
     }
 
-    private init() {}
+    private init() {
+        if let selected = SpeechModel.selected(SettingsStore.voiceModel, from: Self.models) {
+            model = selected
+        } else {
+            model = .v3
+            SettingsStore.voiceModel = model.id
+        }
+    }
 
     /// Lets go of the model in use, so only one is ever in memory, and gets the new one ready.
     public func pick(_ model: SpeechModel) {
         guard model != self.model else { return }
-        SpeechModel.picked = model
+        SettingsStore.voiceModel = model.id
         self.model = model
-        parakeet?.cancel()
-        parakeet = nil
+        preparation?.cancel()
+        preparation = nil
         prepare()
     }
 
@@ -180,52 +189,50 @@ public enum ModelState: Equatable, Sendable {
     /// Neural Engine; later ones read that from a cache. It asks iOS for time in the background to finish, since iOS suspends iikb there within seconds
     /// (once you're back in your app with the microphone off) and the compile with it.
     public func prepare() {
-        guard let load = model.loader else {
-            prepareForDictation(localeIdentifier: "en_US")
+        guard case .load(_, let load) = model.app else {
+            if model == .apple { prepareForDictation(localeIdentifier: "en_US") } else { state = .ready }
             return
         }
-        guard parakeet == nil else { return }
+        guard preparation == nil else { return }
         state = .loading
+        loadID += 1
+        let id = loadID
         let model = model
         let began = Date.now
-        let parakeet = Task.detached {
+        let task = Task.detached {
             try await load { progress in
                 Task { @MainActor in
-                    guard VoiceModel.shared.model == model else { return }
-                    if case .downloading = progress.phase {
-                        VoiceModel.shared.state = .downloading(progress.fractionCompleted)
-                    } else {
-                        VoiceModel.shared.state = .loading
-                    }
+                    let voice = VoiceModel.shared
+                    guard voice.loadID == id, voice.preparation != nil, voice.state != .ready else { return }
+                    voice.state = progress.map(ModelState.downloading) ?? .loading
                 }
             }
         }
-        self.parakeet = parakeet
+        preparation = task
         nonisolated(unsafe) var background = UIBackgroundTaskIdentifier.invalid
         background = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(background) }
         Task {
             defer { UIApplication.shared.endBackgroundTask(background) }
             do {
-                _ = try await parakeet.value
-                guard self.parakeet == parakeet else { return }
+                _ = try await task.value
+                guard self.preparation == task else { return }
                 state = .ready
                 log.notice(
                     "\(model.title, privacy: .public) ready after \(Date.now.timeIntervalSince(began), format: .fixed(precision: 1))s, \(VoiceModel.written, format: .fixed(precision: 1)) MB written since iikb started"
                 )
                 letGoIfIdle()
             } catch {
-                guard self.parakeet == parakeet else { return }
-                self.parakeet = nil
+                guard self.preparation == task else { return }
+                self.preparation = nil
                 state = .failed(error.localizedDescription)
-                log.error(
-                    "\(model.title, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+                log.error("\(model.title, privacy: .public) failed to load")
             }
         }
     }
 
     /// A finished recording written down by the picked model, once it's ready, with the model's name. Picking another
     /// model while it waits has that one write it.
-    public func write(_ recording: [Float], localeIdentifier: String = Locale.current.identifier) async throws
+    public func write(_ recording: [Float], localeIdentifier: String = Locale.current.identifier, request: SpeechModel.Request = .saved) async throws
         -> (heard: String, model: String)
     {
         writes += 1
@@ -234,18 +241,26 @@ public enum ModelState: Equatable, Sendable {
             letGoIfIdle()
         }
         while true {
-            let model = model
+            let selected = model
+            guard let model = selected.provider(for: request) else { throw CancellationError() }
             if model.usesApple(for: localeIdentifier) {
                 return (try await writeApple(recording, localeIdentifier: localeIdentifier), SpeechModel.apple.title)
             }
-            prepare()
             do {
-                if let parakeet {
-                    return (try await parakeet.value.write(recording), model.title)
+                let write: SpeechModel.Write
+                switch model.app {
+                case .ready(let available):
+                    write = available
+                case .load:
+                    prepare()
+                    guard let task = preparation else { throw CancellationError() }
+                    write = try await task.value
+                    guard preparation == task else { continue }
                 }
-                throw CocoaError(.featureUnsupported)
+                try Task.checkCancellation()
+                return (try await write(recording), model.title)
             } catch {
-                guard self.model != model else { throw error }
+                guard self.model != selected else { throw error }
             }
         }
     }
@@ -269,22 +284,8 @@ extension VoiceModel {
 }
 
 extension VoiceModel {
-    /// Lets go of a Parakeet that loads again in a moment while nothing needs it: the microphone is off and nothing is
-    /// being written, so it isn't held in memory between dictations.
     private func letGoIfIdle() {
-        guard !micIsOn, writes == 0, model.reloadsQuickly, state == .ready, parakeet != nil else { return }
-        parakeet = nil
-    }
-}
-
-extension SpeechModel {
-    /// Loads the Parakeet, downloading it first if it isn't on the iPhone yet; nil for Apple's.
-    fileprivate var loader: (@Sendable (@escaping ProgressHandler) async throws -> Transcriber)? {
-        guard let version else { return nil }
-        return { progress in
-            try await Transcriber.load(
-                version,
-                from: try await AsrModels.download(to: version.folder, version: version, progressHandler: progress))
-        }
+        guard !micIsOn, writes == 0, state == .ready, case .load(false, _) = model.app else { return }
+        preparation = nil
     }
 }

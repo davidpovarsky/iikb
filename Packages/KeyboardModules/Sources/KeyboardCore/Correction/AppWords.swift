@@ -26,6 +26,7 @@ public struct AppWords: Codable, Hashable, Sendable {
         total -= 1
         if let previous, let count = following[previous]?[word] {
             following[previous]?[word] = count > 1 ? count - 1 : nil
+            if following[previous]?.isEmpty == true { following[previous] = nil }
         }
     }
 

@@ -33,6 +33,14 @@ public enum BottomKey: String, CaseIterable, Hashable, Sendable {
 }
 
 extension KeyboardSettings {
+    public var showsDictationButton: Bool { dictationButton && extensions.contains(.voice) }
+
+    public func isEnabled(_ panel: Panel) -> Bool {
+        panel.owner.map(extensions.contains) ?? true
+    }
+
+    public var enabledActions: [Panel] { actions.filter(isEnabled) }
+
     /// Whether the bar holds your actions at its left: where they're put there, or with Predictive Text off, in the
     /// suggestions' room.
     public var showsActions: Bool {

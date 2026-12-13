@@ -8,6 +8,7 @@
 #   scripts/swipe parity [n]  ExecuTorch's own output for n real test swipes (default 200) against KeyboardCore's, in SwipeTests
 # SWIPE_DATA is where downloads go (default build/swipe); keep it on disk, not in /tmp, which is memory.
 set -euo pipefail
+. "$(dirname "$0")/cpu-share"
 cd "$(dirname "$0")/.."
 export SWIPE_DATA=${SWIPE_DATA:-build/swipe}
 mkdir -p "$SWIPE_DATA"

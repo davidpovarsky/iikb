@@ -39,28 +39,27 @@ extension Evaluation {
                 let people = Dictionary(grouping: lines.filter { $0[0] == source && $0[1] == split }, by: { $0[2] })
                 for keyboard in Keyboard.scored where keyboard != .baseline {
                     var score = Score()
-                    var words = 0
-                    var wrong = 0
+                    var final = FinishedText()
                     for person in people.keys.sorted() {
                         var session = Session(keyboard, grid: grid)
                         for line in people[person]! {
                             session.startPhrase()
                             let meant = line[3].split(separator: " ").map(String.init)
-                            for (word, taps) in zip(meant, line[4].split(separator: "|")) {
+                            let groups = line[4].split(separator: "|", omittingEmptySubsequences: false)
+                            try #require(groups.count == meant.count)
+                            for (word, taps) in zip(meant, groups) {
                                 let parts = taps.split(separator: "/", omittingEmptySubsequences: false)
                                 session.type(
                                     word, taps: parts[0].split(separator: " ").map(point),
                                     space: parts.count > 1 ? space(parts[1]) : nil)
                             }
-                            words += meant.count
-                            wrong += Tally.distance(
-                                Self.plain(session.document.text[...]).split(separator: " ").map(String.init), meant)
+                            final.add(session.document.text, meant: meant)
                         }
                         score.add(session.score)
                     }
-                    let phrases = String(format: "%.1f%%", 100.0 * Double(wrong) / Double(max(words, 1)))
+                    let phrases = String(format: "%.1f%%", 100.0 * Double(final.errors) / Double(max(score.words, 1)))
                     print(
-                        "EVAL real=taps source=\(source) split=\(split) people=\(people.count) keyboard=\(keyboard.rawValue) phrasesWer=\(phrases) \(score)"
+                        "EVAL real=taps source=\(source) split=\(split) people=\(people.count) keyboard=\(keyboard.rawValue) phrasesWer=\(phrases) \(final) \(score)"
                     )
                 }
             }
@@ -75,6 +74,7 @@ extension Evaluation {
             var engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
             let corrector = Corrector(source: Lexicon.english, network: .english)
             var tally = Tally()
+            var final = FinishedText()
             for line in lines where line[0] == split {
                 corrector.changeMemory { $0 = TypingMemory() }
                 engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
@@ -91,12 +91,11 @@ extension Evaluation {
                     engine.perform(.space, in: document)
                     out.append(Self.plain(document.text.dropFirst(start)))
                 }
-                tally.add(
-                    meant: line[2].split(separator: " ").map(String.init), typed: typed.map { $0.lowercased() },
-                    out: out,
-                    bars: bars)
+                let meant = line[2].split(separator: " ").map(String.init)
+                final.add(document.text, meant: meant)
+                tally.add(meant: meant, typed: typed.map { $0.lowercased() }, out: out, bars: bars)
             }
-            print("EVAL real=typed split=\(split) \(tally)")
+            print("EVAL real=typed split=\(split) \(final) \(tally)")
         }
     }
 
@@ -184,6 +183,7 @@ extension Evaluation {
         }
         for split in ["dev", "test"] where ProcessInfo.processInfo.environment["SPLIT"] ?? split == split {
             var (count, total, raw, errors, changed) = (0, 0, 0, 0, 0)
+            var exact = 0
             var broken: [String] = []
             for line in lines where line[0] == split {
                 let meant = words(line[2])
@@ -198,12 +198,15 @@ extension Evaluation {
                     return (key, (frame.midX + offset[0] * pitch.x, frame.midY + offset[1] * pitch.y))
                 }
                 let typedKeys = Array(line[3])
+                try #require(typedKeys.count == noisy.count)
                 count += 1
                 total += meant.count
                 raw += Tally.distance(words(line[3]), meant)
                 let noisyOut = words(type(zip(typedKeys, noisy).map { (String($0), $1.point) }))
-                errors += Tally.distance(noisyOut, meant)
-                if split == "dev", Tally.distance(noisyOut, meant) > 0,
+                let distance = Tally.distance(noisyOut, meant)
+                errors += distance
+                if distance == 0 { exact += 1 }
+                if split == "dev", distance > 0,
                     ProcessInfo.processInfo.environment["MISSES"] != nil
                 {
                     print("MISS \(meant.joined(separator: " ")) | \(line[3]) | \(noisyOut.joined(separator: " "))")
@@ -211,12 +214,12 @@ extension Evaluation {
                 let clean = words(type((line[2] + " ").map(center)))
                 for (index, other) in Tally.aligned(meant, clean) where other != meant[index] {
                     changed += 1
-                    if broken.count < 8 { broken.append("\(meant[index])→\(other ?? "")") }
+                    if split == "dev", broken.count < 8 { broken.append("\(meant[index])→\(other ?? "")") }
                 }
             }
             let rate = { (n: Int) in String(format: "%.2f%%", 100.0 * Double(n) / Double(max(total, 1))) }
             print(
-                "EVAL heldout=hex split=\(split) sentences=\(count) words=\(total) noisy: raw=\(raw) errors=\(errors) wer=\(rate(errors)) clean: changed=\(changed) (\(rate(changed))) \(broken)"
+                "EVAL heldout=hex split=\(split) sentences=\(count) words=\(total) noisy: raw=\(raw) errors=\(errors) wer=\(rate(errors)) exact=\(exact) clean: changed=\(changed) (\(rate(changed))) \(broken)"
             )
         }
     }
@@ -273,9 +276,23 @@ extension Evaluation {
         }
     }
 
-    static func plain(_ text: Substring) -> String {
+    nonisolated static func plain(_ text: Substring) -> String {
         text.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "’", with: "'")
     }
+}
+
+struct FinishedText: CustomStringConvertible {
+    private(set) var sentences = 0, exact = 0, errors = 0
+
+    mutating func add(_ text: String, meant: [String]) {
+        let words = Evaluation.plain(text[...]).split(whereSeparator: \.isWhitespace).map(String.init)
+        let distance = Tally.distance(words, meant)
+        errors += distance
+        sentences += 1
+        if distance == 0 { exact += 1 }
+    }
+
+    var description: String { "finalErrors=\(errors) exact=\(exact)/\(sentences)" }
 }
 
 /// Word error rate before and after, the typos fixed or offered in the bar, and correct words broken, with what was

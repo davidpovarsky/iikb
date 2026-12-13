@@ -192,4 +192,31 @@ struct LearnedWordsTests {
         return try JSONDecoder().decode(
             [String: TypingMemory].self, from: JSONSerialization.data(withJSONObject: domains))
     }
+
+    @Test func explicitChoicesAreVisibleAndClearSeparatelyFromUsage() throws {
+        var typist = SessionLogTests.Typist()
+        typist.type("i know its")
+        typist.pick(try #require(typist.engine.suggestions.first { $0.kind == .literal }).text)
+        typist.type("i know its")
+        typist.pick(try #require(typist.engine.suggestions.first { $0.text == "it’s" }).text)
+        let corrector = try #require(typist.engine.corrector)
+        var memory = try JSONDecoder().decode(TypingMemory.self, from: JSONEncoder().encode(corrector.memory))
+        for key in ["its", "it's"] {
+            let entry = try #require(memory.learnedWords.first { $0.key == key })
+            #expect(!entry.kept)
+            #expect(entry.apostropheChoices == 1)
+            #expect(entry.apps == ["com.example.chat": 1])
+        }
+        memory.forgetUsage(of: "Its")
+        let pick = try #require(memory.learnedWords.first { $0.key == "its" })
+        #expect(pick.apostropheChoices == 1)
+        #expect(pick.spellings.isEmpty && pick.apps.isEmpty)
+        memory.stopKeeping("ITS")
+        #expect(!memory.learnedWords.contains { $0.key == "its" })
+        #expect(memory.apostropheLogOdds(for: "its") > 0)
+        memory.stopKeeping("It’s")
+        #expect(memory.apostropheLogOdds(for: "its") == 0)
+        #expect(memory.learnedWords.first { $0.key == "it's" }?.apostropheChoices == 0)
+        #expect(memory.count(of: "it's") == 1)
+    }
 }

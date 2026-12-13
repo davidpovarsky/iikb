@@ -172,6 +172,19 @@ struct CustomKeysTests {
         #expect(!bottom(keys(settings)).contains(.dictate))
     }
 
+    @Test func disablingVoiceReturnsTheGlobeAndKeepsTheUsersChoices() {
+        var settings = KeyboardSettings.initial
+        settings.micKey = true
+        settings.actions = [.clipboard, .transcripts, .gif]
+        settings.extensions.remove(.voice)
+        #expect(!settings.showsDictationButton)
+        #expect(bottom(keys(settings)).first == .globeSpacer)
+        #expect(settings.enabledActions == [.clipboard, .gif])
+        settings.extensions.insert(.voice)
+        #expect(bottom(keys(settings)).first == .dictate)
+        #expect(settings.enabledActions == [.clipboard, .transcripts, .gif])
+    }
+
     @Test func anArrangementKeepsEachKeyOnceWithSpace() {
         #expect(BottomKey.arranged([]) == BottomKey.standard)
         #expect(BottomKey.arranged([.period, .period, .space]) == [.emoji, .period, .snippet, .space])

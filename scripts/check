@@ -5,6 +5,7 @@
 # content so the build stays incremental across checkouts.
 # It takes a machine turn (~/.local/bin/turn) before its own lock, so the run holding the lock never waits for a turn.
 set -e
+. "$(dirname "$0")/cpu-share"
 [ -n "${TURN:-}" ] || ! command -v turn >/dev/null || exec turn "$0" "$@"
 cd "$(dirname "$0")/.."
 scripts/format --check
@@ -12,6 +13,6 @@ check=../iikb-check
 exec 9>"$check.lock"
 flock -n 9 || { echo "waiting for another scripts/check to finish" >&2; flock 9; }
 mkdir -p "$check"
-rsync -rlp --checksum --delete --exclude .git --exclude /build --exclude .build --exclude /xtool --exclude /shots ./ "$check/"
+rsync -rlp --checksum --delete --exclude .git --exclude /.claude/worktrees --exclude /scratch --exclude /build --exclude .build --exclude /xtool --exclude /shots ./ "$check/"
 cd "$check"
 xtool dev build

@@ -3,7 +3,14 @@
 # (scripts/eval); KeyboardCore's run here on Linux with scripts/coretest.
 set -euo pipefail
 cd "$(dirname "$0")/../Packages/KeyboardModules"
+log=../../build/uitest/keyboard-package.log
+mkdir -p "${log%/*}"
 ID=$(../../scripts/sim ensure "iPhone Duo" iPhone-Duo)
-xcodebuild test -collect-test-diagnostics never -scheme KeyboardModules-Package -destination "id=$ID" -derivedDataPath ../../build/tests \
-  ${ONLY:--only-testing:KeyboardUITests} -skip-testing:KeyboardUITests/Evaluation 2>&1 \
-  | grep -E "error:|✘|Test run with"
+read -r -a targets <<< "${ONLY:--only-testing:KeyboardUITests}"
+if ! xcodebuild test -collect-test-diagnostics never -scheme KeyboardModules-Package -destination "id=$ID" -derivedDataPath ../../build/tests \
+  "${targets[@]}" -skip-testing:KeyboardUITests/Evaluation > "$log" 2>&1 ||
+  ! grep -E 'Test run with [1-9][0-9]* tests?( in [0-9]+ suites?)? passed' "$log"; then
+  grep -E 'error:|✘|Test run with' "$log" >&2 || true
+  tail -40 "$log" >&2
+  exit 1
+fi

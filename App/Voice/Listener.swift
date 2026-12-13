@@ -112,8 +112,9 @@ import VoiceModels
 
     /// Returns once the microphone is recording, which iOS starts only with the app in front.
     func start(requiresOpenMic: Bool = false, localeIdentifier: String? = nil) async {
+        let session = SettingsStore.voiceSession
         _ = await tail?.value
-        guard recording == nil, !requiresOpenMic || (microphone.isOn && !micOffOnceWritten) else { return }
+        guard SettingsStore.voiceEnabled, SettingsStore.voiceSession == session, recording == nil, !requiresOpenMic || (microphone.isOn && !micOffOnceWritten) else { return }
         micOff?.cancel()
         micOffOnceWritten = false
         failure = nil
@@ -127,6 +128,11 @@ import VoiceModels
             Dictation.micAllowed = allowed
             // WARNING: the shared receipt may be unavailable even when iOS granted permission.
             guard recording === take else { return }
+            guard SettingsStore.voiceEnabled, session == SettingsStore.voiceSession else {
+                recording = nil
+                publish()
+                return
+            }
             guard allowed else { throw Failure.microphone }
             try microphone.open()
             VoiceModel.shared.micIsOn = true
@@ -208,9 +214,11 @@ import VoiceModels
     }
 
     /// Types nothing: the dictation being recorded, and any still being written, are kept in Transcripts only.
-    func cancelAll() {
+    func disableVoice() {
+        heldWhenTaken = nil
         for take in writing { take.typed = false }
         cancel()
+        closeMic("Voice turned off")
         publish()
     }
 
@@ -240,7 +248,7 @@ import VoiceModels
         deaf = silent
         do {
             let written = try await VoiceModel.shared.write(
-                samples, for: take.app, localeIdentifier: take.localeIdentifier)
+                samples, for: take.app, localeIdentifier: take.localeIdentifier, request: take.typed ? .dictation(startedWith: take.modelID) : .saved)
             writing.removeAll { $0 === take }
             Transcripts.shared.add(
                 written.text, heard: written.heard, id: take.id, at: take.started, seconds: seconds, typed: take.typed,
@@ -305,12 +313,15 @@ import VoiceModels
     /// The mic switch, on: the microphone on with nothing recorded, so the keyboard starts each dictation in place, and
     /// kept on until the switch turns it off.
     func turnMicOn() async throws {
+        guard SettingsStore.voiceEnabled else { return }
+        let session = SettingsStore.voiceSession
         micOff?.cancel()
         micOffOnceWritten = false
         if !microphone.isOn {
             let allowed = await AVAudioApplication.requestRecordPermission()
             Dictation.micAllowed = allowed
             // WARNING: the shared receipt may be unavailable even when iOS granted permission.
+            guard SettingsStore.voiceEnabled, session == SettingsStore.voiceSession else { return }
             guard allowed else { throw Failure.microphone }
             try microphone.open()
             VoiceModel.shared.micIsOn = true
@@ -337,7 +348,9 @@ import VoiceModels
     private func lose(comingBack: Bool = false) async {
         guard microphone.isOn else { return }
         let wasHeld = held
+        let session = SettingsStore.voiceSession
         await finish()
+        guard session == SettingsStore.voiceSession else { return }
         closeMic(comingBack ? "another app took it" : "it couldn't start again")
         if comingBack { heldWhenTaken = wasHeld }
     }
@@ -346,7 +359,7 @@ import VoiceModels
     /// background, where iOS lets an interrupted recording go on. If it doesn't, the next dictation opens the app as
     /// when the microphone is off.
     private func comeBack() {
-        guard let wasHeld = heldWhenTaken, !microphone.isOn, !screenRecorded else { return }
+        guard let wasHeld = heldWhenTaken, !microphone.isOn, !screenRecorded, SettingsStore.voiceEnabled else { return }
         heldWhenTaken = nil
         do {
             try microphone.open()
@@ -378,7 +391,7 @@ import VoiceModels
 
     private func fail(_ title: String, _ reason: String, notice: String? = nil) {
         failure = (LabL10n.text(title), LabL10n.text(reason))
-        HostApp.log.error("\(title, privacy: .public): \(reason, privacy: .public)")
+        HostApp.log.error("\(title, privacy: .public): \(reason, privacy: .private)")
         Backup.syncAppAndVoiceLog()
         Dictation.leave(.notice(notice ?? title))
         publish()
@@ -407,6 +420,7 @@ import VoiceModels
 private final class Take {
     let id = UUID()
     let localeIdentifier: String
+    let modelID = VoiceModel.shared.model.id
 
     init(localeIdentifier: String) {
         self.localeIdentifier = localeIdentifier

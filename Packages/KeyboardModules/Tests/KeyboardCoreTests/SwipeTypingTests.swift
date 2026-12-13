@@ -28,12 +28,12 @@ private let vocabulary = Lexicon(
     ].map { (word: $0.0, count: Double($0.1)) })
 
 /// iikb's phone keys for `letters`, with what a long press on each offers in `language`.
-func phoneGrid(_ language: Language, _ letters: LetterLayout) -> KeyGrid {
+func phoneGrid(_ language: Language, _ letters: LetterLayout, width: Double = 390) -> KeyGrid {
     var context = LayoutContext(device: .phone, layer: .letters)
     context.languages = [language]
     context.letters = letters
     return KeyGrid(
-        Layouts.layout(for: context), width: 390, metrics: KeyboardMetrics.phone(width: 390).grid,
+        Layouts.layout(for: context), width: width, metrics: KeyboardMetrics.phone(width: width).grid,
         signature: context.signature)
 }
 
@@ -103,6 +103,19 @@ struct SwipeTypingTests {
         var (engine, document) = engine()
         engine.handle(.swipe(path("im")), in: document)
         #expect(document.text == "I’m", "the apostrophe costs no swipe, and is curled as typed ones are")
+    }
+
+    @Test(arguments: ["lots", "time", "back", "part", "play", "work", "long", "home"])
+    func commonWordsStayLowercaseMidSentence(_ word: String) {
+        let grid = phoneGrid(.english, .qwerty)
+        var engine = TypingEngine()
+        engine.corrector = Corrector(source: SessionReplay.lexicon, network: SessionReplay.network)
+        engine.use(grid)
+        engine.swipeModel = swipe
+        let document = TestDocument("we need")
+        engine.documentChanged(document)
+        engine.handle(.swipe(path(word, on: grid)), in: document)
+        #expect(document.text == "we need " + word)
     }
 
     @Test func eachLanguageIsSwipedOnItsOwnKeysAndALetterOnTheKeyItsUnder() {

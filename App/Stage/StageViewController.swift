@@ -4,9 +4,7 @@
     import UIKit
 
     /// The stage's screen: a field holding what the keyboard typed, and the keyboard docked under it on iOS's glass, with
-    /// the globe and the dictation mic iOS draws under a keyboard that isn't its own. Once the scene's steps are done and
-    /// a moment has passed for what settles off the main thread (the suggestions' ranking, the chats), `iikb.stage.ready`
-    /// shows, for scripts/expo to shoot.
+    /// the globe and the dictation mic iOS draws under a keyboard that isn't its own.
     final class StageViewController: UIViewController {
         private let stage: Stage
         private let field = StageField()
@@ -15,6 +13,9 @@
         private let text = UILabel()
         private let glass = UIVisualEffectView(effect: UIGlassEffect())
         private let ready = UIView()
+        private var updates: CADisplayLink?
+        private var played = false
+        private var waiting: String?
         private lazy var bottom = keyboard.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
 
         init(_ stage: Stage) {
@@ -95,15 +96,47 @@
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
+            guard ready.isHidden, updates == nil else { return }
+            waitFor("first frame")
+            let link = CADisplayLink(target: self, selector: #selector(afterFrame))
+            updates = link
+            link.add(to: .main, forMode: .common)
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            updates?.invalidate()
+            updates = nil
+        }
+
+        @objc private func afterFrame(_ link: CADisplayLink) {
             view.layoutIfNeeded()
-            Task {
+            if let pending = keyboard.stageWaitingFor { return waitFor(pending) }
+            if field.telling { return waitFor("field change") }
+            if !played {
+                guard !stage.chats || StageChats.shared.listening else { return waitFor("chat service") }
+                played = true
+                waitFor("scene layout")
                 for step in stage.steps { keyboard.stage(step) }
-                // timer: a stage scene settling
-                try? await Task.sleep(for: .seconds(stage.chats ? 3 : 1.5))
-                ready.isHidden = false
-                UIAccessibility.post(notification: .layoutChanged, argument: nil)
-                writeOutline()
+                return
             }
+            guard !stage.chats || keyboard.stageReady(.chats) else { return waitFor("chat contents") }
+            if waiting != nil {
+                waiting = nil
+                return
+            }
+            link.invalidate()
+            updates = nil
+            ready.isHidden = false
+            UIAccessibility.post(notification: .layoutChanged, argument: nil)
+            writeOutline()
+        }
+
+        private func waitFor(_ reason: String) {
+            guard waiting != reason else { return }
+            waiting = reason
+            let status = URL.temporaryDirectory.appending(path: "stage-waiting")
+            try? Data(reason.utf8).write(to: status, options: .atomic)  // file: stage diagnostic
         }
 
         /// What scripts/screens.py places in a shot (`<screen>.json`): each field and each element with an identifier
@@ -180,7 +213,7 @@
         var text = (before: "", after: "")
         var changed: () -> Void = {}
         weak var keyboard: UIInputViewController?
-        private var telling = false
+        private(set) var telling = false
 
         var documentContextBeforeInput: String? { text.before }
         var documentContextAfterInput: String? { text.after }

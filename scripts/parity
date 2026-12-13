@@ -23,8 +23,8 @@ fi
 if [[ $parts == *" app "* ]]; then
   export APP=build/uitest/Build/Products/Debug-iphonesimulator/iikb.app
   set -a; source shots/demo/env; set +a
-  KEEP=1 scripts/sim phoneapp parity || failed=1
-  KEEP=1 ARGS="-iikbScrollToEnd YES" scripts/sim phoneapp parity-end || failed=1
+  KEEP=1 ARGS="-iikbResetSettings demo" scripts/sim phoneapp parity || failed=1
+  KEEP=1 ARGS="-iikbResetSettings demo -iikbScrollToEnd YES" scripts/sim phoneapp parity-end || failed=1
   for shot in shots/raw/phone/app/parity-*.png; do
     name=${shot##*/parity-}
     end=

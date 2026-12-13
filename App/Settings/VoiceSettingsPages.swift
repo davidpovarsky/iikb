@@ -28,7 +28,7 @@ private struct ModelSettings: View {
                     "Dictation follows the keyboard language. Hebrew uses Apple's on-device model; the selected model is used for English."
                 )
         ) {
-            ForEach([SpeechModel.v3, .ultra, .apple], id: \.self) { choice in
+            ForEach(VoiceModel.models) { choice in
                 ChoiceRow(title: choice.title, detail: choice.detail, picked: choice == voice.model) {
                     voice.pick(choice)
                 } extra: {

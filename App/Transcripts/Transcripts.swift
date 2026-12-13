@@ -171,9 +171,7 @@ struct Transcript: Codable, Identifiable, Hashable {
                     localeIdentifier: locale)
                 Dictation.leave(.notice("Saved to Transcripts"))
             } catch {
-                HostApp.log.error(
-                    "couldn't write down \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)"
-                )
+                HostApp.log.error("couldn't write down \(file.lastPathComponent, privacy: .public)")
             }
         }
         unwritten = []
@@ -316,7 +314,7 @@ struct Transcript: Codable, Identifiable, Hashable {
     /// Writes again with the picked Parakeet each dictation that `waitsForParakeet`, one at a time while nothing is being
     /// recorded or written, as iikb starts and after each dictation; `replace` keeps Apple's words.
     func rewriteApple() async {
-        guard VoiceModel.shared.model != .apple, !rewriting else { return }
+        guard VoiceModel.shared.model.accepts(.replaceApple), !rewriting else { return }
         rewriting = true
         defer { rewriting = false }
         for transcript in all where transcript.waitsForParakeet && hasRecording(transcript.id) {
@@ -324,7 +322,7 @@ struct Transcript: Codable, Identifiable, Hashable {
             guard
                 let written = try? await VoiceModel.shared.write(
                     Recording.read(recording(of: transcript.id)), for: transcript.app,
-                    localeIdentifier: transcript.dictationLocale ?? "en_US"),
+                    localeIdentifier: transcript.dictationLocale ?? "en_US", request: .replaceApple),
                 !written.model.hasPrefix(SpeechModel.apple.title)
             else { continue }
             replace(transcript.id, with: written.text, heard: written.heard, model: written.model, clean: written.clean)

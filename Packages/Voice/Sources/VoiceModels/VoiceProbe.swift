@@ -4,10 +4,7 @@ import FluidAudio
 import UIKit
 import VoiceCore
 
-/// `-iikbVoiceProbe <ultra|v3|unified|unified-fp16|clean> [-iikbVoiceProbeUnits ane|cpu|gpu]` (`scripts/voiceprobe`):
-/// times each of a Parakeet's parts loading on this iPhone (Unified's as a whole, twice), then writes
-/// `Documents/probe.wav` three times, as it is and as dictation does (`Transcriber.write`), logging to
-/// `Documents/probe.log`.
+/// `scripts/voiceprobe` times a registered model on `Documents/probe.wav`. Parakeets also report each part's load.
 public nonisolated enum VoiceProbe {
     public static var asked: Bool { UserDefaults.standard.string(forKey: "iikbVoiceProbe") != nil }
 
@@ -58,8 +55,25 @@ public nonisolated enum VoiceProbe {
         let clip = URL.documentsDirectory.appendingPathComponent("probe.wav")
         let samples = try AudioConverter().resampleAudioFile(clip)
         if name == "clean" { return removeUnified() }
-        if name.hasPrefix("unified") { return try await probeUnified(name, samples) }
-        guard let version = SpeechModel(rawValue: name)?.version else { return say("no Parakeet named \(name)") }
+        if name == "unified" || name == "unified-fp16" { return try await probeUnified(name, samples) }
+        guard let model = await VoiceModel.models.first(where: { $0.id == name }) else {
+            return say("failed: unknown voice model")
+        }
+        guard let version = model.version else {
+            let began = Date.now
+            let write: SpeechModel.Write
+            switch model.app {
+            case .ready(let writer): write = writer
+            case .load(_, let load): write = try await load { _ in }
+            }
+            say("\(model.id) ready in \(seconds(since: began))")
+            for _ in 0..<3 {
+                let start = Date.now
+                let text = try await write(samples)
+                say("wrote \(text.count) characters in \(seconds(since: start))")
+            }
+            return
+        }
         let units: MLComputeUnits =
             switch UserDefaults.standard.string(forKey: "iikbVoiceProbeUnits") {
             case "cpu": .cpuOnly

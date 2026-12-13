@@ -5,3 +5,6 @@
 - Missing apostrophes: type "Ill be there" or "lets not" without the apostrophe. iikb should add it when the sentence calls for it, and leave "its color" and "well done" as typed.
 - Missed spaces: type "theres astrange noise" and it should become "there's a strange noise". Typing should feel just as quick as before.
 - A long day: keep iikb as your keyboard while you switch between many apps for hours. Keys should answer at once, and holding a key or delete should never keep repeating after you let go.
+- Autocorrect and apostrophes: type "well done" and "well see" without the apostrophe. The next word should decide: "well done" should stay as it is, and "well see" should become "we'll see".
+- Your spelling sticks: when autocorrect picks the spelling you didn't mean, undo it or tap the one you wanted. Next time you write the same thing, it should keep your choice, even if you add or change punctuation around it.
+- Dictionary in dictation: in iikb's Settings › Dictionary, add a word with an apostrophe, like a name. Dictate it. It should come out your way whether you typed a straight ' or a curly ’ apostrophe in the entry.

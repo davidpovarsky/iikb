@@ -6,7 +6,15 @@ import UIKit
 /// and the bar's mic type into (`MessageField`). Opened from the menu it fills a keyboard grown for it, the chats as
 /// pills in the bar, so you read and dictate with the keys down; a tap on the box brings them up under it at the same
 /// height, and a tap on the messages puts them away.
-final class ChatPanel: UIView, PanelContent {
+final class ChatPanel: UIView, DocumentPanel {
+    let line = LineDocument()
+    var document: (any TextDocument)? { line }
+    var documentID: String?
+    var room: PanelRoom { .grown }
+    var minimumFieldHeight: CGFloat { MessageField.withPhotos }
+    var fieldFirst: Bool { picking && !photos.isEmpty }
+    var onOpen: () -> Void = {}
+    var onClose: (Bool) -> Void = { _ in }
     var fullAccess: () -> Bool = { false }
     var canDragContent: () -> Bool = { false }
     var onTurnOn: () -> Void = {}
@@ -28,25 +36,25 @@ final class ChatPanel: UIView, PanelContent {
     /// The photos attached to the next message, shown in the box.
     var photos: [URL] = []
     /// A link in a message was opened.
-    var onOpen: (URL) -> Void = { _ in }
+    var onOpenLink: (URL) -> Void = { _ in }
     /// A chat's tab was tapped, by its index in the list.
     var onPick: (Int) -> Void = { _ in }
     /// The chats with something newer than what you saw, by index.
-    var fresh: Set<Int> = []
+    private var fresh: Set<Int> = []
+    private let seen = ChatSeen()
     /// The span the bar's tabs take, in the panel's terms, which the tabs over the messages take too.
-    var tabsRow: (minX: CGFloat, maxX: CGFloat)? { didSet { setNeedsLayout() } }
+    private var tabsRow: (minX: CGFloat, maxX: CGFloat)? { didSet { setNeedsLayout() } }
     /// Where the bar's More sits beside its tabs, in the panel's terms; with the keys up the chat's own More sits there.
-    var moreFrame = CGRect.zero { didSet { setNeedsLayout() } }
+    private var moreFrame = CGRect.zero { didSet { setNeedsLayout() } }
     var onMore: () -> Void = {}
     /// More beside the tabs with the keys up, where the bar has it with the keys down, so the spot holds More either way.
     private let more = BarButton("More", draw: Panel.moreGlyph)
     private var glyph = 0.0
     var field: PanelField { .own(composer) }
     private let composer = MessageField()
-    private var line: LineDocument?
     private var typing = false
-    private var picking = false
-    private var alone = false
+    var picking = false
+    var alone = false { didSet { if oldValue != alone { setNeedsLayout() } } }
 
     private struct Shown: Equatable {
         var revision: Int
@@ -69,7 +77,7 @@ final class ChatPanel: UIView, PanelContent {
     init(chats: Chats) {
         self.chats = chats
         super.init(frame: .zero)
-        thread.onOpen = { [unowned self] in onOpen($0) }
+        thread.onOpen = { [unowned self] in onOpenLink($0) }
         thread.onRead = { [unowned self] in
             chats.again()
             if typing { onBrowse() }
@@ -107,21 +115,29 @@ final class ChatPanel: UIView, PanelContent {
         shown = nil
     }
 
-    /// The box shows `line`; `typing` is whether the keys are up under it, or the photo grid when `picking`, which
-    /// leaves the box without its caret, so a tap on it brings the keys back. `alone` while the keys leave the chat too
-    /// little room for its tabs over its box: the box has it alone, and More is the bar's.
-    func show(_ line: LineDocument, typing: Bool, picking: Bool, alone: Bool) {
-        self.line = line
-        if typing != self.typing || alone != self.alone { setNeedsLayout() }
-        (self.typing, self.picking, self.alone) = (typing, picking, alone)
+    func close(keeping: Bool, bar: SuggestionBar, theme: KeyboardTheme) {
+        bar.onChat = { _ in }
+        bar.update(chats: nil, open: nil, theme: theme)
+        onClose(keeping)
+    }
+
+    func updateBar(_ bar: SuggestionBar, origin: CGFloat, keysUp: Bool, theme: KeyboardTheme) {
+        if typing != keysUp { setNeedsLayout() }
+        typing = keysUp
+        fresh = seen.update(chats)
+        tabsRow = (bar.chatRow.minX - origin, bar.chatRow.maxX - origin)
+        moreFrame = bar.chatMore.offsetBy(dx: -origin, dy: 0)
+        bar.onChat = onPick
+        onMore = bar.onMore
+        bar.update(
+            chats: keysUp ? nil : chats.list.map(\.name), open: chats.list.firstIndex { $0 == chats.open },
+            fresh: fresh, theme: theme)
     }
 
     func show(query: String, theme: KeyboardTheme, metrics: KeyboardMetrics) {
-        if let line {
-            composer.show(
-                line, placeholder: chats.open.map { "Message \($0.name)" } ?? "Message",
-                caret: typing && !picking && fullAccess(), photos: photos, picking: picking, theme: theme)
-        }
+        composer.show(
+            line, placeholder: chats.open.map { "Message \($0.name)" } ?? "Message",
+            caret: typing && !picking && fullAccess(), photos: photos, picking: picking, theme: theme)
         bar = metrics.toolbar.bar
         glyph = metrics.toolbar.glyph
         more.theme = theme
@@ -227,6 +243,7 @@ final class ChatShelf: UIView, PanelResults {
 
     func reset() {
         shown = nil
+        chats.start(opening: false)
     }
 
     func show(query: String, theme: KeyboardTheme, metrics: KeyboardMetrics) {
