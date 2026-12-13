@@ -207,7 +207,7 @@ private struct NivABFailure: Error, CustomStringConvertible {
         try require(learning["state"] as? String == phase, "learning phase mismatch")
         try require(try boolean(learning, "resetVerified"), "cold reset unverified")
         try require(digest(try string(learning, "resetEvidenceSHA256"), length: 64), "missing reset evidence")
-        try require(try integer(learning, "resetAtEpochMs") <= shownAt, "reset occurred after field appearance")
+        try require(try integer(learning, "resetAtEpochMs") <= focusAt, "reset occurred after field focus")
         if phase == "warm" {
             _ = try string(learning, "previousRunID")
             try require(learning["previousStatus"] as? String == "complete", "warm predecessor incomplete")

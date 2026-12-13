@@ -1,5 +1,5 @@
 name: Niv pinned host quality baseline
-run-name: Niv B27 versus 7446 host fusion baseline
+run-name: Niv B27 versus learning candidate host fusion
 on:
   push:
     branches: [experiment/niv-host-quality-1a06208c]
@@ -22,4 +22,4 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Run the original pinned comparison
-        run: python3 scripts/hanlin-hebrew/qa-quicktype-comparison/host-baseline/run_host_pair.py
+        run: python3 scripts/hanlin-hebrew/qa-quicktype-comparison/host-baseline/run_host_pair_bde9a500.py

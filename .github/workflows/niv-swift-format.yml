@@ -1,0 +1,47 @@
+name: Niv finite Swift formatting
+run-name: Niv reviewed candidate Swift formatting
+on:
+  push:
+    branches: [experiment/niv-host-quality-1a06208c]
+    paths:
+      - .github/workflows/niv-swift-format.yml
+      - scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/NivContinuousComparison.swift
+permissions:
+  contents: read
+jobs:
+  format-candidate:
+    if: ${{ contains(github.event.head_commit.message, '[niv-format-only]') && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    container: swift:6.4.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Emit exact Swift formatter delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          swift --version
+          git rev-parse HEAD
+          files=(
+            Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift
+            Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift
+            Packages/KeyboardModules/Sources/KeyboardCore/Correction/TypingMemory.swift
+            Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewAppLearningTests.swift
+            Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewExplicitKeepTests.swift
+            Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewScopedKeepCompatibilityTests.swift
+            scripts/hanlin-hebrew/qa-quicktype-comparison/App/App.swift
+            scripts/hanlin-hebrew/qa-quicktype-comparison/App/NivContinuousHost.swift
+            scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/NivContinuousComparison.swift
+          )
+          sha256sum "${files[@]}" | sed 's/^/NIV_FORMAT_BEFORE /'
+          swift format -i --parallel "${files[@]}"
+          sha256sum "${files[@]}" | sed 's/^/NIV_FORMAT_AFTER /'
+          git diff --binary -- "${files[@]}" > /tmp/niv-format-1a06208c.patch
+          sha256sum /tmp/niv-format-1a06208c.patch | sed 's/^/NIV_FORMAT_PATCH_SHA /'
+          echo NIV_FORMAT_PATCH_BEGIN
+          base64 /tmp/niv-format-1a06208c.patch
+          echo NIV_FORMAT_PATCH_END
+          swift format lint --strict --parallel "${files[@]}"
