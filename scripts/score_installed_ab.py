@@ -12,6 +12,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
+OBSERVATION_BUDGET_NS = 1_500_000_000
+WINDOW_FIELDS = ("windowStartNs", "windowDeadlineNs", "windowEndNs", "budgetNs", "overrunNs")
+STABLE_FIELDS = ("observedField", "candidates", "defaultSelectedText", "barStructure")
+
 
 def distance(left, right):
     """Levenshtein distance in O(min(n, m)) working memory."""
@@ -121,6 +125,7 @@ def fixture_plan(fixture_bytes):
         require(observation.get("when") in ("before", "after"), "invalid observation timing")
         require(observation.get("mode") in ("next", "prefix", "typo", "commit"), "invalid observation mode")
         require(text_value(observation.get("target")) and isinstance(observation.get("typedPrefix"), str), "invalid observation target")
+        require(observation["target"].split() == [observation["target"]], "observation target must be one whitespace token")
         integer(observation.get("tokenIndex"), "invalid observation token index")
         require(observation["tokenIndex"] == action_map[observation["actionID"]]["tokenIndex"], "observation token differs from action")
         if observation["mode"] == "next":
@@ -213,10 +218,10 @@ def validate_header(header, fixture, fixture_sha, keyboard, expected_niv_sha):
     require(hash_value(preflight.get("defaultSelectionEvidenceSHA256")) if verified_default else preflight.get("defaultSelectionEvidenceSHA256") is None, "default selection evidence mismatch")
 
 
-def validate_frame(frame):
+def validate_frame(frame, allow_empty=False):
     require(isinstance(frame, dict) and set(frame) == {"x", "y", "width", "height"}, "invalid frame")
     require(all(type(value) in (int, float) and math.isfinite(value) for value in frame.values()), "nonfinite frame")
-    require(frame["width"] > 0 and frame["height"] > 0, "invisible frame")
+    require(frame["width"] >= 0 and frame["height"] >= 0 if allow_empty else frame["width"] > 0 and frame["height"] > 0, "invisible frame")
 
 
 def validate_candidates(candidates):
@@ -235,8 +240,68 @@ def validate_candidates(candidates):
         previous_slot = candidate["visualSlot"]
 
 
+def validate_structure(value, candidates, keyboard, prefix):
+    required_fields(value, "kind containerIdentifier containerRawLabel containerFrame buttonCount nodes emptyBasis", "bar structure")
+    require(value["kind"] == ("apple-prediction-buttons" if keyboard == "apple" else "niv-known-slots"), "unknown AX bar structure")
+    require(isinstance(value["containerIdentifier"], str) and isinstance(value["containerRawLabel"], str), "invalid bar container identity")
+    validate_frame(value["containerFrame"])
+    nodes = value["nodes"]
+    require(isinstance(nodes, list), "missing AX structural nodes")
+    for node in nodes:
+        required_fields(node, "elementType identifier rawLabel frame enabled isCandidateSlot", "structural node")
+        integer(node["elementType"], "invalid AX element type")
+        require(isinstance(node["identifier"], str) and isinstance(node["rawLabel"], str)
+                and type(node["enabled"]) is bool and type(node["isCandidateSlot"]) is bool, "invalid AX structural attributes")
+        validate_frame(node["frame"], allow_empty=True)
+    slots = sorted((n for n in nodes if n["isCandidateSlot"]), key=lambda n: n["frame"]["x"])
+    count = integer(value["buttonCount"], "invalid declared slot count")
+    require(count == len(slots) and 1 <= count <= 3, "AX structure does not prove candidate slots")
+    if keyboard == "niv":
+        require(count == 3 and len(nodes) == 3 and {n["identifier"] for n in slots} == {"iikb.suggestion." + str(i) for i in range(3)}, "Niv known slots incomplete or duplicated")
+    else:
+        require(value["containerIdentifier"] == "Typing Predictions" or value["containerRawLabel"] == "Typing Predictions", "unknown Apple prediction container")
+        slot_labels = {n["rawLabel"] for n in slots}
+        require(all(n["rawLabel"] == "" or n["isCandidateSlot"] or n["rawLabel"] in slot_labels for n in nodes), "unrecognized Apple nonbutton candidate text")
+    previous_x = None
+    for slot in slots:
+        validate_frame(slot["frame"])
+        require(previous_x is None or slot["frame"]["x"] > previous_x, "ambiguous structural slot order")
+        previous_x = slot["frame"]["x"]
+        require(slot["rawLabel"] != "" or not slot["enabled"], "blank enabled AX slot is not an observed empty item")
+    visible = [(i, slot) for i, slot in enumerate(slots) if slot["rawLabel"] != ""]
+    require(len(visible) == len(candidates), "candidate list omits or invents an AX slot")
+    for candidate, (index, slot) in zip(candidates, visible):
+        require(candidate["visualSlot"] == index, "candidate visual slot differs from raw AX order")
+        for key in ("identifier", "rawLabel", "frame", "enabled"):
+            require(candidate[key] == slot[key], "candidate differs from raw AX structural slot")
+        if candidate["kind"] == "literal":
+            raw = candidate["rawLabel"]
+            require(raw.startswith("“") and raw.endswith("”") and candidate["text"] == raw[1:-1]
+                    and unicodedata.normalize("NFC", candidate["text"]) == unicodedata.normalize("NFC", prefix), "literal is not proven by its raw AX label")
+        else:
+            require(candidate["text"] == candidate["rawLabel"], "candidate text differs from raw AX label")
+    if not candidates:
+        require(value["emptyBasis"] == "recognized-disabled-empty-slots"
+                and all(n["rawLabel"] == "" for n in nodes)
+                and all(not n["enabled"] for n in slots), "empty bar lacks recognized disabled-slot evidence")
+    else:
+        require(value["emptyBasis"] is None, "nonempty bar has an empty-bar attestation")
+
+
+def sample_state(sample):
+    return {key: sample[key] for key in STABLE_FIELDS}
+
+
+def final_suffix_start(samples):
+    index = len(samples) - 1
+    while index > 0 and sample_state(samples[index - 1]) == sample_state(samples[-1]):
+        index -= 1
+    return index
+
+
 def validate_observation(record, header):
     required_fields(record, "recordType schema runID segmentID phase eventID actionID when tokenIndex mode target typedPrefix captureStatus inputCause inputStartNs inputEndNs snapshotStartNs snapshotEndNs stableObservedAtNs observedField candidates defaultSelectedText defaultSelectedProvenance samples error", "observation")
+    required_fields(record, "barStructure " + " ".join(WINDOW_FIELDS), "observation window")
     require(record.get("captureStatus") == "observed" and record.get("error") is None, "capture is unavailable, ambiguous or unstable")
     require(record.get("inputCause") in ("initial", "action"), "unknown input cause")
     require(isinstance(record.get("observedField"), str), "missing actual field snapshot")
@@ -247,30 +312,36 @@ def validate_observation(record, header):
     require(isinstance(samples, list), "missing sampling evidence")
     if record["mode"] == "commit":
         require(record["candidates"] == [] and samples == [] and record.get("stableObservedAtNs") is None and record.get("defaultSelectedText") is None and record.get("defaultSelectedProvenance") is None, "commit must be a field observation, not a bar result")
+        require(record["barStructure"] is None and all(record[key] is None for key in WINDOW_FIELDS), "commit cannot invent an AX observation window")
         return
     require(len(samples) >= 2, "stable bar requires two original observations")
+    window_start, deadline, window_end, budget, overrun = [integer(record[key], "invalid observation window timestamp") for key in WINDOW_FIELDS]
+    require(budget == OBSERVATION_BUDGET_NS and deadline == window_start + budget, "observation window changed the original 1500ms budget")
+    require(times[1] <= window_start <= times[2] and window_end >= times[3] >= deadline, "observation does not cover the complete original window")
+    require(overrun == max(0, times[3] - deadline), "incorrect original AX call overrun")
     require(isinstance(samples[0], dict) and times[2] == samples[0].get("startNs"), "snapshot start does not bind first sample")
     end = times[1]
     for sample in samples:
-        required_fields(sample, "startNs endNs observedField captureStatus candidates defaultSelectedText", "sample")
+        required_fields(sample, "startNs endNs observedField captureStatus candidates defaultSelectedText barStructure", "sample")
         require(isinstance(sample, dict), "invalid sampling record")
         start = integer(sample.get("startNs"), "invalid sample start")
         finish = integer(sample.get("endNs"), "invalid sample end")
         require(end <= start <= finish, "sampling timestamps are out of order")
+        require(window_start <= start < deadline, "AX call started outside the original observation window")
         end = finish
-        require(sample.get("captureStatus") in ("observed", "unavailable", "ambiguous"), "invalid sample status")
-        if sample["captureStatus"] == "observed":
-            require(isinstance(sample.get("observedField"), str), "observed sample has no field")
-            validate_candidates(sample.get("candidates"))
+        require(sample.get("captureStatus") == "observed", "window contains an unavailable or ambiguous original AX sample")
+        require(sample.get("observedField") == record["observedField"], "actual field changed during AX window")
+        validate_candidates(sample.get("candidates"))
+        validate_structure(sample["barStructure"], sample["candidates"], header["keyboard"], record["typedPrefix"])
     require(end == times[3], "snapshot end does not bind final sample")
-    require(times[3] - times[2] <= 1_500_000_000, "AX sample sequence exceeded the original 1500ms budget")
     final_pair = samples[-2:]
     require(all(sample["captureStatus"] == "observed" for sample in final_pair), "final samples are not observed")
-    for key in ("observedField", "candidates", "defaultSelectedText"):
+    for key in STABLE_FIELDS:
         require(final_pair[0].get(key) == final_pair[1].get(key) == record.get(key), "stable snapshot contents differ")
     stable = integer(record.get("stableObservedAtNs"), "missing observed stability time")
     require(times[1] <= stable <= times[3], "stability timestamp is outside observation")
-    require(stable == final_pair[0]["endNs"], "stability time is not the first successful final-pair snapshot")
+    suffix_start = final_suffix_start(samples)
+    require(len(samples) - suffix_start >= 2 and stable == samples[suffix_start]["endNs"], "stability time is not the first snapshot in the final identical suffix")
     selected = record.get("defaultSelectedText")
     provenance = record.get("defaultSelectedProvenance")
     if selected is None:
@@ -346,7 +417,7 @@ def parse_run(capture_bytes, fixture_bytes, keyboard, expected_niv_sha):
             require(record.get("observedField") == previous_field, "observation field breaks actual field continuity")
             validate_observation(record, header)
             require(previous_end <= record["snapshotStartNs"], "observation precedes prior input or observation")
-            previous_end = record["snapshotEndNs"]
+            previous_end = record["snapshotEndNs"] if record["mode"] == "commit" else record["windowEndNs"]
             actual_observations[key] = record
         integer(record.get("tokenIndex"), "invalid raw token index")
     required_fields(terminal, "recordType schema runID segmentID phase status actionCount observationCount actualText expectedText endedNs error", "terminal")
@@ -388,6 +459,23 @@ def membership(observation):
     return target in {normalized(c["text"]) for c in observation["candidates"] if c["kind"] != "literal" and c["enabled"]}
 
 
+def window_metrics(rows):
+    late_changes, transitions, sample_count, maximum_gap = 0, 0, 0, 0
+    for row in rows:
+        samples = row["samples"]
+        states = [sample_state(sample) for sample in samples]
+        sample_count += len(samples)
+        transitions += sum(a != b for a, b in zip(states, states[1:]))
+        early_equal = next((i for i in range(1, len(states)) if states[i] == states[i - 1]), None)
+        late_changes += int(early_equal is not None and any(state != states[early_equal] for state in states[early_equal + 1:]))
+        maximum_gap = max(maximum_gap, max((b["startNs"] - a["endNs"] for a, b in zip(samples, samples[1:])), default=0))
+    return {"n": len(rows), "budget_ms": OBSERVATION_BUDGET_NS / 1_000_000, "original_sample_count": sample_count,
+            "state_transitions": transitions, "changed_after_early_equal_pair": late_changes,
+            "max_inter_snapshot_gap_ms": maximum_gap / 1_000_000 if rows else None,
+            "max_last_call_overrun_ms": max((row["overrunNs"] for row in rows), default=0) / 1_000_000 if rows else None,
+            "later_than_recorded_window": "unknown"}
+
+
 def bar_metrics(apple, niv):
     keys = [key for key, row in apple["observations"].items() if row["mode"] != "commit"]
     groups = {"all": keys}
@@ -403,6 +491,7 @@ def bar_metrics(apple, niv):
             counts["niv_top3"] += int(b)
             counts["both_top3" if a and b else "only_apple_top3" if a else "only_niv_top3" if b else "neither_top3"] += 1
         for provider, run in (("apple", apple), ("niv", niv)):
+            counts[provider + "_observation_window"] = window_metrics([run["observations"][key] for key in selected])
             known = [run["observations"][key] for key in selected if run["observations"][key]["defaultSelectedText"] is not None]
             complete = len(known) == len(selected) and bool(selected)
             counts[provider + "_top1"] = {
@@ -530,10 +619,11 @@ def compare(fixture_bytes, apple_bytes, niv_bytes, *, expected_niv_sha, cold_pai
             "bar_and_commit_matching": "NFC, lowercase and typographic-apostrophe folding only; no punctuation deletion, edit-distance credit or unseen candidates. Full-stream WER/CER use the stricter definition below.",
             "top3": "Selectable displayed-set membership in the three observed visual slots; confirmed literals/disabled slots excluded without promoting a fourth slot; incomplete/typo targets differ from the literal prefix.",
             "top1": "Explicit default-selected nonliteral candidate with external semantic proof for the complete denominator; otherwise unavailable.",
-            "latency": "Both input-end and input-start to the first observed snapshot in the final equal pair. The latter includes synchronous tap overhead. Both include AX observation overhead; these are observational windows, not native engine/device latency or proof of no later changes.",
+            "latency": "Both input-end and input-start to the first observed snapshot in the final identical suffix, after sampling the entire original window. The latter includes synchronous tap overhead. Both include AX observation overhead; these are observational windows, not native engine/device latency or proof of no later changes.",
+            "observation_window": "AX calls start only before the original 1500ms deadline; the final synchronous call may cross it once and its overrun is retained. The final two samples must agree and the stable suffix must be exact. Changed-after-early-equal-pair counts observed state changes, not proven engine staleness. Changes beyond the recorded window remain unknown.",
             "percentiles": "Nearest-rank p50/p95; all observations caused by actual input included, initial observations separately counted as not timed.",
             "text_errors": "Full-stream Levenshtein edits; NFC only, case and punctuation preserved. WER uses whitespace tokens; CER uses Unicode code points including whitespace.",
-            "false_corrections": "Correct actual word immediately before a space changed away from intended target in the observed commit; append-only stream semantics.",
+            "false_corrections": "The actual last token immediately before a space was correct and changed away from the intended single-token target in the observed commit. This last-token count does not detect changes to earlier material; full-stream WER/CER retain those errors.",
             "keystrokes": "Actual performed key/space/delete/pick actions against a frozen plain-typing reference count; no inferred potential savings. Paired fixed-action plans have equal action counts and cannot establish suggestion-use savings without actual pick actions; negative savings represent typo/delete overhead.",
             "acceptance": "This is a synthetic installed-simulator measurement protocol. Physical iPad acceptance and release gates remain separate.",
         },

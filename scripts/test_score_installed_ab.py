@@ -32,6 +32,26 @@ def manifest():
     }
 
 
+def structure(candidates, keyboard):
+    by_slot = {c["visualSlot"]: c for c in candidates}
+    nodes = []
+    for i in range(3):
+        candidate = by_slot.get(i)
+        nodes.append({"elementType": 9, "identifier": "iikb.suggestion." + str(i) if keyboard == "niv" else "synthetic-candidate-" + str(i),
+                      "rawLabel": candidate["rawLabel"] if candidate else "", "frame": copy.deepcopy(candidate["frame"]) if candidate else {"x": i * 10, "y": 0, "width": 9, "height": 9},
+                      "enabled": candidate["enabled"] if candidate else False, "isCandidateSlot": True})
+    return {"kind": "niv-known-slots" if keyboard == "niv" else "apple-prediction-buttons",
+            "containerIdentifier": "niv-known-three-slots" if keyboard == "niv" else "Typing Predictions", "containerRawLabel": "",
+            "containerFrame": {"x": 0, "y": 0, "width": 29, "height": 9}, "buttonCount": 3, "nodes": nodes,
+            "emptyBasis": None if candidates else "recognized-disabled-empty-slots"}
+
+
+def refresh_structure(row, keyboard):
+    row["barStructure"] = structure(row["candidates"], keyboard)
+    for sample in row["samples"]:
+        sample["barStructure"] = structure(sample["candidates"], keyboard)
+
+
 def capture(fixture_bytes, keyboard, *, miss=False, selected=False):
     fixture = json.loads(fixture_bytes)
     fixture_hash = hashlib.sha256(fixture_bytes).hexdigest()
@@ -76,25 +96,33 @@ def capture(fixture_bytes, keyboard, *, miss=False, selected=False):
         nonlocal now
         row = {**base, **plan, "recordType": "observation", "captureStatus": "observed", "inputCause": "initial" if initial else "action",
                "inputStartNs": input_start, "inputEndNs": input_end, "observedField": field, "error": None,
-               "defaultSelectedText": None, "defaultSelectedProvenance": None, "samples": [], "candidates": [], "stableObservedAtNs": None}
+               "defaultSelectedText": None, "defaultSelectedProvenance": None, "samples": [], "candidates": [], "stableObservedAtNs": None,
+               "barStructure": None, "windowStartNs": None, "windowDeadlineNs": None, "windowEndNs": None, "budgetNs": None, "overrunNs": None}
         if plan["mode"] == "commit":
             row["snapshotStartNs"] = now + 1_000_000
             row["snapshotEndNs"] = now + 2_000_000
             now += 2_000_000
         else:
             words = ["any", "are", "as"] if miss and plan["mode"] == "next" else (["a", "and", "ask"] if plan["mode"] == "prefix" else ["and", "are", "as"])
-            candidates = [{"text": word, "rawLabel": word, "kind": "literal" if word == "a" else "unknown",
-                           "identifier": "synthetic-candidate-" + str(i), "visualSlot": i,
+            candidates = [{"text": word, "rawLabel": "“a”" if word == "a" else word, "kind": "literal" if word == "a" else "unknown",
+                           "identifier": "iikb.suggestion." + str(i) if keyboard == "niv" else "synthetic-candidate-" + str(i), "visualSlot": i,
                            "frame": {"x": i * 10, "y": 0, "width": 9, "height": 9}, "rank": None,
                            "selected": selected and word == "and", "enabled": True} for i, word in enumerate(words)]
             default = "and" if selected and "and" in words else None
-            for i in range(2):
-                row["samples"].append({"startNs": now + (1 + i * 2) * 1_000_000, "endNs": now + (2 + i * 2) * 1_000_000,
-                                       "observedField": field, "captureStatus": "observed", "candidates": copy.deepcopy(candidates), "defaultSelectedText": default})
+            window_start = now + 1_000_000
+            deadline = window_start + 1_500_000_000
+            endpoints = [(window_start, now + 2_000_000), (now + 2_000_001, window_start + 500_000_000),
+                         (window_start + 500_000_001, window_start + 1_000_000_000), (window_start + 1_000_000_001, deadline + 1_000_000)]
+            for start, end in endpoints:
+                row["samples"].append({"startNs": start, "endNs": end,
+                                       "observedField": field, "captureStatus": "observed", "candidates": copy.deepcopy(candidates), "defaultSelectedText": default,
+                                       "barStructure": structure(candidates, keyboard)})
             row.update({"snapshotStartNs": row["samples"][0]["startNs"], "snapshotEndNs": row["samples"][-1]["endNs"],
                         "stableObservedAtNs": row["samples"][0]["endNs"], "candidates": candidates, "defaultSelectedText": default,
-                        "defaultSelectedProvenance": {"kind": "AX.isSelected-with-external-default-semantics-proof", "evidenceSHA256": "7" * 64} if default else None})
-            now += 4_000_000
+                        "defaultSelectedProvenance": {"kind": "AX.isSelected-with-external-default-semantics-proof", "evidenceSHA256": "7" * 64} if default else None,
+                        "barStructure": structure(candidates, keyboard), "windowStartNs": window_start, "windowDeadlineNs": deadline,
+                        "windowEndNs": endpoints[-1][1], "budgetNs": 1_500_000_000, "overrunNs": 1_000_000})
+            now = endpoints[-1][1]
         records.append(row)
 
     observe(fixture["plannedObservations"][0], now, now, initial=True)
@@ -125,12 +153,12 @@ def warm_records(cold_records, fixture_bytes):
     for record in warm:
         record["runID"] = run_id
         record["phase"] = "warm"
-        for key in ("startedNs", "endedNs", "inputStartNs", "inputEndNs", "snapshotStartNs", "snapshotEndNs", "stableObservedAtNs"):
+        for key in ("startedNs", "endedNs", "inputStartNs", "inputEndNs", "snapshotStartNs", "snapshotEndNs", "stableObservedAtNs", "windowStartNs", "windowDeadlineNs", "windowEndNs"):
             if record.get(key) is not None:
-                record[key] += 1_000_000_000
+                record[key] += 10_000_000_000
         for sample in record.get("samples", []):
-            sample["startNs"] += 1_000_000_000
-            sample["endNs"] += 1_000_000_000
+            sample["startNs"] += 10_000_000_000
+            sample["endNs"] += 10_000_000_000
     header["startedEpochMs"] += 10_000
     preflight = header["preflight"]
     preflight["runID"], preflight["phase"] = run_id, "warm"
@@ -224,6 +252,7 @@ class InstalledABScorerTests(unittest.TestCase):
             row["candidates"] = []
             for sample in row["samples"]:
                 sample["candidates"] = []
+            refresh_structure(row, "niv")
         result = self.score()
         self.assertEqual(result["bars"]["all"]["niv_top3"], 0)
         self.assertEqual(result["bars"]["all"]["only_apple_top3"], 2)
@@ -233,6 +262,7 @@ class InstalledABScorerTests(unittest.TestCase):
         row["candidates"][1]["enabled"] = False
         for sample in row["samples"]:
             sample["candidates"][1]["enabled"] = False
+        refresh_structure(row, "niv")
         self.assertEqual(self.score()["bars"]["prefix"]["niv_top3"], 0)
 
     def test_terminal_failure_is_never_a_quality_pass(self):
@@ -242,7 +272,7 @@ class InstalledABScorerTests(unittest.TestCase):
 
     def test_timing_must_bind_the_original_final_equal_pair(self):
         self.niv[3]["stableObservedAtNs"] += 1
-        with self.assertRaisesRegex(ValueError, "first successful final-pair"):
+        with self.assertRaisesRegex(ValueError, "first snapshot in the final identical suffix"):
             self.score()
 
     def test_input_timing_cannot_be_borrowed_from_another_action(self):
@@ -320,6 +350,7 @@ class InstalledABScorerTests(unittest.TestCase):
             del row["candidates"][0]
             for sample in row["samples"]:
                 del sample["candidates"][0]
+            refresh_structure(row, "niv")
         self.assertEqual(self.score()["bars"]["prefix"]["niv_top3"], 1)
         self.niv[3]["candidates"][-1]["visualSlot"] = 3
         with self.assertRaisesRegex(ValueError, "invalid visual slot"):
@@ -329,6 +360,99 @@ class InstalledABScorerTests(unittest.TestCase):
         self.niv[3]["candidates"][1]["frame"]["x"] = 0
         with self.assertRaisesRegex(ValueError, "ambiguous visual candidate order"):
             self.score()
+
+    def test_sustained_stability_uses_first_sample_of_the_complete_suffix(self):
+        row = self.niv[3]
+        self.assertNotEqual(row["stableObservedAtNs"], row["samples"][-2]["endNs"])
+        result = self.score()["bars"]["prefix"]
+        self.assertEqual(result["niv_latency_ms"]["p95"], 2)
+        self.assertEqual(result["niv_observation_window"]["changed_after_early_equal_pair"], 0)
+        self.assertEqual(result["niv_observation_window"]["original_sample_count"], 4)
+        self.assertEqual(result["niv_observation_window"]["max_last_call_overrun_ms"], 1)
+
+    def test_early_equal_pair_cannot_hide_a_later_proposal(self):
+        row = self.niv[3]
+        for sample in row["samples"][:2]:
+            sample["candidates"][1]["text"] = sample["candidates"][1]["rawLabel"] = "ago"
+            sample["barStructure"] = structure(sample["candidates"], "niv")
+        row["stableObservedAtNs"] = row["samples"][2]["endNs"]
+        result = self.score()["bars"]["prefix"]
+        self.assertEqual(result["niv_top3"], 1)
+        self.assertEqual(result["niv_latency_ms"]["p95"], 1001)
+        self.assertEqual(result["niv_observation_window"]["changed_after_early_equal_pair"], 1)
+        row["stableObservedAtNs"] = row["samples"][0]["endNs"]
+        with self.assertRaisesRegex(ValueError, "final identical suffix"):
+            self.score()
+
+    def test_original_window_cannot_be_shortened_extended_or_restarted(self):
+        for problem in ("early_finish", "changed_budget", "late_start", "wrong_overrun"):
+            with self.subTest(problem=problem):
+                niv = copy.deepcopy(self.niv)
+                row = niv[3]
+                if problem == "early_finish":
+                    row["samples"] = row["samples"][:2]
+                    row["windowEndNs"] = row["snapshotEndNs"] = row["samples"][-1]["endNs"]
+                    row["overrunNs"] = 0
+                elif problem == "changed_budget":
+                    row["budgetNs"] += 1
+                    row["windowDeadlineNs"] += 1
+                elif problem == "late_start":
+                    row["samples"][-1]["startNs"] = row["windowDeadlineNs"]
+                else:
+                    row["overrunNs"] = 0
+                with self.assertRaises(ValueError):
+                    self.score(niv=niv)
+
+    def test_late_change_without_two_final_equal_samples_is_incomplete(self):
+        row = self.niv[3]
+        row["samples"][-1]["candidates"][1]["text"] = row["samples"][-1]["candidates"][1]["rawLabel"] = "ago"
+        row["samples"][-1]["barStructure"] = structure(row["samples"][-1]["candidates"], "niv")
+        row["candidates"] = copy.deepcopy(row["samples"][-1]["candidates"])
+        row["barStructure"] = copy.deepcopy(row["samples"][-1]["barStructure"])
+        with self.assertRaisesRegex(ValueError, "stable snapshot contents differ"):
+            self.score()
+
+    def test_empty_apple_requires_recognized_disabled_slots(self):
+        row = self.apple[3]
+        row["candidates"] = []
+        for sample in row["samples"]:
+            sample["candidates"] = []
+        refresh_structure(row, "apple")
+        self.assertEqual(self.score()["bars"]["prefix"]["apple_top3"], 0)
+        valid = copy.deepcopy(self.apple)
+        for problem in ("zero_nodes", "enabled_blank", "nonbutton_text", "no_attestation"):
+            with self.subTest(problem=problem):
+                apple = copy.deepcopy(valid)
+                for part in [apple[3]] + apple[3]["samples"]:
+                    proof = part["barStructure"]
+                    if problem == "zero_nodes":
+                        proof["nodes"], proof["buttonCount"] = [], 0
+                    elif problem == "enabled_blank":
+                        proof["nodes"][0]["enabled"] = True
+                    elif problem == "nonbutton_text":
+                        node = copy.deepcopy(proof["nodes"][0])
+                        node.update({"elementType": 48, "identifier": "unknown-static-text", "isCandidateSlot": False, "rawLabel": "hidden proposal"})
+                        proof["nodes"].append(node)
+                    else:
+                        proof["emptyBasis"] = None
+                with self.assertRaises(ValueError):
+                    self.score(apple=apple)
+
+    def test_nonempty_apple_cannot_omit_unknown_static_text_candidates(self):
+        row = self.apple[3]
+        for part in [row] + row["samples"]:
+            node = copy.deepcopy(part["barStructure"]["nodes"][0])
+            node.update({"elementType": 48, "identifier": "unknown-static-text", "isCandidateSlot": False, "rawLabel": "unrepresented proposal"})
+            part["barStructure"]["nodes"].append(node)
+        with self.assertRaisesRegex(ValueError, "unrecognized Apple nonbutton candidate text"):
+            self.score()
+
+    def test_commit_phrase_target_is_explicitly_unsupported(self):
+        fixture = manifest()
+        fixture["plannedObservations"][-1]["target"] = "and another"
+        data = encode(fixture)
+        with self.assertRaisesRegex(ValueError, "one whitespace token"):
+            self.score(capture(data, "apple"), capture(data, "niv"), fixture=data)
 
     def test_warm_requires_original_cold_capture_and_exact_receipt(self):
         warm_apple, warm_niv = warm_records(self.apple, self.fixture), warm_records(self.niv, self.fixture)
