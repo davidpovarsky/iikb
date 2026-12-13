@@ -64,6 +64,7 @@ extension Corrector {
         guard Self.isHebrewWord(word), word.count <= 48 else { return false }
         return hebrewPredictionMode == .mixed || hebrewDomainLexicon?.isWord(word) == true
             || rankingHistory.count(of: word) > 1 || names[word.lowercased()] != nil
+            || rankingHistory.isKept(word, including: memory.kept)
     }
 
     /// Exact-prefix and next-word proposals, gathered independently. Corpus, lexical,
@@ -103,7 +104,7 @@ extension Corrector {
             }
         }
         if !prefix.isEmpty {
-            collect(history.completions(for: prefix), from: .personal)
+            collect(history.completions(for: prefix, including: memory.kept), from: .personal)
             collect(names.values.filter { $0.hasPrefix(prefix) }.sorted(), from: .name)
             if hebrewPredictionMode != .sacred, let system = hebrewSystemCandidates,
                 CorpusContextIndex.normalized(system.prefix) == prefix

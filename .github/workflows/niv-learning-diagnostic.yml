@@ -1,5 +1,5 @@
 name: Niv learning diagnostics
-run-name: Niv public event learning diagnostics
+run-name: Niv learning candidate full Core validation
 on:
   push:
     branches: [experiment/niv-host-quality-1a06208c]
@@ -36,4 +36,19 @@ jobs:
           swift --version
           git rev-parse HEAD
       - name: Exercise real public typing and acceptance events
-        run: scripts/coretest --jobs 2 --filter 'Hebrew(AppLearning|ExplicitKeep)Tests'
+        run: scripts/coretest --jobs 2
+
+      - name: Emit formatter delta for exact candidate Swift sources
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,pathlib,subprocess,zlib
+          files=['Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift', 'Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift', 'Packages/KeyboardModules/Sources/KeyboardCore/Correction/TypingMemory.swift', 'Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewAppLearningTests.swift', 'Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewExplicitKeepTests.swift', 'Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewScopedKeepCompatibilityTests.swift', 'scripts/hanlin-hebrew/qa-quicktype-comparison/App/App.swift', 'scripts/hanlin-hebrew/qa-quicktype-comparison/App/NivContinuousHost.swift', 'scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/NivContinuousComparison.swift']
+          before={p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in files}
+          for p in files: subprocess.run(['swift','format','format','--in-place',p],check=True)
+          after={p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in files}
+          patch=subprocess.run(['git','diff','--binary','--',*files],check=True,capture_output=True).stdout
+          print('NIV_SWIFT_FORMAT_PATCH '+json.dumps({'encoding':'zlib+base64','bytes':len(patch),'sha256':hashlib.sha256(patch).hexdigest(),'data':base64.b64encode(zlib.compress(patch)).decode()}))
+          print('NIV_SWIFT_FORMAT_HASHES '+json.dumps({'before':before,'after':after},sort_keys=True))
+          subprocess.run(['swift','format','lint','--strict',*files],check=True)
+          PY
