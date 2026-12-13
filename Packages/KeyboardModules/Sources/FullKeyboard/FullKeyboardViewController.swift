@@ -51,7 +51,7 @@ open class FullKeyboardViewController: UIInputViewController {
             self.engine.copied = offer
             self.closeMedia()
             self.notice =
-                self.engine.pasteOffer == nil
+                self.pasteOffer == nil
                 ? KeyboardL10n.text("Copied. Use the app’s Paste menu or ⌘V.") : nil
             self.render()
         }
@@ -1195,7 +1195,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 ? engine.settings.hebrewPredictionMode : nil, theme: theme)
         suggestionBar.update(offered: updateOffered && !narrow)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
-        let paste = engine.pasteOffer
+        let paste = pasteOffer
         let imagePending = paste?.kind == .image && pasteThumbnail == nil
         let representationPending = paste?.kind.requiresSystemPaste == true && pasteItemProviders.isEmpty
         suggestionBar.update(
@@ -1464,6 +1464,16 @@ open class FullKeyboardViewController: UIInputViewController {
         handle(.panel(panel))
     }
 
+    private var pasteOffer: Copied? {
+        guard isShown, hasFullAccess, !hostField.isPrivate else { return nil }
+        guard let explicitMedia else { return engine.pasteOffer }
+        guard offeredClipboardChange == explicitMedia.change,
+            clipboardBoard.changeCount == explicitMedia.change,
+            !engine.traits.isPrivate, engine.panel == nil, engine.fill == nil, engine.text.isKnown
+        else { return nil }
+        return explicitMedia.offer
+    }
+
     private func refreshPasteOffer() {
         guard isShown, hasFullAccess, !hostField.isPrivate else {
             clipboardPanel.invalidateDragContent()
@@ -1527,7 +1537,7 @@ open class FullKeyboardViewController: UIInputViewController {
     // Only an explicit drag may forward the selected clipboard item providers.
     private func pasteDragItems() -> [UIDragItem] {
         guard isShown, hasFullAccess, !hostField.isPrivate,
-            engine.pasteOffer?.kind.requiresSystemPaste == true
+            pasteOffer?.kind.requiresSystemPaste == true
         else { return [] }
         let board = clipboardBoard
         guard offeredClipboardChange == board.changeCount else {

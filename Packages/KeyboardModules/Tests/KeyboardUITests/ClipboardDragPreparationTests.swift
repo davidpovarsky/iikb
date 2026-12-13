@@ -22,9 +22,55 @@ struct ClipboardDragPreparationTests {
         let content = try #require(store.history.items.first?.content)
         let bytes = html.count + custom.count
         let change = board.changeCount
+        if case .representations(let name, _) = content {
+            do {
+                // file: synthetic fixture archive, inspected only after keep has completed
+                let encoded = try Data(contentsOf: folder.appending(path: name))
+                let stored = try PropertyListSerialization.propertyList(from: encoded, options: [], format: nil)
+                let archive = stored as? [String: Any]
+                let items = archive?["items"] as? [[String: Any]] ?? []
+                var representedBytes = 0
+                for (index, item) in items.enumerated() {
+                    for representation in item["representations"] as? [[String: Any]] ?? [] {
+                        let type = representation["type"] as? String ?? "missing-type"
+                        let value = representation["data"] as? Data
+                        representedBytes += value?.count ?? 0
+                        let prefix = value?.prefix(16).map { String(format: "%02x", $0) }.joined() ?? "missing-data"
+                        print(
+                            "NIV_BUDGET_STORED item=\(index) type=\(type) bytes=\(value?.count ?? -1) prefix=\(prefix)")
+                    }
+                    let file = item["file"] as? [String: Any]
+                    representedBytes += (file?["data"] as? Data)?.count ?? 0
+                }
+                let textBytes = (archive?["text"] as? String)?.utf8.count ?? 0
+                print(
+                    "NIV_BUDGET_ARCHIVE input=\(bytes) encoded=\(encoded.count) representations=\(representedBytes) "
+                        + "text=\(textBytes) items=\(items.count) decoded=\(archive != nil)")
+            } catch {
+                print("NIV_BUDGET_ARCHIVE_READ_FAILED \(error)")
+            }
+        } else {
+            print("NIV_BUDGET_NOT_REPRESENTATIONS \(content)")
+        }
+        let original = await store.itemProviders(content)
+        let full = await store.itemProviders(content, maximumBytes: ClipboardStore.maximumRepresentationBytes)
+        print("NIV_BUDGET_PROVIDERS original=\(original.count) fullBytes=\(full?.byteCount ?? -1)")
+        for (index, provider) in original.enumerated() {
+            for type in provider.registeredTypeIdentifiers {
+                do {
+                    let value = try await data(provider, type: type)
+                    let expected: Data? =
+                        type == UTType.html.identifier ? html : type == "com.example.clipboard-drag" ? custom : nil
+                    print(
+                        "NIV_BUDGET_ORIGINAL item=\(index) type=\(type) bytes=\(value.count) "
+                            + "fixtureMatch=\(expected.map { $0 == value } as Any)")
+                } catch {
+                    print("NIV_BUDGET_ORIGINAL_READ_FAILED item=\(index) type=\(type) error=\(error)")
+                }
+            }
+        }
         #expect(await store.itemProviders(content, maximumBytes: bytes - 1) == nil)
         let bounded = try #require(await store.itemProviders(content, maximumBytes: bytes))
-        let original = await store.itemProviders(content)
         #expect(bounded.byteCount == bytes)
         #expect(bounded.providers.count == 1 && original.count == 1)
         for provider in bounded.providers + original {

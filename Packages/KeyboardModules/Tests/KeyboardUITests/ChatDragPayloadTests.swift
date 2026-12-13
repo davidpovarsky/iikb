@@ -135,7 +135,11 @@ struct ChatDragPayloadTests {
         let overflow = try #require(overflowCandidate)
         await #expect(throws: (any Error).self) { try await data(overflow, type: UTType.data.identifier) }
         await #expect(throws: (any Error).self) { try await fileData(overflow, type: UTType.data.identifier) }
-        #expect(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes.count + 1)
+        // file: verify all bytes of the temporary fixture after both rejected exports
+        let remaining = try Data(contentsOf: url)
+        #expect(remaining.count == bytes.count + 1)
+        #expect(remaining.dropLast() == bytes)
+        #expect(remaining.last == 0xff)
     }
 
     @Test func cancellationDoesNotPublishOrRemoveTheSelectedFile() async throws {

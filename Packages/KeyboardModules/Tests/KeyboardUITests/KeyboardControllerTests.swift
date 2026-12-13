@@ -130,6 +130,21 @@ struct KeyboardControllerTests {
         }
     }
 
+    @Test func ordinaryClipboardOfferStaysHiddenWhileTheHostContainsText() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.string = "ordinary copied text"
+        let keyboard = try Keyboard("before", pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(offer.isHidden)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        #expect(keyboard.field.text == "before")
+        #expect(board.string == "ordinary copied text")
+    }
+
     @Test(arguments: [false, true])
     func explicitlyCopiedMediaStaysDraggableWithoutCapturingTransientClipboard(_ isImage: Bool) async throws {
         let board = UIPasteboard.withUniqueName()
@@ -181,6 +196,16 @@ struct KeyboardControllerTests {
         #expect(received == bytes)
 
         board.setItems([[type.identifier: bytes, "org.nspasteboard.TransientType": Data([1])]])
+        let deniedGeneration = board.changeCount
+        keyboard.allowsFullAccess = false
+        keyboard.textDidChange(nil)
+        media.onCopied(deniedGeneration, selected, thumbnail, provider)
+        #expect(offer.isHidden)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        #expect(board.changeCount == deniedGeneration)
+        #expect(keyboard.field.text == "before")
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
         keyboard.field.textContentType = .password
         keyboard.textDidChange(nil)
         media.onCopied(board.changeCount, selected, thumbnail, provider)
