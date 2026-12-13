@@ -95,3 +95,18 @@ Each run emits `NIV_AB_JSON|<JSON>` plus a complete retained JSONL XCTest attach
 - Cold/warm comparison measures repeated-stream adaptation on the same synthetic stream, not generalization to unseen input. Confirmation is a separate blinded quality check and remains frozen while the engine is edited.
 - The new streams measure actual continuous input, completion availability, typo suggestions, actual space commits, explicit deletes and observed UI timing. They do not yet measure unconstrained rapid typing, adaptive suggestion acceptance, physical-device latency, speech/emoji input, or proprietary Apple ranking scores.
 - Native compile, installed execution, exact settings/FullAccess/reset/build receipts, strict paired results and the broader project's acceptance gates are still required. Original37 and Core757 remain complementary regressions; neither substitutes for this installed evidence.
+
+## Frozen-byte CI integrity
+
+The four public development JSON files are excluded individually from automatic
+formatting, as the existing 37-case and host calibration inputs already are.
+Their exact byte counts and SHA-256 values are checked in CI by:
+
+```sh
+python3 scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/verify_frozen_development.py
+```
+
+The freeze manifest and unverified preflight template may be formatted without
+changing their JSON values. Confirmation metadata stays in the manifest; the
+verifier never opens or requires private confirmation files. Do not reformat or
+re-freeze a stream to make a check pass.

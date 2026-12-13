@@ -25,11 +25,33 @@
   "containsPersonalData": false,
   "settingsVerified": false,
   "settingsEvidenceSHA256": "HASH_OF_RETAINED_SETTINGS_RECEIPT",
-  "settings": {"autocorrection": true, "autocapitalization": false, "predictive": true, "cloudEnabled": false, "sessionLog": false},
+  "settings": {
+    "autocorrection": true,
+    "autocapitalization": false,
+    "predictive": true,
+    "cloudEnabled": false,
+    "sessionLog": false
+  },
   "language": "he",
   "hebrewMode": "modern",
-  "fullAccess": {"verified": false, "receiptSHA256": "HASH_OF_CURRENT_KEYBOARD_ACCESS_OBSERVATION_JSON", "atEpochMs": 0, "extensionAppearanceEpochMs": 0, "fullAccess": false, "groupAvailable": false},
-  "learning": {"state": "cold", "resetVerified": false, "resetEvidenceSHA256": "HASH_OF_RETAINED_NATIVE_RESET_PROOF", "resetAtEpochMs": 0, "previousRunID": null, "previousTerminalSHA256": null, "previousStatus": null, "previousFixtureSHA256": null},
+  "fullAccess": {
+    "verified": false,
+    "receiptSHA256": "HASH_OF_CURRENT_KEYBOARD_ACCESS_OBSERVATION_JSON",
+    "atEpochMs": 0,
+    "extensionAppearanceEpochMs": 0,
+    "fullAccess": false,
+    "groupAvailable": false
+  },
+  "learning": {
+    "state": "cold",
+    "resetVerified": false,
+    "resetEvidenceSHA256": "HASH_OF_RETAINED_NATIVE_RESET_PROOF",
+    "resetAtEpochMs": 0,
+    "previousRunID": null,
+    "previousTerminalSHA256": null,
+    "previousStatus": null,
+    "previousFixtureSHA256": null
+  },
   "defaultSelectionSemanticsVerified": false,
   "defaultSelectionEvidenceSHA256": null
 }
