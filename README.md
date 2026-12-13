@@ -128,3 +128,6 @@ iikb's typing engine is yours to build on. Draw the keys your way, and `Keyboard
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+[מפת הקוד · Project code atlas](CODE_ATLAS.md)
