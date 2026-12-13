@@ -1,5 +1,5 @@
-import CryptoKit
 import CoreFoundation
+import CryptoKit
 import Foundation
 import XCTest
 
@@ -131,8 +131,11 @@ private struct NivABFailure: Error, CustomStringConvertible {
         try require(["modern", "mixed", "sacred", "off"].contains(fixture.hebrewMode), "unknown mode")
         try require(!fixture.plannedActions.isEmpty && !fixture.plannedObservations.isEmpty, "empty fixture")
         try require(fixture.referenceKeystrokes > 0, "missing frozen plain-typing baseline")
-        try require(Set(fixture.plannedActions.map(\.actionID)).count == fixture.plannedActions.count, "duplicate action")
-        try require(Set(fixture.plannedObservations.map(\.eventID)).count == fixture.plannedObservations.count, "duplicate observation")
+        try require(
+            Set(fixture.plannedActions.map(\.actionID)).count == fixture.plannedActions.count, "duplicate action")
+        try require(
+            Set(fixture.plannedObservations.map(\.eventID)).count == fixture.plannedObservations.count,
+            "duplicate observation")
         let actionIDs = Set(fixture.plannedActions.map(\.actionID))
         for action in fixture.plannedActions {
             try require(["key", "space", "delete", "pick"].contains(action.kind), "unknown action")
@@ -146,7 +149,9 @@ private struct NivABFailure: Error, CustomStringConvertible {
             try require(["before", "after"].contains(plan.when), "invalid observation trigger")
             try require(["next", "prefix", "typo", "commit"].contains(plan.mode), "unknown observation mode")
             try require(plan.tokenIndex >= 0 && !plan.target.isEmpty, "invalid observation target")
-            try require(plan.target.rangeOfCharacter(from: .whitespacesAndNewlines) == nil, "observation target must be one token")
+            try require(
+                plan.target.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+                "observation target must be one token")
             if plan.mode == "next" { try require(plan.typedPrefix.isEmpty, "next must have empty prefix") }
             if plan.mode == "prefix" || plan.mode == "typo" {
                 try require(plan.target != plan.typedPrefix, "literal ambiguity in scored observation")
@@ -191,7 +196,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
         try require(ProcessInfo.processInfo.environment["SIMULATOR_UDID"] == device, "wrong simulator")
         try require(try string(preflight, "deviceType").contains("iPad"), "requires dedicated iPad")
         if keyboard == "niv" {
-            try require(digest(try string(preflight, "extensionBinarySHA256"), length: 64), "missing extension identity")
+            try require(
+                digest(try string(preflight, "extensionBinarySHA256"), length: 64), "missing extension identity")
             let access = try object(preflight, "fullAccess")
             try require(try boolean(access, "verified"), "access receipt unverified")
             try require(try boolean(access, "fullAccess"), "Full Access off")
@@ -199,7 +205,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
             try require(digest(try string(access, "receiptSHA256"), length: 64), "access receipt missing hash")
             let at = try integer(access, "atEpochMs")
             let appeared = try integer(access, "extensionAppearanceEpochMs")
-            try require(appeared >= focusAt && at >= appeared && at <= verifiedAt, "access receipt is not from this appearance")
+            try require(
+                appeared >= focusAt && at >= appeared && at <= verifiedAt, "access receipt is not from this appearance")
         } else {
             try require(preflight["fullAccess"] is NSNull, "Apple Full Access must be null")
         }
@@ -207,15 +214,20 @@ private struct NivABFailure: Error, CustomStringConvertible {
         try require(learning["state"] as? String == phase, "learning phase mismatch")
         try require(try boolean(learning, "resetVerified"), "cold reset unverified")
         try require(digest(try string(learning, "resetEvidenceSHA256"), length: 64), "missing reset evidence")
-        try require(try integer(learning, "resetAtEpochMs") <= shownAt, "reset occurred after field appearance")
+        try require(try integer(learning, "resetAtEpochMs") <= focusAt, "reset occurred after field focus")
         if phase == "warm" {
             _ = try string(learning, "previousRunID")
             try require(learning["previousStatus"] as? String == "complete", "warm predecessor incomplete")
-            try require(learning["previousFixtureSHA256"] as? String == sha256(fixtureData), "warm predecessor fixture mismatch")
-            try require(digest(try string(learning, "previousTerminalSHA256"), length: 64), "warm predecessor missing hash")
+            try require(
+                learning["previousFixtureSHA256"] as? String == sha256(fixtureData), "warm predecessor fixture mismatch"
+            )
+            try require(
+                digest(try string(learning, "previousTerminalSHA256"), length: 64), "warm predecessor missing hash")
         }
         if try boolean(preflight, "defaultSelectionSemanticsVerified") {
-            try require(digest(try string(preflight, "defaultSelectionEvidenceSHA256"), length: 64), "missing default semantics proof")
+            try require(
+                digest(try string(preflight, "defaultSelectionEvidenceSHA256"), length: 64),
+                "missing default semantics proof")
         }
     }
 
@@ -239,14 +251,21 @@ private struct NivABFailure: Error, CustomStringConvertible {
             try require(value[key] as? String == preflight[key] as? String, "host mismatch: " + key)
         }
         let settings = try object(preflight, "settings")
-        try require(value["autocorrection"] as? Bool == settings["autocorrection"] as? Bool, "host autocorrection mismatch")
+        try require(
+            value["autocorrection"] as? Bool == settings["autocorrection"] as? Bool, "host autocorrection mismatch")
         try require(value["autocapitalization"] as? Bool == false, "host capitalization mismatch")
-        try require(try integer(value, "keyboardShownAtEpochMs") == integer(preflight, "hostKeyboardShownAtEpochMs"), "host keyboard appearance changed")
-        try require(try integer(value, "focusRequestedAtEpochMs") == integer(preflight, "hostFocusRequestedAtEpochMs"), "host focus request changed")
+        try require(
+            try integer(value, "keyboardShownAtEpochMs") == integer(preflight, "hostKeyboardShownAtEpochMs"),
+            "host keyboard appearance changed")
+        try require(
+            try integer(value, "focusRequestedAtEpochMs") == integer(preflight, "hostFocusRequestedAtEpochMs"),
+            "host focus request changed")
         try require(value["hasFirstResponder"] as? Bool == true, "field is not focused")
         try require(try fieldText(field).isEmpty, "prepared stream must start empty")
         let key = app.keys.matching(
-            NSPredicate(format: "identifier == %@ OR label == %@", fixture.language == "he" ? "iikb.ש" : "iikb.a", fixture.language == "he" ? "ש" : "a")
+            NSPredicate(
+                format: "identifier == %@ OR label == %@", fixture.language == "he" ? "iikb.ש" : "iikb.a",
+                fixture.language == "he" ? "ש" : "a")
         ).firstMatch
         try require(key.exists, "required language key missing")
         let hasNiv = app.keys.matching(identifier: fixture.language == "he" ? "iikb.ש" : "iikb.a").firstMatch.exists
@@ -277,14 +296,18 @@ private struct NivABFailure: Error, CustomStringConvertible {
             "buttonCount": 0, "nodes": [], "emptyBasis": NSNull(),
         ]
         func structuralNode(_ node: XCUIElementSnapshot, isSlot: Bool) -> [String: Any] {
-            ["elementType": Int(node.elementType.rawValue), "identifier": node.identifier,
-             "rawLabel": node.label, "frame": frame(node.frame), "enabled": node.isEnabled,
-             "isCandidateSlot": isSlot]
+            [
+                "elementType": Int(node.elementType.rawValue), "identifier": node.identifier,
+                "rawLabel": node.label, "frame": frame(node.frame), "enabled": node.isEnabled,
+                "isCandidateSlot": isSlot,
+            ]
         }
         func invalid(_ reason: String, status: String = "ambiguous") -> [String: Any] {
-            ["startNs": requestStart, "endNs": nowNs, "observedField": observed,
-             "captureStatus": status, "candidates": [], "defaultSelectedText": NSNull(),
-             "barStructure": structure, "error": reason]
+            [
+                "startNs": requestStart, "endNs": nowNs, "observedField": observed,
+                "captureStatus": status, "candidates": [], "defaultSelectedText": NSNull(),
+                "barStructure": structure, "error": reason,
+            ]
         }
         if keyboard == "niv" {
             let wanted = Set((0..<3).map { "iikb.suggestion." + String($0) })
@@ -317,7 +340,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 return invalid("Apple prediction container hidden", status: "unavailable")
             }
             guard (1...3).contains(slots.count) else {
-                return invalid("Apple AX child structure does not prove candidate slots or an empty bar", status: "unavailable")
+                return invalid(
+                    "Apple AX child structure does not prove candidate slots or an empty bar", status: "unavailable")
             }
             guard slots.allSatisfy({ $0.frame.width > 0 && $0.frame.height > 0 }) else {
                 return invalid("Apple candidate frame unavailable", status: "unavailable")
@@ -367,7 +391,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 && $0["kind"] as? String != "literal"
         }
         let selectedIsDefault = preflight["defaultSelectionSemanticsVerified"] as? Bool == true
-        let defaultText: Any = selectedIsDefault && selected.count == 1 ? (selected[0]["text"] as? String ?? "") as Any : NSNull()
+        let defaultText: Any =
+            selectedIsDefault && selected.count == 1 ? (selected[0]["text"] as? String ?? "") as Any : NSNull()
         return [
             "startNs": requestStart, "endNs": nowNs, "observedField": observed,
             "captureStatus": "observed", "candidates": candidates,
@@ -415,10 +440,16 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 row["captureStatus"] = "observed"
             } else {
                 if plan.mode == "next" {
-                    try require(expectedField.isEmpty || expectedField.hasSuffix(" "), "next observation is not at a word boundary")
+                    try require(
+                        expectedField.isEmpty || expectedField.hasSuffix(" "),
+                        "next observation is not at a word boundary")
                 } else {
-                    let currentToken = String(expectedField.split(separator: " ", omittingEmptySubsequences: false).last ?? "")
-                    try require(currentToken.precomposedStringWithCanonicalMapping == plan.typedPrefix.precomposedStringWithCanonicalMapping, "current field token does not equal the declared typed prefix")
+                    let currentToken = String(
+                        expectedField.split(separator: " ", omittingEmptySubsequences: false).last ?? "")
+                    try require(
+                        currentToken.precomposedStringWithCanonicalMapping
+                            == plan.typedPrefix.precomposedStringWithCanonicalMapping,
+                        "current field token does not equal the declared typed prefix")
                 }
                 let windowStart = nowNs
                 let deadline = windowStart + captureBudgetNs
@@ -429,7 +460,9 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 while true {
                     let requestStart = nowNs
                     if requestStart >= deadline { break }
-                    let sample = try captureBar(app: app, field: field, keyboard: keyboard, prefix: plan.typedPrefix, preflight: preflight, requestStart: requestStart)
+                    let sample = try captureBar(
+                        app: app, field: field, keyboard: keyboard, prefix: plan.typedPrefix, preflight: preflight,
+                        requestStart: requestStart)
                     samples.append(sample)
                     row["samples"] = samples
                     row["barStructure"] = sample["barStructure"] ?? NSNull()
@@ -438,7 +471,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
                         row["windowEndNs"] = nowNs
                         throw NivABFailure(sample["error"] as? String ?? "unrecognized AX structure")
                     }
-                    try require(sample["observedField"] as? String == expectedField, "field changed during bar observation")
+                    try require(
+                        sample["observedField"] as? String == expectedField, "field changed during bar observation")
                 }
                 row["samples"] = samples
                 row["windowEndNs"] = nowNs
@@ -494,9 +528,11 @@ private struct NivABFailure: Error, CustomStringConvertible {
         let query: XCUIElementQuery
         if action.kind == "pick" {
             if keyboard == "niv" {
-                query = app.keys.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "iikb.suggestion.", action.value))
+                query = app.keys.matching(
+                    NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "iikb.suggestion.", action.value))
             } else {
-                query = app.otherElements["Typing Predictions"].buttons.matching(NSPredicate(format: "label == %@", action.value))
+                query = app.otherElements["Typing Predictions"].buttons.matching(
+                    NSPredicate(format: "label == %@", action.value))
             }
         } else if keyboard == "niv" {
             let suffix = action.kind == "space" ? "space" : action.kind == "delete" ? "delete" : action.value
@@ -526,7 +562,10 @@ private struct NivABFailure: Error, CustomStringConvertible {
         do {
             let fixtureData = try input("NIV_AB_FIXTURE_BASE64")
             let fixture = try JSONDecoder().decode(NivABFixture.self, from: fixtureData)
-            guard let preflight = try JSONSerialization.jsonObject(with: input("NIV_AB_PREFLIGHT_BASE64")) as? [String: Any] else {
+            guard
+                let preflight = try JSONSerialization.jsonObject(with: input("NIV_AB_PREFLIGHT_BASE64"))
+                    as? [String: Any]
+            else {
                 throw NivABFailure("invalid preflight JSON")
             }
             common = [
@@ -546,13 +585,15 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 "preflight": preflight, "settings": try object(preflight, "settings"),
                 "ordering": [
                     "kind": "visual-left-to-right", "rankVerified": false,
-                    "defaultSelectionSemanticsVerified": preflight["defaultSelectionSemanticsVerified"] as? Bool == true,
+                    "defaultSelectionSemanticsVerified": preflight["defaultSelectionSemanticsVerified"] as? Bool
+                        == true,
                 ],
                 "plannedActionCount": fixture.plannedActions.count,
                 "plannedObservationCount": fixture.plannedObservations.count,
                 "referenceKeystrokes": fixture.referenceKeystrokes,
                 "startedEpochMs": nowMs, "startedNs": nowNs,
-                "latencyDefinition": "Input-end to first snapshot end in the final identical AX suffix after sampling the full 1500ms start budget; final synchronous call may overrun and is reported. Interval-censored UI observation, not engine time; updates beyond this window remain unknown.",
+                "latencyDefinition":
+                    "Input-end to first snapshot end in the final identical AX suffix after sampling the full 1500ms start budget; final synchronous call may overrun and is reported. Interval-censored UI observation, not engine time; updates beyond this window remain unknown.",
             ]
             for key in [
                 "sourceSHA", "sourceRole", "buildNumber", "appBinarySHA256", "extensionBinarySHA256",
@@ -568,8 +609,12 @@ private struct NivABFailure: Error, CustomStringConvertible {
             for action in fixture.plannedActions {
                 try require(app.state == .runningForeground, "host lost foreground")
                 try require(try fieldText(field) == actualText, "field changed outside the planned action sequence")
-                for plan in fixture.plannedObservations where plan.actionID == action.actionID && plan.when == "before" {
-                    try observe(plan, app: app, field: field, keyboard: keyboard, preflight: preflight, inputStart: lastInputStart, inputEnd: lastInputEnd, expectedField: actualText, inputCause: actionCount == 0 ? "initial" : "action")
+                for plan in fixture.plannedObservations where plan.actionID == action.actionID && plan.when == "before"
+                {
+                    try observe(
+                        plan, app: app, field: field, keyboard: keyboard, preflight: preflight,
+                        inputStart: lastInputStart, inputEnd: lastInputEnd, expectedField: actualText,
+                        inputCause: actionCount == 0 ? "initial" : "action")
                 }
                 let key = try actionElement(action, app: app, keyboard: keyboard)
                 let before = actualText
@@ -582,7 +627,8 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 actualText = try fieldText(field)
                 try emit([
                     "recordType": "action", "actionID": action.actionID, "tokenIndex": action.tokenIndex,
-                    "kind": action.kind, "value": action.value, "inputStartNs": lastInputStart, "inputEndNs": lastInputEnd,
+                    "kind": action.kind, "value": action.value, "inputStartNs": lastInputStart,
+                    "inputEndNs": lastInputEnd,
                     "beforeText": before, "afterText": actualText, "status": "performed",
                     "keyIdentifier": keyID, "keyLabel": keyLabel, "keyFrame": frame(keyFrame),
                     "pickedCandidate": action.kind == "pick" ? action.value as Any : NSNull(),
@@ -590,7 +636,10 @@ private struct NivABFailure: Error, CustomStringConvertible {
                 actionCount += 1
                 try require(before != actualText, "actual key tap did not change the host text")
                 for plan in fixture.plannedObservations where plan.actionID == action.actionID && plan.when == "after" {
-                    try observe(plan, app: app, field: field, keyboard: keyboard, preflight: preflight, inputStart: lastInputStart, inputEnd: lastInputEnd, expectedField: actualText, inputCause: "action")
+                    try observe(
+                        plan, app: app, field: field, keyboard: keyboard, preflight: preflight,
+                        inputStart: lastInputStart, inputEnd: lastInputEnd, expectedField: actualText,
+                        inputCause: "action")
                 }
             }
             try require(actionCount == fixture.plannedActions.count, "action coverage mismatch")

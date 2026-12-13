@@ -223,6 +223,18 @@ class InstalledABScorerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paired run mismatch"):
             self.score()
 
+    def test_matching_autocapitalization_on_still_violates_collector_contract(self):
+        for rows in (self.apple, self.niv):
+            rows[0]["settings"]["autocapitalization"] = True
+            rows[0]["preflight"]["settings"]["autocapitalization"] = True
+        with self.assertRaisesRegex(ValueError, "autocapitalization"):
+            self.score()
+
+    def test_learning_reset_between_focus_and_appearance_is_rejected(self):
+        self.niv[0]["preflight"]["learning"]["resetAtEpochMs"] = 825
+        with self.assertRaisesRegex(ValueError, "reset happened after keyboard focus"):
+            self.score()
+
     def test_actual_candidate_source_must_match_requested_sha(self):
         self.niv[0]["sourceSHA"] = self.niv[0]["preflight"]["sourceSHA"] = "c" * 40
         with self.assertRaisesRegex(ValueError, "requested candidate"):

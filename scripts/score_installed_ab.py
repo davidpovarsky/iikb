@@ -173,6 +173,7 @@ def validate_header(header, fixture, fixture_sha, keyboard, expected_niv_sha):
     setting_keys = {"autocorrection", "autocapitalization", "predictive", "cloudEnabled", "sessionLog"}
     require(isinstance(settings, dict) and set(settings) == setting_keys and all(type(v) is bool for v in settings.values()), "invalid canonical settings")
     require(settings["predictive"] and not settings["sessionLog"], "predictive must be enabled and personal session logging disabled")
+    require(not settings["autocapitalization"], "autocapitalization must be off")
     preflight = header.get("preflight")
     required_fields(preflight, "schema status runID keyboard phase fixtureID fixtureSHA256 sourceSHA sourceRole buildNumber appBinarySHA256 extensionBinarySHA256 hostAppBinarySHA256 deviceUDID deviceType osVersion osBuild hostInstanceID qaBundleIdentifier settings language hebrewMode verifiedAtEpochMs hostKeyboardShownAtEpochMs hostFocusRequestedAtEpochMs isolatedSyntheticDevice containsPersonalData settingsVerified settingsEvidenceSHA256 fullAccess learning defaultSelectionSemanticsVerified defaultSelectionEvidenceSHA256", "preflight")
     require(isinstance(preflight, dict) and preflight.get("schema") == "niv-installed-ab-preflight/1" and preflight.get("status") == "verified", "preflight not verified")
