@@ -72,11 +72,14 @@ struct HebrewScopedKeepCompatibilityTests {
     }
 
     @Test(arguments: [HebrewPredictionMode.modern, .sacred])
-    func stoppingKeepRestoresTheOrdinaryOneObservationGuard(_ mode: HebrewPredictionMode) throws {
+    func stoppingKeepRevokesPrefixAuthorityWithoutErasingObservedNextWord(_ mode: HebrewPredictionMode) throws {
         let corrector = try corrector(mode)
+        #expect(!next(corrector).contains(learnedWord))
         corrector.record(learnedWord, after: "אמר")
         #expect(!corrector.memory.isKept(learnedWord))
-        #expect(!next(corrector).contains(learnedWord))
+        // A real observation is weak manual next-word evidence, not prefix or edit authority.
+        #expect(next(corrector).contains(learnedWord))
+        #expect(corrector.correction(for: TypedWord(learnedWord)) == nil)
         #expect(!prefix("מז", in: corrector).contains(learnedWord))
 
         corrector.changeMemory { $0.keep(learnedWord) }
@@ -87,8 +90,10 @@ struct HebrewScopedKeepCompatibilityTests {
         corrector.changeMemory { $0.stopKeeping(learnedWord) }
         #expect(corrector.memory.counts == counts)
         #expect(corrector.memory.hebrewHistory(mode).counts == domainCounts)
-        #expect(!next(corrector).contains(learnedWord))
+        // Removing keep leaves actual usage intact; only forgetting usage removes the weak next word.
+        #expect(next(corrector).contains(learnedWord))
         #expect(!prefix("מז", in: corrector).contains(learnedWord))
+        #expect(corrector.correction(for: TypedWord(learnedWord)) == nil)
 
         corrector.changeMemory { $0.keep(learnedWord) }
         corrector.changeMemory { $0.forgetUsage(of: learnedWord) }
