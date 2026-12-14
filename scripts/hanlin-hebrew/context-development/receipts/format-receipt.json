@@ -1,0 +1,11 @@
+{
+  "source": "0938ea3be42eeb5a988278cb1b1e4d823483756c",
+  "finished": "2026-12-14T01:24:05.109455+00:00",
+  "patch_bytes": 10806,
+  "patch_sha256": "6664aeb817a254f6eb74ce112328cf8bf14c4f496e591784bfb488ed4e930a20",
+  "changed_files": [
+    "Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewSingleObservationNextTests.swift",
+    "scripts/hanlin-hebrew/context-development/main.swift"
+  ],
+  "product_source_format_changes": 0
+}
