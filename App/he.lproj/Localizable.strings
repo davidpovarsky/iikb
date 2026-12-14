@@ -533,3 +533,17 @@
 
 "Device" = "מכשיר";
 "Screen" = "מסך";
+
+"What Leaves This %@" = "איזה מידע יוצא מה־%@ הזה";
+"Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here and on your backup server." = "מילים שנלמדו, העדפות שפה ואמוג׳י לכל יישום, נתוני הקלדה, הכתבות והיסטוריית ההעתקה נשמרים כאן ובשרת הגיבוי שלך.";
+"Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here." = "מילים שנלמדו, העדפות שפה ואמוג׳י לכל יישום, נתוני הקלדה, הכתבות והיסטוריית ההעתקה נשמרים כאן.";
+"Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost %@, a reinstall or a bug can’t take it." = "ניב שולח לשרת שלך את הנתונים שהוא שומר בכל שינוי. השרת שומר את כל הגרסאות כדי להגן על הנתונים במקרה של אובדן ה־%@, התקנה מחדש או תקלה.";
+"Your dictations, Dictionary, clipboard and taps are there. The keyboard sends what it learns each time it closes." = "ההכתבות, המילון, לוח ההעתקה וההקשות שלך מגובים שם. המקלדת שולחת את מה שלמדה בכל סגירה.";
+"Deletes the counts Stats keeps of your typing on this %@: never what you typed, only how much, how fast and in which app." = "מוחק את נתוני ההקלדה שנשמרו בסטטיסטיקה ב־%@ הזה. הנתונים כוללים רק כמות, מהירות ויישום, ולא את תוכן ההקלדה.";
+"You haven’t dictated anything yet." = "עדיין אין הכתבות.";
+"Deletes all %1$@ transcripts and their sound from this %2$@." = "מוחק מה־%2$@ הזה את כל התמלולים וההקלטות שלהם (סה״כ %1$@).";
+"Your clipboard history has nothing to clear." = "אין פריטים למחיקה בהיסטוריית ההעתקה.";
+"Deletes 1 item from your clipboard history. Pinned items stay." = "מוחק פריט אחד מהיסטוריית ההעתקה. פריטים נעוצים נשמרים.";
+"Deletes %@ items from your clipboard history. Pinned items stay." = "מוחק %@ פריטים מהיסטוריית ההעתקה. פריטים נעוצים נשמרים.";
+"Delete your typing stats from this %@?" = "למחוק את נתוני ההקלדה מה־%@ הזה?";
+"Delete all %1$@ transcripts from this %2$@?" = "למחוק מה־%2$@ הזה את כל התמלולים (סה״כ %1$@)?";
