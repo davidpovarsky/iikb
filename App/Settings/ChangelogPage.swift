@@ -57,7 +57,7 @@ struct ChangelogPage: View {
                 Box(header: day.title) {
                     ForEach(day.changes, id: \.self) { change in
                         HStack(spacing: 14) {
-                            RowText(title: change.text)
+                            RowText(verbatim: change.text)
                             Text(String(change.build))
                                 .foregroundStyle(Color.appSecondary)
                                 .monospacedDigit()

@@ -291,7 +291,8 @@ private struct MicrophoneSettings: View {
         ) {
             ChoiceRow(title: LabL10n.text("Automatic"), picked: choices.picked == nil) { pick(nil) }
             ForEach(choices.all, id: \.uid) { microphone in
-                ChoiceRow(title: microphone.title, detail: detail(microphone), picked: choices.isPicked(microphone)) {
+                ChoiceRow(verbatim: microphone.title, detail: detail(microphone), picked: choices.isPicked(microphone))
+                {
                     pick(microphone)
                 }
             }
