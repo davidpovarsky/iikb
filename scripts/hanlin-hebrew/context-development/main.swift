@@ -48,6 +48,11 @@ for mode in HebrewPredictionMode.allCases {
         if domain == "modern" && mode == .sacred { continue }
         if domain == "torah" && mode == .modern { continue }
         var cold = 0
+        var prefixTotal = 0
+        var prefixTopTwo = 0
+        var prefixCoverage = 0
+        var domainExpected = 0
+        var domainMissing = 0
         var once = 0
         var twice = 0
         var missing = 0
@@ -103,6 +108,26 @@ for mode in HebrewPredictionMode.allCases {
                 eligible += 1
                 for source in target.sources.keys { sourcePresence[source.rawValue, default: 0] += 1 }
             }
+            if row.target.count > 1 {
+                for length in 1...min(3, row.target.count - 1) {
+                    let prefix = String(row.target.prefix(length))
+                    let prefixEvidence = c.hebrewPrefixEvidence(
+                        prefix: prefix, previous: p.previous, earlier: p.earlier, context: row.context)
+                    let suggestions = c.suggestions(
+                        for: TypedWord(prefix, previous: p.previous), context: row.context,
+                        correcting: false, applying: false, guessing: true)
+                    precondition(suggestions.first == Suggestion(prefix, .literal) && suggestions.count <= 3)
+                    prefixTotal += 1
+                    if suggestions.dropFirst().contains(where: { $0.text == row.target }) { prefixTopTwo += 1 }
+                    if prefixEvidence.contains(where: { $0.word == row.target }) { prefixCoverage += 1 }
+                    let selected = domainLexicon ?? lex
+                    let expected = Set(selected.mostFrequent(count: 40, startingWith: prefix)
+                        .map(CorpusContextIndex.normalized).filter { $0 != prefix && Corrector.isHebrewWord($0) && $0.count <= 48 })
+                    let actual = Set(prefixEvidence.filter { $0.sources[.lexicon] != nil }.map(\.word))
+                    domainExpected += expected.count
+                    domainMissing += expected.subtracting(actual).count
+                }
+            }
             c.record(row.target, after: p.previous, earlier: p.earlier)
             let learned = c.predictions(after: p.previous, earlier: p.earlier, context: row.context).map(\.text)
             if learned.contains(row.target) { once += 1 }
@@ -119,6 +144,8 @@ for mode in HebrewPredictionMode.allCases {
             }
         }
         results.append(["domain": domain, "mode": mode.rawValue, "total": rows.count, "cold3": cold,
+            "prefix_total": prefixTotal, "prefix_top2": prefixTopTwo, "prefix_coverage": prefixCoverage,
+            "domain_expected": domainExpected, "domain_missing": domainMissing,
             "after_one3": once, "after_two3": twice, "domain_oov": missing, "cold_candidate_coverage": eligible,
             "sources": sourcePresence, "kenlm_expected": kenLMExpected, "kenlm_missing": kenLMMissing,
             "prefix_weak_learning": prefixLeaks, "automatic_changes": autoChanges,

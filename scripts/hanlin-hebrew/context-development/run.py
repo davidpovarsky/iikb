@@ -9,9 +9,15 @@ import subprocess
 import sys
 
 POOL = "--pool" in sys.argv
-BASE = "eaa635a1db44e63e44f2b6e88b19accd51c8251f" if POOL else "773acd47778b6160740a40f121fb604ee56dd57c"
+DOMAIN = "--domain" in sys.argv
+if POOL and DOMAIN:
+    raise ValueError("Choose one isolated collection experiment.")
+BASE = ("ade55111daf27b87b6f8077e46b8271e48142be1" if DOMAIN else
+        "eaa635a1db44e63e44f2b6e88b19accd51c8251f" if POOL else
+        "773acd47778b6160740a40f121fb604ee56dd57c")
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / ("build/niv-context-development-pool" if POOL else "build/niv-context-development")
+OUT = ROOT / ("build/niv-context-development-domain" if DOMAIN else
+              "build/niv-context-development-pool" if POOL else "build/niv-context-development")
 CORE = "Packages/KeyboardModules/Sources/KeyboardCore"
 RESOURCES = ROOT / "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages"
 HERE = Path(__file__).resolve().parent
@@ -37,6 +43,8 @@ FOCUSED_TESTS = [
     "HebrewSingleObservationNextTests.swift", "HebrewScopedKeepCompatibilityTests.swift",
     "HebrewDomainTests.swift", "HanlinVendorLexiconTests.swift", "TestDocument.swift",
 ]
+if DOMAIN:
+    FOCUSED_TESTS.append("HebrewDomainCandidateBudgetTests.swift")
 
 def package_for_mode(focused=False):
     if not focused:
@@ -64,6 +72,38 @@ def run(command, cwd=ROOT, log=None, allowed=False):
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def compare_collection(paired, experiment):
+    """Compare declared development rows without reading a held-out fixture."""
+    assert experiment in ["pool", "domain"]
+    by_key = lambda rows: {(row["domain"], row["mode"]): row for row in rows}
+    old, new = by_key(paired["baseline"]), by_key(paired["candidate"])
+    assert old.keys() == new.keys()
+    changed_mode = lambda key: key[1] == "mixed" if experiment == "pool" else key[1] != "mixed"
+    missing_metric = "kenlm_missing" if experiment == "pool" else "domain_missing"
+    missing_before = sum(row[missing_metric] for key, row in old.items() if changed_mode(key))
+    missing_after = sum(row[missing_metric] for key, row in new.items() if changed_mode(key))
+    unchanged_modes = [key for key in old if not changed_mode(key) and old[key] != new[key]]
+    regressions = []
+    quality_metrics = ["cold3", "after_one3", "after_two3"]
+    if experiment == "domain":
+        quality_metrics += ["prefix_top2", "prefix_coverage"]
+    for key in old:
+        for metric in quality_metrics:
+            if new[key][metric] < old[key][metric]:
+                regressions.append({"row": key, "metric": metric,
+                                    "baseline": old[key][metric], "candidate": new[key][metric]})
+        for metric in ["automatic_changes", "prefix_weak_learning"]:
+            if new[key][metric] > old[key][metric]:
+                regressions.append({"row": key, "metric": metric,
+                                    "baseline": old[key][metric], "candidate": new[key][metric]})
+    witness = (any(row["interleaving_witness"] for row in new.values() if row["mode"] == "mixed")
+               if experiment == "pool" else True)
+    return {"experiment": experiment, "missing_before": missing_before, "missing_after": missing_after,
+            "actual_both_domain_tail_witness": witness if experiment == "pool" else None,
+            "unchanged_modes_changed": unchanged_modes, "regressions": regressions,
+            "passed": missing_before > 0 and missing_after == 0 and witness
+                      and not unchanged_modes and not regressions}
+
 def main():
     if OUT.exists():
         raise RuntimeError("Preserve existing measurement; output must be new.")
@@ -77,7 +117,8 @@ def main():
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
     head = run(["git", "rev-parse", "HEAD"]).stdout.strip()
-    print("SOURCE", head, "BASELINE", BASE, flush=True)
+    candidate = head if DOMAIN else ("0bb9ca11d1e8d76a051e5e7e03f905d7b814b8f7" if POOL else "eaa635a1db44e63e44f2b6e88b19accd51c8251f")
+    print("SOURCE", candidate, "HARNESS", head, "BASELINE", BASE, flush=True)
     print(run(["swift", "--version"]).stdout, flush=True)
     inputs = []
     fixture_hashes = {}
@@ -95,7 +136,7 @@ def main():
     inputs += learning
     samples = OUT / "development.json"
     samples.write_text(json.dumps(inputs, ensure_ascii=False))
-    manifest = {"baseline": BASE, "candidate": head, "fixtures": fixture_hashes,
+    manifest = {"baseline": BASE, "candidate": candidate, "harness": head, "fixtures": fixture_hashes,
                 "learning": sha(HERE / "learning-development.json"),
                 "sample_sha256": sha(samples), "purpose": "development only; no held-out data",
                 "resource_sha256": {p.name: sha(p) for p in RESOURCES.iterdir() if p.is_file() and
@@ -113,7 +154,7 @@ def main():
             if side == "baseline":
                 dest.write_bytes(subprocess.run(["git","show",BASE + ":" + path], cwd=ROOT, capture_output=True, check=True).stdout)
             else:
-                shutil.copy2(ROOT / path, dest)
+                dest.write_bytes(subprocess.run(["git", "show", candidate + ":" + path], cwd=ROOT, capture_output=True, check=True).stdout)
         (pkg / "Vendor").mkdir()
         for name in ["NivKenLM", "NivSymSpellSwift"]:
             (pkg / "Vendor" / name).symlink_to(ROOT / "Packages/KeyboardModules/Vendor" / name, target_is_directory=True)
@@ -126,17 +167,23 @@ def main():
         shutil.copy2(HERE / "main.swift", pkg / "Sources/ContextDevelopment/main.swift")
         (pkg / "Tests").mkdir()
         (pkg / "Tests/KeyboardCoreTests").symlink_to(ROOT / "Packages/KeyboardModules/Tests/KeyboardCoreTests", target_is_directory=True)
-        (pkg / "Package.swift").write_text(package_for_mode(focused=POOL))
+        (pkg / "Package.swift").write_text(package_for_mode(focused=True))
         command = ["swift", "test", "-c", "release", "-Xswiftc", "-enable-testing", "--jobs", "2"]
         if side == "baseline":
-            command += ["--filter", "HebrewSingleObservationNextTests"]
+            command += ["--filter", "HebrewDomainCandidateBudgetTests" if DOMAIN else "HebrewSingleObservationNextTests"]
         if not POOL or side == "candidate":
-            if POOL:
-                command += ["--filter", "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests"]
+            if side == "candidate":
+                selection = "HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests"
+                if POOL or DOMAIN:
+                    selection += "|HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewDomainTests"
+                if DOMAIN:
+                    selection += "|HebrewDomainCandidateBudgetTests"
+                command += ["--filter", selection]
             tested = run(command, cwd=pkg, log=side + ".tests.log", allowed=side == "baseline")
             if side == "baseline":
                 combined = tested.stdout + tested.stderr
-                if tested.returncode == 0 or "nextWordLearnsOneActualObservationWithoutExplicitKeep" not in combined or "error:" in combined:
+                expected = "selectedDomainCandidatesAreNotCrowdedOutBeforeRanking" if DOMAIN else "nextWordLearnsOneActualObservationWithoutExplicitKeep"
+                if tested.returncode == 0 or expected not in combined or "error:" in combined:
                     raise RuntimeError("The baseline must fail the new behavioral test, not compilation.")
             print(side, "test_exit", tested.returncode, flush=True)
         run(["swift", "build", "-c", "release", "-Xswiftc", "-enable-testing", "--jobs", "2", "--product", "ContextDevelopment"],
@@ -147,28 +194,18 @@ def main():
         paired[side] = rows
         (OUT / "results" / (side + ".json")).write_text(json.dumps(rows, ensure_ascii=False, indent=2))
         print(side, json.dumps([{k:v for k,v in row.items() if k != "diagnostics"} for row in rows], ensure_ascii=False), flush=True)
-    if POOL:
-        expected_missing = sum(row["kenlm_missing"] for row in paired["baseline"] if row["mode"] == "mixed")
-        actual_missing = sum(row["kenlm_missing"] for row in paired["candidate"] if row["mode"] == "mixed")
-        if expected_missing == 0 or actual_missing != 0:
-            raise RuntimeError("Actual mixed KenLM streams must show baseline loss and complete candidate collection.")
-        if not any(row["interleaving_witness"] for row in paired["candidate"] if row["mode"] == "mixed"):
-            raise RuntimeError("Both actual domain streams must supply distinct eligible proposals beyond rank six.")
-        by_key = lambda rows: {(row["domain"], row["mode"]): row for row in rows}
-        old, new = by_key(paired["baseline"]), by_key(paired["candidate"])
-        regressions = []
-        strict_changed = [key for key in old if key[1] != "mixed" and old[key] != new[key]]
-        for key in old:
-            for metric in ["cold3", "after_one3", "after_two3"]:
-                if new[key][metric] < old[key][metric]:
-                    regressions.append({"row": key, "metric": metric, "baseline": old[key][metric], "candidate": new[key][metric]})
-        (OUT / "results/pool-comparison.json").write_text(json.dumps({"missing_before": expected_missing, "missing_after": actual_missing, "regressions": regressions, "strict_changed": strict_changed}, indent=2))
-        if regressions or strict_changed:
-            raise RuntimeError("Development quality regressed; retain experiment evidence, do not promote.")
+    if POOL or DOMAIN:
+        comparison = compare_collection(paired, "domain" if DOMAIN else "pool")
+        (OUT / "results" / ("domain-comparison.json" if DOMAIN else "pool-comparison.json")).write_text(
+            json.dumps(comparison, indent=2))
+        if not comparison["passed"]:
+            raise RuntimeError("Development collection contract failed; preserve evidence, do not promote.")
     format_files = [
         "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift",
         "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift",
         "Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewSingleObservationNextTests.swift",
+        "Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewScopedKeepCompatibilityTests.swift",
+        "Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewDomainCandidateBudgetTests.swift",
         "scripts/hanlin-hebrew/context-development/main.swift",
     ]
     for name in format_files:
