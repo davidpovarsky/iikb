@@ -27,6 +27,7 @@ jobs:
           python3 scripts/hanlin-hebrew/context-development/verify_receipts.py
           python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/niv-cloud/owned-context/receipts
           python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/hanlin-hebrew/newline-context/receipts
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/hanlin-hebrew/quote-boundaries/receipts
       - run: scripts/coretest
   typescript:
     runs-on: ubuntu-latest
