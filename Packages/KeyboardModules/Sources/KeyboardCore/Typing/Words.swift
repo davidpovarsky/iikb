@@ -58,7 +58,9 @@ enum Words {
 
     static func previous(before word: Substring, in text: String) -> String? {
         let head = text[..<word.startIndex]
-        guard let last = head.last, last == " " else { return head.isEmpty ? "" : nil }
+        guard let last = head.last else { return "" }
+        if last.isNewline { return "" }
+        guard last == " " else { return nil }
         let trimmed = head.dropLast { $0 == " " }
         guard let character = trimmed.last else { return "" }
         if TypingEngine.sentenceEnders.contains(character) || character.isNewline { return "" }
