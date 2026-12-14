@@ -575,6 +575,8 @@ def identity(run):
 def validate_warm_predecessor(warm, cold):
     learning = warm["header"]["preflight"]["learning"]
     require(cold["header"]["phase"] == "cold", "warm reference is not cold")
+    require(warm["header"]["runID"] != cold["header"]["runID"], "warm run requires a new run identity")
+    require(warm["header"]["hostInstanceID"] != cold["header"]["hostInstanceID"], "warm run requires a fresh host instance")
     require(learning["previousRunID"] == cold["header"]["runID"] and learning["previousTerminalSHA256"] == cold["terminalRecordSHA256"], "warm predecessor receipt does not bind supplied cold run")
     for key in ("keyboard", "fixtureSHA256", "sourceSHA", "sourceRole", "buildNumber", "appBinarySHA256", "extensionBinarySHA256", "hostAppBinarySHA256", "deviceUDID", "deviceType", "osVersion", "osBuild", "settings"):
         require(warm["header"][key] == cold["header"][key], "warm/cold identity mismatch: " + key)
