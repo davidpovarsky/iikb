@@ -145,15 +145,29 @@ struct Box<Content: View>: View {
 
 /// A row's title and, under it, a line on what it does.
 struct RowText: View {
-    let title: String
-    var detail: String? = nil
+    private let title: String
+    private let detail: String?
+    private let localizesText: Bool
+
+    init(title: String, detail: String? = nil) {
+        self.title = title
+        self.detail = detail
+        localizesText = true
+    }
+
+    /// User content and already formatted details are displayed exactly as provided.
+    init(verbatim title: String, detail: String? = nil) {
+        self.title = title
+        self.detail = detail
+        localizesText = false
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(LabL10n.text(title))
+            Text(localizesText ? LabL10n.text(title) : title)
                 .foregroundStyle(.primary)
             if let detail {
-                Text(LabL10n.text(detail))
+                Text(localizesText ? LabL10n.text(detail) : detail)
                     .font(.subheadline)
                     .foregroundStyle(Color.appSecondary)
                     .fixedSize(horizontal: false, vertical: true)

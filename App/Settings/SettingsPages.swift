@@ -51,7 +51,8 @@ struct ServicesPage<Item: Service>: View {
                             editing = service
                         } label: {
                             HStack {
-                                RowText(title: service.name, detail: service.url.host() ?? service.url.absoluteString)
+                                RowText(
+                                    verbatim: service.name, detail: service.url.host() ?? service.url.absoluteString)
                                 Image(systemName: "chevron.forward")
                                     .font(.footnote.weight(.semibold))
                                     .foregroundStyle(Color.appSecondary)

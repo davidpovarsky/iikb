@@ -63,7 +63,7 @@ final class DictationBar: UIView {
         close.configuration?.image = UIImage(
             systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
         close.configuration?.baseForegroundColor = AppStyle.secondary
-        close.accessibilityLabel = "Dismiss"
+        close.accessibilityLabel = LabL10n.text("Dismiss")
         close.addAction(UIAction { _ in Listener.shared.dismissFailure() }, for: .touchUpInside)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(explain)))
 
@@ -87,7 +87,7 @@ final class DictationBar: UIView {
             title.text = nil
             detail.text = nil
         case .writing(let waiting):
-            title.text = "Writing it down"
+            title.text = LabL10n.text("Writing it down")
             detail.text = waiting
             spinner.startAnimating()
         case .failed(let failed, _):

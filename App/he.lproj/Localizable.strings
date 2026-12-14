@@ -547,3 +547,18 @@
 "Deletes %@ items from your clipboard history. Pinned items stay." = "מוחק %@ פריטים מהיסטוריית ההעתקה. פריטים נעוצים נשמרים.";
 "Delete your typing stats from this %@?" = "למחוק את נתוני ההקלדה מה־%@ הזה?";
 "Delete all %1$@ transcripts from this %2$@?" = "למחוק מה־%2$@ הזה את כל התמלולים (סה״כ %1$@)?";
+
+"Dismiss" = "סגירה";
+"Writing it down" = "מתבצע תמלול";
+"You say" = "מה שנאמר";
+"iikb types" = "Niv מקלידה";
+"Downloading, %@" = "מוריד, %@";
+"Couldn’t get it ready: %@" = "לא ניתן להכין את המודל: %@";
+"Transcribing Again…" = "מתמלל מחדש…";
+"Transcribe Again" = "תמלול מחדש";
+"Transcribing Again once %@ is ready…" = "התמלול יתבצע שוב כאשר %@ יהיה מוכן…";
+"Written by %@" = "תומלל באמצעות %@";
+"Written as %@" = "נכתב כ־%@";
+"No Links Yet" = "עדיין אין קישורים";
+"iikb keeps the sound of each dictation on this %@, so it can be sent or written again with %@." = "Niv שומרת את ההקלטה של כל הכתבה ב־%@ הזה, כדי שאפשר יהיה לשתף אותה או לתמלל אותה שוב באמצעות %@.";
+"Automatic uses the %@ or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on." = "האפשרות האוטומטית משתמשת ב־%@ או באוזניות חוטיות, ואינה משתמשת ב־Bluetooth, כדי לשמור על איכות המוזיקה ב־AirPods. המיקרופון שנבחר ישמש בכל פעם שהוא מחובר; מיקרופון Bluetooth עשוי להעביר את המכשיר למצב שיחה כשהמיקרופון פעיל.";
