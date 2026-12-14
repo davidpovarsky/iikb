@@ -90,6 +90,50 @@ struct HebrewMemoryQuoteCompatibilityTests {
         #expect(!corrector.memory.isKept(canonical))
     }
 
+    @Test(arguments: HebrewPredictionMode.allCases)
+    func forgettingEitherQuoteSpellingClearsEquivalentUsage(_ mode: HebrewPredictionMode) throws {
+        for key in [raw, canonical] {
+            let corrector = try corrector(mode)
+            for _ in 0..<2 {
+                corrector.record(raw, after: "אמר")
+                corrector.record(canonical, after: "אמר")
+                corrector.record("מכתב", after: raw)
+                corrector.record("מכתב", after: canonical)
+            }
+            var app = AppWords()
+            for form in [raw, canonical] {
+                app.record(form, after: "אמר")
+                app.record("מכתב", after: form)
+            }
+            corrector.changeMemory {
+                $0.apps = ["mail": app]
+                for scope in [HebrewPredictionMode.modern, .sacred] {
+                    for form in [raw, canonical] {
+                        $0.recordHebrew(form, after: "אמר", earlier: nil, mode: scope, app: "mail")
+                        $0.recordHebrew("מכתב", after: form, earlier: nil, mode: scope, app: "mail")
+                    }
+                }
+            }
+            let before = corrector.memory
+            corrector.changeMemory { $0.forgetUsage(of: key) }
+            let saved = try JSONDecoder().decode(
+                TypingMemory.self, from: JSONEncoder().encode(corrector.memory))
+            for scope in HebrewPredictionMode.allCases {
+                let history = saved.hebrewHistory(scope)
+                #expect(history.count(of: canonical) == 0)
+                #expect(history.count(of: "מכתב") == before.hebrewHistory(scope).count(of: "מכתב"))
+                #expect(history.predictions(after: raw).isEmpty)
+                #expect(history.predictions(after: canonical).isEmpty)
+                let app = try #require(history.apps?["mail"])
+                #expect(app.count(of: canonical).count == 0)
+                #expect(app.count(of: "מכתב").count == 2)
+                #expect(app.count(of: "מכתב", after: raw).total == 0)
+                #expect(app.count(of: "מכתב", after: canonical).total == 0)
+            }
+            #expect(!corrector.predictions(after: "אמר", earlier: nil, context: "אמר ").map(\.text).contains(canonical))
+        }
+    }
+
     @Test func appCountsUseTheSameHebrewReadingAndEnglishStaysDistinct() {
         var app = AppWords()
         app.record(raw, after: "ג'ון")

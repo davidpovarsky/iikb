@@ -134,11 +134,17 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     static func remove(
         _ key: String, from counts: inout [String: Int], following: inout [String: [String: Int]], total: inout Int
     ) {
-        counts = counts.filter { $0.key.lowercased() != key }
+        let canonical = Self.hebrewReadingKey(key)
+        func matches(_ word: String) -> Bool {
+            let lower = word.lowercased()
+            if let canonical { return Self.readingWord(lower) == canonical }
+            return lower == key
+        }
+        counts = counts.filter { !matches($0.key) }
         total = counts.values.reduce(0, +)
         following = following.reduce(into: [:]) { result, entry in
-            guard !entry.key.split(separator: " ").contains(where: { $0.lowercased() == key }) else { return }
-            let next = entry.value.filter { $0.key.lowercased() != key }
+            guard !entry.key.split(separator: " ").contains(where: { matches(String($0)) }) else { return }
+            let next = entry.value.filter { !matches($0.key) }
             if !next.isEmpty { result[entry.key] = next }
         }
     }
