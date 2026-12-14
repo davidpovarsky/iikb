@@ -152,6 +152,43 @@ test("takes nothing without the token, outside its folder, or without a time", a
   expect(await held()).toEqual({});
 });
 
+test("an interrupted upload removes only its incomplete staging file and permits the next upload", async () => {
+  const { dir, send } = await server();
+  await send("PUT", "/app/synthetic.txt", "original synthetic");
+  const fetch = backup(dir, "secret");
+  const interruption = new Error("synthetic upload interruption");
+
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("incomplete synthetic"));
+    },
+    pull(controller) {
+      controller.error(interruption);
+    },
+  });
+
+  const put = async (contents: BodyInit) =>
+    await fetch(
+      new Request("http://server/app/synthetic.txt", {
+        method: "PUT",
+        body: contents,
+        headers: { authorization: "Bearer secret", "x-modified": "1762000000" },
+      }),
+    );
+
+  const [failure] = await Promise.allSettled([put(body)]);
+  expect(failure).toEqual({ status: "rejected", reason: interruption });
+  expect(await readFile(path.join(dir, "mirror/app/synthetic.txt"), "utf-8")).toBe(
+    "original synthetic",
+  );
+  expect(await readdir(path.join(dir, "incoming"))).toEqual([]);
+  expect((await put("next synthetic")).status).toBe(204);
+  expect(await readFile(path.join(dir, "mirror/app/synthetic.txt"), "utf-8")).toBe(
+    "next synthetic",
+  );
+  expect(await readdir(path.join(dir, "versions"))).toHaveLength(1);
+});
+
 test("a missing or blank modified time is rejected before storing a file", async () => {
   const { dir, held } = await server();
   const fetch = backup(dir, "secret");
