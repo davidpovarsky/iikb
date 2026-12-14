@@ -38,13 +38,11 @@ public struct AppWords: Codable, Hashable, Sendable {
     }
 
     func count(of word: String, after previous: String) -> (count: Int, total: Int, types: Int) {
-        guard let next = following[previous] else { return (0, 0, 0) }
+        let next = TypingMemory.readingFollowing(after: previous, in: following)
         return (Self.count(of: word, in: next), next.values.reduce(0, +), next.count)
     }
 
     private static func count(of word: String, in counts: [String: Int]) -> Int {
-        let capitalized =
-            word.first?.isLowercase == true ? counts[word.prefix(1).uppercased() + word.dropFirst(), default: 0] : 0
-        return counts[word, default: 0] + capitalized
+        TypingMemory.readingCount(of: word, in: counts)
     }
 }

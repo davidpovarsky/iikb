@@ -137,7 +137,7 @@ extension Corrector {
         }
         var personal: [String: Double] = [:]
         for key in personalKeys {
-            guard let counts = history.following[key] else { continue }
+            let counts = history.followingCounts(after: key)
             let total = counts.values.reduce(0, +)
             guard total > 0 else { continue }
             let trust = min(0.80, Double(total) / (Double(total) + 2 * Double(counts.count) + 2))

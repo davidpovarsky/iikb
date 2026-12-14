@@ -140,32 +140,31 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     public func isKept(_ word: String) -> Bool {
-        kept.contains(Words.plain(word).lowercased())
+        Self.readingContains(Words.plain(word).lowercased(), in: kept)
     }
 
     /// A global keep can predate domain memory; it applies only where the word was observed.
     func isKept(_ word: String, including additionalKept: Set<String>) -> Bool {
         let plain = Words.plain(word)
         let key = plain.lowercased()
-        return kept.contains(key) || (additionalKept.contains(key) && count(of: plain) > 0)
+        return Self.readingContains(key, in: kept)
+            || (Self.readingContains(key, in: additionalKept) && count(of: plain) > 0)
     }
 
     func count(of word: String) -> Int {
-        counts[word, default: 0]
-            + (word.first?.isLowercase == true ? counts[word.prefix(1).uppercased() + word.dropFirst(), default: 0] : 0)
+        Self.readingCount(of: word, in: counts)
     }
 
     func count(of word: String, after previous: String) -> (count: Int, total: Int, types: Int) {
-        guard let next = following[previous] else { return (0, 0, 0) }
-        let capitalized =
-            word.first?.isLowercase == true ? next[word.prefix(1).uppercased() + word.dropFirst(), default: 0] : 0
-        return (next[word, default: 0] + capitalized, next.values.reduce(0, +), next.count)
+        let next = followingCounts(after: previous)
+        return (Self.readingCount(of: word, in: next), next.values.reduce(0, +), next.count)
     }
 
     func completions(for prefix: String, including additionalKept: Set<String> = []) -> [String] {
-        let lower = prefix.lowercased()
+        let lower = Self.readingWord(prefix).lowercased()
+        let words = Corrector.isHebrewWord(prefix) ? Self.readingCounts(counts) : counts
         return
-            counts
+            words
             .filter {
                 $0.key.count > prefix.count && $0.key.lowercased().hasPrefix(lower)
                     && ($0.value > 1 || isKept($0.key, including: additionalKept))
@@ -187,7 +186,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     func predictions(after previous: String, minimumCount: Int) -> [String] {
-        (following[previous] ?? [:]).filter { $0.value >= minimumCount }.sorted(by: Self.frequent).map(\.key)
+        followingCounts(after: previous).filter { $0.value >= minimumCount }.sorted(by: Self.frequent).map(\.key)
     }
 
     /// Drops the rarest words, and the next-word counts that name them, until the words are back at `capacity`. Kept words
