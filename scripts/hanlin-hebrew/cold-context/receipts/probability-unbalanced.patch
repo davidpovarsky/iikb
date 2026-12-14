@@ -1,0 +1,121 @@
+diff --git a/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift b/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift
+index 2535bc72..df26f4d4 100644
+--- a/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift
++++ b/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift
+@@ -4,10 +4,12 @@ public protocol HebrewContextSupplement: Sendable {
+     func lift(context: String, word: String) -> Double
+     /// Bounded direct continuation proposals from the same trained model.
+     func continuations(context: String, limit: Int) -> [String]
++    func probability(context: String, word: String) -> Double?
+ }
+ 
+ extension HebrewContextSupplement {
+     public func continuations(context: String, limit: Int) -> [String] { [] }
++    public func probability(context: String, word: String) -> Double? { nil }
+ }
+ 
+ public protocol HebrewSpellingSupplement: Sendable {
+diff --git a/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift b/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift
+index 858641af..9366be5e 100644
+--- a/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift
++++ b/Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift
+@@ -160,8 +160,23 @@ extension Corrector {
+                 let prior = 0.72 * neural + 0.28 * lexical
+                 let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
+                 let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
+-                let probability = (1 - personalMass) * fromCurated + personal[word, default: 0]
++                let native: Double?
++                if includeSingleObservations && self.hebrewPredictionMode == .modern,
++                    self.hebrewFusionPolicy == .calibrated, personalMass == 0, let key = keys.last
++                {
++                    native = self.hebrewContextSupplement?.probability(context: key, word: word)
++                } else {
++                    native = nil
++                }
++                let contextual: Double
++                if let native, native.isFinite, (0...1).contains(native) {
++                    contextual = 0.5 * fromCurated + 0.5 * native
++                } else {
++                    contextual = fromCurated
++                }
++                let probability = (1 - personalMass) * contextual + personal[word, default: 0]
+                 let base = Math.log(max(1e-20, probability))
++                if let native, native.isFinite, (0...1).contains(native) { return base }
+                 // Only contextual evidence above the model's unigram prior can adjust the rank.
+                 // Personal typing history retains precedence; no added automatic edit authority.
+                 guard let key = keys.last, let supplement = self.hebrewContextSupplement,
+diff --git a/Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift b/Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift
+index 094ac6cd..47ad0020 100644
+--- a/Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift
++++ b/Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift
+@@ -18,6 +18,15 @@ nonisolated public final class KenLMHebrew: HebrewContextSupplement, @unchecked
+         guard limit > 0, context.utf8.count <= 512 else { return [] }
+         return Array((proposalIndex?.predictions(for: context) ?? []).prefix(min(12, limit)))
+     }
++    public func probability(context: String, word: String) -> Double? {
++        guard !context.isEmpty, context.utf8.count <= 512, word.utf8.count <= 192,
++            !context.utf8.contains(0), !word.utf8.contains(0)
++        else { return nil }
++        let value = context.withCString { context in
++            word.withCString { word in niv_kenlm_probability(handle, context, word) }
++        }
++        return value.isFinite && (0...1).contains(value) ? value : nil
++    }
+     deinit { niv_kenlm_close(handle) }
+     public var order: Int { Int(niv_kenlm_order(handle)) }
+ 
+diff --git a/Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp b/Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp
+index d38fae48..68e8156c 100644
+--- a/Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp
++++ b/Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp
+@@ -50,3 +50,38 @@ double niv_kenlm_boost(const NivKenLM *handle, const char *context, const char *
+         return std::isfinite(lift)?std::max(0.,std::min(6.,lift)):0.;
+     } catch (...) { return 0; }
+ }
++
++double niv_kenlm_probability(const NivKenLM *handle, const char *context, const char *word) {
++    if (!handle || !context || !word || std::strlen(context)>512 || std::strlen(word)>192) return NAN;
++    try {
++        const auto &model = handle->model;
++        const auto &vocab = model.GetVocabulary();
++        const auto target = vocab.Index(word);
++        if (!target) return NAN;
++        std::istringstream stream(context);
++        std::vector<std::string> tokens;
++        for (std::string token; stream>>token;) tokens.push_back(token);
++        if (tokens.empty() || tokens.size()>4) return NAN;
++        lm::ngram::State state(model.NullContextState()), out;
++        bool knownContext = false;
++        for (const auto &token : tokens) {
++            if (token == "<s>") {
++                state = model.BeginSentenceState();
++                knownContext = true;
++                continue;
++            }
++            const auto id = vocab.Index(token);
++            if (!id) {
++                state = model.NullContextState();
++                knownContext = false;
++                continue;
++            }
++            model.Score(state, id, out);
++            state = out;
++            knownContext = true;
++        }
++        if (!knownContext) return NAN;
++        const double probability = std::pow(10.0, model.FullScore(state, target, out).prob);
++        return std::isfinite(probability) ? std::max(0., std::min(1., probability)) : NAN;
++    } catch (...) { return NAN; }
++}
+diff --git a/Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h b/Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h
+index 4a903330..684ee34a 100644
+--- a/Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h
++++ b/Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h
+@@ -9,6 +9,7 @@ void niv_kenlm_close(NivKenLM *model);
+ int niv_kenlm_order(const NivKenLM *model);
+ /* Returns natural-log contextual boost relative to unigram, or 0 for OOV/no usable context. */
+ double niv_kenlm_boost(const NivKenLM *model, const char *context, const char *word);
++double niv_kenlm_probability(const NivKenLM *model, const char *context, const char *word);
+ #ifdef __cplusplus
+ }
+ #endif

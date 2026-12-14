@@ -1,0 +1,84 @@
+[
+  {
+    "domain": "learning",
+    "mode": "modern",
+    "total": 12,
+    "cold_before": 0,
+    "cold_after": 0,
+    "warm_before": 12,
+    "warm_after": 12,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0
+  },
+  {
+    "domain": "modern",
+    "mode": "modern",
+    "total": 70,
+    "cold_before": 5,
+    "cold_after": 6,
+    "warm_before": 70,
+    "warm_after": 70,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0
+  },
+  {
+    "domain": "learning",
+    "mode": "mixed",
+    "total": 12,
+    "cold_before": 0,
+    "cold_after": 0,
+    "warm_before": 11,
+    "warm_after": 11,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0,
+    "exactly_equal": true
+  },
+  {
+    "domain": "modern",
+    "mode": "mixed",
+    "total": 70,
+    "cold_before": 7,
+    "cold_after": 7,
+    "warm_before": 49,
+    "warm_after": 49,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0,
+    "exactly_equal": true
+  },
+  {
+    "domain": "torah",
+    "mode": "mixed",
+    "total": 35,
+    "cold_before": 6,
+    "cold_after": 6,
+    "warm_before": 27,
+    "warm_after": 27,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0,
+    "exactly_equal": true
+  },
+  {
+    "domain": "learning",
+    "mode": "sacred",
+    "total": 12,
+    "cold_before": 0,
+    "cold_after": 0,
+    "warm_before": 12,
+    "warm_after": 12,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0,
+    "exactly_equal": true
+  },
+  {
+    "domain": "torah",
+    "mode": "sacred",
+    "total": 35,
+    "cold_before": 5,
+    "cold_after": 5,
+    "warm_before": 35,
+    "warm_after": 35,
+    "automatic_changes": 0,
+    "prefix_weak_learning": 0,
+    "exactly_equal": true
+  }
+]

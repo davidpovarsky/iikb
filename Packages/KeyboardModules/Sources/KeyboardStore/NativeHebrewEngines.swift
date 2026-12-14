@@ -18,6 +18,15 @@ nonisolated public final class KenLMHebrew: HebrewContextSupplement, @unchecked 
         guard limit > 0, context.utf8.count <= 512 else { return [] }
         return Array((proposalIndex?.predictions(for: context) ?? []).prefix(min(12, limit)))
     }
+    public func probability(context: String, word: String) -> Double? {
+        guard !context.isEmpty, context.utf8.count <= 512, word.utf8.count <= 192,
+            !context.utf8.contains(0), !word.utf8.contains(0)
+        else { return nil }
+        let value = context.withCString { context in
+            word.withCString { word in niv_kenlm_probability(handle, context, word) }
+        }
+        return value.isFinite && (0...1).contains(value) ? value : nil
+    }
     deinit { niv_kenlm_close(handle) }
     public var order: Int { Int(niv_kenlm_order(handle)) }
 

@@ -1,0 +1,49 @@
+{
+  "source": "926e02135e2255ac704b07f4f3036c3f736e12e6",
+  "fixture_hashes": {
+    "continuous-development-modern-v1.json": "28075016aef81f2c68ef193eef16656fb38ab892dd19a4a9f9ba0b31f9c2721f",
+    "continuous-development-mixed-v1.json": "926be294f31dd31c76e76b3d59086bd28e6f4166cb66098c907c820a9512c74e",
+    "continuous-development-torah-v1.json": "a5b489f3ab9429c05d9265cb5bc7aa3f98dd20c5abeb6288c4a5014196481c32"
+  },
+  "results": [
+    {
+      "command": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "2",
+        "--filter",
+        "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests|HebrewMemoryQuoteCompatibilityTests"
+      ],
+      "exit_code": 0,
+      "seconds": 117.91393183400001
+    },
+    {
+      "command": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "2",
+        "--product",
+        "ContextDevelopment"
+      ],
+      "exit_code": 0,
+      "seconds": 54.412882582999984
+    },
+    {
+      "command": "ContextDevelopment",
+      "exit_code": 0
+    }
+  ],
+  "finished": "2026-12-14T16:38:21.473852+00:00",
+  "source_kind": "tracked git archive, no private inputs",
+  "tools": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0\n"
+}

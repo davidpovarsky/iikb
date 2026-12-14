@@ -160,8 +160,23 @@ extension Corrector {
                 let prior = 0.72 * neural + 0.28 * lexical
                 let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
                 let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
-                let probability = (1 - personalMass) * fromCurated + personal[word, default: 0]
+                let native: Double?
+                if includeSingleObservations && self.hebrewPredictionMode == .modern,
+                    self.hebrewFusionPolicy == .calibrated, personalMass == 0, let key = keys.last
+                {
+                    native = self.hebrewContextSupplement?.probability(context: key, word: word)
+                } else {
+                    native = nil
+                }
+                let contextual: Double
+                if let native, native.isFinite, (0...1).contains(native) {
+                    contextual = 0.5 * fromCurated + 0.5 * native
+                } else {
+                    contextual = fromCurated
+                }
+                let probability = (1 - personalMass) * contextual + personal[word, default: 0]
                 let base = Math.log(max(1e-20, probability))
+                if let native, native.isFinite, (0...1).contains(native) { return base }
                 // Only contextual evidence above the model's unigram prior can adjust the rank.
                 // Personal typing history retains precedence; no added automatic edit authority.
                 guard let key = keys.last, let supplement = self.hebrewContextSupplement,

@@ -4,10 +4,13 @@ public protocol HebrewContextSupplement: Sendable {
     func lift(context: String, word: String) -> Double
     /// Bounded direct continuation proposals from the same trained model.
     func continuations(context: String, limit: Int) -> [String]
+    /// Conditional mass, including zero for an OOV word; nil when context scoring is unavailable.
+    func probability(context: String, word: String) -> Double?
 }
 
 extension HebrewContextSupplement {
     public func continuations(context: String, limit: Int) -> [String] { [] }
+    public func probability(context: String, word: String) -> Double? { nil }
 }
 
 public protocol HebrewSpellingSupplement: Sendable {

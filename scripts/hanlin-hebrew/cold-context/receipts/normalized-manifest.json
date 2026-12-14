@@ -1,0 +1,37 @@
+{
+  "base": "926e02135e2255ac704b07f4f3036c3f736e12e6",
+  "patch_sha256": "91f16772d237fbb9c9e8fb1e60a0b2f6097ff1b4cbed9b5bb00c6879073f3f5c",
+  "source_hashes": {
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift": "be3cff2e261e4b25d8a98bfaa2e3b26d61652e328981e63474f30a5efc3b4364",
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift": "956cf4f83e4895da279516da824f489c86aaf2db0b230fdf1fafdd60ae514318",
+    "Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift": "f3612f77e8a3e057975de4da8a49c2c1cd88de5cd876c48634c1cd621bdc7ffb",
+    "Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp": "fb347927ea0bc8600ba9824c2245113e5603674bfbe26bbb3c7da90fac2332ee",
+    "Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h": "cf5e74fa43e8715b428f81e1b9cbecc15814fa849a2ef7669ed8ded7f8972ba7",
+    "scripts/hanlin-hebrew/cold-context/native-tests.swift": "beb25702cf924136c799589465a3d4815c8d1fbc953d4d936ccac676e5eff290"
+  },
+  "results": [
+    {
+      "command": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "2",
+        "--filter",
+        "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests|HebrewMemoryQuoteCompatibilityTests|HebrewContextProbabilityTests"
+      ],
+      "exit": 0,
+      "seconds": 103.78034795900001
+    },
+    {
+      "command": "ContextDevelopment",
+      "exit": 0
+    }
+  ],
+  "format_exit": 1,
+  "binary_sha256": "01517012044f59b1152bdf0a8f227dd305014b1cc53c127c966ec5729b820724",
+  "finished": "2026-12-14T16:55:48.934518+00:00"
+}
