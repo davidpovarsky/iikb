@@ -12,11 +12,28 @@ enum Words {
             || character == "״"
     }
 
+    private static func isHebrewLetter(_ character: Character?) -> Bool {
+        guard let scalar = character?.unicodeScalars.first else { return false }
+        return (0x05D0...0x05EA).contains(scalar.value)
+    }
+
+    private static func isHebrewQuote(_ character: Character, before left: Character?, after right: Character?) -> Bool
+    {
+        switch character {
+        case "\"", "“", "”": isHebrewLetter(left) && isHebrewLetter(right)
+        default: false
+        }
+    }
+
     static func ranges(in characters: [Character]) -> [Range<Int>] {
         var words: [Range<Int>] = []
         var start: Int?
         for (at, character) in characters.enumerated() {
-            if isWordCharacter(character) {
+            if isWordCharacter(character)
+                || isHebrewQuote(
+                    character, before: at > 0 ? characters[at - 1] : nil,
+                    after: at + 1 < characters.count ? characters[at + 1] : nil)
+            {
                 if start == nil { start = at }
             } else if let begun = start {
                 words.append(begun..<at)
@@ -39,7 +56,19 @@ enum Words {
     }
 
     static func current(in text: String) -> Substring {
-        let start = text.lastIndex { !isWordCharacter($0) }.map(text.index(after:)) ?? text.startIndex
+        var start = text.endIndex
+        while start > text.startIndex {
+            let at = text.index(before: start)
+            let character = text[at]
+            guard
+                isWordCharacter(character)
+                    || isHebrewQuote(
+                        character,
+                        before: at > text.startIndex ? text[text.index(before: at)] : nil,
+                        after: start < text.endIndex ? text[start] : nil)
+            else { break }
+            start = at
+        }
         return text[start...].drop { apostrophes.contains($0) }
     }
 
