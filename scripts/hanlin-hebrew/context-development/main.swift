@@ -55,6 +55,9 @@ for mode in HebrewPredictionMode.allCases {
         var prefixLeaks = 0
         var autoChanges = 0
         var sourcePresence: [String: Int] = [:]
+        var kenLMExpected = 0
+        var kenLMMissing = 0
+        var interleavingWitness: [String: Any] = [:]
         var diagnostics: [[String: Any]] = []
         for row in rows {
             let c = Corrector(source: lex, network: net, contextCandidates: contexts, corpusContext: corpus,
@@ -64,6 +67,36 @@ for mode in HebrewPredictionMode.allCases {
             let p = Words.context(before: row.context[row.context.endIndex...], in: row.context)
             let baseline = c.predictions(after: p.previous, earlier: p.earlier, context: row.context).map(\.text)
             let evidence = c.hebrewPrefixEvidence(prefix: "", previous: p.previous, earlier: p.earlier, context: row.context)
+            var expectedKenLM: Set<String> = []
+            for key in c.hebrewKeys(previous: p.previous, earlier: p.earlier, context: row.context) {
+                for raw in lm.continuations(context: key, limit: mode == .mixed ? 24 : 12) {
+                    let proposal = CorpusContextIndex.normalized(raw)
+                    if Corrector.isHebrewWord(proposal), proposal.count <= 48, lex.isWord(proposal),
+                        mode == .mixed || domainLexicon?.isWord(proposal) == true {
+                        expectedKenLM.insert(proposal)
+                    }
+                }
+            }
+            if mode == .mixed && interleavingWitness.isEmpty {
+                for key in c.hebrewKeys(previous: p.previous, earlier: p.earlier, context: row.context) {
+                    let a = modernLM.continuations(context: key, limit: 12)
+                    let b = sacredLM.continuations(context: key, limit: 12)
+                    let modernTail = Set(a.dropFirst(6)).subtracting(b).filter { lex.isWord($0) }
+                    let sacredTail = Set(b.dropFirst(6)).subtracting(a).filter { lex.isWord($0) }
+                    if a.count == 12 && b.count == 12 && !modernTail.isEmpty && !sacredTail.isEmpty {
+                        let full = lm.continuations(context: key, limit: 24)
+                        precondition(Set(full) == Set(a).union(b))
+                        precondition(full.count > 12)
+                        interleavingWitness = ["context": key, "modern": a, "sacred": b,
+                            "modern_tail": modernTail.sorted(), "sacred_tail": sacredTail.sorted(),
+                            "full": full, "truncated": lm.continuations(context: key, limit: 12)]
+                        break
+                    }
+                }
+            }
+            let collectedKenLM = Set(evidence.filter { $0.sources[.kenLM] != nil }.map(\.word))
+            kenLMExpected += expectedKenLM.count
+            kenLMMissing += expectedKenLM.subtracting(collectedKenLM).count
             if baseline.contains(row.target) { cold += 1 }
             if !(domainLexicon ?? lex).isWord(row.target) { missing += 1 }
             if let target = evidence.first(where: { $0.word == row.target }) {
@@ -87,8 +120,9 @@ for mode in HebrewPredictionMode.allCases {
         }
         results.append(["domain": domain, "mode": mode.rawValue, "total": rows.count, "cold3": cold,
             "after_one3": once, "after_two3": twice, "domain_oov": missing, "cold_candidate_coverage": eligible,
-            "sources": sourcePresence, "prefix_weak_learning": prefixLeaks, "automatic_changes": autoChanges,
-            "diagnostics": diagnostics])
+            "sources": sourcePresence, "kenlm_expected": kenLMExpected, "kenlm_missing": kenLMMissing,
+            "prefix_weak_learning": prefixLeaks, "automatic_changes": autoChanges,
+            "interleaving_witness": interleavingWitness, "diagnostics": diagnostics])
     }
 }
 print(String(decoding: try JSONSerialization.data(withJSONObject: results, options: [.sortedKeys]), as: UTF8.self))

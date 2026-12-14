@@ -6,10 +6,12 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
-BASE = "773acd47778b6160740a40f121fb604ee56dd57c"
+POOL = "--pool" in sys.argv
+BASE = "eaa635a1db44e63e44f2b6e88b19accd51c8251f" if POOL else "773acd47778b6160740a40f121fb604ee56dd57c"
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "build/niv-context-development"
+OUT = ROOT / ("build/niv-context-development-pool" if POOL else "build/niv-context-development")
 CORE = "Packages/KeyboardModules/Sources/KeyboardCore"
 RESOURCES = ROOT / "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages"
 HERE = Path(__file__).resolve().parent
@@ -87,6 +89,7 @@ def main():
                     "he-symspell.nss","he-mixed-expanded.lexicon","he-modern-expanded.lexicon","he-sacred-expanded.lexicon",
                     "he-dicta-valid.words","he-network-v3.network","he-context-v3.contexts","he-context-expanded.contexts","he.contexts","he-context.txt"]}}
     (OUT / "results/manifest.json").write_text(json.dumps(manifest, indent=2))
+    paired = {}
     for side in ["baseline", "candidate"]:
         pkg = OUT / side
         (pkg / "Sources/KeyboardCore").mkdir(parents=True)
@@ -113,19 +116,41 @@ def main():
         command = ["swift", "test", "-c", "release", "-Xswiftc", "-enable-testing", "--jobs", "2"]
         if side == "baseline":
             command += ["--filter", "HebrewSingleObservationNextTests"]
-        tested = run(command, cwd=pkg, log=side + ".tests.log", allowed=side == "baseline")
-        if side == "baseline":
-            combined = tested.stdout + tested.stderr
-            if tested.returncode == 0 or "nextWordLearnsOneActualObservationWithoutExplicitKeep" not in combined or "error:" in combined:
-                raise RuntimeError("The baseline must fail the new behavioral test, not compilation.")
-        print(side, "test_exit", tested.returncode, flush=True)
+        if not POOL or side == "candidate":
+            if POOL:
+                command += ["--filter", "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests"]
+            tested = run(command, cwd=pkg, log=side + ".tests.log", allowed=side == "baseline")
+            if side == "baseline":
+                combined = tested.stdout + tested.stderr
+                if tested.returncode == 0 or "nextWordLearnsOneActualObservationWithoutExplicitKeep" not in combined or "error:" in combined:
+                    raise RuntimeError("The baseline must fail the new behavioral test, not compilation.")
+            print(side, "test_exit", tested.returncode, flush=True)
         run(["swift", "build", "-c", "release", "-Xswiftc", "-enable-testing", "--jobs", "2", "--product", "ContextDevelopment"],
             cwd=pkg, log=side + ".build.log")
         binary = Path(run(["swift","build","-c","release","--show-bin-path"], cwd=pkg).stdout.strip()) / "ContextDevelopment"
         measured = run([str(binary), str(RESOURCES), str(samples)], cwd=pkg, log=side + ".development.log")
         rows = json.loads(measured.stdout)
+        paired[side] = rows
         (OUT / "results" / (side + ".json")).write_text(json.dumps(rows, ensure_ascii=False, indent=2))
         print(side, json.dumps([{k:v for k,v in row.items() if k != "diagnostics"} for row in rows], ensure_ascii=False), flush=True)
+    if POOL:
+        expected_missing = sum(row["kenlm_missing"] for row in paired["baseline"] if row["mode"] == "mixed")
+        actual_missing = sum(row["kenlm_missing"] for row in paired["candidate"] if row["mode"] == "mixed")
+        if expected_missing == 0 or actual_missing != 0:
+            raise RuntimeError("Actual mixed KenLM streams must show baseline loss and complete candidate collection.")
+        if not any(row["interleaving_witness"] for row in paired["candidate"] if row["mode"] == "mixed"):
+            raise RuntimeError("Both actual domain streams must supply distinct eligible proposals beyond rank six.")
+        by_key = lambda rows: {(row["domain"], row["mode"]): row for row in rows}
+        old, new = by_key(paired["baseline"]), by_key(paired["candidate"])
+        regressions = []
+        strict_changed = [key for key in old if key[1] != "mixed" and old[key] != new[key]]
+        for key in old:
+            for metric in ["cold3", "after_one3", "after_two3"]:
+                if new[key][metric] < old[key][metric]:
+                    regressions.append({"row": key, "metric": metric, "baseline": old[key][metric], "candidate": new[key][metric]})
+        (OUT / "results/pool-comparison.json").write_text(json.dumps({"missing_before": expected_missing, "missing_after": actual_missing, "regressions": regressions, "strict_changed": strict_changed}, indent=2))
+        if regressions or strict_changed:
+            raise RuntimeError("Development quality regressed; retain experiment evidence, do not promote.")
     format_files = [
         "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift",
         "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift",

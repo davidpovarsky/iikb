@@ -104,7 +104,9 @@ extension Corrector {
         }
         if let provider = hebrewContextSupplement {
             for key in hebrewKeys(previous: previous, earlier: earlier, context: context).reversed() {
-                let words = provider.continuations(context: key, limit: 12)
+                // MixedKenLM interleaves two bounded twelve-word streams.
+                // Keep both streams available to the shared scorer.
+                let words = provider.continuations(context: key, limit: hebrewPredictionMode == .mixed ? 24 : 12)
                     .filter { source.isWord($0) || history.count(of: $0) > 1 }
                 collect(words, from: .kenLM)
             }
