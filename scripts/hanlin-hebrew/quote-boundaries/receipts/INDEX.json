@@ -231,6 +231,24 @@
       "sha256": "e7c11a66a7c1ae8b1c1e8e5d4b0eecd4fd728b21c102facae6377b5ebde7d94d",
       "original_bytes": 6484,
       "original_sha256": "e22b76709e7037d9b1c4e6b47682d08a914c650f7a3ae38eff84a9d4b881a5cb"
+    },
+    "gcp-candidate-ci-status-final.json.gz": {
+      "bytes": 706,
+      "sha256": "821a7e522d86b66c42cb7ceda6f493a5d5b1872997e87bccd93c34a52b2c9e7d",
+      "original_bytes": 3830,
+      "original_sha256": "2584125db0ea16e477b9c14ccb2c32ea13a274408f3640b5b1595ed6cc68da46"
+    },
+    "gcp-candidate-ci-full.log.gz": {
+      "bytes": 13077,
+      "sha256": "f64a0d04c13c7f83750680e3188da11fbec425f0c5b27b639f2f315d48ededc4",
+      "original_bytes": 70622,
+      "original_sha256": "0c593df0d5de1254cfae4188dd7dcc5da34bdc7e508425d91e87ac9c95f45d2f"
+    },
+    "gcp-candidate-ci-log.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }
 }
