@@ -14,15 +14,27 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         mode == .mixed ? self : hebrewDomains?[mode.rawValue] ?? TypingMemory()
     }
 
-    mutating func recordHebrew(_ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode) {
+    mutating func recordHebrew(
+        _ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode, app: String? = nil
+    ) {
         guard mode != .mixed else { return }
         if hebrewDomains == nil { hebrewDomains = [:] }
         hebrewDomains?[mode.rawValue, default: TypingMemory()].record(word, after: previous, earlier: earlier)
+        if let app {
+            if hebrewDomains?[mode.rawValue]?.apps == nil { hebrewDomains?[mode.rawValue]?.apps = [:] }
+            hebrewDomains?[mode.rawValue]?.apps?[app, default: AppWords()].record(
+                Words.plain(word), after: previous.map(Words.plain))
+        }
     }
 
-    mutating func forgetHebrew(_ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode) {
+    mutating func forgetHebrew(
+        _ word: String, after previous: String?, earlier: String?, mode: HebrewPredictionMode, app: String? = nil
+    ) {
         guard mode != .mixed else { return }
         hebrewDomains?[mode.rawValue]?.forget(word, after: previous, earlier: earlier)
+        if let app {
+            hebrewDomains?[mode.rawValue]?.apps?[app]?.forget(Words.plain(word), after: previous.map(Words.plain))
+        }
     }
 
     static let capacity = 20_000
@@ -131,6 +143,13 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         kept.contains(Words.plain(word).lowercased())
     }
 
+    /// A global keep can predate domain memory; it applies only where the word was observed.
+    func isKept(_ word: String, including additionalKept: Set<String>) -> Bool {
+        let plain = Words.plain(word)
+        let key = plain.lowercased()
+        return kept.contains(key) || (additionalKept.contains(key) && count(of: plain) > 0)
+    }
+
     func count(of word: String) -> Int {
         counts[word, default: 0]
             + (word.first?.isLowercase == true ? counts[word.prefix(1).uppercased() + word.dropFirst(), default: 0] : 0)
@@ -143,19 +162,24 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         return (next[word, default: 0] + capitalized, next.values.reduce(0, +), next.count)
     }
 
-    func completions(for prefix: String) -> [String] {
+    func completions(for prefix: String, including additionalKept: Set<String> = []) -> [String] {
         let lower = prefix.lowercased()
         return
             counts
             .filter {
-                $0.key.count > prefix.count && $0.key.lowercased().hasPrefix(lower) && ($0.value > 1 || isKept($0.key))
+                $0.key.count > prefix.count && $0.key.lowercased().hasPrefix(lower)
+                    && ($0.value > 1 || isKept($0.key, including: additionalKept))
             }
             .sorted(by: Self.frequent)
             .map(\.key)
     }
 
     var familiar: some Sequence<String> {
-        counts.lazy.filter { $0.value > 1 || self.isKept($0.key) }.map(\.key)
+        familiar(including: [])
+    }
+
+    func familiar(including additionalKept: Set<String>) -> some Sequence<String> {
+        counts.lazy.filter { $0.value > 1 || self.isKept($0.key, including: additionalKept) }.map(\.key)
     }
 
     func predictions(after previous: String) -> [String] {

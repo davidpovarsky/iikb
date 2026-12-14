@@ -2,7 +2,15 @@ import SwiftUI
 import UIKit
 
 @main struct QAApp: App {
-    var body: some Scene { WindowGroup { TestHost().ignoresSafeArea(.keyboard, edges: .bottom) } }
+    var body: some Scene {
+        WindowGroup {
+            if ProcessInfo.processInfo.environment["NIV_AB_CONTINUOUS"] == "1" {
+                NivContinuousHost().ignoresSafeArea(.keyboard, edges: .bottom)
+            } else {
+                TestHost().ignoresSafeArea(.keyboard, edges: .bottom)
+            }
+        }
+    }
 }
 struct TestHost: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> TestController { TestController() }
