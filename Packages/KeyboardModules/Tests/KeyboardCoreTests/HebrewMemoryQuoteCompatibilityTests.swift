@@ -38,7 +38,8 @@ struct HebrewMemoryQuoteCompatibilityTests {
         #expect(next.first == canonical)
         let prefix = restored.suggestions(
             for: TypedWord("ג׳", previous: "אמר"), context: "אמר ",
-            correcting: false, applying: false, guessing: false).map(\.text)
+            correcting: false, applying: false, guessing: false
+        ).map(\.text)
         #expect(prefix.contains(canonical))
         #expect(restored.memory == loaded)
         #expect(restored.memory.counts[raw] == 3)
