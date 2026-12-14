@@ -207,7 +207,8 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         var gone: Set<String> = []
         while counts.count - gone.count > Self.capacity,
             let rarest = counts.lazy.filter({
-                !gone.contains($0.key) && $0.key != word && !kept.contains(Words.plain($0.key).lowercased())
+                !gone.contains($0.key) && $0.key != word
+                    && !Self.readingContains(Words.plain($0.key).lowercased(), in: kept)
             }).min(by: Self.rarer)
         {
             gone.insert(rarest.key)

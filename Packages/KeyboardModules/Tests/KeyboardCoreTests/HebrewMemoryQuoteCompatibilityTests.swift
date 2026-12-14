@@ -134,6 +134,27 @@ struct HebrewMemoryQuoteCompatibilityTests {
         }
     }
 
+    @Test func capacityPreservesAnExplicitlyKeptQuoteAlias() {
+        var memory = TypingMemory()
+        memory.record(raw, after: nil)
+        memory.keep(canonical)
+        for index in 0..<(TypingMemory.capacity - 1) {
+            let word = "other\(index)"
+            memory.record(word, after: nil)
+            memory.record(word, after: nil)
+        }
+        #expect(memory.counts.count == TypingMemory.capacity)
+        #expect(memory.counts[raw] == 1)
+        #expect(memory.isKept(raw))
+        memory.record("fresh", after: nil)
+        #expect(memory.counts[raw] == 1)
+        #expect(memory.counts[canonical] == nil)
+        #expect(memory.counts["fresh"] == 1)
+        #expect(memory.counts.count == TypingMemory.capacity)
+        #expect(memory.isKept(raw))
+        #expect(memory.total == memory.counts.values.reduce(0, +))
+    }
+
     @Test func appCountsUseTheSameHebrewReadingAndEnglishStaysDistinct() {
         var app = AppWords()
         app.record(raw, after: "ג'ון")
