@@ -107,5 +107,5 @@ extension Color {
 /// Puts text on the clipboard and tells VoiceOver it's there.
 func copy(_ text: String) {
     UIPasteboard.general.string = text
-    AccessibilityNotification.Announcement("Copied").post()
+    AccessibilityNotification.Announcement(String(localized: "Copied")).post()
 }
