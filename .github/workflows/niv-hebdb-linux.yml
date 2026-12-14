@@ -1,0 +1,55 @@
+name: Niv HebDB Linux harness
+on:
+  push:
+    branches: [experiment/niv-hebdb-e7c1ae98]
+    paths:
+      - .github/workflows/niv-hebdb-linux.yml
+      - scripts/hanlin-hebrew/hebdb-experiment/**
+permissions:
+  contents: read
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    container: swift:6.4.0-noble
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare original providers and frozen harness
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3 ca-certificates
+          echo "5f9f9eda2bae55e9d9dc9e0ab4e8843ec743c5039d495dcabaf39e4c2b4a21bb  scripts/hanlin-hebrew/hebdb-experiment/benchmark.swift" | sha256sum -c -
+          echo "6ff49214320ee5203b4da5148df85eac8019403979393af5a107bbf3a5a446f9  scripts/hanlin-hebrew/hebdb-experiment/recipe.json" | sha256sum -c -
+          python3 scripts/hanlin-hebrew/hebdb-experiment/prepare_native.py --repository "$GITHUB_WORKSPACE" --out "$GITHUB_WORKSPACE/build/hebdb-linux"
+          mkdir -p build/hebdb-linux/evidence
+          cp build/hebdb-linux/source-manifest.json build/hebdb-linux/evidence/source-manifest.json
+          swift --version | tee build/hebdb-linux/evidence/swift-version.txt
+      - name: Run unchanged synthetic guards
+        run: |
+          set -euo pipefail
+          cd build/hebdb-linux
+          swift test -c release -Xswiftc -enable-testing --jobs 1 2>&1 | tee evidence/tests.log
+      - name: Build paired benchmark
+        run: |
+          set -euo pipefail
+          cd build/hebdb-linux
+          swift build -c release -Xswiftc -enable-testing --jobs 1 --product ContextDevelopment 2>&1 | tee evidence/build.log
+      - name: Package exact Linux binary and runtime
+        run: |
+          set -euo pipefail
+          python3 scripts/hanlin-hebrew/hebdb-experiment/package_linux.py --package build/hebdb-linux 2>&1 | tee build/hebdb-linux/evidence/package.log
+      - name: Preserve complete build outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niv-hebdb-linux-${{ github.sha }}
+          path: build/hebdb-linux/evidence
+          if-no-files-found: warn
+          retention-days: 7
