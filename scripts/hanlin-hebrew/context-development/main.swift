@@ -37,8 +37,12 @@ var results: [[String: Any]] = []
 for mode in HebrewPredictionMode.allCases {
     let domainLexicon: Lexicon? = mode == .mixed ? nil : Lexicon(bytes: try bytes(
         "he-" + (mode == .modern ? "modern" : "sacred") + "-expanded.lexicon"))!
-    let lm: any HebrewContextSupplement = mode == .modern ? modernLM : mode == .sacred ? sacredLM :
-        MixedKenLMHebrew(modern: modernLM, sacred: sacredLM)
+    let lm: any HebrewContextSupplement
+    switch mode {
+    case .modern: lm = modernLM
+    case .sacred: lm = sacredLM
+    case .mixed: lm = MixedKenLMHebrew(modern: modernLM, sacred: sacredLM)
+    }
     for domain in Set(samples.map(\.domain)).sorted() {
         let rows = samples.filter { $0.domain == domain }
         if domain == "modern" && mode == .sacred { continue }
