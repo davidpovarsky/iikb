@@ -46,6 +46,14 @@ def main():
     if OUT.exists():
         raise RuntimeError("Preserve existing measurement; output must be new.")
     (OUT / "results").mkdir(parents=True)
+    # Existing Core tests resolve resources and architecture source relative to #filePath.
+    # Their symlinked package path resolves the repository root to ROOT/build.
+    for name in run(["git", "ls-files"]).stdout.splitlines():
+        source = ROOT / name
+        destination = OUT.parent / name
+        if source.is_file():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
     head = run(["git", "rev-parse", "HEAD"]).stdout.strip()
     print("SOURCE", head, "BASELINE", BASE, flush=True)
     print(run(["swift", "--version"]).stdout, flush=True)
@@ -86,6 +94,8 @@ def main():
         (pkg / "Vendor").mkdir()
         for name in ["NivKenLM", "NivSymSpellSwift"]:
             (pkg / "Vendor" / name).symlink_to(ROOT / "Packages/KeyboardModules/Vendor" / name, target_is_directory=True)
+        (pkg / "Sources/KeyboardEnglish").symlink_to(
+            ROOT / "Packages/KeyboardModules/Sources/KeyboardEnglish", target_is_directory=True)
         (pkg / "Sources/NivNativeAdapter").mkdir()
         shutil.copy2(ROOT / "Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift",
                      pkg / "Sources/NivNativeAdapter/NativeHebrewEngines.swift")
