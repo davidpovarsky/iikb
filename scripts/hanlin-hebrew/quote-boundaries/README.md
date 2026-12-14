@@ -20,8 +20,8 @@ The same 127-line fixture was used before and after the change.
 | Gate | Original baseline | Candidate |
 | --- | --- | --- |
 | Native macOS Core, 72 tests / 11 suites | 96 issues in five new test methods | 72 tests passed; no issues |
-| Original GitHub Core, 791 tests / 94 suites | The same 96 issues in the same five methods | Pending candidate workflow |
-| Original GitHub TypeScript gate | Passed | Pending candidate workflow |
+| Original GitHub Core, 791 tests / 94 suites | The same 96 issues in the same five methods | 791 tests passed; no issues |
+| Original GitHub TypeScript gate | Passed | Passed |
 | Native source-format check | Original source | Passed, original configuration |
 | Input integrity | 114 files, unchanged during run | Same fixture and controls; only Words.swift changed |
 
@@ -38,7 +38,10 @@ The native baseline had 3 range issues, 12 current-word issues, 45 context
 issues, 18 bar/completion issues and 18 actual-typing issues. All existing
 tests and the new outer-quote controls passed. Full CI baseline
 [49403005906](https://github.com/davidpovarsky/iikb/actions/runs/49403005906)
-completed before the candidate was pushed. Its full raw log is retained.
+completed before the candidate was pushed. Candidate
+[49405407130](https://github.com/davidpovarsky/iikb/actions/runs/49405407130)
+passed both jobs on source delivery 8db14ab5; its original Core suite passed
+791 tests in 94 suites at 22:15:03 UTC. Both full raw logs are retained.
 
 ## Native execution
 
