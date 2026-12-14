@@ -8,6 +8,7 @@ public final class Corrector {
     public let hebrewAdditionalCorpus: CorpusContextIndex?
     public let hebrewNativeSupplement: (any HebrewNativeSupplement)?
     public let hebrewContextSupplement: (any HebrewContextSupplement)?
+    public let hebrewMorphologyContext: HebrewMorphologyContext?
     public let hebrewSpellingSupplement: (any HebrewSpellingSupplement)?
     public let hebrewValidity: HebrewValidityIndex?
     public let hebrewFusionPolicy: HebrewFusionPolicy
@@ -81,6 +82,7 @@ public final class Corrector {
         hebrewNativeSupplement: (any HebrewNativeSupplement)? = nil,
         hebrewAdditionalCorpus: CorpusContextIndex? = nil,
         hebrewContextSupplement: (any HebrewContextSupplement)? = nil,
+        hebrewMorphologyContext: HebrewMorphologyContext? = nil,
         hebrewSpellingSupplement: (any HebrewSpellingSupplement)? = nil,
         hebrewPredictionMode: HebrewPredictionMode = .mixed, hebrewDomainLexicon: Lexicon? = nil,
         hebrewFusionPolicy: HebrewFusionPolicy = .calibrated, hebrewTouchRankWeight: Double = 2.0,
@@ -96,6 +98,7 @@ public final class Corrector {
         self.hebrewAdditionalCorpus = hebrewAdditionalCorpus
         self.hebrewNativeSupplement = hebrewNativeSupplement
         self.hebrewContextSupplement = hebrewContextSupplement
+        self.hebrewMorphologyContext = hebrewMorphologyContext
         self.hebrewSpellingSupplement = hebrewSpellingSupplement
         self.contextCandidates = contextCandidates
         self.source = source
@@ -126,6 +129,7 @@ public final class Corrector {
             legacyHebrewCorpus: legacyHebrewCorpus, hebrewNativeSupplement: hebrewNativeSupplement,
             hebrewAdditionalCorpus: hebrewAdditionalCorpus,
             hebrewContextSupplement: hebrewContextSupplement,
+            hebrewMorphologyContext: hebrewMorphologyContext,
             hebrewSpellingSupplement: hebrewSpellingSupplement,
             hebrewPredictionMode: hebrewPredictionMode, hebrewDomainLexicon: hebrewDomainLexicon,
             hebrewFusionPolicy: hebrewFusionPolicy, hebrewTouchRankWeight: hebrewTouchRankWeight,

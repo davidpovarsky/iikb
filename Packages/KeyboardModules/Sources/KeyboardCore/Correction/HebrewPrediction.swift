@@ -148,9 +148,20 @@ extension Corrector {
                 personal[word, default: 0] += trust * weight / Double(total)
             }
         }
+        let personalMass = min(1, personal.values.reduce(0, +))
+        var morphologyWords: [String] = []
+        if includeSingleObservations, hebrewPredictionMode == .modern,
+            hebrewFusionPolicy == .calibrated, personalMass == 0,
+            let morphology = hebrewMorphologyContext?.distribution(keys: keys), !morphology.isEmpty
+        {
+            // Exact surface evidence keeps its existing mass. The finite-verb backoff can fill
+            // only the remaining prior, in cold manual next-word predictions.
+            let residual = 1 - min(1, corpus.values.reduce(0, +))
+            morphologyWords = Array(morphology.keys)
+            for (word, mass) in morphology { corpus[word, default: 0] += residual * mass }
+        }
         let corpusMass = min(1, corpus.values.reduce(0, +))
         let curatedMass = min(1, curated.values.reduce(0, +))
-        let personalMass = min(1, personal.values.reduce(0, +))
         let candidates = Array(corpus.keys) + Array(curated.keys) + learned
         return (
             candidates,
@@ -172,7 +183,7 @@ extension Corrector {
             },
             [
                 (.corpus, originalWords), (.additionalCorpus, additionalWords),
-                (.curated, Array(curated.keys)), (.personal, learned),
+                (.morphology, morphologyWords), (.curated, Array(curated.keys)), (.personal, learned),
             ]
         )
     }

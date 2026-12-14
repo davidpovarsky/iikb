@@ -5,7 +5,7 @@ public enum HebrewFusionPolicy: Sendable {
 }
 
 public enum HebrewFusionSource: String, Hashable, Sendable {
-    case lexicon, corpus, additionalCorpus, curated, neural, personal, name
+    case lexicon, corpus, additionalCorpus, morphology, curated, neural, personal, name
     case kenLM, appleCompletion, appleSpelling, dictaValidity, symSpell, latinIME
     case touch, orthography, automatic, replacement
 }
@@ -83,7 +83,11 @@ extension Corrector {
         guard rankingAvailable, let lexicon else { return [] }
         let prefix = CorpusContextIndex.normalized(input)
         let history = memory.hebrewHistory(hebrewPredictionMode)
-        let ranking = prepared ?? hebrewScoring(previous: previous, earlier: earlier, context: context)
+        let ranking =
+            prepared
+            ?? hebrewScoring(
+                previous: previous, earlier: earlier, context: context,
+                includeSingleObservations: includeSingleObservations && prefix.isEmpty)
         var pool = HebrewFusionPool()
         func collect(_ words: [String], from source: HebrewFusionSource, validated: Bool = true) {
             for (rank, raw) in words.enumerated() {

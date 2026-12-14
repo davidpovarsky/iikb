@@ -1,0 +1,9 @@
+{
+  "lookup_implementation_sha256": "2f18b1a4d8d374d2069068f0d788cea0bd4faa24d542e89244f207eb11fd93ad",
+  "db_sha256": "375db49f7eb6a59cd3ac8f52fd82a269f3c4bf7d4ffd04faa79ae565ec38cf3a",
+  "vocabulary_sha256": "e2b386ade442e9ad5e18f8494c0477bb9e0c3e000c2261fbe38faaf6d8c174a4",
+  "dicta_revision": "070dbcf1cfaeeb65fdaef14a6694351dc7570536",
+  "dicta_license": "CC BY-NC 4.0; original notice retained at Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-LICENSE.txt",
+  "code_license": "Repository MIT for new code only; does not relicense original lookup or data",
+  "data_status": "Local research artifacts outside Git/app resources; no release or commercial clearance"
+}
