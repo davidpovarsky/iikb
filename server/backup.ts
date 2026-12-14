@@ -173,9 +173,9 @@ export const backup = (dir: string, token: string, now = () => new Date()) => {
 
     const incoming = path.join(own, "incoming", crypto.randomUUID());
 
-    await mkdir(path.dirname(incoming), { recursive: true });
-    await Bun.write(incoming, request);
     await inTurn(file, async () => {
+      await mkdir(path.dirname(incoming), { recursive: true });
+      await Bun.write(incoming, request);
       await keepReplaced({ own, name, file, incoming, now });
 
       if (await Bun.file(incoming).exists()) {
