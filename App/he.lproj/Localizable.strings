@@ -526,3 +526,6 @@
 "Niv sends what changed the next time it can." = "ניב תשלח את השינויים כשיתאפשר חיבור לשרת.";
 "Niv forgets the words it learned across apps and within each app, and where your thumbs land on each key. Your Dictionary stays." = "המקלדת תשכח את המילים ואת דפוסי המגע שלמדה בכל היישומים. המילון האישי יישמר.";
 "Niv will forget the words it learned and everything it learned about your taps." = "המילים שנלמדו וכל דפוסי ההקשות שנלמדו יימחקו.";
+
+"Device" = "מכשיר";
+"Screen" = "מסך";

@@ -141,10 +141,10 @@ struct TapsPage: View {
             }
         } label: {
             PillMenuLabel(
-                symbol: "rectangle.on.rectangle", title: named ? model.signature.map(model.title(of:)) ?? "Screen" : nil
+                symbol: "rectangle.on.rectangle", title: named ? model.signature.map(model.title(of:)) ?? String(localized: "Screen") : nil
             )
         }
-        .accessibilityLabel(model.signature.map(model.title(of:)) ?? "Screen")
+        .accessibilityLabel(model.signature.map(model.title(of:)) ?? String(localized: "Screen"))
     }
 
     private var empty: some View {
