@@ -1670,9 +1670,13 @@ open class FullKeyboardViewController: UIInputViewController {
         let style = engine.settings.dictationStyle(in: hostApp)
         let own = hostApp.map { engine.settings.appDictationStyles[$0] != nil } ?? false
         suggestionBar.update(
-            styles: hasFullAccess && hostApp != nil ? DictationStyle.allCases.map(\.title) : nil,
+            styles: hasFullAccess && hostApp != nil
+                ? DictationStyle.allCases.map { KeyboardL10n.text($0.title) } : nil,
             picked: DictationStyle.allCases.firstIndex(of: style) ?? 0,
-            reset: own ? "Use Default (\(engine.settings.dictationStyle.title))" : nil, theme: theme)
+            reset: own
+                ? String(
+                    format: KeyboardL10n.text("Use Default (%@)"),
+                    KeyboardL10n.text(engine.settings.dictationStyle.title)) : nil, theme: theme)
         guard engine.suggestionsAreStale else {
             return suggestionBar.update(
                 engine.suggestions, emoji: engine.emojiSuggestions, enabled: engine.showsSuggestions, theme: theme)

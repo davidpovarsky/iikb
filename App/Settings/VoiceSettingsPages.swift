@@ -144,7 +144,9 @@ struct WritingSettings: View {
 
     /// The default style with Text Mode's words kept from before, as Excited! with Abbreviated, which no style types.
     private var kept: String? {
-        model.settings.dictationWords.map { model.settings.dictationStyle.title + " · " + $0.title }
+        model.settings.dictationWords.map {
+            LabL10n.text(model.settings.dictationStyle.title) + " · " + LabL10n.text($0.title)
+        }
     }
 
     private func pick(_ style: DictationStyle?) {
