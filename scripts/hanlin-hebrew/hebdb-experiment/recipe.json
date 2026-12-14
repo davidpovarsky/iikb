@@ -1,0 +1,40 @@
+{
+  "schema": "niv-hebdb-candidate-recipe/1",
+  "source_recipe_sha256": "214207464caacf2ca0b5d1b540979def389e176225245401c38a1ab8bfc96efe",
+  "acquisition_index_sha256": "2eb2e2a64fcf1c7cb7bb15a1eeae52d1ba7a9e735d1d4b7a4f7d394289a02fe3",
+  "license_sha256": "f7bc0423dd6673bf0c274b622c9f80a30613257437bc541cb9cb86fd2db0c34f",
+  "input_scope": "Only the 29 pinned partial Parquet text extracts from DK/GK/OH/YO; no audio, private keyboard text or confirmation",
+  "text_field": "text",
+  "quality_score_min": 0.3,
+  "hebdb_split": "int(SHA256((source + raw.fname).encode('utf8')).hexdigest(),16)%10; buckets0/1 excluded from training; bucket1 not tokenized or evaluated",
+  "tokenizer": "Existing niv-context-v3 sequences: Hebrew letters and Hebrew quote forms; strip niqqud, preserve final letters; sentence punctuation boundaries;2..150 tokens/max32 chars. Never use normalized_text.",
+  "tatoeba_sha256": "acb7b0765d95224551c5692234dfc25de3d5fb87667d118bbf716fd438dd834f",
+  "tatoeba_split": "Original blake2b12 person=niv-context-v3, first4 bytes little-endian modulo20;0/1 excluded",
+  "hebdb_evaluation": "Bucket0 only; score>=0.3; sequences>=5 tokens; one target per sequence index4+(SHA256(caseID)% (n-4)); distinct effective last4+target; round-robin episodes in hash order, cases in hash order; at most500. Frozen before training.",
+  "decontamination": "Deduplicate normalized sequences; remove training sentences containing any selected HebDB evaluation last4+target tuple before balancing. Keep every selected evaluation case. No post-result filtering.",
+  "blend": "Equal eligible token mass from HebDB and Tatoeba, no Knesset, no repetition. Target mass=min(source token totals); deterministic SHA256(sourceTag+normalized sentence) sampling threshold2^256*target/sourceTotal. Prefer HebDB for cross-source exact duplicates.",
+  "model": {
+    "order": 5,
+    "prune": [0, 1, 2, 3, 4],
+    "sort_memory": "768M",
+    "quantization_q": 8,
+    "quantization_b": 8,
+    "trie_a": 64,
+    "proposal_top": 12
+  },
+  "runtime": "Original product scorer, lexicons, corpora and safeguards unchanged. Replace only modern KenLM model/proposal resources in the paired harness; record mixed and sacred effects.",
+  "evaluation_order": [
+    "synthetic/source guard tests",
+    "legacy development70 and Torah/learning controls",
+    "legacy public development500",
+    "new HebDB episode-separated development up to500"
+  ],
+  "qualification": "Legacy70/500 are development only with overlap audit; HebDB labels are weak ASR transcripts. No general quality/Apple/device acceptance without independent confirmation and runtime evidence.",
+  "downstream": "Derived data and full text-bearing results remain in owned research staging; no default asset or release change",
+  "limits": {
+    "ram_gib": 2,
+    "new_disk_gib": 1,
+    "per_build_command_seconds": 300
+  },
+  "frozen_at": "2026-12-14T20:36:49.124805+00:00"
+}
