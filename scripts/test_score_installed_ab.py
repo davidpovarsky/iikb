@@ -160,8 +160,10 @@ def warm_records(cold_records, fixture_bytes):
             sample["startNs"] += 10_000_000_000
             sample["endNs"] += 10_000_000_000
     header["startedEpochMs"] += 10_000
+    header["hostInstanceID"] += "-warm"
     preflight = header["preflight"]
     preflight["runID"], preflight["phase"] = run_id, "warm"
+    preflight["hostInstanceID"] = header["hostInstanceID"]
     preflight["learning"].update({"state": "warm", "previousRunID": old_run_id,
                                   "previousTerminalSHA256": hashlib.sha256(encode(cold_records[-1])).hexdigest(),
                                   "previousStatus": "complete", "previousFixtureSHA256": hashlib.sha256(fixture_bytes).hexdigest()})
@@ -475,6 +477,26 @@ class InstalledABScorerTests(unittest.TestCase):
         warm_niv[0]["preflight"]["learning"]["previousTerminalSHA256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "receipt does not bind"):
             self.score(warm_apple, warm_niv, cold_pair=(stream(self.apple), stream(self.niv)))
+
+    def test_warm_cannot_reuse_its_cold_run_identity(self):
+        for keyboard in ("apple", "niv"):
+            with self.subTest(keyboard=keyboard):
+                warm_apple, warm_niv = warm_records(self.apple, self.fixture), warm_records(self.niv, self.fixture)
+                warm, cold = (warm_apple, self.apple) if keyboard == "apple" else (warm_niv, self.niv)
+                for record in warm:
+                    record["runID"] = cold[0]["runID"]
+                warm[0]["preflight"]["runID"] = cold[0]["runID"]
+                with self.assertRaisesRegex(ValueError, "warm run requires a new run identity"):
+                    self.score(warm_apple, warm_niv, cold_pair=(stream(self.apple), stream(self.niv)))
+
+    def test_warm_cannot_reuse_its_cold_host_instance(self):
+        for keyboard in ("apple", "niv"):
+            with self.subTest(keyboard=keyboard):
+                warm_apple, warm_niv = warm_records(self.apple, self.fixture), warm_records(self.niv, self.fixture)
+                warm, cold = (warm_apple, self.apple) if keyboard == "apple" else (warm_niv, self.niv)
+                warm[0]["hostInstanceID"] = warm[0]["preflight"]["hostInstanceID"] = cold[0]["hostInstanceID"]
+                with self.assertRaisesRegex(ValueError, "warm run requires a fresh host instance"):
+                    self.score(warm_apple, warm_niv, cold_pair=(stream(self.apple), stream(self.niv)))
 
     def test_confirmation_results_do_not_echo_raw_text(self):
         fixture = manifest()
