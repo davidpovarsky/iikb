@@ -5,12 +5,14 @@ import Testing
 
 struct NivCloudResponseTests {
     private let endpoint = URL(string: "https://niv.example.test/v1/predict")!
-    private let valid = Data(#"{"model":"dictabert","eligible":true,"suggestions":[{"word":"שלום","rank":1},{"word":"שלח","rank":2}]}"#.utf8)
+    private let valid = Data(
+        #"{"model":"dictabert","eligible":true,"suggestions":[{"word":"שלום","rank":1},{"word":"שלח","rank":2}]}"#.utf8)
 
     private func decode(_ status: Int, data: Data? = nil, url: URL? = nil, prefix: String = "ש") throws
         -> NivCloudResponse
     {
-        let response = try #require(HTTPURLResponse(url: url ?? endpoint, statusCode: status, httpVersion: nil, headerFields: nil))
+        let response = try #require(
+            HTTPURLResponse(url: url ?? endpoint, statusCode: status, httpVersion: nil, headerFields: nil))
         return NivCloudResponse.decode(data ?? valid, response: response, endpoint: endpoint, prefix: prefix)
     }
 
@@ -44,7 +46,9 @@ struct NivCloudResponseTests {
     }
 
     @Test func nextWordAndPrefixKeepTheirOriginalLimits() throws {
-        let data = Data(#"{"model":"dictabert","eligible":true,"suggestions":[{"word":"שלום","rank":1},{"word":"שלח","rank":2},{"word":"שאלה","rank":3}]}"#.utf8)
+        let data = Data(
+            #"{"model":"dictabert","eligible":true,"suggestions":[{"word":"שלום","rank":1},{"word":"שלח","rank":2},{"word":"שאלה","rank":3}]}"#
+                .utf8)
         #expect(try decode(200, data: data) == .unavailable)
         #expect(try decode(200, data: data, prefix: "") == .suggestions(["שלום", "שלח", "שאלה"]))
     }

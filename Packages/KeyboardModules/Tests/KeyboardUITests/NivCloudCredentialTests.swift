@@ -9,7 +9,8 @@ struct NivCloudCredentialTests {
     }
 
     private func session(_ letter: Character) -> NivCloudSession {
-        NivCloudSession(token: String(repeating: String(letter), count: 43), expiresAt: .now.addingTimeInterval(14 * 86400))
+        NivCloudSession(
+            token: String(repeating: String(letter), count: 43), expiresAt: .now.addingTimeInterval(14 * 86400))
     }
 
     @Test func rejectedDateValidSessionIsUnavailableAcrossStoreInstances() throws {
