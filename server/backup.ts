@@ -161,11 +161,14 @@ export const backup = (dir: string, token: string, now = () => new Date()) => {
     }
 
     const file = path.join(mirror, name);
-    const modified = Number(request.headers.get("x-modified"));
+    const modifiedHeader = request.headers.get("x-modified");
+    const modified = Number(modifiedHeader);
 
     if (
       request.method !== "PUT" ||
       !file.startsWith(mirror + path.sep) ||
+      modifiedHeader === null ||
+      modifiedHeader.trim() === "" ||
       !Number.isSafeInteger(modified)
     ) {
       return status(400);

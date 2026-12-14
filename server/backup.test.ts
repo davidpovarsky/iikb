@@ -152,6 +152,34 @@ test("takes nothing without the token, outside its folder, or without a time", a
   expect(await held()).toEqual({});
 });
 
+test("a missing or blank modified time is rejected before storing a file", async () => {
+  const { dir, held } = await server();
+  const fetch = backup(dir, "secret");
+
+  const statuses = await Promise.all(
+    [null, "", " "].map(async (modified, index) => {
+      const headers = new Headers({ authorization: "Bearer secret" });
+
+      if (modified !== null) {
+        headers.set("x-modified", modified);
+      }
+
+      return (
+        await fetch(
+          new Request(`http://server/app/untimed-${index}.txt`, {
+            method: "PUT",
+            body: "synthetic",
+            headers,
+          }),
+        )
+      ).status;
+    }),
+  );
+
+  expect(statuses).toEqual([400, 400, 400]);
+  expect(await held()).toEqual({});
+});
+
 test("gives back nothing the phone or the Mac sent", async () => {
   const { send } = await server();
   await send("PUT", "/mac/typing-stats.json", "{}");
