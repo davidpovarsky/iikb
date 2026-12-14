@@ -98,10 +98,7 @@ extension Corrector {
             }
         }
         for (source, words) in ranking.sources { collect(words, from: source) }
-        // Apply the selected register before the bounded lexical collection.
-        // Other-register words must not consume the strict domain's forty slots.
-        let rankingLexicon = hebrewPredictionMode == .mixed ? lexicon : (hebrewDomainLexicon ?? lexicon)
-        collect(rankingLexicon.mostFrequent(count: 40, startingWith: prefix), from: .lexicon)
+        collect(lexicon.mostFrequent(count: 40, startingWith: prefix), from: .lexicon)
         if hebrewPredictionMode == .mixed {
             collect(expected(after: context)?.likeliest(32, startingWith: prefix) ?? [], from: .neural)
         }
