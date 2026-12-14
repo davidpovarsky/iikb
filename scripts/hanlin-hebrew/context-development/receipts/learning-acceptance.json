@@ -1,0 +1,7 @@
+{
+  "source": "60d381b1a074f2cefc4e7b33fd1e79a0b43a7c6e",
+  "compiled_tests": "eaa635a1db44e63e44f2b6e88b19accd51c8251f",
+  "test_exit": 0,
+  "scope": "4 tests in2 suites,9 parameter cases, including updated publickeep contract andsingleobservation controls",
+  "full_gate": "Previous765/90 run had4 documented old-contract failures. Updated full gate hit deadline, no complete PASS claimed."
+}

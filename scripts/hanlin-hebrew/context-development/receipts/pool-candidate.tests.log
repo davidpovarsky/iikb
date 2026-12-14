@@ -1,0 +1,178 @@
+warning: 'candidate': found 78 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/AlphabetTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/ArchitectureTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/AutocorrectTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/BarBenchTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/BarLayoutTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/ClipboardHistoryTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/CustomKeysTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationDraftTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationLanguageTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationReadingTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationStyleTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/DictationTextModeTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/EditingTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/EmojiTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/ExtensionModelTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/FieldBenchTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/FormatTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/GateTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/GeometryTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/GifSearchTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HanlinCorpusTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HanlinHebrewPunctuationTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HanlinLanguageSwitchTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HanlinNativeHebrewTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HapticFeedbackTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HebrewAppLearningTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HebrewExplicitKeepTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HebrewExtraEngineTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/HebrewPadGlyphMetricsTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/KeyboardDictationTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/LanguageTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/Languages/LEXICON-LICENSE
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/Languages/de.tsv
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/Languages/es.tsv
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/Languages/fr.tsv
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/LayoutTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/LearnedWordsTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/LineDocumentTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/LinesTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/MemoryCodingTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/NetworkTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/NivCloudPredictionTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/NivPadParityTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/OnceTypedPredictionTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/OneHandedTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/OneTimeCodeTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/PadKeyboardPresentationTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/PanelTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/PasteOfferTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/PredictionRecoveryTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/RoundnessTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SavedFormatTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SentencesTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SessionLogTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SessionReplay.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/Sessions/corrects-two-typos.json
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SeveralLanguagesTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SnippetTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SourceFeedTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SpacingTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SplitTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/StrayKeyTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SwipeTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/SwipeTypingTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TextStateStressTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TextStateTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TextToolsTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/ThemeTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TrackpadDragTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TypingDetailsTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TypingEngineTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TypingModelTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/TypingTallyTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/UndoTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/VocabularyTests.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/WordListSource.swift
+    /Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/niv-context-development/candidate/Tests/KeyboardCoreTests/swipe.reference
+Building for production...
+[Pre-planning 1 / 183]
+[Planning deferred tasks]
+[4 / 26]
+[6 / 26] KeyboardCore
+[9 / 28] NivSymSpellSwift
+[10 / 27] KeyboardCore
+[15 / 30] KeyboardCore
+[17 / 30] NivNativeAdapter
+[20 / 32] NivNativeAdapter
+[24 / 36]
+[25 / 37] ContextDevelopment-product
+[28 / 37] ContextDevelopment-product
+[28 / 37] KeyboardCoreTests-product
+[33 / 37] KeyboardCoreTests-product
+[35 / 37] KeyboardCoreTests-product
+[36 / 36] ContextDevelopment-product
+Build complete! (69,93 secs)
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite HebrewScopedKeepCompatibilityTests started.
+◇ Suite HanlinWeightedHebrewTests started.
+◇ Suite HebrewSingleObservationNextTests started.
+◇ Suite HebrewDomainTests started.
+◇ Suite HebrewUnifiedFusionTests started.
+◇ Test restoredGlobalKeepRequiresAnObservationInTheSelectedRegister(_:) started.
+◇ Test stoppingKeepRevokesPrefixAuthorityWithoutErasingObservedNextWord(_:) started.
+◇ Test duplicateAndFinalFormsAndExplicitReplacement() started.
+◇ Test nextWordLearnsOneActualObservationWithoutExplicitKeep(_:) started.
+◇ Test strictTouchModelUsesScopedLexiconAndHistory() started.
+◇ Test weakNextWordEvidenceDoesNotBecomePrefixOrOtherDomainEvidence(_:) started.
+◇ Test contextAndDomainChangeCandidateRanking() started.
+◇ Test olderCorpusContributesWithoutDisplacingLearnedWords() started.
+◇ Test appleCandidateFusionIsPrefixBoundAndManual() started.
+◇ Test learningSurvivesSnapshotAndBeatsCorpus() started.
+◇ Test appleCannotPushKnownContextOutOfTheBar() started.
+◇ Test weightedFormatAndMalformedRows() started.
+◇ Test publicCheckerQueryRespectsFieldPrivacyAndRegister() started.
+◇ Test scopeSurvivesMemoryCopyAndSerialization() started.
+◇ Test modeMigrationAndRoundtrip() started.
+◇ Test prefixesStayExactAndLiteralIsPreserved() started.
+◇ Test usesFourWordContext() started.
+◇ Test strictModeDoesNotSilentlyFallbackToMixed() started.
+◇ Test case passing 1 argument mode → .modern to stoppingKeepRevokesPrefixAuthorityWithoutErasingObservedNextWord(_:) started.
+◇ Test case passing 1 argument mode → .sacred to restoredGlobalKeepRequiresAnObservationInTheSelectedRegister(_:) started.
+◇ Test case passing 1 argument mode → .modern to restoredGlobalKeepRequiresAnObservationInTheSelectedRegister(_:) started.
+◇ Test case passing 1 argument mode → .modern to nextWordLearnsOneActualObservationWithoutExplicitKeep(_:) started.
+◇ Test case passing 1 argument mode → .sacred to stoppingKeepRevokesPrefixAuthorityWithoutErasingObservedNextWord(_:) started.
+◇ Test case passing 1 argument mode → .sacred to nextWordLearnsOneActualObservationWithoutExplicitKeep(_:) started.
+◇ Test additionalCorpusCanAddContextWithoutLeakingAcrossModes() started.
+◇ Test case passing 1 argument mode → .mixed to nextWordLearnsOneActualObservationWithoutExplicitKeep(_:) started.
+◇ Test case passing 1 argument mode → .modern to weakNextWordEvidenceDoesNotBecomePrefixOrOtherDomainEvidence(_:) started.
+◇ Test case passing 1 argument mode → .sacred to weakNextWordEvidenceDoesNotBecomePrefixOrOtherDomainEvidence(_:) started.
+◇ Test domainWeightsAndRanking() started.
+◇ Test calibrationLeavesStrictRegisterRankingUnchanged() started.
+◇ Test appleCannotLeakUnscopedCompletions() started.
+◇ Test explicitKenLMProposalParticipatesAndRespectsDomain() started.
+◇ Test productionDefaultUsesValidatedCalibration() started.
+◇ Test bothNativeProvidersContributeEvenWhenPrefixSlotsAlreadyExist() started.
+◇ Test duplicateEvidenceHasStableOrderAndBestSourceRank() started.
+◇ Test dictionaryValidityProtectsCommitButDoesNotSilenceManualAlternatives() started.
+◇ Test scopeAndPolicySurviveSnapshotsAndCorrectionsOff() started.
+◇ Test calibratedPolicyPreservesExactPrefixAndProtectedCommit() started.
+✔ Test contextAndDomainChangeCandidateRanking() passed after 0.003 seconds.
+✔ Test nextWordLearnsOneActualObservationWithoutExplicitKeep(_:) with 3 test cases passed after 0.003 seconds.
+✔ Test weakNextWordEvidenceDoesNotBecomePrefixOrOtherDomainEvidence(_:) with 2 test cases passed after 0.003 seconds.
+✔ Test restoredGlobalKeepRequiresAnObservationInTheSelectedRegister(_:) with 2 test cases passed after 0.003 seconds.
+✔ Test duplicateAndFinalFormsAndExplicitReplacement() passed after 0.003 seconds.
+✔ Test strictTouchModelUsesScopedLexiconAndHistory() passed after 0.003 seconds.
+✔ Test weightedFormatAndMalformedRows() passed after 0.003 seconds.
+✔ Test appleCandidateFusionIsPrefixBoundAndManual() passed after 0.003 seconds.
+✔ Test appleCannotPushKnownContextOutOfTheBar() passed after 0.003 seconds.
+✔ Test learningSurvivesSnapshotAndBeatsCorpus() passed after 0.003 seconds.
+✔ Test olderCorpusContributesWithoutDisplacingLearnedWords() passed after 0.003 seconds.
+✔ Test usesFourWordContext() passed after 0.003 seconds.
+✔ Test strictModeDoesNotSilentlyFallbackToMixed() passed after 0.003 seconds.
+✔ Test prefixesStayExactAndLiteralIsPreserved() passed after 0.003 seconds.
+✔ Test stoppingKeepRevokesPrefixAuthorityWithoutErasingObservedNextWord(_:) with 2 test cases passed after 0.004 seconds.
+✔ Test productionDefaultUsesValidatedCalibration() passed after 0.001 seconds.
+✔ Test appleCannotLeakUnscopedCompletions() passed after 0.001 seconds.
+✔ Test domainWeightsAndRanking() passed after 0.001 seconds.
+✔ Test scopeSurvivesMemoryCopyAndSerialization() passed after 0.004 seconds.
+✔ Test additionalCorpusCanAddContextWithoutLeakingAcrossModes() passed after 0.003 seconds.
+✔ Test duplicateEvidenceHasStableOrderAndBestSourceRank() passed after 0.001 seconds.
+✔ Test explicitKenLMProposalParticipatesAndRespectsDomain() passed after 0.001 seconds.
+✔ Suite HebrewSingleObservationNextTests passed after 0.004 seconds.
+✔ Test dictionaryValidityProtectsCommitButDoesNotSilenceManualAlternatives() passed after 0.001 seconds.
+✔ Test scopeAndPolicySurviveSnapshotsAndCorrectionsOff() passed after 0.001 seconds.
+✔ Suite HebrewScopedKeepCompatibilityTests passed after 0.004 seconds.
+✔ Suite HanlinWeightedHebrewTests passed after 0.004 seconds.
+✔ Test calibratedPolicyPreservesExactPrefixAndProtectedCommit() passed after 0.001 seconds.
+✔ Test bothNativeProvidersContributeEvenWhenPrefixSlotsAlreadyExist() passed after 0.001 seconds.
+✔ Test calibrationLeavesStrictRegisterRankingUnchanged() passed after 0.002 seconds.
+✔ Suite HebrewUnifiedFusionTests passed after 0.004 seconds.
+✔ Test modeMigrationAndRoundtrip() passed after 0.004 seconds.
+✔ Test publicCheckerQueryRespectsFieldPrivacyAndRegister() passed after 0.005 seconds.
+✔ Suite HebrewDomainTests passed after 0.005 seconds.
+✔ Test run with 29 tests in 5 suites passed after 0.005 seconds.
