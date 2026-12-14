@@ -7,18 +7,30 @@ import NivSymSpellSwift
 nonisolated public final class KenLMHebrew: HebrewContextSupplement, @unchecked Sendable {
     private let handle: OpaquePointer
     public let proposalIndex: CorpusContextIndex?
-    public init?(url: URL, proposals: CorpusContextIndex? = nil) {
+    public let coldPredictionModel: KenLMHebrew?
+    public init?(
+        url: URL, proposals: CorpusContextIndex? = nil, coldPredictionModel: KenLMHebrew? = nil
+    ) {
         guard let model = url.withUnsafeFileSystemRepresentation({ p in p.flatMap(niv_kenlm_open) })
         else { return nil }
         handle = model
         proposalIndex = proposals?.isWeighted == false ? proposals : nil
+        self.coldPredictionModel = coldPredictionModel
     }
 
     public func continuations(context: String, limit: Int) -> [String] {
         guard limit > 0, context.utf8.count <= 512 else { return [] }
         return Array((proposalIndex?.predictions(for: context) ?? []).prefix(min(12, limit)))
     }
+    public func coldContinuations(context: String, limit: Int) -> [String] {
+        guard limit > 0 else { return [] }
+        let conversation = coldPredictionModel?.continuations(context: context, limit: 12) ?? []
+        let original = continuations(context: context, limit: 12)
+        var seen: Set<String> = []
+        return Array((conversation + original).filter { seen.insert($0).inserted }.prefix(min(24, limit)))
+    }
     public func probability(context: String, word: String) -> Double? {
+        if let value = coldPredictionModel?.probability(context: context, word: word) { return value }
         guard !context.isEmpty, context.utf8.count <= 512, word.utf8.count <= 192,
             !context.utf8.contains(0), !word.utf8.contains(0)
         else { return nil }

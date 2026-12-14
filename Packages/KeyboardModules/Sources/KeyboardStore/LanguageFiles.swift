@@ -124,19 +124,25 @@ nonisolated public enum LanguageFiles {
 
     private static let modernKenLM = loadKenLM("he-modern")
     private static let sacredKenLM = loadKenLM("he-sacred")
-    private static func loadKenLM(_ name: String) -> KenLMHebrew? {
+    private static let conversationalModernKenLM: KenLMHebrew? = {
+        guard let conversation = loadKenLM("he-conversation") else { return modernKenLM }
+        return loadKenLM("he-modern", coldPredictionModel: conversation) ?? modernKenLM
+    }()
+    private static func loadKenLM(
+        _ name: String, coldPredictionModel: KenLMHebrew? = nil
+    ) -> KenLMHebrew? {
         guard let url = Bundle.module.url(forResource: name, withExtension: "klm", subdirectory: "Languages")
         else { return nil }
         let proposals = Bundle.module.url(
             forResource: name + "-kenlm", withExtension: "contexts", subdirectory: "Languages"
         )
         .flatMap { Bytes.mapped($0) }.flatMap { CorpusContextIndex(bytes: $0) }
-        return KenLMHebrew(url: url, proposals: proposals)
+        return KenLMHebrew(url: url, proposals: proposals, coldPredictionModel: coldPredictionModel)
     }
 
     public static func hebrewContextSupplement(for mode: HebrewPredictionMode) -> (any HebrewContextSupplement)? {
         switch mode {
-        case .modern: modernKenLM
+        case .modern: conversationalModernKenLM
         case .sacred: sacredKenLM
         case .mixed: MixedKenLMHebrew(modern: modernKenLM, sacred: sacredKenLM)
         }

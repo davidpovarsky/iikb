@@ -1,0 +1,640 @@
+{
+  "aggregate": {
+    "total": 70,
+    "target_with_bigram_training_support": 30,
+    "missing_pool_with_training_support": 12,
+    "missing_pool_support_rank_le24": 0
+  },
+  "diagnostics": [
+    {
+      "target": "היום",
+      "last": "<s>",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1012,
+          "count_rank": 43,
+          "types": 46369
+        }
+      ]
+    },
+    {
+      "target": "אנחנו",
+      "last": "היום",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 27,
+          "count_rank": 12,
+          "types": 1217
+        }
+      ]
+    },
+    {
+      "target": "נפגשים",
+      "last": "אנחנו",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 3,
+          "count_rank": 274,
+          "types": 1287
+        }
+      ]
+    },
+    {
+      "target": "ליד",
+      "last": "נפגשים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "התחנה",
+      "last": "ליד",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 3,
+          "count_rank": 25,
+          "types": 166
+        }
+      ]
+    },
+    {
+      "target": "אחרי",
+      "last": "התחנה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "העבודה",
+      "last": "אחרי",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 6,
+          "count_rank": 34,
+          "types": 698
+        }
+      ]
+    },
+    {
+      "target": "מחר",
+      "last": "העבודה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "נבקר",
+      "last": "מחר",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אצל",
+      "last": "נבקר",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "המשפחה",
+      "last": "אצל",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 31,
+          "types": 176
+        }
+      ]
+    },
+    {
+      "target": "ונכין",
+      "last": "המשפחה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "ארוחה",
+      "last": "ונכין",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "קטנה",
+      "last": "ארוחה",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 6,
+          "types": 15
+        }
+      ]
+    },
+    {
+      "target": "בבית",
+      "last": "קטנה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אחרי",
+      "last": "בבית",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1,
+          "count_rank": 95,
+          "types": 236
+        }
+      ]
+    },
+    {
+      "target": "הארוחה",
+      "last": "אחרי",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 14,
+          "count_rank": 10,
+          "types": 698
+        }
+      ]
+    },
+    {
+      "target": "נשלח",
+      "last": "הארוחה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "הודעה",
+      "last": "נשלח",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "לחברים",
+      "last": "הודעה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "ונשאל",
+      "last": "לחברים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "מתי",
+      "last": "ונשאל",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אפשר",
+      "last": "מתי",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1,
+          "count_rank": 129,
+          "types": 350
+        }
+      ]
+    },
+    {
+      "target": "להיפגש",
+      "last": "אפשר",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "שוב",
+      "last": "להיפגש",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 12,
+          "types": 25
+        }
+      ]
+    },
+    {
+      "target": "ליד",
+      "last": "שוב",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "התחנה",
+      "last": "ליד",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 3,
+          "count_rank": 25,
+          "types": 166
+        }
+      ]
+    },
+    {
+      "target": "בשבוע",
+      "last": "התחנה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "הבא",
+      "last": "בשבוע",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 107,
+          "count_rank": 2,
+          "types": 41
+        }
+      ]
+    },
+    {
+      "target": "כולם",
+      "last": "הבא",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "מוזמנים",
+      "last": "כולם",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1,
+          "count_rank": 367,
+          "types": 528
+        }
+      ]
+    },
+    {
+      "target": "להביא",
+      "last": "מוזמנים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "משהו",
+      "last": "להביא",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 3,
+          "count_rank": 29,
+          "types": 227
+        }
+      ]
+    },
+    {
+      "target": "טעים",
+      "last": "משהו",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1,
+          "count_rank": 284,
+          "types": 525
+        }
+      ]
+    },
+    {
+      "target": "לשולחן",
+      "last": "טעים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אחרי",
+      "last": "<s>",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 503,
+          "count_rank": 84,
+          "types": 46369
+        }
+      ]
+    },
+    {
+      "target": "התפילה",
+      "last": "אחרי",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אנחנו",
+      "last": "התפילה",
+      "in_pool": true,
+      "training_support": []
+    },
+    {
+      "target": "נפגשים",
+      "last": "אנחנו",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 3,
+          "count_rank": 274,
+          "types": 1287
+        }
+      ]
+    },
+    {
+      "target": "ליד",
+      "last": "נפגשים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "בית",
+      "last": "ליד",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 5,
+          "count_rank": 9,
+          "types": 166
+        }
+      ]
+    },
+    {
+      "target": "הכנסת",
+      "last": "בית",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 59,
+          "types": 225
+        }
+      ]
+    },
+    {
+      "target": "לשיעור",
+      "last": "הכנסת",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "קצר",
+      "last": "לשיעור",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "בערב",
+      "last": "קצר",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "נלמד",
+      "last": "בערב",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "יחד",
+      "last": "נלמד",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 2,
+          "types": 14
+        }
+      ]
+    },
+    {
+      "target": "את",
+      "last": "יחד",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 7,
+          "count_rank": 3,
+          "types": 111
+        }
+      ]
+    },
+    {
+      "target": "הפרשה",
+      "last": "את",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 14,
+          "count_rank": 530,
+          "types": 8556
+        }
+      ]
+    },
+    {
+      "target": "ואחר",
+      "last": "הפרשה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "כך",
+      "last": "ואחר",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 109,
+          "count_rank": 1,
+          "types": 9
+        }
+      ]
+    },
+    {
+      "target": "נדבר",
+      "last": "כך",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "על",
+      "last": "נדבר",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 72,
+          "count_rank": 1,
+          "types": 33
+        }
+      ]
+    },
+    {
+      "target": "התוכנית",
+      "last": "על",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 20,
+          "count_rank": 105,
+          "types": 5155
+        }
+      ]
+    },
+    {
+      "target": "למחר",
+      "last": "התוכנית",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 1,
+          "count_rank": 63,
+          "types": 92
+        }
+      ]
+    },
+    {
+      "target": "החברים",
+      "last": "למחר",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "מביאים",
+      "last": "החברים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "ספרים",
+      "last": "מביאים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "ומכינים",
+      "last": "ספרים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "מקום",
+      "last": "ומכינים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "לאורחים",
+      "last": "מקום",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "אחרי",
+      "last": "לאורחים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "השיעור",
+      "last": "אחרי",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 4,
+          "count_rank": 57,
+          "types": 698
+        }
+      ]
+    },
+    {
+      "target": "חוזרים",
+      "last": "השיעור",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "הביתה",
+      "last": "חוזרים",
+      "in_pool": true,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 3,
+          "types": 48
+        }
+      ]
+    },
+    {
+      "target": "ושולחים",
+      "last": "הביתה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "הודעה",
+      "last": "ושולחים",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "למשפחה",
+      "last": "הודעה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "לפני",
+      "last": "למשפחה",
+      "in_pool": false,
+      "training_support": []
+    },
+    {
+      "target": "שבת",
+      "last": "לפני",
+      "in_pool": false,
+      "training_support": [
+        {
+          "order": 2,
+          "count": 2,
+          "count_rank": 186,
+          "types": 676
+        }
+      ]
+    }
+  ]
+}

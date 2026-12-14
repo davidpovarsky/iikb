@@ -83,7 +83,17 @@ extension Corrector {
         guard rankingAvailable, let lexicon else { return [] }
         let prefix = CorpusContextIndex.normalized(input)
         let history = memory.hebrewHistory(hebrewPredictionMode)
-        let ranking = prepared ?? hebrewScoring(previous: previous, earlier: earlier, context: context)
+        let ranking =
+            prepared
+            ?? hebrewScoring(
+                previous: previous, earlier: earlier, context: context,
+                includeSingleObservations: includeSingleObservations && prefix.isEmpty)
+        let coldNextWord =
+            includeSingleObservations && prefix.isEmpty && hebrewPredictionMode == .modern
+            && hebrewFusionPolicy == .calibrated
+            && !TypingMemory.contexts(previous, earlier).contains {
+                history.followingCounts(after: $0).values.contains { $0 > 0 }
+            }
         var pool = HebrewFusionPool()
         func collect(_ words: [String], from source: HebrewFusionSource, validated: Bool = true) {
             for (rank, raw) in words.enumerated() {
@@ -106,8 +116,11 @@ extension Corrector {
             for key in hebrewKeys(previous: previous, earlier: earlier, context: context).reversed() {
                 // MixedKenLM interleaves two bounded twelve-word streams.
                 // Keep both streams available to the shared scorer.
-                let words = provider.continuations(context: key, limit: hebrewPredictionMode == .mixed ? 24 : 12)
-                    .filter { source.isWord($0) || history.count(of: $0) > 1 }
+                let proposed =
+                    coldNextWord
+                    ? provider.coldContinuations(context: key, limit: 24)
+                    : provider.continuations(context: key, limit: hebrewPredictionMode == .mixed ? 24 : 12)
+                let words = proposed.filter { source.isWord($0) || history.count(of: $0) > 1 }
                 collect(words, from: .kenLM)
             }
         }

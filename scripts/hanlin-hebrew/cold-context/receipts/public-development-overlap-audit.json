@@ -1,0 +1,16 @@
+{
+  "scope": "Original public development split; results were not opened before this audit; no row filtering",
+  "input_sha256": "9cbf9e7f70b8be1bdf1f19d215d2adc1ca8efb8e08b3d84520420a67fbef558f",
+  "train_sha256": "cfd597fc7a62bed11da59c17eebf27c11b1590e7cd75b4db1fc6a5820b32696a",
+  "rows": 500,
+  "distinct_queries": 494,
+  "all_cases_verified_in_original_bucket_zero": true,
+  "excluded_sentence_buckets_in_training": {
+    "0": 0,
+    "1": 0
+  },
+  "target_vocabulary_hits": 484,
+  "full_prefix_and_target_seen_in_other_training_sentence": 160,
+  "effective_last4_context_and_target_seen_in_training": 179,
+  "classification": "Public same-corpus development with observed prefix/ngram overlap; NOT independent generalization or confirmation"
+}

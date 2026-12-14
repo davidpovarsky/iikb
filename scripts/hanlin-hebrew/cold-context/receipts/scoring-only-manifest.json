@@ -1,0 +1,191 @@
+{
+  "scope": "Resource ablation only, same frozen native binary; conversational model/index absent, original resources unchanged",
+  "binary_sha256": "f38ff8103254466cc74fa52c65a4696bbd4624d8310197da5a61ad85c4cbe850",
+  "results": [
+    {
+      "input": "development.json",
+      "input_sha256": "39ce960861c09b7f663f63e956c1faa13c2a747e457ddf008ba665c136ac65d9",
+      "output_sha256": "4183827bc593836cc6bb8c08ad462731bee74bc5e0811591aa6727be9a1077b5",
+      "summary": [
+        {
+          "after_one3": 12,
+          "after_two3": 12,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 0,
+          "cold3": 0,
+          "domain": "learning",
+          "domain_oov": 12,
+          "kenlm_expected": 85,
+          "kenlm_missing": 0,
+          "mode": "modern",
+          "prefix_weak_learning": 0,
+          "sources": {},
+          "total": 12
+        },
+        {
+          "after_one3": 70,
+          "after_two3": 70,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 19,
+          "cold3": 6,
+          "domain": "modern",
+          "domain_oov": 0,
+          "kenlm_expected": 634,
+          "kenlm_missing": 0,
+          "mode": "modern",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 9,
+            "corpus": 14,
+            "kenLM": 7,
+            "lexicon": 6
+          },
+          "total": 70
+        },
+        {
+          "after_one3": 11,
+          "after_two3": 12,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 0,
+          "cold3": 0,
+          "domain": "learning",
+          "domain_oov": 12,
+          "kenlm_expected": 133,
+          "kenlm_missing": 0,
+          "mode": "mixed",
+          "prefix_weak_learning": 0,
+          "sources": {},
+          "total": 12
+        },
+        {
+          "after_one3": 49,
+          "after_two3": 70,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 22,
+          "cold3": 7,
+          "domain": "modern",
+          "domain_oov": 0,
+          "kenlm_expected": 1078,
+          "kenlm_missing": 0,
+          "mode": "mixed",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 9,
+            "corpus": 15,
+            "curated": 3,
+            "kenLM": 8,
+            "lexicon": 3,
+            "neural": 11
+          },
+          "total": 70
+        },
+        {
+          "after_one3": 27,
+          "after_two3": 35,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 12,
+          "cold3": 6,
+          "domain": "torah",
+          "domain_oov": 0,
+          "kenlm_expected": 653,
+          "kenlm_missing": 0,
+          "mode": "mixed",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 9,
+            "corpus": 11,
+            "kenLM": 9,
+            "lexicon": 7,
+            "neural": 6
+          },
+          "total": 35
+        },
+        {
+          "after_one3": 12,
+          "after_two3": 12,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 0,
+          "cold3": 0,
+          "domain": "learning",
+          "domain_oov": 12,
+          "kenlm_expected": 56,
+          "kenlm_missing": 0,
+          "mode": "sacred",
+          "prefix_weak_learning": 0,
+          "sources": {},
+          "total": 12
+        },
+        {
+          "after_one3": 35,
+          "after_two3": 35,
+          "automatic_changes": 0,
+          "cold_candidate_coverage": 10,
+          "cold3": 5,
+          "domain": "torah",
+          "domain_oov": 1,
+          "kenlm_expected": 358,
+          "kenlm_missing": 0,
+          "mode": "sacred",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 8,
+            "corpus": 6,
+            "kenLM": 7,
+            "lexicon": 6
+          },
+          "total": 35
+        }
+      ]
+    },
+    {
+      "input": "public-modern-development-500.json",
+      "input_sha256": "9cbf9e7f70b8be1bdf1f19d215d2adc1ca8efb8e08b3d84520420a67fbef558f",
+      "output_sha256": "a200141107a3b75c289c9cd7119f1224161f3a0bbca47fd6968118cda0e42a8c",
+      "summary": [
+        {
+          "after_one3": 498,
+          "after_two3": 500,
+          "automatic_changes": 1,
+          "cold_candidate_coverage": 233,
+          "cold3": 114,
+          "domain": "modern",
+          "domain_oov": 4,
+          "kenlm_expected": 5137,
+          "kenlm_missing": 0,
+          "mode": "modern",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 120,
+            "corpus": 194,
+            "kenLM": 99,
+            "lexicon": 104
+          },
+          "total": 500
+        },
+        {
+          "after_one3": 375,
+          "after_two3": 500,
+          "automatic_changes": 1,
+          "cold_candidate_coverage": 246,
+          "cold3": 117,
+          "domain": "modern",
+          "domain_oov": 3,
+          "kenlm_expected": 8399,
+          "kenlm_missing": 0,
+          "mode": "mixed",
+          "prefix_weak_learning": 0,
+          "sources": {
+            "additionalCorpus": 128,
+            "corpus": 201,
+            "curated": 15,
+            "kenLM": 106,
+            "lexicon": 104,
+            "neural": 172
+          },
+          "total": 500
+        }
+      ]
+    }
+  ],
+  "original_resources_unchanged": true
+}

@@ -1,0 +1,202 @@
+{
+  "scope": "Mac host complete replay of all development modes/cold/warm/corrections, including startup; not per-key latency, not installed iPad memory. Shared host, alternating order, one warmup pair excluded.",
+  "binary_sha256": {
+    "baseline": "495c655311be6e2c8b0772d4ef8fbb9fc6d27f4a664e8918d28ad04c224581ab",
+    "candidate": "f38ff8103254466cc74fa52c65a4696bbd4624d8310197da5a61ad85c4cbe850"
+  },
+  "input_sha256": "39ce960861c09b7f663f63e956c1faa13c2a747e457ddf008ba665c136ac65d9",
+  "measurements": [
+    {
+      "iteration": 0,
+      "name": "baseline",
+      "warmup": true,
+      "wall_ms": 2019.6479579999998,
+      "max_rss_bytes": 82919424,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 0,
+      "name": "candidate",
+      "warmup": true,
+      "wall_ms": 2077.095166,
+      "max_rss_bytes": 97189888,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 1,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 1917.3877499999996,
+      "max_rss_bytes": 97239040,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 1,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1913.8022499999997,
+      "max_rss_bytes": 82935808,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 2,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 2003.1529579999994,
+      "max_rss_bytes": 82935808,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 2,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2005.1700840000012,
+      "max_rss_bytes": 97239040,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 3,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2038.8760000000002,
+      "max_rss_bytes": 97189888,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 3,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 2012.8803340000002,
+      "max_rss_bytes": 82870272,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 4,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1982.9425829999998,
+      "max_rss_bytes": 82919424,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 4,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 1988.4959999999978,
+      "max_rss_bytes": 97222656,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 5,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2042.126458000002,
+      "max_rss_bytes": 97271808,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 5,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 2075.894124999998,
+      "max_rss_bytes": 82870272,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 6,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1962.5328750000008,
+      "max_rss_bytes": 82870272,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 6,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2067.2428750000017,
+      "max_rss_bytes": 97173504,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 7,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 1934.0602079999983,
+      "max_rss_bytes": 97271808,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 7,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1934.1476250000014,
+      "max_rss_bytes": 82886656,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 8,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 2088.427750000001,
+      "max_rss_bytes": 82886656,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 8,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2002.7817090000042,
+      "max_rss_bytes": 97206272,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 9,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 2033.4165829999974,
+      "max_rss_bytes": 97189888,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    },
+    {
+      "iteration": 9,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1999.0313329999979,
+      "max_rss_bytes": 82853888,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 10,
+      "name": "baseline",
+      "warmup": false,
+      "wall_ms": 1949.586832999998,
+      "max_rss_bytes": 82886656,
+      "output_sha256": "75b304c5aa59e03de965d7832490dfe3541e33a53d218336e2604463c67018eb"
+    },
+    {
+      "iteration": 10,
+      "name": "candidate",
+      "warmup": false,
+      "wall_ms": 1979.866874999999,
+      "max_rss_bytes": 97255424,
+      "output_sha256": "9a2f59c6969eba87eeb3555fd62d203ae4c75cdb0e50a3455504a119b220067c"
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "runs": 10,
+      "median_complete_replay_ms": 1990.9869579999988,
+      "p95_complete_replay_ms": 2088.427750000001,
+      "maximum_process_rss_bytes": 82935808,
+      "distinct_output_hashes": 1
+    },
+    "candidate": {
+      "runs": 10,
+      "median_complete_replay_ms": 2003.9758965000028,
+      "p95_complete_replay_ms": 2067.2428750000017,
+      "maximum_process_rss_bytes": 97271808,
+      "distinct_output_hashes": 1
+    }
+  }
+}

@@ -28,7 +28,9 @@ FILTER = "|".join([
 PRODUCT = [
     "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift",
     "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift",
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift",
     "Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift",
+    "Packages/KeyboardModules/Sources/KeyboardStore/LanguageFiles.swift",
     "Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp",
     "Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h",
 ]
@@ -96,7 +98,8 @@ def main():
     (package / "Tests").symlink_to(ROOT / "Packages/KeyboardModules/Tests", target_is_directory=True)
     adapter = package / "Sources/NivNativeAdapter"
     adapter.mkdir()
-    shutil.copy2(ROOT / PRODUCT[2], adapter / "NativeHebrewEngines.swift")
+    shutil.copy2(ROOT / "Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift",
+                 adapter / "NativeHebrewEngines.swift")
     executable = package / "Sources/ContextDevelopment"
     executable.mkdir()
     shutil.copy2(HERE.parent / "context-development/main.swift", executable / "main.swift")

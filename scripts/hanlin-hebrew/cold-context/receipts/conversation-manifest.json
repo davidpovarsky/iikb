@@ -1,0 +1,58 @@
+{
+  "sources": {
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift": "8c22a8dd8e80507834a94ad7adbaf40454771fbd2f2dbcbe31d2cc810d4d401e",
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift": "956cf4f83e4895da279516da824f489c86aaf2db0b230fdf1fafdd60ae514318",
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift": "38ccc4d4d055dfd0f55840790cefc62089c1fcde8d4b233fc8d8235fe8dd7866",
+    "Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift": "65d9c4c9ad6b5c981938f223640cb4cf557aacd9d96c88995557e843b83ae642",
+    "Packages/KeyboardModules/Sources/KeyboardStore/LanguageFiles.swift": "42c2fa9ec230b7615b6732952ac7c0037e0ac03548c5c9a618ae0d5a722f00ef",
+    "Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp": "fb347927ea0bc8600ba9824c2245113e5603674bfbe26bbb3c7da90fac2332ee",
+    "Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h": "cf5e74fa43e8715b428f81e1b9cbecc15814fa849a2ef7669ed8ded7f8972ba7",
+    "scripts/hanlin-hebrew/context-development/main.swift": "c5c5d4d6f6b97fc8abf44a7c7f92722c1695eaf332e7a25f0647b09916feddba",
+    "scripts/hanlin-hebrew/cold-context/native-tests.swift": "d69189df303722ee7e84de55b038b9282595a5bdad64e5d7b0872afb375345e2",
+    "scripts/hanlin-hebrew/cold-context/run.py": "f726f719621beca717801a29850aa4f7a8b93ad7f8988720a383ce1943e17bea",
+    "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-conversation.klm": "101274ed95accd38242e23abf8fbf3347ffd6ae78328403c91504e0a4d754b7f",
+    "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-conversation-kenlm.contexts": "c811719fd19800cdb73af02d5c5ee81e543dfed8c0d1571312491d7fd249e544",
+    "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-conversation-provenance.json": "3a93f283582bd2c56a1599e530e8269301ac67404eb984a2661d9e6d15c39591"
+  },
+  "commands": [
+    {
+      "command": [
+        "xcrun",
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "2",
+        "--filter",
+        "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests|HebrewMemoryQuoteCompatibilityTests|HebrewContextProbabilityTests"
+      ],
+      "label": "conversation-tests.log",
+      "exit": 0,
+      "seconds": 132.82276504200001
+    },
+    {
+      "command": [
+        "xcrun",
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "2",
+        "--product",
+        "ContextDevelopment"
+      ],
+      "label": "conversation-build.log",
+      "exit": 0,
+      "seconds": 113.07756287500001
+    }
+  ],
+  "script": "native production Core + original KenLM, development only; no held-out",
+  "binary_sha256": "f38ff8103254466cc74fa52c65a4696bbd4624d8310197da5a61ad85c4cbe850",
+  "evaluation_exit": 0
+}

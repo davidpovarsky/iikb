@@ -1,0 +1,65 @@
+{
+  "schema": "niv-conversation-kenlm-v1",
+  "recipe": "Tatoeba training once plus deterministic Knesset training sample with approximately equal token mass; no sentence repetition",
+  "recipe_frozen_before_evaluation": true,
+  "split": "Existing niv-context-v3 normalized sentence blake2b12; mod20 0 and 1 excluded; duplicates excluded across both inputs",
+  "knesset_source": "Existing frozen 1/16 training-only Knesset sample; its prior train/validation split is retained, then the v3 sentence split is also applied",
+  "balance": "blake2b8 person niv-conv-v1, unsigned little-endian threshold = 2^64 * Tatoeba-train-tokens / eligible Knesset-train-tokens",
+  "source_sha256": {
+    "tatoeba": "acb7b0765d95224551c5692234dfc25de3d5fb87667d118bbf716fd438dd834f",
+    "knesset_training": "90de0ca905e7988d653052a8bdbd19abd44f301f732ae41ed17d6f791c324b03"
+  },
+  "upstream": {
+    "repository": "https://github.com/kpu/kenlm",
+    "revision": "4cb443e60b7bf2c0ddf3c745378f76cb59e254e5"
+  },
+  "rights": {
+    "tatoeba": "Tatoeba sentence contributors; CC BY 2.0 FR; he-tatoeba-attribution.txt is retained",
+    "knesset": "Official Knesset transcription via htext-knesset-plenary daf44afc2737942acd57f77ea3299a6bc1b5e2e1; CC0-1.0",
+    "kenlm": "LGPL-2.1-or-later and existing component licenses, all existing notices retained"
+  },
+  "scope": "No private keyboard data, no DictaLM training, no development or held-out sample files opened",
+  "training": {
+    "tatoeba_rows": 191134,
+    "tatoeba_tokens": 956593,
+    "tatoeba_excluded_partitions": 21339,
+    "knesset_eligible_rows": 1058349,
+    "knesset_eligible_tokens": 3948165,
+    "knesset_sampled_rows": 256851,
+    "knesset_sampled_tokens": 958980
+  },
+  "training_sha256": "cfd597fc7a62bed11da59c17eebf27c11b1590e7cd75b4db1fc6a5820b32696a",
+  "balance_threshold": 4469424721029146732,
+  "tool_sha256": {
+    "lmplz": "28a6d3bebef642c46cfbe2ff4cf94f206aea5adc43c7a0245759bbde57968819",
+    "build_binary": "b070a7cecc69582afd934f6e5efc3cdf8b37ef9c1530c2a81551fdb86867342e"
+  },
+  "proposal_index": {
+    "source": "conversation.arpa",
+    "source_sha256": "6f8ddbbcc448031840de93e6715aa47e55794e35cf578657bd7eb501427fc604",
+    "contexts": 47141,
+    "eligible_ngrams": {
+      "2": 174676,
+      "3": 46513,
+      "4": 7573,
+      "5": 780
+    },
+    "bytes": 1743148,
+    "sha256": "c811719fd19800cdb73af02d5c5ee81e543dfed8c0d1571312491d7fd249e544",
+    "top_per_context": 12
+  },
+  "finished": "2026-12-14T17:35:34.598003+00:00",
+  "artifacts": {
+    "he-conversation.klm": {
+      "bytes": 5448091,
+      "sha256": "101274ed95accd38242e23abf8fbf3347ffd6ae78328403c91504e0a4d754b7f"
+    },
+    "he-conversation-kenlm.contexts": {
+      "bytes": 1743148,
+      "sha256": "c811719fd19800cdb73af02d5c5ee81e543dfed8c0d1571312491d7fd249e544"
+    }
+  },
+  "native_scope": "Cold, unlearned manual next-word suggestions in modern mode only. Prior models and original completion/lift routes are retained; mixed and sacred do not load the new model.",
+  "training_method": "Original lmplz 5-gram modified Kneser-Ney --prune 0 1 2 3 4; build_binary -q8 -b8 -a64 trie; native HXC1 top12 per ARPA context.",
+  "attribution_file": "he-tatoeba-attribution.txt"
+}

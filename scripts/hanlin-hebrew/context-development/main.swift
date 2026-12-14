@@ -11,6 +11,17 @@ func bytes(_ name: String) throws -> Bytes {
 let modernLM = KenLMHebrew(
     url: folder.appendingPathComponent("he-modern.klm"),
     proposals: CorpusContextIndex(bytes: try bytes("he-modern-kenlm.contexts")))!
+let conversationURL = folder.appendingPathComponent("he-conversation.klm")
+let conversationLM: KenLMHebrew? =
+    FileManager.default.fileExists(atPath: conversationURL.path)
+    ? KenLMHebrew(
+        url: conversationURL,
+        proposals: CorpusContextIndex(bytes: try bytes("he-conversation-kenlm.contexts")))
+    : nil
+let coldModernLM = KenLMHebrew(
+    url: folder.appendingPathComponent("he-modern.klm"),
+    proposals: CorpusContextIndex(bytes: try bytes("he-modern-kenlm.contexts")),
+    coldPredictionModel: conversationLM)!
 let sacredLM = KenLMHebrew(
     url: folder.appendingPathComponent("he-sacred.klm"),
     proposals: CorpusContextIndex(bytes: try bytes("he-sacred-kenlm.contexts")))!
@@ -52,7 +63,7 @@ for mode in HebrewPredictionMode.allCases {
                 "he-" + (mode == .modern ? "modern" : "sacred") + "-expanded.lexicon"))!
     let lm: any HebrewContextSupplement
     switch mode {
-    case .modern: lm = modernLM
+    case .modern: lm = coldModernLM
     case .sacred: lm = sacredLM
     case .mixed: lm = MixedKenLMHebrew(modern: modernLM, sacred: sacredLM)
     }
@@ -81,10 +92,15 @@ for mode in HebrewPredictionMode.allCases {
             let p = Words.context(before: row.context[row.context.endIndex...], in: row.context)
             let baseline = c.predictions(after: p.previous, earlier: p.earlier, context: row.context).map(\.text)
             let evidence = c.hebrewPrefixEvidence(
-                prefix: "", previous: p.previous, earlier: p.earlier, context: row.context)
+                prefix: "", previous: p.previous, earlier: p.earlier, context: row.context,
+                includeSingleObservations: true)
             var expectedKenLM: Set<String> = []
             for key in c.hebrewKeys(previous: p.previous, earlier: p.earlier, context: row.context) {
-                for raw in lm.continuations(context: key, limit: mode == .mixed ? 24 : 12) {
+                let expected =
+                    mode == .modern
+                    ? lm.coldContinuations(context: key, limit: 24)
+                    : lm.continuations(context: key, limit: mode == .mixed ? 24 : 12)
+                for raw in expected {
                     let proposal = CorpusContextIndex.normalized(raw)
                     if Corrector.isHebrewWord(proposal), proposal.count <= 48, lex.isWord(proposal),
                         mode == .mixed || domainLexicon?.isWord(proposal) == true

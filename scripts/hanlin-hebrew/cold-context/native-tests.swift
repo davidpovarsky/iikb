@@ -56,11 +56,14 @@ struct HebrewContextProbabilityTests {
         let corpus = try #require(CorpusContextIndex(bytes: try bytes("he-context-v3.contexts")))
         let extra = try #require(CorpusContextIndex(bytes: try bytes("he-context-expanded.contexts")))
         let validity = try #require(HebrewValidityIndex(bytes: try bytes("he-dicta-valid.words")))
-        let native = try model()
+        let original = try indexedModel("modern")
+        let conversation = try indexedModel("conversation")
+        let native = try indexedModel("modern", coldPredictionModel: conversation)
         func make(_ policy: HebrewFusionPolicy) -> Corrector {
             Corrector(
                 source: source, corpusContext: corpus, hebrewValidity: validity,
-                hebrewAdditionalCorpus: extra, hebrewContextSupplement: native,
+                hebrewAdditionalCorpus: extra,
+                hebrewContextSupplement: policy == .calibrated ? native : original,
                 hebrewPredictionMode: .modern, hebrewDomainLexicon: domain, hebrewFusionPolicy: policy)
         }
         for (context, target) in [("חברי ", "הכנסת"), ("אני חוזר ", "הביתה"), ("שלחתי ", "הודעה")] {
@@ -88,5 +91,46 @@ struct HebrewContextProbabilityTests {
         #expect(
             make(.calibrated).predictions(after: previous.previous, earlier: previous.earlier, context: context)
                 == make(.unified).predictions(after: previous.previous, earlier: previous.earlier, context: context))
+    }
+
+    @Test func conversationProposalsAreBoundedAndSeparateFromTyping() throws {
+        let original = try indexedModel("modern")
+        let conversation = try indexedModel("conversation")
+        let combined = try indexedModel("modern", coldPredictionModel: conversation)
+        #expect(conversation.order == 5)
+        var added = Set<String>()
+        for context in ["<s>", "אני", "אתה", "אנחנו", "אפשר", "מתי"] {
+            let prior = original.continuations(context: context, limit: 12)
+            let modern = conversation.continuations(context: context, limit: 12)
+            let cold = combined.coldContinuations(context: context, limit: 24)
+            #expect(Set(cold) == Set(prior).union(modern))
+            #expect(cold.count <= 24 && Set(cold).count == cold.count)
+            #expect(combined.continuations(context: context, limit: 12) == prior)
+            #expect(combined.coldContinuations(context: context, limit: 0).isEmpty)
+            #expect(combined.coldContinuations(context: context, limit: 3).count <= 3)
+            for word in modern {
+                #expect(
+                    combined.probability(context: context, word: word)
+                        == conversation.probability(context: context, word: word))
+                #expect(combined.lift(context: context, word: word) == original.lift(context: context, word: word))
+            }
+            added.formUnion(Set(modern).subtracting(prior))
+        }
+        // The second resource must contribute actual new native proposals, not just a new scorer.
+        #expect(!added.isEmpty)
+        #expect(combined.coldContinuations(context: String(repeating: "x", count: 513), limit: 24).isEmpty)
+    }
+
+    private func indexedModel(_ register: String, coldPredictionModel: KenLMHebrew? = nil) throws -> KenLMHebrew {
+        let directory = try #require(ProcessInfo.processInfo.environment["NIV_LANGUAGE_RESOURCES"])
+        let folder = URL(fileURLWithPath: directory)
+        let data = try NSData(
+            contentsOf: folder.appendingPathComponent("he-\(register)-kenlm.contexts"), options: .mappedIfSafe)
+        let bytes = Bytes(UnsafeRawBufferPointer(start: data.bytes, count: data.length), owner: data)
+        let proposals = try #require(CorpusContextIndex(bytes: bytes))
+        return try #require(
+            KenLMHebrew(
+                url: folder.appendingPathComponent("he-\(register).klm"),
+                proposals: proposals, coldPredictionModel: coldPredictionModel))
     }
 }
