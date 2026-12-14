@@ -31,9 +31,15 @@ let package = Package(name: "NivContextDevelopment", platforms: [.macOS(.v26)], 
 """
 
 def run(command, cwd=ROOT, log=None, allowed=False):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=1200)
+    (OUT / "results/current-phase.json").write_text(json.dumps({"command": command, "cwd": str(cwd), "log": log}))
+    print("COMMAND", " ".join(command), flush=True)
     if log:
-        (OUT / "results" / log).write_text(result.stdout + result.stderr)
+        path = OUT / "results" / log
+        with path.open("w") as output:
+            completed = subprocess.run(command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT, text=True, timeout=1200)
+        result = subprocess.CompletedProcess(command, completed.returncode, path.read_text(), "")
+    else:
+        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=1200)
     if result.returncode and not allowed:
         print((result.stdout + result.stderr)[-16000:], flush=True)
         raise RuntimeError("Command failed: " + " ".join(command))
