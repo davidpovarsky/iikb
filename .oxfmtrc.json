@@ -10,6 +10,7 @@
     "Packages/**",
     "copy/facts.json",
     "scripts/hanlin-hebrew/completion-expansion/corpus-lock.json",
+    "scripts/hanlin-hebrew/context-development/receipts/*.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tensor-receipt.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-joint.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-mlm.json",
