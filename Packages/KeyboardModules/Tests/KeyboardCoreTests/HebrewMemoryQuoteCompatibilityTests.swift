@@ -80,9 +80,13 @@ struct HebrewMemoryQuoteCompatibilityTests {
         let other = try self.corrector(mode == .modern ? .sacred : .modern)
         other.changeMemory { $0 = saved }
         #expect(!other.predictions(after: "אמר", earlier: nil, context: "אמר ").map(\.text).contains(canonical))
-        corrector.changeMemory { $0.stopKeeping(raw) }
+        corrector.changeMemory { $0.stopKeeping(canonical) }
+        #expect(!corrector.memory.isKept(raw))
         #expect(!corrector.memory.isKept(canonical))
         #expect(corrector.memory.counts == saved.counts)
+        corrector.changeMemory { $0.keep(raw) }
+        corrector.changeMemory { $0.stopKeeping(raw) }
+        #expect(!corrector.memory.isKept(canonical))
     }
 
     @Test func appCountsUseTheSameHebrewReadingAndEnglishStaysDistinct() {
@@ -102,6 +106,8 @@ struct HebrewMemoryQuoteCompatibilityTests {
         #expect(memory.count(of: "O׳Connor") == 1)
         #expect(memory.isKept("O'Connor"))
         #expect(!memory.isKept("O׳Connor"))
+        memory.stopKeeping("O׳Connor")
+        #expect(memory.isKept("O'Connor"))
         #expect(memory.counts["O'Connor"] == 1)
         #expect(memory.counts["O׳Connor"] == 1)
     }

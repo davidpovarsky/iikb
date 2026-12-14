@@ -1,12 +1,19 @@
 extension TypingMemory {
     /// Read Hebrew quote spellings through the corpus key without rewriting saved words.
     /// Latin apostrophes and every unquoted word retain their original lookup behavior.
+    private static func hasReadingQuote(_ text: String) -> Bool {
+        text.unicodeScalars.contains {
+            switch $0.value {
+            case 0x22, 0x27, 0x05F3, 0x05F4, 0x2018, 0x2019, 0x201C, 0x201D: true
+            default: false
+            }
+        }
+    }
+
     static func hebrewReadingKey(_ word: String) -> String? {
-        let scalars = word.unicodeScalars
-        guard scalars.contains(where: { (0x05D0...0x05EA).contains($0.value) }),
-            scalars.contains(where: {
-                [0x22, 0x27, 0x05F3, 0x05F4, 0x2018, 0x2019, 0x201C, 0x201D].contains($0.value)
-            }), Corrector.isHebrewWord(word)
+        guard hasReadingQuote(word),
+            word.unicodeScalars.contains(where: { (0x05D0...0x05EA).contains($0.value) }),
+            Corrector.isHebrewWord(word)
         else { return nil }
         return CorpusContextIndex.normalized(word)
     }
@@ -25,10 +32,17 @@ extension TypingMemory {
     }
 
     static func readingCounts(_ counts: [String: Int]) -> [String: Int] {
-        guard counts.keys.contains(where: { hebrewReadingKey($0) != nil }) else { return counts }
-        return counts.reduce(into: [:]) { result, item in
-            result[readingWord(item.key), default: 0] += item.value
+        let changes = counts.compactMap { item -> (String, String, Int)? in
+            guard let key = hebrewReadingKey(item.key), key != item.key else { return nil }
+            return (item.key, key, item.value)
         }
+        guard !changes.isEmpty else { return counts }
+        var result = counts
+        for (raw, key, count) in changes {
+            result[raw] = nil
+            result[key, default: 0] += count
+        }
+        return result
     }
 
     static func readingContains(_ word: String, in kept: Set<String>) -> Bool {
@@ -37,7 +51,8 @@ extension TypingMemory {
     }
 
     private static func readingContext(_ context: String) -> String {
-        context.split(separator: " ", omittingEmptySubsequences: false).map { readingWord(String($0)) }
+        guard hasReadingQuote(context) else { return context }
+        return context.split(separator: " ", omittingEmptySubsequences: false).map { readingWord(String($0)) }
             .joined(separator: " ")
     }
 

@@ -87,7 +87,11 @@ public struct TypingMemory: Codable, Hashable, Sendable {
 
     public mutating func stopKeeping(_ word: String) {
         let key = Words.plain(word).lowercased()
-        kept.remove(key)
+        if let canonical = Self.hebrewReadingKey(key) {
+            kept = Set(kept.filter { Self.readingWord($0) != canonical })
+        } else {
+            kept.remove(key)
+        }
         if let domains = hebrewDomains?.keys {
             for domain in domains { hebrewDomains?[domain]?.stopKeeping(key) }
         }
