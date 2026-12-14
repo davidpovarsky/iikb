@@ -18,64 +18,30 @@ struct ClipboardDragPreparationTests {
         let html = Data("<b>שלום</b>".utf8)
         let custom = Data([0, 255, 1, 42])
         board.setItems([[UTType.html.identifier: html, "com.example.clipboard-drag": custom]])
+        let change = board.changeCount
+        // WARNING: UIKit adds RTF, RTFD and text representations; the budget must cover every offered byte.
+        let types = try #require(board.types(forItemSet: nil)?.first)
+        var expected: [String: Data] = [:]
+        for type in types {
+            expected[type] = try #require(
+                board.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
+        }
+        #expect(expected[UTType.html.identifier] == html)
+        #expect(expected["com.example.clipboard-drag"] == custom)
+        let bytes = expected.values.reduce(0) { $0 + $1.count }
         await keep(store)
         let content = try #require(store.history.items.first?.content)
-        let bytes = html.count + custom.count
-        let change = board.changeCount
-        if case .representations(let name, _) = content {
-            do {
-                // file: synthetic fixture archive, inspected only after keep has completed
-                let encoded = try Data(contentsOf: folder.appending(path: name))
-                let stored = try PropertyListSerialization.propertyList(from: encoded, options: [], format: nil)
-                let archive = stored as? [String: Any]
-                let items = archive?["items"] as? [[String: Any]] ?? []
-                var representedBytes = 0
-                for (index, item) in items.enumerated() {
-                    for representation in item["representations"] as? [[String: Any]] ?? [] {
-                        let type = representation["type"] as? String ?? "missing-type"
-                        let value = representation["data"] as? Data
-                        representedBytes += value?.count ?? 0
-                        let prefix = value?.prefix(16).map { String(format: "%02x", $0) }.joined() ?? "missing-data"
-                        print(
-                            "NIV_BUDGET_STORED item=\(index) type=\(type) bytes=\(value?.count ?? -1) prefix=\(prefix)")
-                    }
-                    let file = item["file"] as? [String: Any]
-                    representedBytes += (file?["data"] as? Data)?.count ?? 0
-                }
-                let textBytes = (archive?["text"] as? String)?.utf8.count ?? 0
-                print(
-                    "NIV_BUDGET_ARCHIVE input=\(bytes) encoded=\(encoded.count) representations=\(representedBytes) "
-                        + "text=\(textBytes) items=\(items.count) decoded=\(archive != nil)")
-            } catch {
-                print("NIV_BUDGET_ARCHIVE_READ_FAILED \(error)")
-            }
-        } else {
-            print("NIV_BUDGET_NOT_REPRESENTATIONS \(content)")
-        }
         let original = await store.itemProviders(content)
-        let full = await store.itemProviders(content, maximumBytes: ClipboardStore.maximumRepresentationBytes)
-        print("NIV_BUDGET_PROVIDERS original=\(original.count) fullBytes=\(full?.byteCount ?? -1)")
-        for (index, provider) in original.enumerated() {
-            for type in provider.registeredTypeIdentifiers {
-                do {
-                    let value = try await data(provider, type: type)
-                    let expected: Data? =
-                        type == UTType.html.identifier ? html : type == "com.example.clipboard-drag" ? custom : nil
-                    print(
-                        "NIV_BUDGET_ORIGINAL item=\(index) type=\(type) bytes=\(value.count) "
-                            + "fixtureMatch=\(expected.map { $0 == value } as Any)")
-                } catch {
-                    print("NIV_BUDGET_ORIGINAL_READ_FAILED item=\(index) type=\(type) error=\(error)")
-                }
-            }
-        }
+        #expect(await store.itemProviders(content, maximumBytes: html.count + custom.count - 1) == nil)
         #expect(await store.itemProviders(content, maximumBytes: bytes - 1) == nil)
         let bounded = try #require(await store.itemProviders(content, maximumBytes: bytes))
         #expect(bounded.byteCount == bytes)
         #expect(bounded.providers.count == 1 && original.count == 1)
         for provider in bounded.providers + original {
+            #expect(Set(provider.registeredTypeIdentifiers) == Set(expected.keys))
             #expect(try await data(provider, type: UTType.html.identifier) == html)
             #expect(try await data(provider, type: "com.example.clipboard-drag") == custom)
+            for (type, value) in expected { #expect(try await data(provider, type: type) == value) }
         }
         #expect(board.changeCount == change)
     }
