@@ -229,9 +229,20 @@ extension TypingEngine {
 
     /// Whether a selection is short words and spaces the bar can read again, if anything is selected.
     private func isWords(_ selected: String) -> Bool {
-        selected.isEmpty
-            || selected.count <= TextState.window && selected.contains(where: Words.isWordCharacter)
-                && selected.allSatisfy { Words.isWordCharacter($0) || $0 == " " }
+        guard !selected.isEmpty else { return true }
+        guard selected.count <= TextState.window else { return false }
+        let characters = Array(selected)
+        var containsWord = false
+        for (at, character) in characters.enumerated() {
+            let inWord =
+                Words.isWordCharacter(character)
+                || Words.isHebrewQuote(
+                    character, before: at > 0 ? characters[at - 1] : text.before.last,
+                    after: at + 1 < characters.count ? characters[at + 1] : text.after?.first)
+            guard inWord || character == " " else { return false }
+            containsWord = containsWord || inWord
+        }
+        return containsWord
     }
 
     /// Whether the keyboard typed the word before the caret, or the space before it, rather than you went back there.
@@ -240,9 +251,10 @@ extension TypingEngine {
     /// The word a tap on the bar replaces: the word before the caret, then the selection and the rest of its word, or the
     /// rest of a word you went back into, but not a word the caret is in front of or you're typing a new word in front of.
     var suggested: (word: Substring, tail: String) {
-        let word = Words.current(in: text.before)
+        let after = text.after ?? ""
+        let word = Words.current(in: text.before, after: text.selected.first ?? after.first)
         guard !isTyping, !word.isEmpty || !text.selected.isEmpty else { return (word, "") }
-        return (word, text.selected + (text.after ?? "").prefix(while: Words.isWordCharacter))
+        return (word, text.selected + Words.following(in: after, after: text.selected.last ?? word.last))
     }
 
     /// Puts the caret at the end of the word the bar is for, typing the selection over itself, and returns the word.
