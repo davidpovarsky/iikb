@@ -32,6 +32,20 @@ let package = Package(name: "NivContextDevelopment", platforms: [.macOS(.v26)], 
 ], cxxLanguageStandard: .cxx17)
 """
 
+FOCUSED_TESTS = [
+    "HebrewUnifiedFusionTests.swift", "HanlinWeightedHebrewTests.swift",
+    "HebrewSingleObservationNextTests.swift", "HebrewScopedKeepCompatibilityTests.swift",
+    "HebrewDomainTests.swift", "HanlinVendorLexiconTests.swift", "TestDocument.swift",
+]
+
+def package_for_mode(focused=False):
+    if not focused:
+        return PACKAGE
+    return PACKAGE.replace(
+        '.testTarget(name: "KeyboardCoreTests", dependencies: ["KeyboardCore"])',
+        '.testTarget(name: "KeyboardCoreTests", dependencies: ["KeyboardCore"], sources: '
+        + json.dumps(FOCUSED_TESTS) + ')')
+
 def run(command, cwd=ROOT, log=None, allowed=False):
     (OUT / "results/current-phase.json").write_text(json.dumps({"command": command, "cwd": str(cwd), "log": log}))
     print("COMMAND", " ".join(command), flush=True)
@@ -112,7 +126,7 @@ def main():
         shutil.copy2(HERE / "main.swift", pkg / "Sources/ContextDevelopment/main.swift")
         (pkg / "Tests").mkdir()
         (pkg / "Tests/KeyboardCoreTests").symlink_to(ROOT / "Packages/KeyboardModules/Tests/KeyboardCoreTests", target_is_directory=True)
-        (pkg / "Package.swift").write_text(PACKAGE)
+        (pkg / "Package.swift").write_text(package_for_mode(focused=POOL))
         command = ["swift", "test", "-c", "release", "-Xswiftc", "-enable-testing", "--jobs", "2"]
         if side == "baseline":
             command += ["--filter", "HebrewSingleObservationNextTests"]
