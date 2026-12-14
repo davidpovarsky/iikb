@@ -38,10 +38,11 @@ struct HebrewMorphologyContextTests {
         mode: HebrewPredictionMode = .modern, enabled: Bool = true,
         policy: HebrewFusionPolicy = .calibrated
     ) throws -> Corrector {
-        let source = Lexicon(counts: [
+        let counts: [(word: String, count: Double)] = [
             ("בדקתי", 20.0), ("בדקנו", 20), ("תוצאה", 10), ("נתון", 12),
             ("פרט", 14), ("שלום", 100), ("כאן", 90), ("היום", 80),
-        ])
+        ]
+        let source = Lexicon(counts: counts)
         return Corrector(
             source: source, corpusContext: try index("HXC2", ["@modern\t1000\t1"]),
             hebrewMorphologyContext: enabled ? try morphology() : nil,
