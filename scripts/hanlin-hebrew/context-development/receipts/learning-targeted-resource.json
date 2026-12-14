@@ -1,0 +1,26 @@
+{
+  "owner": "Amit",
+  "pid": 49515,
+  "sha": "60d381b1a074f2cefc4e7b33fd1e79a0b43a7c6e",
+  "started": "2026-12-14T01:06:08.990099+00:00",
+  "disk_free_before": 17620049920,
+  "ram_limit": 2684354560,
+  "incremental_disk_limit": 536870912,
+  "deadline_seconds": 180,
+  "command": [
+    "python3",
+    "/Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/learning_changed_contract_60d.py"
+  ],
+  "command_sha256": "dc5df6ec5d6c3a7c693bea3a6665ed156a52221c99462becccddc948f4086435",
+  "sample_interval_seconds": 5,
+  "max_rss": 0,
+  "max_incremental_disk": 4096,
+  "state": "completed",
+  "elapsed_seconds": 0.09,
+  "rss": 0,
+  "incremental_disk": 4096,
+  "returncode": 0,
+  "reason": null,
+  "finished": "2026-12-14T01:06:14.205055+00:00",
+  "disk_free_after": 17619021824
+}

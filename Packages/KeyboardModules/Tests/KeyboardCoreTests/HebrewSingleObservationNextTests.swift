@@ -38,7 +38,8 @@ struct HebrewSingleObservationNextTests {
         #expect(c.memory.hebrewHistory(mode).count(of: newWord) == 1)
         #expect(!c.memory.isKept(newWord))
         #expect(c.predictions(after: "את", earlier: "בדקנו", context: context).contains { $0.text == newWord })
-        #expect(c.snapshot().predictions(after: "את", earlier: "בדקנו", context: context).contains { $0.text == newWord })
+        #expect(
+            c.snapshot().predictions(after: "את", earlier: "בדקנו", context: context).contains { $0.text == newWord })
         let restored = try make(mode, memory: c.memory)
         #expect(restored.predictions(after: "את", earlier: "בדקנו", context: context).contains { $0.text == newWord })
         c.forget(newWord, after: "את", earlier: "בדקנו")
@@ -49,7 +50,8 @@ struct HebrewSingleObservationNextTests {
     func weakNextWordEvidenceDoesNotBecomePrefixOrOtherDomainEvidence(_ mode: HebrewPredictionMode) throws {
         let c = try make(mode)
         c.record(newWord, after: "את", earlier: "בדקנו")
-        #expect(!c.hebrewRanked(prefix: "קוז", previous: "את", earlier: "בדקנו", context: "בדקנו את ").contains(newWord))
+        #expect(
+            !c.hebrewRanked(prefix: "קוז", previous: "את", earlier: "בדקנו", context: "בדקנו את ").contains(newWord))
         #expect(!c.hebrewRanked(previous: "את", earlier: "בדקנו", context: "בדקנו את ").contains(newWord))
         #expect(!c.predictions(after: "של", earlier: "זה", context: "זה של ").contains { $0.text == newWord })
         let other = try make(mode == .modern ? .sacred : .modern, memory: c.memory)

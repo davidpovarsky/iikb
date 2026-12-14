@@ -1,0 +1,19 @@
+{
+  "hypothesis_commit": "6ea462a71dbd8011083ed75625e6a3bb0fd16d7a",
+  "withdrawal_commit": "0938ea3be42eeb5a988278cb1b1e4d823483756c",
+  "status": "rejected by source review before native execution",
+  "reviewer": "Noa / root acceptance agent",
+  "reason": "Corrector.init already selects hebrewDomainLexicon when corpusContext.isWeighted and mode is strict; HXC2 is weighted. The proposed domain-before-quota change is redundant, so its regression would not establish a baseline defect.",
+  "removed": [
+    "redundant product selection",
+    "new domain test",
+    "domain prefix metrics",
+    "domain execution mode"
+  ],
+  "retained": "automatic_changes and prefix_weak_learning comparison guards",
+  "native_domain_jobs": 0,
+  "source": [
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift",
+    "Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift"
+  ]
+}

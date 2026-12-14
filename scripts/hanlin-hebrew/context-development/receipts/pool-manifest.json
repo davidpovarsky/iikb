@@ -1,0 +1,61 @@
+{
+  "baseline": "eaa635a1db44e63e44f2b6e88b19accd51c8251f",
+  "candidate": "ade55111daf27b87b6f8077e46b8271e48142be1",
+  "fixtures": {
+    "continuous-development-modern-v1.json": "28075016aef81f2c68ef193eef16656fb38ab892dd19a4a9f9ba0b31f9c2721f",
+    "continuous-development-mixed-v1.json": "926be294f31dd31c76e76b3d59086bd28e6f4166cb66098c907c820a9512c74e",
+    "continuous-development-torah-v1.json": "a5b489f3ab9429c05d9265cb5bc7aa3f98dd20c5abeb6288c4a5014196481c32"
+  },
+  "learning": "14635a53d661c9060ab83fab4339aec343cde343d1ca81a8a10be9750bae8295",
+  "sample_sha256": "39ce960861c09b7f663f63e956c1faa13c2a747e457ddf008ba665c136ac65d9",
+  "purpose": "development only; no held-out data",
+  "resource_sha256": {
+    "he-modern.klm": "36f05a7b422f7aa3ec4ba5811ef7ca6482bf2bc9ad2869a7c3fc72d827c24cbb",
+    "he-modern-kenlm.contexts": "29f96d6acf4c5276ddf141a8ee3a007d4d61d29f530294e13d83afa5d6ed8d77",
+    "he-context-v3.contexts": "a63240e292a78eb3ab24a702c443f43aa0ec6d33c8ac0eb82daca7127419f7d7",
+    "he-network-v3.network": "b3bd070a233e9fb46d3790ba6a046d680645a5e548d3db6bf3c27d23886e20c8",
+    "he-modern-expanded.lexicon": "c955c41b18638d6f0fab46ff00f376d91e05b7539ce98c14fa2c3fdd817c8e45",
+    "he-context-expanded.contexts": "ca159598d4cb011f81ada17dd4dde46cc9c9bc29c5d71f2a4eb01307d1867701",
+    "he-sacred-expanded.lexicon": "3c3e1b7565437ffe882bcf35b94aa14d79093bcb091645c7c855299b5e54c09d",
+    "he-mixed-expanded.lexicon": "35c74aabbd546602ff63359ca08a84be9bf6ea95166967b64dfca9555f49462c",
+    "he-symspell.nss": "f9c0f01cbc3f2cffd450402f39216b55a2c1a9587ea6a32633a743ac51f991fb",
+    "he-sacred-kenlm.contexts": "5e623b771e906f1a9e69e092106c1cf73646ed223517c346b8213877f96ece2e",
+    "he-context.txt": "6c8c88a8da723ab6e38a648c388bb96025509b1ee8be6b0c4afef93bb7004f70",
+    "he-dicta-valid.words": "2004bc1ae91e09945a98e6787e7839c582d4deab2a252fb6eaf5f9d4ed96525f",
+    "he.contexts": "a8e9f923ff8d3973f9579f3ccd5f13bea7cf31253756f79f1c75fe24a87d76dd",
+    "he-sacred.klm": "c33ddde4e39f35e402455e3d76278994ec9beb808dfd0462d8eb8e79dcb585af"
+  },
+  "harness_sha256": "4e9381717ce92076c53eb8ef91c3e9f00923893e733abd2c0ae1834fc9751494",
+  "run_kind": "sequential paired cache reuse; exact baseline Core verified before mutation",
+  "native_setup_receipt": "/Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/pool-setup.json",
+  "baseline_tests": "reuse four tests in two suites from compiled eaa, receipt ../niv-context-development/results/learning-acceptance.json",
+  "candidate_test_scope": [
+    "HebrewUnifiedFusionTests.swift",
+    "HanlinWeightedHebrewTests.swift",
+    "HebrewSingleObservationNextTests.swift",
+    "HebrewScopedKeepCompatibilityTests.swift",
+    "HebrewDomainTests.swift",
+    "HanlinVendorLexiconTests.swift",
+    "TestDocument.swift"
+  ],
+  "started": "2026-12-14T01:15:54.061527+00:00",
+  "baseline_binary_sha256": "b07919dc0606f65eec8719f08cf59f3f41326472955afaedd6c84973f83343e4",
+  "candidate_binary_sha256": "a53672305a12d66bf5ed71004241c257104418264775794cc2aa7fe11d5ffe50",
+  "finished": "2026-12-14T01:19:23.416145+00:00",
+  "validation": "focused native test suites and actual mixed provider collection contract passed; development row comparison passed",
+  "original_manifest_sha256": "3adcfc0adf890f33ae02a14bb87185d09100f81d81ea6f5025e597e5913f09c5",
+  "historical_learning_metadata": {
+    "resumed_after": "Focused test generic tuple labels fixed; prior compilation failure retained.",
+    "unchanged_package_tree": "git diff 5e671ae53a6935de900a95e43af014aee870c125 7854154f9f4843c50976035b6a10fc36c96f1a64 -- Packages: empty",
+    "unchanged_product_tree": "git diff 5e671ae53a6935de900a95e43af014aee870c125 7da89f209cb783e8626de54755b13bfd751ab29d -- Packages/KeyboardModules/Sources Packages/KeyboardModules/Vendor: empty; test constructor tuple labels are the only test change.",
+    "compiled_source": "7da89f209cb783e8626de54755b13bfd751ab29d",
+    "fixture_resume": "Exact shipped resource/source fixtures, 1541 files 236343794 bytes. Core+tests+vendor tree unchanged from compiled source. Baseline results reused unchanged.",
+    "en_lexicon_sha256": "1cc82fdb8b020aa50ee80037d47e4ad283831665a4cf8213f0f02cc2b208649d",
+    "candidate_measurement_seconds": 16.292,
+    "candidate_tests": "Full765/90 completed with four documented old-contract !next expectations. Not a full-suite PASS."
+  },
+  "clarification": "The initial manifest inherited historical learning metadata. Pool baseline Core is eaa635a1, candidate Core ade55111 (product0bb9ca11), harness ade55111. Historical compiled_source7da89 and full765 failure fields apply only to the earlier learning run, not this pool pair.",
+  "candidate_tests": "29 tests in5 suites PASS; exact log pool-candidate.tests.log",
+  "candidate_product": "0bb9ca11d1e8d76a051e5e7e03f905d7b814b8f7",
+  "job": "job_3cad08c9b26f"
+}

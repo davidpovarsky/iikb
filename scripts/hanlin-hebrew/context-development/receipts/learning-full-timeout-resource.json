@@ -1,0 +1,26 @@
+{
+  "owner": "Amit",
+  "pid": 45076,
+  "sha": "eaa635a1db44e63e44f2b6e88b19accd51c8251f",
+  "started": "2026-12-14T00:52:59.178213+00:00",
+  "disk_free_before": 19101655040,
+  "ram_limit": 2684354560,
+  "incremental_disk_limit": 536870912,
+  "deadline_seconds": 550,
+  "command": [
+    "python3",
+    "/Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/finish_learning_gate_eaa.py"
+  ],
+  "command_sha256": "9c649fa9d3c534444989c7b5f8c9380555e7fdcc67e07701f49df974e81c3655",
+  "sample_interval_seconds": 5,
+  "max_rss": 1334001664,
+  "max_incremental_disk": 524288,
+  "state": "stopped",
+  "elapsed_seconds": 578.03,
+  "rss": 32849920,
+  "incremental_disk": 524288,
+  "returncode": -15,
+  "reason": "deadline",
+  "finished": "2026-12-14T01:02:37.121736+00:00",
+  "disk_free_after": 16988356608
+}
