@@ -18,7 +18,10 @@ struct HebrewSingleObservationNextTests {
         }
         let corpus = try #require(
             CorpusContextIndex(bytes: Bytes(Array("HXC2".utf8) + u32(rows.count) + offsets.flatMap(u32) + data)))
-        let words = Lexicon(counts: [("שלום", 100.0), ("מכתב", 80.0), ("מסמך", 60.0), ("פגישה", 40.0)])
+        let counts: [(word: String, count: Double)] = [
+            ("שלום", 100), ("מכתב", 80), ("מסמך", 60), ("פגישה", 40),
+        ]
+        let words = Lexicon(counts: counts)
         let result = Corrector(
             source: words, corpusContext: corpus, hebrewPredictionMode: mode,
             hebrewDomainLexicon: mode == .mixed ? nil : words)
