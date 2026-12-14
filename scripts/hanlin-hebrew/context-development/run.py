@@ -15,7 +15,7 @@ RESOURCES = ROOT / "Packages/KeyboardModules/Sources/KeyboardStore/Resources/Lan
 HERE = Path(__file__).resolve().parent
 PACKAGE = """// swift-tools-version: 6.2
 import PackageDescription
-let package = Package(name: "NivContextDevelopment", targets: [
+let package = Package(name: "NivContextDevelopment", platforms: [.macOS(.v26)], targets: [
     .target(name: "KeyboardCore", exclude: ["AGENTS.md"]),
     .target(name: "NivKenLM", path: "Vendor/NivKenLM",
         exclude: ["LICENSE", "COPYING", "COPYING.3", "COPYING.LESSER.3", "LICENSE-double-conversion", "UPSTREAM.json", "src/util/usage.cc"],
