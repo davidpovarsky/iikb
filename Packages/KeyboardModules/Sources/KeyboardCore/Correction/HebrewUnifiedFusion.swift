@@ -72,6 +72,7 @@ extension Corrector {
     /// is not counted as independent votes for words from the same training data.
     func hebrewPrefixEvidence(
         prefix input: String, previous: String?, earlier: String?, context: String,
+        includeSingleObservations: Bool = false,
         prepared: (
             candidates: [String], score: (String) -> Double,
             sources: [(HebrewFusionSource, [String])]
@@ -87,7 +88,12 @@ extension Corrector {
         func collect(_ words: [String], from source: HebrewFusionSource, validated: Bool = true) {
             for (rank, raw) in words.enumerated() {
                 let word = CorpusContextIndex.normalized(raw)
-                guard word != prefix, word.hasPrefix(prefix), hebrewFusionEligible(word) else { continue }
+                let observedNextWord =
+                    includeSingleObservations && prefix.isEmpty && source == .personal
+                    && Self.isHebrewWord(word) && word.count <= 48 && history.count(of: word) > 0
+                guard word != prefix, word.hasPrefix(prefix),
+                    hebrewFusionEligible(word) || observedNextWord
+                else { continue }
                 pool.add(word, source: source, rank: rank, validated: validated)
             }
         }
