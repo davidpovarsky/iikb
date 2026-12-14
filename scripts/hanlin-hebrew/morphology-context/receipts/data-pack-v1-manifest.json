@@ -1,0 +1,73 @@
+{
+  "recipe": "Finite-verb v1, frozen before quality replay; no parameter sweep.",
+  "source": {
+    "train_sha256": "cfd597fc7a62bed11da59c17eebf27c11b1590e7cd75b4db1fc6a5820b32696a",
+    "mapping_sha256": "9bcba32c1ba4a832cb8af13bea6519fa12d2237906a5dfc79961627e72706b69"
+  },
+  "training": {
+    "lines": 447985,
+    "tokens": 1915573,
+    "mapped_transitions": 92783,
+    "mapped_training_types": 13641
+  },
+  "classes": {
+    "all": 19550,
+    "retained": 3090,
+    "mapped_forms": 16948
+  },
+  "contexts": {
+    "1": {
+      "observed": 6385,
+      "eligible": 3090,
+      "retained": 3090
+    },
+    "2": {
+      "observed": 36253,
+      "eligible": 4754,
+      "retained": 4754
+    },
+    "3": {
+      "observed": 40673,
+      "eligible": 2668,
+      "retained": 2668
+    },
+    "4": {
+      "observed": 25747,
+      "eligible": 536,
+      "retained": 536
+    }
+  },
+  "limits": {
+    "1": 24000,
+    "2": 55000,
+    "3": 30000,
+    "4": 30000
+  },
+  "minimum_support": 3,
+  "targets_per_row": 24,
+  "runtime": "Replace the last finite verb only; retain up to three preceding surface words. Original HXC2 reliability, cold modern manual next-word only, residual mass after exact corpus.",
+  "artifact_budget_bytes": 8388608,
+  "artifact_budget_pass": true,
+  "artifacts": {
+    "he-verb-map.contexts": {
+      "bytes": 363385,
+      "sha256": "b3b7d06b37904c177ec03b7acaf769846ea7ecef5a45cbb125a42f919bbcccd2"
+    },
+    "he-verb-context.contexts": {
+      "bytes": 1095452,
+      "sha256": "ad6fcf4cb55dcf3496df7f8b8bce5378516b2950c2d4d4d686a74361d6db2550"
+    },
+    "classes.json": {
+      "bytes": 431797,
+      "sha256": "967c72a3dbce2539ebc00b7a44f572dd16dfc336bc74a2e649f0b093e1949b91"
+    }
+  },
+  "licensing": {
+    "new_recipe_code": "Repository MIT license; does not relicense source data or original lookup port.",
+    "morphology_source_and_derived_data": "Dicta Wordlist 070dbcf1cfaeeb65fdaef14a6694351dc7570536; CC BY-NC 4.0.",
+    "training_sources": "Existing pinned Tatoeba/Knesset attribution and license notices remain applicable.",
+    "status": "Local research only; no distribution or commercial-use clearance inferred."
+  },
+  "evaluation": "No development, confirmation, or private keyboard inputs read by this recipe.",
+  "seconds": 4.211612554994645
+}

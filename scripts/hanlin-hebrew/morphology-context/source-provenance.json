@@ -5,5 +5,20 @@
   "dicta_revision": "070dbcf1cfaeeb65fdaef14a6694351dc7570536",
   "dicta_license": "CC BY-NC 4.0; original notice retained at Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-LICENSE.txt",
   "code_license": "Repository MIT for new code only; does not relicense original lookup or data",
-  "data_status": "Local research artifacts outside Git/app resources; no release or commercial clearance"
+  "data_status": "Local research artifacts outside Git/app resources; no release or commercial clearance",
+  "retained_notices": {
+    "DATA-LICENSE-DICTA.txt": {
+      "bytes": 189,
+      "sha256": "724bee4226c17152d109f008f7cf3cbfca29e6fbce168a866de85633ab35e051"
+    },
+    "DATA-ATTRIBUTION-TATOEBA.txt": {
+      "bytes": 2068,
+      "sha256": "e43ff67e99158edfcfea7cc0c909f5e319525a5710cb06a9facb873fdfead587"
+    }
+  },
+  "knesset": {
+    "repository": "htext-knesset-plenary",
+    "revision": "daf44afc2737942acd57f77ea3299a6bc1b5e2e1",
+    "license": "CC0-1.0 per pinned source manifest"
+  }
 }

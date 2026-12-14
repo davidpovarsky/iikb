@@ -2,7 +2,7 @@
 
 This is one opt-in research candidate based on 926e02135e2255ac704b07f4f3036c3f736e12e6.
 It does not wire new data into LanguageFiles or change the application's defaults.
-Quality acceptance is pending. The independent 60-case confirmation remains closed.
+Decision: not accepted for application defaults. The independent 60-case confirmation remains closed.
 
 The previous experiments remain on their original branches: 6fa4f620 conditional
 KenLM scoring and 222da5de balanced conversation model. This experiment uses the
@@ -98,3 +98,46 @@ not relicense the original lookup implementation or its data.
 
 This is authorized local research. Shipping/default selection requires a separate
 quality, memory and existing product-licensing decision; this branch asserts none.
+
+## Measured decision
+
+Frozen product code 94f32102 was unchanged for quality. The new test fixture needed
+an explicit Double tuple annotation (1b912a818daa8c3d85182f3506874ef0d246cd39);
+the first compile failure is retained. No assertion or model parameter changed.
+Native binary SHA256:
+8d7e944b70546bbf71d2b359e9aaccc0fd5534dc8e86a5a77aa6863dbc2d4356.
+
+| Development input | Cold top3 baseline / candidate | Candidate-pool coverage | Paired cold wins / losses |
+| --- | ---: | ---: | ---: |
+| Conversational modern 70 | 5 / 5 | 19 / 20 | 0 / 0 |
+| Public modern 500 | 116 / 120 | 233 / 237 | 4 / 0 |
+
+The new source contributed to 2 and 18 target pools, respectively, proving the actual
+runtime path executed. Two conversational top3 arrays and 19 public-development
+arrays changed. Every mixed/sacred raw result row was exactly equal. All learned-once
+suggestion arrays and warm, automatic, prefix, and previous KenLM coverage counters
+were equal. Continuous automatic changes and weak-prefix leakage remained zero;
+public dev500 retained its one pre-existing automatic change in both engines.
+
+41 focused tests in 7 suites passed, including the six new semantic guards.
+This is not a full application, Apple keyboard, physical-device, or release gate.
+
+Single same-host whole-matrix pairs measured RSS 82,984,960 -> 84,000,768 bytes for
+the conversational matrix and 103,120,896 -> 104,382,464 for public500. Times were
+2.23 -> 2.19 and 7.81 -> 8.02 seconds. These include startup and the full multi-mode,
+cold/warm matrix; they are not per-key latency distributions or iPad measurements.
+
+The small public-development gain does not resolve the conversational cold-prediction
+problem, and that sample has the documented training overlap. The source stays on
+an explicit research branch; the derived packs stay in authorized local staging.
+There is no default wiring or release merge request. No further weights, limits or
+feature rules were tuned after seeing this result. The independent confirmation was
+not consumed. The next task is a separate audit of the existing approved inference
+adapters, not another parameter sweep on this n-gram recipe.
+
+Receipts include source manifests, original failed and successful build/test logs,
+raw development results, restore and coverage metadata, license provenance, and
+the comparison. INDEX.json records all stored bytes and SHA256 values; gzip logs
+also record their exact original uncompressed hashes. The original receipt verifier
+at scripts/hanlin-hebrew/context-development/verify_receipts.py on the product branch
+checks this directory. Original raw evidence is never reformatted to satisfy a formatter.

@@ -1,0 +1,439 @@
+{
+  "revision": "1b912a818daa8c3d85182f3506874ef0d246cd39",
+  "source_manifest_sha256": "6daa75e5fc4da3fefe96a4a00a5c61a6dea0688d1039d6cb908e70af2bf30c60",
+  "commands": [
+    {
+      "label": "tests",
+      "command": [
+        "xcrun",
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "1",
+        "--filter",
+        "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests|HebrewMemoryQuoteCompatibilityTests|HebrewMorphologyContextTests"
+      ],
+      "returncode": 0,
+      "wall_seconds": 9.097289375
+    },
+    {
+      "label": "build",
+      "command": [
+        "xcrun",
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "1",
+        "--product",
+        "ContextDevelopment"
+      ],
+      "returncode": 0,
+      "wall_seconds": 43.708885542
+    },
+    {
+      "label": "development-baseline",
+      "command": [
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/baseline.ContextDevelopment",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/development.json"
+      ],
+      "returncode": 0,
+      "wall_seconds": 2.276519999999998
+    },
+    {
+      "label": "development-candidate",
+      "command": [
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/build/morphology-language/.build/release/ContextDevelopment",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/development.json",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/build/morphology-language/MorphologyData"
+      ],
+      "returncode": 0,
+      "wall_seconds": 2.2320724169999977
+    },
+    {
+      "label": "public-development500-baseline",
+      "command": [
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/baseline.ContextDevelopment",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/public-modern-development-500.json"
+      ],
+      "returncode": 0,
+      "wall_seconds": 7.827172334000004
+    },
+    {
+      "label": "public-development500-candidate",
+      "command": [
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/build/morphology-language/.build/release/ContextDevelopment",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/evidence/public-modern-development-500.json",
+        "/Users/m1/builds/niv-shani-language-e7c1ae98/build/morphology-language/MorphologyData"
+      ],
+      "returncode": 0,
+      "wall_seconds": 8.033153041999995
+    }
+  ],
+  "scope": "Existing development inputs only. No independent confirmation or private data.",
+  "binary_sha256": "8d7e944b70546bbf71d2b359e9aaccc0fd5534dc8e86a5a77aa6863dbc2d4356",
+  "baseline_binary_sha256": "495c655311be6e2c8b0772d4ef8fbb9fc6d27f4a664e8918d28ad04c224581ab",
+  "summary": {
+    "development-baseline": [
+      {
+        "after_one3": 12,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 85,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 70,
+        "after_two3": 70,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 19,
+        "cold3": 5,
+        "domain": "modern",
+        "domain_oov": 0,
+        "kenlm_expected": 634,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 14,
+          "kenLM": 7,
+          "lexicon": 6
+        },
+        "total": 70
+      },
+      {
+        "after_one3": 11,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 133,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 49,
+        "after_two3": 70,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 22,
+        "cold3": 7,
+        "domain": "modern",
+        "domain_oov": 0,
+        "kenlm_expected": 1078,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 15,
+          "curated": 3,
+          "kenLM": 8,
+          "lexicon": 3,
+          "neural": 11
+        },
+        "total": 70
+      },
+      {
+        "after_one3": 27,
+        "after_two3": 35,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 12,
+        "cold3": 6,
+        "domain": "torah",
+        "domain_oov": 0,
+        "kenlm_expected": 653,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 11,
+          "kenLM": 9,
+          "lexicon": 7,
+          "neural": 6
+        },
+        "total": 35
+      },
+      {
+        "after_one3": 12,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 56,
+        "kenlm_missing": 0,
+        "mode": "sacred",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 35,
+        "after_two3": 35,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 10,
+        "cold3": 5,
+        "domain": "torah",
+        "domain_oov": 1,
+        "kenlm_expected": 358,
+        "kenlm_missing": 0,
+        "mode": "sacred",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 8,
+          "corpus": 6,
+          "kenLM": 7,
+          "lexicon": 6
+        },
+        "total": 35
+      }
+    ],
+    "development-candidate": [
+      {
+        "after_one3": 12,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 85,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 70,
+        "after_two3": 70,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 20,
+        "cold3": 5,
+        "domain": "modern",
+        "domain_oov": 0,
+        "kenlm_expected": 634,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 14,
+          "kenLM": 7,
+          "lexicon": 6,
+          "morphology": 2
+        },
+        "total": 70
+      },
+      {
+        "after_one3": 11,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 133,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 49,
+        "after_two3": 70,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 22,
+        "cold3": 7,
+        "domain": "modern",
+        "domain_oov": 0,
+        "kenlm_expected": 1078,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 15,
+          "curated": 3,
+          "kenLM": 8,
+          "lexicon": 3,
+          "neural": 11
+        },
+        "total": 70
+      },
+      {
+        "after_one3": 27,
+        "after_two3": 35,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 12,
+        "cold3": 6,
+        "domain": "torah",
+        "domain_oov": 0,
+        "kenlm_expected": 653,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 9,
+          "corpus": 11,
+          "kenLM": 9,
+          "lexicon": 7,
+          "neural": 6
+        },
+        "total": 35
+      },
+      {
+        "after_one3": 12,
+        "after_two3": 12,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 0,
+        "cold3": 0,
+        "domain": "learning",
+        "domain_oov": 12,
+        "kenlm_expected": 56,
+        "kenlm_missing": 0,
+        "mode": "sacred",
+        "prefix_weak_learning": 0,
+        "sources": {},
+        "total": 12
+      },
+      {
+        "after_one3": 35,
+        "after_two3": 35,
+        "automatic_changes": 0,
+        "cold_candidate_coverage": 10,
+        "cold3": 5,
+        "domain": "torah",
+        "domain_oov": 1,
+        "kenlm_expected": 358,
+        "kenlm_missing": 0,
+        "mode": "sacred",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 8,
+          "corpus": 6,
+          "kenLM": 7,
+          "lexicon": 6
+        },
+        "total": 35
+      }
+    ],
+    "public-development500-baseline": [
+      {
+        "after_one3": 498,
+        "after_two3": 500,
+        "automatic_changes": 1,
+        "cold_candidate_coverage": 233,
+        "cold3": 116,
+        "domain": "modern",
+        "domain_oov": 4,
+        "kenlm_expected": 5137,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 120,
+          "corpus": 194,
+          "kenLM": 99,
+          "lexicon": 104
+        },
+        "total": 500
+      },
+      {
+        "after_one3": 375,
+        "after_two3": 500,
+        "automatic_changes": 1,
+        "cold_candidate_coverage": 246,
+        "cold3": 117,
+        "domain": "modern",
+        "domain_oov": 3,
+        "kenlm_expected": 8399,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 128,
+          "corpus": 201,
+          "curated": 15,
+          "kenLM": 106,
+          "lexicon": 104,
+          "neural": 172
+        },
+        "total": 500
+      }
+    ],
+    "public-development500-candidate": [
+      {
+        "after_one3": 498,
+        "after_two3": 500,
+        "automatic_changes": 1,
+        "cold_candidate_coverage": 237,
+        "cold3": 120,
+        "domain": "modern",
+        "domain_oov": 4,
+        "kenlm_expected": 5137,
+        "kenlm_missing": 0,
+        "mode": "modern",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 120,
+          "corpus": 194,
+          "kenLM": 99,
+          "lexicon": 104,
+          "morphology": 18
+        },
+        "total": 500
+      },
+      {
+        "after_one3": 375,
+        "after_two3": 500,
+        "automatic_changes": 1,
+        "cold_candidate_coverage": 246,
+        "cold3": 117,
+        "domain": "modern",
+        "domain_oov": 3,
+        "kenlm_expected": 8399,
+        "kenlm_missing": 0,
+        "mode": "mixed",
+        "prefix_weak_learning": 0,
+        "sources": {
+          "additionalCorpus": 128,
+          "corpus": 201,
+          "curated": 15,
+          "kenLM": 106,
+          "lexicon": 104,
+          "neural": 172
+        },
+        "total": 500
+      }
+    ]
+  }
+}

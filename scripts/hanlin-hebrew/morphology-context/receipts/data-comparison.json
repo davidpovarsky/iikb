@@ -1,0 +1,221 @@
+{
+  "source": "1b912a818daa8c3d85182f3506874ef0d246cd39",
+  "binary_sha256": "8d7e944b70546bbf71d2b359e9aaccc0fd5534dc8e86a5a77aa6863dbc2d4356",
+  "pairs": {
+    "development": {
+      "rows": [
+        {
+          "mode": "modern",
+          "domain": "learning",
+          "total": 12,
+          "cold3": [
+            0,
+            0
+          ],
+          "pool": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        },
+        {
+          "mode": "modern",
+          "domain": "modern",
+          "total": 70,
+          "cold3": [
+            5,
+            5
+          ],
+          "pool": [
+            19,
+            20
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 2,
+          "pool_wins": 1,
+          "pool_losses": 0,
+          "morphology_target_source": 2,
+          "raw_equal": false
+        },
+        {
+          "mode": "mixed",
+          "domain": "learning",
+          "total": 12,
+          "cold3": [
+            0,
+            0
+          ],
+          "pool": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        },
+        {
+          "mode": "mixed",
+          "domain": "modern",
+          "total": 70,
+          "cold3": [
+            7,
+            7
+          ],
+          "pool": [
+            22,
+            22
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        },
+        {
+          "mode": "mixed",
+          "domain": "torah",
+          "total": 35,
+          "cold3": [
+            6,
+            6
+          ],
+          "pool": [
+            12,
+            12
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        },
+        {
+          "mode": "sacred",
+          "domain": "learning",
+          "total": 12,
+          "cold3": [
+            0,
+            0
+          ],
+          "pool": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        },
+        {
+          "mode": "sacred",
+          "domain": "torah",
+          "total": 35,
+          "cold3": [
+            5,
+            5
+          ],
+          "pool": [
+            10,
+            10
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "whole_matrix_seconds": 2.23,
+          "max_rss_bytes": 82984960,
+          "peak_footprint_bytes": 5767744
+        },
+        "candidate": {
+          "whole_matrix_seconds": 2.19,
+          "max_rss_bytes": 84000768,
+          "peak_footprint_bytes": 6095424
+        }
+      }
+    },
+    "public-development500": {
+      "rows": [
+        {
+          "mode": "modern",
+          "domain": "modern",
+          "total": 500,
+          "cold3": [
+            116,
+            120
+          ],
+          "pool": [
+            233,
+            237
+          ],
+          "wins": 4,
+          "losses": 0,
+          "changed_top3_rows": 19,
+          "pool_wins": 4,
+          "pool_losses": 0,
+          "morphology_target_source": 18,
+          "raw_equal": false
+        },
+        {
+          "mode": "mixed",
+          "domain": "modern",
+          "total": 500,
+          "cold3": [
+            117,
+            117
+          ],
+          "pool": [
+            246,
+            246
+          ],
+          "wins": 0,
+          "losses": 0,
+          "changed_top3_rows": 0,
+          "pool_wins": 0,
+          "pool_losses": 0,
+          "morphology_target_source": 0,
+          "raw_equal": true
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "whole_matrix_seconds": 7.81,
+          "max_rss_bytes": 103120896,
+          "peak_footprint_bytes": 6947392
+        },
+        "candidate": {
+          "whole_matrix_seconds": 8.02,
+          "max_rss_bytes": 104382464,
+          "peak_footprint_bytes": 6849112
+        }
+      }
+    }
+  },
+  "decision": "Not accepted for app defaults: no cold gain on conversational development70; modest gain on non-independent public development500. No further recipe tuning or confirmation read.",
+  "guards": "41 tests/7 suites; raw mixed/sacred rows equal; warm/auto/prefix/old KenLM fields equal; every modern learned-once suggestion array equal.",
+  "performance_scope": "Single same-host complete-matrix pair per input, not latency distribution, iPad memory or independent performance acceptance."
+}

@@ -1,0 +1,25 @@
+{
+  "revision": "94f32102e2c35a6457ae62ce20280799387182ba",
+  "source_manifest_sha256": "7775ec8cc9a83933b40e04cefe2427d84b68f8543415a4bfc548446c8f09775a",
+  "commands": [
+    {
+      "label": "tests",
+      "command": [
+        "xcrun",
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--jobs",
+        "1",
+        "--filter",
+        "HebrewUnifiedFusionTests|HanlinWeightedHebrewTests|HebrewSingleObservationNextTests|HebrewScopedKeepCompatibilityTests|HebrewDomainTests|HebrewMemoryQuoteCompatibilityTests|HebrewMorphologyContextTests"
+      ],
+      "returncode": 1,
+      "wall_seconds": 105.45289833400001
+    }
+  ],
+  "scope": "Existing development inputs only. No independent confirmation or private data."
+}

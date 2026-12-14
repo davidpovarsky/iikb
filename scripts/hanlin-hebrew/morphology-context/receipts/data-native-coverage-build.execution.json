@@ -1,0 +1,10 @@
+{
+  "returncode": 0,
+  "recipe": {
+    "recipe_sha256": "63a3ae58cd7e92bbd8b574e219b5bde3474d933ad931499e08efa10890a71131",
+    "mapping_sha256": "9bcba32c1ba4a832cb8af13bea6519fa12d2237906a5dfc79961627e72706b69",
+    "stamp": 1797272780.1001015,
+    "scope": "train/lexicon only, recipe frozen before evaluation"
+  },
+  "children_maxrss_kib": 101724
+}

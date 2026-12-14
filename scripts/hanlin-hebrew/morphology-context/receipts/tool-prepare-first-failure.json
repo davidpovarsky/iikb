@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "job": {
+    "id": "job_544aa040f1d6",
+    "type": "job_result",
+    "source": "script_run@host_d9371d7904a92eba",
+    "severity": "warning",
+    "tool": "script_run",
+    "host": "host_d9371d7904a92eba",
+    "status": "failed",
+    "exit_code": 1,
+    "created_at": 1797272966.502594,
+    "started_at": "2026-12-14T18:29:26.552839+00:00",
+    "finished_at": "2026-12-14T18:29:29.447220+00:00",
+    "duration_s": 2.89,
+    "error": null,
+    "output_truncated": false,
+    "timeout_s": 150,
+    "read": false,
+    "notified": {
+      "telegram": null,
+      "resend": null
+    },
+    "notify_spec": {},
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 15, in <module>\nTypeError: extractall() got an unexpected keyword argument 'filter'\nTraceback (most recent call last):\n  File \"/var/lib/sentinelx/uploads/.sentinelx_uploads/script_job_ae689a8f04d840eb9672e4a93661cfda/script.py\", line 65, in <module>\n    print(p.stderr);assert p.returncode==0\n                           ^^^^^^^^^^^^^^^\nAssertionError"
+  }
+}

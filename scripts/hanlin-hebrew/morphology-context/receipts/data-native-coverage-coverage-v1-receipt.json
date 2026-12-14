@@ -1,0 +1,15 @@
+{
+  "analyses" : 2865672,
+  "classes" : 19550,
+  "counts" : {
+    "ambiguous_verb_class" : 7893,
+    "mapped" : 63748,
+    "no_analysis" : 27066,
+    "not_unambiguously_finite_verb" : 372201,
+    "unsupported_reading" : 9893
+  },
+  "recipe" : "All highest-ranked Modern analyses must agree on finite VERB lemmaID, prefix\/function, binyan and tense. Person\/gender\/number omitted; suffix object, artificial, inversive and Aramaic readings abstain.",
+  "scope" : "All modern lexicon and train vocabulary only; no evaluation inputs",
+  "seconds" : 149.40644800662994,
+  "vocabulary" : 480801
+}

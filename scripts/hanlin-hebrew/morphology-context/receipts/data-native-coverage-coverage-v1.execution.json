@@ -1,0 +1,16 @@
+{
+  "returncode": 0,
+  "wall_seconds": 149.87196803092957,
+  "files": {
+    "mapping.jsonl": {
+      "bytes": 8437506,
+      "sha256": "9bcba32c1ba4a832cb8af13bea6519fa12d2237906a5dfc79961627e72706b69"
+    },
+    "receipt.json": {
+      "bytes": 592,
+      "sha256": "13806239d17e40bcd500847c90cbc597b0ba234c21779dc35e6f0a0eeb82094a"
+    }
+  },
+  "resource_log": "real 149.83\nuser 84.71\nsys 26.81\n            60866560  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n              945879  page reclaims\n                   2  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n               36364  voluntary context switches\n              401202  involuntary context switches\n        946733261286  instructions retired\n        379525188417  cycles elapsed\n            57836000  peak memory footprint\n",
+  "scope": "All fixed training/modern lexicon vocabulary only. No evaluation input."
+}

@@ -1,0 +1,27 @@
+{
+  "returncode": 0,
+  "files": {
+    "DictaMorphologyIndex.swift": {
+      "bytes": 15129,
+      "sha256": "2f18b1a4d8d374d2069068f0d788cea0bd4faa24d542e89244f207eb11fd93ad"
+    },
+    "build-mapping.swift": {
+      "bytes": 5864,
+      "sha256": "a9e651dd31ede258c086f6c55184300c84bbec9ba7715288cdc8d488bba0629f"
+    },
+    "vocabulary.txt": {
+      "bytes": 6546493,
+      "sha256": "e2b386ade442e9ad5e18f8494c0477bb9e0c3e000c2261fbe38faaf6d8c174a4"
+    },
+    "he-dicta-LICENSE.txt": {
+      "bytes": 189,
+      "sha256": "724bee4226c17152d109f008f7cf3cbfca29e6fbce168a866de85633ab35e051"
+    },
+    "build-mapping": {
+      "bytes": 267104,
+      "sha256": "c8302ce0a8aa0ad026b191a78282d55e890e3b10929eac7629761f50012dd8cf"
+    }
+  },
+  "free": 812386873344,
+  "compiler": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0\n"
+}
