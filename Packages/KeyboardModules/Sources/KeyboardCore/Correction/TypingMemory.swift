@@ -160,7 +160,8 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     func count(of word: String, after previous: String) -> (count: Int, total: Int, types: Int) {
-        let next = followingCounts(after: previous)
+        let needsReading = Self.hebrewReadingKey(word) != nil || Self.hasHebrewReadingContext(previous)
+        let next = needsReading ? followingCounts(after: previous) : following[previous] ?? [:]
         return (Self.readingCount(of: word, in: next), next.values.reduce(0, +), next.count)
     }
 

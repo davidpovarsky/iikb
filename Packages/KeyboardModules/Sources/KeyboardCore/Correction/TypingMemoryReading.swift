@@ -56,8 +56,13 @@ extension TypingMemory {
             .joined(separator: " ")
     }
 
+    static func hasHebrewReadingContext(_ context: String) -> Bool {
+        hasReadingQuote(context)
+            && context.split(separator: " ").contains(where: { hebrewReadingKey(String($0)) != nil })
+    }
+
     static func readingFollowing(after context: String, in following: [String: [String: Int]]) -> [String: Int] {
-        guard context.split(separator: " ").contains(where: { hebrewReadingKey(String($0)) != nil }) else {
+        guard hasHebrewReadingContext(context) else {
             return readingCounts(following[context] ?? [:])
         }
         let key = readingContext(context)
