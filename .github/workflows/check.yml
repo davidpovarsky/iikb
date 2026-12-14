@@ -25,6 +25,7 @@ jobs:
           python3 -m unittest discover -s scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous -p test_prepare_xctestrun.py
           python3 scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/verify_frozen_development.py
           python3 scripts/hanlin-hebrew/context-development/verify_receipts.py
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/niv-cloud/owned-context/receipts
       - run: scripts/coretest
   typescript:
     runs-on: ubuntu-latest
