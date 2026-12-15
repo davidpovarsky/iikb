@@ -1,0 +1,14 @@
+{
+  "verified_at": "2026-12-14T01:27:09.970210+00:00",
+  "tested_commit": "ade55111daf27b87b6f8077e46b8271e48142be1",
+  "comparison_head": "0938ea3be42eeb5a988278cb1b1e4d823483756c",
+  "paths": [
+    "Packages/KeyboardModules/Sources",
+    "Packages/KeyboardModules/Vendor"
+  ],
+  "source_and_vendor_diff_bytes": 0,
+  "git_tree_objects": {
+    "Packages/KeyboardModules/Sources": "5ed804302c617b7a80b64b2ac6e39c48ac05501e",
+    "Packages/KeyboardModules/Vendor": "7e564f069de2131ca6695b1cc6ebb707c8536446"
+  }
+}

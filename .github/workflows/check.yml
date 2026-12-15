@@ -18,6 +18,18 @@ jobs:
           apt-get update -qq
           apt-get install -y --no-install-recommends python3
       - run: scripts/format --check
+      - name: Verify Niv installed measurement evidence contracts
+        run: |
+          receipt_commit=ddb97172ad8a6e57830478b3e9c653f65153a602
+          git cat-file -e "$receipt_commit^{commit}" || git fetch --no-tags --depth=1 origin "$receipt_commit"
+          python3 -m unittest discover -s scripts -p test_strict_barmatch.py
+          python3 -m unittest discover -s scripts -p test_score_installed_ab.py
+          python3 -m unittest discover -s scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous -p test_prepare_xctestrun.py
+          python3 scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/verify_frozen_development.py
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/niv-cloud/owned-context/receipts
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/hanlin-hebrew/newline-context/receipts
+          python3 scripts/hanlin-hebrew/context-development/verify_receipts.py scripts/hanlin-hebrew/quote-boundaries/receipts
       - run: scripts/coretest
   typescript:
     runs-on: ubuntu-latest

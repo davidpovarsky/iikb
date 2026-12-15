@@ -25,5 +25,8 @@
     "typescript": "7.0.2",
     "ultracite": "8.1.1"
   },
+  "overrides": {
+    "minimatch": "11.0.8"
+  },
   "packageManager": "bun@1.4.3"
 }

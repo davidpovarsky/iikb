@@ -72,13 +72,19 @@ extension TypingEngine {
         guard owned > 0 else { return nil }
         var suffix = String(head.suffix(owned))
         // An owned window beginning inside a word must not reconstruct a host word.
-        if owned < head.count && !head.dropLast(owned).hasSuffix(" ") {
-            guard let space = suffix.firstIndex(of: " ") else { return nil }
+        if owned < head.count && head.dropLast(owned).last?.isWhitespace != true {
+            guard let space = suffix.firstIndex(where: { $0.isWhitespace }) else { return nil }
             suffix = String(suffix[suffix.index(after: space)...])
         }
-        let pieces = suffix.split(separator: " ")
-        guard !pieces.isEmpty, pieces.allSatisfy({ NivCloudFusion.hebrew(String($0)) }) else { return nil }
-        let context = pieces.suffix(8).joined(separator: " ")
+        // Do not carry context across a line, tab or other non-space whitespace boundary.
+        if let boundary = suffix.lastIndex(where: { $0.isWhitespace && $0 != " " }) {
+            suffix = String(suffix[suffix.index(after: boundary)...])
+        }
+        // Earlier punctuation or another language must not disable a later Hebrew run.
+        let pieces = suffix.split(separator: " ").reversed()
+            .prefix(while: { NivCloudFusion.hebrew(String($0)) }).prefix(8)
+        guard !pieces.isEmpty else { return nil }
+        let context = pieces.reversed().joined(separator: " ")
         guard context.count <= 160 else { return nil }
         let preceding = Words.context(before: word, in: text.before)
         let candidates =

@@ -51,7 +51,8 @@ struct ServicesPage<Item: Service>: View {
                             editing = service
                         } label: {
                             HStack {
-                                RowText(title: service.name, detail: service.url.host() ?? service.url.absoluteString)
+                                RowText(
+                                    verbatim: service.name, detail: service.url.host() ?? service.url.absoluteString)
                                 Image(systemName: "chevron.forward")
                                     .font(.footnote.weight(.semibold))
                                     .foregroundStyle(Color.appSecondary)
@@ -251,15 +252,19 @@ struct PrivacyPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            Box(header: "What Leaves This \(ThisDevice.name)") {
+            Box(header: String(format: LabL10n.text("What Leaves This %@"), ThisDevice.name)) {
                 Label(
-                    Backup.isBuiltIn
-                        ? "Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here and on your backup server."
-                        : "Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here.",
+                    LabL10n.text(
+                        Backup.isBuiltIn
+                            ? "Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here and on your backup server."
+                            : "Learned words, app-specific language and emoji choices, typing counts, dictations and clipboard history stay here."
+                    ),
                     systemImage: ThisDevice.symbol
                 ).labelStyle(.aligned).row()
                 Label(
-                    "Niv goes online to download its voice model, search GIFs, ask the App Store the names of apps you type in, and send the field’s text and app ID to sources you add.",
+                    LabL10n.text(
+                        "Niv goes online to download its voice model, search GIFs, ask the App Store the names of apps you type in, and send the field’s text and app ID to sources you add."
+                    ),
                     systemImage: "network"
                 ).labelStyle(.aligned).row()
             }
@@ -267,7 +272,11 @@ struct PrivacyPage: View {
                 Box(
                     header: LabL10n.text("Backup"),
                     footer:
-                        "Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost \(ThisDevice.name), a reinstall or a bug can’t take it."
+                        String(
+                            format: LabL10n.text(
+                                "Niv sends what it keeps to your server each time it changes, and the server keeps every version, so a lost %@, a reinstall or a bug can’t take it."
+                            ), ThisDevice.name
+                        )
                 ) {
                     switch backup {
                     case nil: RowText(title: LabL10n.text("Checking your server…")).row()
@@ -299,7 +308,11 @@ struct PrivacyPage: View {
             }
             Box(
                 footer:
-                    "Deletes the counts Stats keeps of your typing on this \(ThisDevice.name): never what you typed, only how much, how fast and in which app."
+                    String(
+                        format: LabL10n.text(
+                            "Deletes the counts Stats keeps of your typing on this %@: never what you typed, only how much, how fast and in which app."
+                        ), ThisDevice.name
+                    )
             ) {
                 ActionRow(title: LabL10n.text("Delete Typing Stats"), role: .destructive) {
                     confirmsDeleteTyping = true
@@ -307,16 +320,25 @@ struct PrivacyPage: View {
             }
             Box(
                 footer: transcripts.all.isEmpty
-                    ? "You haven’t dictated anything yet."
-                    : "Deletes all \(transcripts.all.count.formatted()) transcripts and their sound from this \(ThisDevice.name)."
+                    ? LabL10n.text("You haven’t dictated anything yet.")
+                    : String(
+                        format: LabL10n.text("Deletes all %1$@ transcripts and their sound from this %2$@."),
+                        transcripts.all.count.formatted(), ThisDevice.name
+                    )
             ) {
                 ActionRow(title: LabL10n.text("Delete All Transcripts"), role: .destructive) { confirmsDelete = true }
                     .disabled(transcripts.all.isEmpty)
             }
             Box(
                 footer: unpinned == 0
-                    ? "Your clipboard history has nothing to clear."
-                    : "Deletes \(unpinned == 1 ? "1 item" : "\(unpinned.formatted()) items") from your clipboard history. Pinned items stay."
+                    ? LabL10n.text("Your clipboard history has nothing to clear.")
+                    : unpinned == 1
+                        ? LabL10n.text("Deletes 1 item from your clipboard history. Pinned items stay.")
+                        : String(
+                            format: LabL10n.text(
+                                "Deletes %@ items from your clipboard history. Pinned items stay."
+                            ), unpinned.formatted()
+                        )
             ) {
                 ActionRow(title: LabL10n.text("Clear Clipboard History"), role: .destructive) {
                     confirmsClearClipboard = true
@@ -329,27 +351,32 @@ struct PrivacyPage: View {
             clipboard.reload()
         }
         .confirmationDialog(
-            "Niv will forget the words it learned and everything it learned about your taps.",
+            LabL10n.text("Niv will forget the words it learned and everything it learned about your taps."),
             isPresented: $confirmsReset, titleVisibility: .visible
         ) {
-            Button("Reset", role: .destructive) { MemoryStore.reset() }
+            Button(LabL10n.text("Reset"), role: .destructive) { MemoryStore.reset() }
         }
         .confirmationDialog(
-            "Delete your typing stats from this \(ThisDevice.name)?", isPresented: $confirmsDeleteTyping,
+            String(format: LabL10n.text("Delete your typing stats from this %@?"), ThisDevice.name),
+            isPresented: $confirmsDeleteTyping,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) { TypingStats.delete() }
+            Button(LabL10n.text("Delete"), role: .destructive) { TypingStats.delete() }
         }
         .confirmationDialog(
-            "Delete all \(transcripts.all.count) transcripts from this \(ThisDevice.name)?",
+            String(
+                format: LabL10n.text("Delete all %1$@ transcripts from this %2$@?"),
+                transcripts.all.count.formatted(), ThisDevice.name
+            ),
             isPresented: $confirmsDelete, titleVisibility: .visible
         ) {
-            Button("Delete All", role: .destructive) { transcripts.deleteAll() }
+            Button(LabL10n.text("Delete All"), role: .destructive) { transcripts.deleteAll() }
         }
         .confirmationDialog(
-            "Clear your clipboard history?", isPresented: $confirmsClearClipboard, titleVisibility: .visible
+            LabL10n.text("Clear your clipboard history?"), isPresented: $confirmsClearClipboard,
+            titleVisibility: .visible
         ) {
-            Button("Clear History", role: .destructive) {
+            Button(LabL10n.text("Clear History"), role: .destructive) {
                 clipboard.removeUnpinned()
             }
         }

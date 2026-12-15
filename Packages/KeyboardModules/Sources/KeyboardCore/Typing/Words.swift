@@ -12,11 +12,27 @@ enum Words {
             || character == "״"
     }
 
+    private static func isHebrewLetter(_ character: Character?) -> Bool {
+        guard let scalar = character?.unicodeScalars.first else { return false }
+        return (0x05D0...0x05EA).contains(scalar.value)
+    }
+
+    static func isHebrewQuote(_ character: Character, before left: Character?, after right: Character?) -> Bool {
+        switch character {
+        case "\"", "“", "”": isHebrewLetter(left) && isHebrewLetter(right)
+        default: false
+        }
+    }
+
     static func ranges(in characters: [Character]) -> [Range<Int>] {
         var words: [Range<Int>] = []
         var start: Int?
         for (at, character) in characters.enumerated() {
-            if isWordCharacter(character) {
+            if isWordCharacter(character)
+                || isHebrewQuote(
+                    character, before: at > 0 ? characters[at - 1] : nil,
+                    after: at + 1 < characters.count ? characters[at + 1] : nil)
+            {
                 if start == nil { start = at }
             } else if let begun = start {
                 words.append(begun..<at)
@@ -38,9 +54,38 @@ enum Words {
         String(word.map { apostrophes.contains($0) ? "'" : $0 })
     }
 
-    static func current(in text: String) -> Substring {
-        let start = text.lastIndex { !isWordCharacter($0) }.map(text.index(after:)) ?? text.startIndex
+    static func current(in text: String, after following: Character? = nil) -> Substring {
+        var start = text.endIndex
+        while start > text.startIndex {
+            let at = text.index(before: start)
+            let character = text[at]
+            guard
+                isWordCharacter(character)
+                    || isHebrewQuote(
+                        character,
+                        before: at > text.startIndex ? text[text.index(before: at)] : nil,
+                        after: start < text.endIndex ? text[start] : following)
+            else { break }
+            start = at
+        }
         return text[start...].drop { apostrophes.contains($0) }
+    }
+
+    static func following(in text: String, after previous: Character?) -> Substring {
+        var end = text.startIndex
+        var before = previous
+        while end < text.endIndex {
+            let character = text[end]
+            let next = text.index(after: end)
+            guard
+                isWordCharacter(character)
+                    || isHebrewQuote(
+                        character, before: before, after: next < text.endIndex ? text[next] : nil)
+            else { break }
+            before = character
+            end = next
+        }
+        return text[..<end]
     }
 
     /// A word led by a number with letters after it and no other digit ("1hr", "2pmtomorrow"): autocorrect only reads
@@ -58,7 +103,9 @@ enum Words {
 
     static func previous(before word: Substring, in text: String) -> String? {
         let head = text[..<word.startIndex]
-        guard let last = head.last, last == " " else { return head.isEmpty ? "" : nil }
+        guard let last = head.last else { return "" }
+        if last.isNewline { return "" }
+        guard last == " " else { return nil }
         let trimmed = head.dropLast { $0 == " " }
         guard let character = trimmed.last else { return "" }
         if TypingEngine.sentenceEnders.contains(character) || character.isNewline { return "" }
