@@ -77,7 +77,6 @@ final class NivInstalledClipboardTests: XCTestCase {
             }
         }
         XCTAssertEqual(full.value as? String, "1")
-        app.activate()
     }
 
     private func allowPasteIfPrompted() {
@@ -130,7 +129,6 @@ final class NivInstalledClipboardTests: XCTestCase {
             let allow = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Allow"))
                 .firstMatch
             tapVisible(allow, in: settings)
-            app.activate()
         }
     }
 
