@@ -5,7 +5,22 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
+import subprocess
 from pathlib import Path
+
+
+def archived_receipt(directory: Path, name: str, commit: str) -> bytes:
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError(f"invalid archive commit for receipt: {name}")
+    repository = Path(__file__).resolve().parents[3]
+    path = (directory.resolve().relative_to(repository) / name).as_posix()
+    result = subprocess.run(
+        ["git", "cat-file", "blob", f"{commit}:{path}"], cwd=repository, capture_output=True, check=False,
+    )
+    if result.returncode != 0:
+        raise ValueError(f"archived receipt unavailable: {commit}:{path}")
+    return result.stdout
 
 
 def verify(directory: Path) -> int:
@@ -13,16 +28,20 @@ def verify(directory: Path) -> int:
     files = index["files"]
     if not isinstance(files, dict) or not files:
         raise ValueError("INDEX.json must declare receipt files")
+    local = {name for name, expected in files.items() if "archive_commit" not in expected}
     actual = {path.name for path in directory.iterdir() if path.is_file() and path.name != "INDEX.json"}
-    if actual != set(files):
-        raise ValueError(f"receipt inventory differs: missing={sorted(set(files) - actual)}, extra={sorted(actual - set(files))}")
+    if actual != local:
+        raise ValueError(f"receipt inventory differs: missing={sorted(local - actual)}, extra={sorted(actual - local)}")
     for name, expected in files.items():
         if Path(name).name != name or name in {".", "..", "INDEX.json"}:
             raise ValueError(f"invalid receipt name: {name}")
         path = directory / name
         if path.is_symlink():
             raise ValueError(f"receipt must not be a symlink: {name}")
-        data = path.read_bytes()
+        if "archive_commit" in expected:
+            data = archived_receipt(directory, name, expected["archive_commit"])
+        else:
+            data = path.read_bytes()
         if len(data) != expected["bytes"] or hashlib.sha256(data).hexdigest() != expected["sha256"]:
             raise ValueError(f"receipt bytes or SHA-256 differ: {name}")
         original_fields = {"original_bytes", "original_sha256"}

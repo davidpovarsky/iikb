@@ -57,7 +57,8 @@
     },
     "learning-targeted.tests.log": {
       "bytes": 2351,
-      "sha256": "212cf7cd6eff3c197a5852873eb2bfad2128e198daae18a80750ae5c939237db"
+      "sha256": "212cf7cd6eff3c197a5852873eb2bfad2128e198daae18a80750ae5c939237db",
+      "archive_commit": "ddb97172ad8a6e57830478b3e9c653f65153a602"
     },
     "pool-baseline.json": {
       "bytes": 70557,
@@ -69,7 +70,8 @@
     },
     "pool-candidate.tests.log": {
       "bytes": 18153,
-      "sha256": "a84b89ed5599bb593d6ad85c327387695000f055de41e58840b54042e6e60a2f"
+      "sha256": "a84b89ed5599bb593d6ad85c327387695000f055de41e58840b54042e6e60a2f",
+      "archive_commit": "ddb97172ad8a6e57830478b3e9c653f65153a602"
     },
     "pool-comparison-with-authority-guards.json": {
       "bytes": 259,
