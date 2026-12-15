@@ -114,10 +114,15 @@ final class NivInstalledClipboardTests: XCTestCase {
             ).firstMatch
             if !paste.waitForExistence(timeout: 4) {
                 let sidebar = settings.collectionViews["com.apple.settings.sidebar.collectionView"].firstMatch
-                tapVisible(
-                    settings.buttons["com.apple.settings.apps"].firstMatch, in: settings,
-                    scrolling: sidebar.exists ? sidebar : nil
-                )
+                let apps = settings.buttons["com.apple.settings.apps"].firstMatch
+                if !sidebar.exists {
+                    let back = settings.navigationBars.buttons["BackButton"].firstMatch
+                    for _ in 0..<5 {
+                        if apps.exists || !back.isHittable { break }
+                        back.tap()
+                    }
+                }
+                tapVisible(apps, in: settings, scrolling: sidebar.exists ? sidebar : nil)
                 let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv"))
                     .firstMatch
                 tapVisible(niv, in: settings)
