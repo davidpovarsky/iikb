@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class NivSuggestionTouchTests: XCTestCase {
@@ -109,6 +110,8 @@ final class NivSuggestionTouchTests: XCTestCase {
     }
 
     func testHebrewNumericSuggestionsBottomEdge() {
+        // An empty field shows the Paste offer when a previous clipboard test leaves its fixture behind.
+        UIPasteboard.general.items = []
         start(hebrew: true)
         key("numbers").tap()
         XCTAssertTrue(key("1").waitForExistence(timeout: 8))

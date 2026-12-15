@@ -102,6 +102,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             "-iikbFocus", "NO", "-iikbSettings", "access", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ]
         UIPasteboard.general.string = "Niv clipboard permission fixture"
+        defer { UIPasteboard.general.items = [] }
         app.launch()
         let pasteSetup = app.descendants(matching: .any).matching(identifier: "iikb.setup.paste").firstMatch
         XCTAssertTrue(pasteSetup.waitForExistence(timeout: 10), app.debugDescription)
