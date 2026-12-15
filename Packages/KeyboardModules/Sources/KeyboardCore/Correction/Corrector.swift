@@ -358,7 +358,7 @@ public final class Corrector {
         }
         if correcting, guessing, let split = split(word, context: context) { add([split], as: .candidate) }
         if Words.isNumberLed(word.text) { return [Suggestion(word.text, .literal)] + alternatives }
-        if lexicon != nil {
+        if let lexicon {
             let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
             let contextual = contextualWords(after: preceding?.previous, earlier: preceding?.earlier)
             let personal =
@@ -373,6 +373,11 @@ public final class Corrector {
                 },
                 as: .candidate)
             add(completions(for: word, context: context), as: .candidate)
+            if alternatives.count < 2, word.text.contains(where: { "\"“”".contains($0) }),
+                Self.isHebrewWord(word.text)
+            {
+                add(lexicon.completions(for: CorpusContextIndex.normalized(word.text)), as: .candidate)
+            }
         } else {
             add(names(startingWith: word.text).sorted(), as: .candidate)
             add(memory.completions(for: word.text), as: .candidate)
