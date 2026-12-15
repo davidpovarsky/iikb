@@ -1,0 +1,128 @@
+name: ITORAH-05 Niv B28 installed iPad acceptance
+
+on:
+  push:
+    branches: [qa/itorah05-niv-b28-ipad-acceptance]
+    paths: [.github/workflows/itorah05-niv-installed-ipad.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itorah05-niv-b28-ipad-acceptance
+  cancel-in-progress: false
+
+jobs:
+  installed-ipad:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      PRODUCT_SOURCE: 50bbb2ec3f5744be015fb1adb869905e067b4054
+      SETUP_SOURCE: ec24595599db838bb871aa2c029420c52e277511
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 50bbb2ec3f5744be015fb1adb869905e067b4054
+          persist-credentials: false
+      - name: Bind exact public product source and the test-only sidebar fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/niv-evidence"
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SOURCE"
+          test -z "$(git status --porcelain)"
+          git fetch --depth=1 https://github.com/davidpovarsky/iikb.git fix/itorah05-niv-ipad-permission-navigation
+          test "$(git rev-parse FETCH_HEAD)" = "$SETUP_SOURCE"
+          setup=UITests/NivInstalledClipboardTests.swift
+          git show "FETCH_HEAD:$setup" > "$setup"
+          test "$(git diff --name-only)" = "$setup"
+          {
+            git rev-parse HEAD
+            git rev-parse FETCH_HEAD
+            printf '%s\n' "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT"
+            shasum -a 256 "$setup" UITests/NivSuggestionTouchTests.swift UITests/ExtensionTests.swift
+          } > "$RUNNER_TEMP/niv-evidence/source.txt"
+      - name: Select Xcode 27 and an installed iPad runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 27.2 27.0; do
+            xcode="/Applications/Xcode_$version.app/Contents/Developer"
+            if [[ -x "$xcode/usr/bin/xcodebuild" ]]; then
+              export DEVELOPER_DIR="$xcode"
+              break
+            fi
+          done
+          test -n "${DEVELOPER_DIR:-}"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version | tee "$RUNNER_TEMP/niv-evidence/xcode.txt"
+          df -h . | tee "$RUNNER_TEMP/niv-evidence/disk.txt"
+          runtime="$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          runtimes = [r for r in json.load(sys.stdin)["runtimes"]
+                      if r.get("isAvailable") and r["identifier"].endswith(("iOS-27-2", "iOS-27-0"))]
+          print(max(runtimes, key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"])
+          ')"
+          type="$(xcrun simctl list devicetypes -j | python3 -c '
+          import json, sys
+          available = {r["name"]: r["identifier"] for r in json.load(sys.stdin)["devicetypes"]}
+          print(next(available[n] for n in ("iPad Air 11-inch (M4)", "iPad Pro 11-inch (M4)", "iPad Air 11-inch (M3)") if n in available))
+          ')"
+          device="$(xcrun simctl create ITORAH05-Niv-B28-hosted-iPad "$type" "$runtime")"
+          echo "NIV_DEVICE=$device" >> "$GITHUB_ENV"
+          printf '%s\n' "$runtime" "$type" "$device" > "$RUNNER_TEMP/niv-evidence/device.txt"
+          xcrun simctl runtime dyld_shared_cache update "$runtime"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Build the exact app and its extensions for testing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project iikb.xcodeproj -scheme iikb -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -jobs 2 ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG APP_STORE' \
+            -derivedDataPath "$RUNNER_TEMP/niv-derived" build-for-testing \
+            2>&1 | tee "$RUNNER_TEMP/niv-evidence/build-for-testing.log"
+      - name: Verify installed keyboard setup and original suggestion tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/niv-evidence"
+          products="$RUNNER_TEMP/niv-derived/Build/Products"
+          shopt -s nullglob
+          runs=("$products"/*.xctestrun)
+          test "${#runs[@]}" -eq 1
+          app="$products/Debug-iphonesimulator/iikb.app"
+          for bundle in "$app" "$app/PlugIns/Keyboard.appex" "$app/PlugIns/Controls.appex"; do
+            exec_file="$bundle/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")"
+            shasum -a 256 "$exec_file"
+            xcrun otool -s __TEXT __entitlements "$exec_file" | python3 -c '
+          import plistlib, sys
+          lines = sys.stdin.read().splitlines()
+          words = [word for line in lines[2:] for word in line.split()[1:]]
+          raw = b"".join(bytes.fromhex(word)[::-1] for word in words).rstrip(b"\x00")
+          groups = plistlib.loads(raw)["com.apple.security.application-groups"]
+          assert "group.com.itorah.niv" in groups
+          print("Verified app group: group.com.itorah.niv")
+          '
+          done > "$results/bundles.txt"
+          xcrun simctl install "$NIV_DEVICE" "$app"
+          xcrun simctl launch "$NIV_DEVICE" com.itorah.niv -iikbFocus YES
+          common=(test-without-building -xctestrun "${runs[0]}" -destination "id=$NIV_DEVICE"
+                  -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1
+                  -jobs 1 -collect-test-diagnostics never)
+          xcodebuild "${common[@]}" -resultBundlePath "$results/setup.xcresult" \
+            -only-testing:AppUITests/NivInstalledClipboardTests/testConfigureInstalledKeyboardAccess \
+            2>&1 | tee "$results/setup.log"
+          xcodebuild "${common[@]}" -resultBundlePath "$results/suggestions.xcresult" \
+            -only-testing:AppUITests/NivSuggestionTouchTests \
+            -only-testing:AppUITests/ExtensionTests/testTheBarDrawsAgainAfterTheAppComesBackFromTheBackground \
+            -only-testing:AppUITests/ExtensionTests/testTheAppsAutoCorrectionSettingReachesTheKeyboard \
+            2>&1 | tee "$results/suggestions.log"
+      - name: Retain simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: itorah05-niv-b28-installed-ipad
+          path: ${{ runner.temp }}/niv-evidence/
+          retention-days: 7
