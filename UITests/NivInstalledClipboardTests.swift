@@ -17,11 +17,12 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     private func tapVisible(
-        _ row: XCUIElement, in application: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+        _ row: XCUIElement, in application: XCUIApplication, scrolling scrollArea: XCUIElement? = nil,
+        file: StaticString = #filePath, line: UInt = #line
     ) {
         for _ in 0..<5 {
             if row.exists && row.isHittable { break }
-            application.swipeUp()
+            (scrollArea ?? application).swipeUp()
         }
         XCTAssertTrue(
             row.waitForExistence(timeout: 8) && row.isHittable, application.debugDescription, file: file, line: line)
@@ -76,7 +77,6 @@ final class NivInstalledClipboardTests: XCTestCase {
             }
         }
         XCTAssertEqual(full.value as? String, "1")
-        app.activate()
     }
 
     private func allowPasteIfPrompted() {
@@ -102,6 +102,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             "-iikbFocus", "NO", "-iikbSettings", "access", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ]
         UIPasteboard.general.string = "Niv clipboard permission fixture"
+        defer { UIPasteboard.general.items = [] }
         app.launch()
         let pasteSetup = app.descendants(matching: .any).matching(identifier: "iikb.setup.paste").firstMatch
         XCTAssertTrue(pasteSetup.waitForExistence(timeout: 10), app.debugDescription)
@@ -113,7 +114,16 @@ final class NivInstalledClipboardTests: XCTestCase {
                 NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")
             ).firstMatch
             if !paste.waitForExistence(timeout: 4) {
-                tapVisible(settings.buttons["com.apple.settings.apps"].firstMatch, in: settings)
+                let sidebar = settings.collectionViews["com.apple.settings.sidebar.collectionView"].firstMatch
+                let apps = settings.buttons["com.apple.settings.apps"].firstMatch
+                if !sidebar.exists {
+                    let back = settings.navigationBars.buttons["BackButton"].firstMatch
+                    for _ in 0..<5 {
+                        if apps.exists || !back.isHittable { break }
+                        back.tap()
+                    }
+                }
+                tapVisible(apps, in: settings, scrolling: sidebar.exists ? sidebar : nil)
                 let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv"))
                     .firstMatch
                 tapVisible(niv, in: settings)
@@ -125,7 +135,6 @@ final class NivInstalledClipboardTests: XCTestCase {
             let allow = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Allow"))
                 .firstMatch
             tapVisible(allow, in: settings)
-            app.activate()
         }
     }
 
