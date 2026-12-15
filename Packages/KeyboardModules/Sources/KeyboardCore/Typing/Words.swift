@@ -17,8 +17,7 @@ enum Words {
         return (0x05D0...0x05EA).contains(scalar.value)
     }
 
-    private static func isHebrewQuote(_ character: Character, before left: Character?, after right: Character?) -> Bool
-    {
+    static func isHebrewQuote(_ character: Character, before left: Character?, after right: Character?) -> Bool {
         switch character {
         case "\"", "“", "”": isHebrewLetter(left) && isHebrewLetter(right)
         default: false
@@ -55,7 +54,7 @@ enum Words {
         String(word.map { apostrophes.contains($0) ? "'" : $0 })
     }
 
-    static func current(in text: String) -> Substring {
+    static func current(in text: String, after following: Character? = nil) -> Substring {
         var start = text.endIndex
         while start > text.startIndex {
             let at = text.index(before: start)
@@ -65,11 +64,28 @@ enum Words {
                     || isHebrewQuote(
                         character,
                         before: at > text.startIndex ? text[text.index(before: at)] : nil,
-                        after: start < text.endIndex ? text[start] : nil)
+                        after: start < text.endIndex ? text[start] : following)
             else { break }
             start = at
         }
         return text[start...].drop { apostrophes.contains($0) }
+    }
+
+    static func following(in text: String, after previous: Character?) -> Substring {
+        var end = text.startIndex
+        var before = previous
+        while end < text.endIndex {
+            let character = text[end]
+            let next = text.index(after: end)
+            guard
+                isWordCharacter(character)
+                    || isHebrewQuote(
+                        character, before: before, after: next < text.endIndex ? text[next] : nil)
+            else { break }
+            before = character
+            end = next
+        }
+        return text[..<end]
     }
 
     /// A word led by a number with letters after it and no other digit ("1hr", "2pmtomorrow"): autocorrect only reads
