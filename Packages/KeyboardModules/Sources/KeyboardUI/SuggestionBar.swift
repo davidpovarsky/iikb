@@ -1028,6 +1028,7 @@ private final class SuggestionSlot: UIControl {
 
     private struct Press {
         let context: [String?]
+        var drag: SuggestionDrag
         var cancelled = false
     }
     private var press: Press?
@@ -1085,38 +1086,35 @@ private final class SuggestionSlot: UIControl {
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
         guard press == nil, suggestion != nil, canCommit(), canStart() else { return false }
-        press = Press(context: selectionContext())
+        let start = touch.location(in: self)
+        press = Press(context: selectionContext(), drag: SuggestionDrag(x: start.x, y: start.y))
         highlightTarget(self)
         return true
     }
 
-    private func target(at point: CGPoint) -> SuggestionSlot? {
+    private func target(at point: CGPoint, press: inout Press) -> SuggestionSlot? {
         let verticalTolerance: CGFloat = 12
-        guard canCommit(), point.y >= bounds.minY - verticalTolerance,
+        guard !press.cancelled, selectionContext() == press.context, canCommit(),
+            point.y >= bounds.minY - verticalTolerance,
             point.y < bounds.maxY + verticalTolerance
         else { return nil }
-        return resolveTarget(point)
+        press.drag.move(toX: point.x, y: point.y)
+        return press.drag.isDragging ? resolveTarget(point) : self
     }
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
         guard var current = press else { return false }
-        let next =
-            current.cancelled || selectionContext() != current.context
-            ? nil : target(at: touch.location(in: self))
-        if next == nil {
-            current.cancelled = true
-            press = current
-        }
+        let next = target(at: touch.location(in: self), press: &current)
+        current.cancelled = next == nil
+        press = current
         highlightTarget(next)
         return true
     }
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
-        let pick = press.flatMap { current -> Suggestion? in
-            guard !current.cancelled, let touch, selectionContext() == current.context,
-                let target = target(at: touch.location(in: self))
-            else { return nil }
-            return target.suggestion
+        var pick: Suggestion?
+        if var current = press, let touch {
+            pick = target(at: touch.location(in: self), press: &current)?.suggestion
         }
         finishPress()
         super.endTracking(touch, with: event)
