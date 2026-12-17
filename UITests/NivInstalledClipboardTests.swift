@@ -118,10 +118,21 @@ final class NivInstalledClipboardTests: XCTestCase {
                 NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")
             ).firstMatch
             if !paste.waitForExistence(timeout: 4) {
-                tapVisible(settings.buttons["com.apple.settings.apps"].firstMatch, in: settings)
-                let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv"))
-                    .firstMatch
-                tapVisible(niv, in: settings)
+                // Settings can resume the keyboard detail instead of the app's permissions page.
+                // Follow the system back buttons only while neither destination is available.
+                let apps = settings.buttons["com.apple.settings.apps"].firstMatch
+                let back = settings.navigationBars.buttons["BackButton"].firstMatch
+                for _ in 0..<6 {
+                    if paste.exists || apps.exists { break }
+                    guard back.exists && back.isHittable else { break }
+                    back.tap()
+                }
+                if !paste.exists {
+                    tapVisible(apps, in: settings)
+                    let niv = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Niv"))
+                        .firstMatch
+                    tapVisible(niv, in: settings)
+                }
             }
             let row = settings.descendants(matching: .any).matching(
                 NSPredicate(format: "label BEGINSWITH[c] %@", "Paste from Other Apps")
