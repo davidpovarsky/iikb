@@ -6,6 +6,31 @@ import KeyboardUI
 import OSLog
 import UIKit
 
+@MainActor
+struct PasteOfferProviders {
+    let generation = UUID()
+    private(set) var items: [NSItemProvider]
+    private(set) var pending: UUID?
+
+    init(_ items: [NSItemProvider] = []) {
+        self.items = items
+    }
+
+    mutating func begin() -> UUID? {
+        guard pending == nil, items.isEmpty else { return nil }
+        let request = UUID()
+        pending = request
+        return request
+    }
+
+    mutating func finish(_ request: UUID, with providers: [NSItemProvider]) -> Bool {
+        guard pending == request else { return false }
+        pending = nil
+        items = providers
+        return true
+    }
+}
+
 open class FullKeyboardViewController: UIInputViewController {
     open var hapticsEnabled: Bool { hasFullAccess && engine.settings.haptics != .off }
 
@@ -16,7 +41,7 @@ open class FullKeyboardViewController: UIInputViewController {
     var clipboardBoard: UIPasteboard { .general }
     private var offeredClipboardChange: Int?
     private var pasteThumbnail: UIImage?
-    private var pasteItemProviders: [NSItemProvider] = []
+    private(set) var pasteProviders = PasteOfferProviders()
     private var explicitMedia: (change: Int, offer: Copied)?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
@@ -47,7 +72,7 @@ open class FullKeyboardViewController: UIInputViewController {
             self.explicitMedia = (count, offer)
             self.offeredClipboardChange = count
             self.pasteThumbnail = thumbnail
-            self.pasteItemProviders = [provider]
+            self.pasteProviders = PasteOfferProviders([provider])
             self.engine.copied = offer
             self.closeMedia()
             self.notice =
@@ -1197,7 +1222,8 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         let paste = pasteOffer
         let imagePending = paste?.kind == .image && pasteThumbnail == nil
-        let representationPending = paste?.kind.requiresSystemPaste == true && pasteItemProviders.isEmpty
+        let representationPending =
+            paste?.kind.requiresSystemPaste == true && paste?.kind != .formattedText && pasteProviders.items.isEmpty
         suggestionBar.update(
             paste: !isShown || hostField.isPrivate || menuShown || mediaMode != nil || imagePending
                 || representationPending ? nil : paste,
@@ -1480,7 +1506,7 @@ open class FullKeyboardViewController: UIInputViewController {
             clipboardDragVisible = false
             engine.copied = nil
             pasteThumbnail = nil
-            pasteItemProviders = []
+            pasteProviders = PasteOfferProviders()
             offeredClipboardChange = nil
             explicitMedia = nil
             return
@@ -1490,13 +1516,15 @@ open class FullKeyboardViewController: UIInputViewController {
         guard offeredClipboardChange != change else { return }
         offeredClipboardChange = change
         pasteThumbnail = nil
-        pasteItemProviders = []
+        pasteProviders = PasteOfferProviders()
         explicitMedia = nil
         engine.copied = ClipboardStore.pasteOffer(board)
         guard engine.copied != nil else { return }
         preparePasteItemProviders(change: change)
+        let generation = pasteProviders.generation
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail, _ in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
+                self.pasteProviders.generation == generation,
                 self.offeredClipboardChange == change, board.changeCount == change,
                 self.engine.copied != nil, let offer
             else { return }
@@ -1508,14 +1536,13 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// Freeze all original representations before a drag starts, independently of the source app's lifetime.
     private func preparePasteItemProviders(change: Int) {
-        guard engine.copied?.kind.requiresSystemPaste == true else { return }
+        guard engine.copied?.kind.requiresSystemPaste == true, let request = pasteProviders.begin() else { return }
         let board = clipboardBoard
         clipboard.itemProviders(board, change: change) { [weak self] providers in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.offeredClipboardChange == change, board.changeCount == change,
-                self.engine.copied != nil
+                self.engine.copied != nil, self.pasteProviders.finish(request, with: providers)
             else { return }
-            self.pasteItemProviders = providers
             self.render()
         }
     }
@@ -1523,9 +1550,12 @@ open class FullKeyboardViewController: UIInputViewController {
     // Cross-process pasteboard notifications are not guaranteed while the keyboard
     // remains visible. Revalidate metadata at the user's touch, before drag recognition.
     private func preparePasteOfferForTouch() {
-        guard isShown, hasFullAccess, !hostField.isPrivate,
-            offeredClipboardChange != clipboardBoard.changeCount
-        else { return }
+        guard isShown, hasFullAccess, !hostField.isPrivate else { return }
+        let change = clipboardBoard.changeCount
+        if offeredClipboardChange == change {
+            if pasteOffer?.kind == .formattedText { preparePasteItemProviders(change: change) }
+            return
+        }
         refreshPasteOffer()
         // Avoid invalidating hit testing mid-touch. For a new image the preview callback
         // replaces the existing thumbnail atomically when its matching bytes are ready.
@@ -1544,7 +1574,7 @@ open class FullKeyboardViewController: UIInputViewController {
             preparePasteOfferForTouch()
             return []
         }
-        return pasteItemProviders.map { UIDragItem(itemProvider: $0) }
+        return pasteProviders.items.map { UIDragItem(itemProvider: $0) }
     }
 
     /// What the menu's edits can do now. Without Full Access a keyboard can't reach the clipboard, so every edit is offered and
@@ -1595,7 +1625,7 @@ open class FullKeyboardViewController: UIInputViewController {
             notice = nil
             engine.copied = nil
             pasteThumbnail = nil
-            pasteItemProviders = []
+            pasteProviders = PasteOfferProviders()
             KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
             return handle(.paste(text))
         }
