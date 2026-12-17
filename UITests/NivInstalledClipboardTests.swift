@@ -839,11 +839,27 @@ final class NivInstalledClipboardTests: XCTestCase {
         ]
         UIPasteboard.general.setItems([item.mapValues { $0 as Any }], options: [.localOnly: true])
         let generation = UIPasteboard.general.changeCount
+        // UIKit can publish additional representations when HTML is written.
+        // Check the original fixture independently, then require a byte-exact drop of every published type.
+        let published = try XCTUnwrap(UIPasteboard.general.types(forItemSet: nil))
+        XCTAssertEqual(published.count, 1)
+        let types = try XCTUnwrap(published.first)
+        print("Niv HTML fixture published types: \(types.sorted())")
+        var source = [String: Data]()
+        for type in types {
+            source[type] = try XCTUnwrap(
+                UIPasteboard.general.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
+        }
+        XCTAssertEqual(source.count, types.count)
+        for (type, bytes) in item {
+            XCTAssertEqual(source[type], bytes, type)
+        }
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 8) && offer.isHittable, app.debugDescription)
         shot("installed-formatted-paste-offer")
-        _ = try directClipboardReceipt(for: [item], from: offer, pasteboardGeneration: generation)
+        _ = try directClipboardReceipt(for: [source], from: offer, pasteboardGeneration: generation)
         XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         for (type, bytes) in item {
