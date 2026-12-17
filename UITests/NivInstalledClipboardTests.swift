@@ -777,8 +777,44 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertEqual(wrapper.regularFileContents, fixture.attachmentData)
     }
 
+    // UIPasteboard serializes HTML as a fresh TXT.rtf file on each RTFD read.
+    // Confirm the timestamp independently with another read from the same generation.
+    // Explicitly supplied representations never enter this path.
+    private func generatedHTMLRTFD(_ original: Data, received: Data, since start: UInt32) throws -> Data {
+        let again = try XCTUnwrap(UIPasteboard.general.data(
+            forPasteboardType: UTType.flatRTFD.identifier, inItemSet: IndexSet(integer: 0))?.first)
+        let end = UInt32(Date().timeIntervalSince1970)
+        let marker = Data("TXT.rtf".utf8) + Data([16, 0, 0, 0])
+        let offset = try XCTUnwrap(original.range(of: marker, options: .backwards)).upperBound
+        guard offset + 16 == original.count, received.count == original.count, again.count == original.count
+        else { throw CocoaError(.fileReadCorruptFile) }
+        func timestamp(_ data: Data) -> UInt32 {
+            data[offset..<(offset + 4)].reversed().reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+        }
+        let first = timestamp(original)
+        let captured = timestamp(received)
+        let last = timestamp(again)
+        XCTAssertLessThanOrEqual(start, first)
+        XCTAssertLessThanOrEqual(first, captured)
+        XCTAssertLessThanOrEqual(captured, last)
+        XCTAssertLessThanOrEqual(last, end)
+        func serialized(at second: UInt32) -> Data {
+            var expected = original
+            withUnsafeBytes(of: second.littleEndian) { expected.replaceSubrange(offset..<(offset + 4), with: $0) }
+            return expected
+        }
+        XCTAssertEqual(again, serialized(at: last))
+        let options: [NSAttributedString.DocumentReadingOptionKey: Any] = [.documentType: NSAttributedString.DocumentType.rtfd]
+        let before = try NSAttributedString(data: original, options: options, documentAttributes: nil)
+        let after = try NSAttributedString(data: received, options: options, documentAttributes: nil)
+        XCTAssertTrue(before.isEqual(to: after))
+        print("Generated RTFD seconds: \(first), \(captured), \(last)")
+        return serialized(at: captured)
+    }
+
     private func directClipboardReceipt(
-        for items: [[String: Data]], from card: XCUIElement, pasteboardGeneration: Int
+        for items: [[String: Data]], from card: XCUIElement, pasteboardGeneration: Int,
+        generatedHTMLSince: UInt32? = nil
     ) throws -> ClipboardDropReceipt {
         let field = app.textViews.firstMatch
         let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directClipboardDrop").firstMatch
@@ -804,29 +840,14 @@ final class NivInstalledClipboardTests: XCTestCase {
             XCTAssertEqual(actual.registeredTypes.count, expected.count, "Item \(index)")
             XCTAssertNil(actual.name, "Data-only item \(index) has no original filename")
             XCTAssertEqual(Set(actual.representations.keys), Set(expected.keys), "Item \(index)")
-            // Verify explicitly supplied HTML, text and metadata before the generated RTFD.
-            let orderedTypes = expected.keys.sorted { lhs, rhs in
-                if lhs == UTType.flatRTFD.identifier { return false }
-                return rhs == UTType.flatRTFD.identifier || lhs < rhs
-            }
-            for type in orderedTypes {
-                let bytes = try XCTUnwrap(expected[type])
+            for (type, original) in expected {
                 let loaded = try XCTUnwrap(actual.representations[type])
                 XCTAssertEqual(loaded.type, type)
-                if type == UTType.flatRTFD.identifier, bytes != loaded.data, expected["com.niv.qa.mention"] != nil {
-                    let left = try NSAttributedString(
-                        data: bytes, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
-                    let right = try NSAttributedString(
-                        data: loaded.data, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
-                    let offsets = zip(bytes, loaded.data).enumerated().compactMap { index, pair in
-                        pair.0 == pair.1 ? nil : index
-                    }
-                    print("Synthetic RTFD equal attributes: \(left.isEqual(to: right)), changed offsets: \(offsets.prefix(30))")
-                    let now = try XCTUnwrap(
-                        UIPasteboard.general.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
-                    for (name, data) in [("fixture", bytes), ("drop", loaded.data), ("reread", now)] {
-                        print("Synthetic RTFD \(name) trailer: \(Array(data.suffix(32))) epoch: \(Int(Date().timeIntervalSince1970))")
-                    }
+                let bytes: Data
+                if let start = generatedHTMLSince, type == UTType.flatRTFD.identifier, original != loaded.data {
+                    bytes = try generatedHTMLRTFD(original, received: loaded.data, since: start)
+                } else {
+                    bytes = original
                 }
                 XCTAssertEqual(loaded.data, bytes, "Item \(index), \(type)")
                 XCTAssertEqual(loaded.bytes, bytes.count, "Item \(index), \(type)")
@@ -866,6 +887,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             UTType.html.identifier: Data(("<meta charset=\"utf-8\"><b>" + sample + "</b>").utf8),
             "com.niv.qa.mention": Data([0x00, 0xFF, 0x01]) + Data(sample.utf8),
         ]
+        let start = UInt32(Date().timeIntervalSince1970)
         UIPasteboard.general.setItems([item.mapValues { $0 as Any }], options: [.localOnly: true])
         var generation = UIPasteboard.general.changeCount
         // UIKit can publish additional representations when HTML is written.
@@ -883,11 +905,6 @@ final class NivInstalledClipboardTests: XCTestCase {
         for (type, bytes) in item {
             XCTAssertEqual(source[type], bytes, type)
         }
-        for (type, bytes) in source where item[type] == nil {
-            let reread = try XCTUnwrap(
-                UIPasteboard.general.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
-            print("Generated \(type) stable on reread: \(reread == bytes)")
-        }
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         if materializeGeneratedTypes {
             UIPasteboard.general.setItems([source.mapValues { $0 as Any }], options: [.localOnly: true])
@@ -901,7 +918,10 @@ final class NivInstalledClipboardTests: XCTestCase {
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 8) && offer.isHittable, app.debugDescription)
         shot("installed-formatted-paste-offer")
-        _ = try directClipboardReceipt(for: [source], from: offer, pasteboardGeneration: generation)
+        let generated = !materializeGeneratedTypes && item[UTType.flatRTFD.identifier] == nil
+        _ = try directClipboardReceipt(
+            for: [source], from: offer, pasteboardGeneration: generation,
+            generatedHTMLSince: generated ? start : nil)
         XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         for (type, bytes) in item {
