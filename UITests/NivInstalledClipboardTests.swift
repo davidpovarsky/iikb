@@ -766,9 +766,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertEqual(wrapper.regularFileContents, fixture.attachmentData)
     }
 
-    private func verifyDirectClipboard(
-        _ fixture: ClipboardFixture, from card: XCUIElement, pasteboardGeneration: Int
-    ) throws {
+    private func directClipboardReceipt(
+        for items: [[String: Data]], from card: XCUIElement, pasteboardGeneration: Int
+    ) throws -> ClipboardDropReceipt {
         let field = app.textViews.firstMatch
         let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directClipboardDrop").firstMatch
         XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
@@ -785,9 +785,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         let receipt = try JSONDecoder().decode(
             ClipboardDropReceipt.self, from: Data(value.dropFirst(prefix.count).utf8))
         XCTAssertEqual(receipt.count, 1)
-        XCTAssertEqual(receipt.items.count, fixture.items.count)
-        guard receipt.items.count == fixture.items.count else { throw CocoaError(.fileReadCorruptFile) }
-        for (index, expected) in fixture.items.enumerated() {
+        XCTAssertEqual(receipt.items.count, items.count)
+        guard receipt.items.count == items.count else { throw CocoaError(.fileReadCorruptFile) }
+        for (index, expected) in items.enumerated() {
             let actual = receipt.items[index]
             XCTAssertEqual(Set(actual.registeredTypes), Set(expected.keys), "Item \(index)")
             XCTAssertEqual(actual.registeredTypes.count, expected.count, "Item \(index)")
@@ -803,10 +803,42 @@ final class NivInstalledClipboardTests: XCTestCase {
                     "Item \(index), \(type)")
             }
         }
+        return receipt
+    }
+
+    private func verifyDirectClipboard(
+        _ fixture: ClipboardFixture, from card: XCUIElement, pasteboardGeneration: Int
+    ) throws {
+        let field = app.textViews.firstMatch
+        let receipt = try directClipboardReceipt(
+            for: fixture.items, from: card, pasteboardGeneration: pasteboardGeneration)
         let rtfd = try XCTUnwrap(receipt.items[1].representations[UTType.flatRTFD.identifier]?.data)
         try verifyClipboardAttachment(rtfd, fixture: fixture)
         XCTAssertEqual(field.value as? String, "")
         XCTAssertEqual(UIPasteboard.general.changeCount, pasteboardGeneration)
+    }
+
+    func testInstalledFormattedPasteOfferDragsHTMLPlainTextAndCustomData() throws {
+        continueAfterFailure = false
+        let sample = "Niv שלום " + UUID().uuidString
+        let item = [
+            UTType.utf8PlainText.identifier: Data(sample.utf8),
+            UTType.html.identifier: Data(("<meta charset=\"utf-8\"><b>" + sample + "</b>").utf8),
+            "com.niv.qa.mention": Data([0x00, 0xFF, 0x01]) + Data(sample.utf8),
+        ]
+        UIPasteboard.general.setItems([item.mapValues { $0 as Any }], options: [.localOnly: true])
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
+        let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 8) && offer.isHittable, app.debugDescription)
+        shot("installed-formatted-paste-offer")
+        _ = try directClipboardReceipt(for: [item], from: offer, pasteboardGeneration: generation)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        for (type, bytes) in item {
+            XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: type), bytes, type)
+        }
+        shot("installed-formatted-paste-offer-originals-received")
     }
 
     func testDirectClipboardMultipleItemsPreserveHTMLAndRTFDRepresentations() throws {
