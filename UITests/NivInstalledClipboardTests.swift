@@ -822,6 +822,11 @@ final class NivInstalledClipboardTests: XCTestCase {
                         pair.0 == pair.1 ? nil : index
                     }
                     print("Synthetic RTFD equal attributes: \(left.isEqual(to: right)), changed offsets: \(offsets.prefix(30))")
+                    let now = try XCTUnwrap(
+                        UIPasteboard.general.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
+                    for (name, data) in [("fixture", bytes), ("drop", loaded.data), ("reread", now)] {
+                        print("Synthetic RTFD \(name) trailer: \(Array(data.suffix(32))) epoch: \(Int(Date().timeIntervalSince1970))")
+                    }
                 }
                 XCTAssertEqual(loaded.data, bytes, "Item \(index), \(type)")
                 XCTAssertEqual(loaded.bytes, bytes.count, "Item \(index), \(type)")
@@ -868,7 +873,7 @@ final class NivInstalledClipboardTests: XCTestCase {
         let published = try XCTUnwrap(UIPasteboard.general.types(forItemSet: nil))
         XCTAssertEqual(published.count, 1)
         let types = try XCTUnwrap(published.first)
-        print("Niv HTML fixture published types: \(types.sorted())")
+        print("Niv HTML fixture published types: \(types.sorted()) epoch: \(Int(Date().timeIntervalSince1970))")
         var source = [String: Data]()
         for type in types {
             source[type] = try XCTUnwrap(
