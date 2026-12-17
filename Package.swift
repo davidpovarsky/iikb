@@ -30,7 +30,7 @@ let package = Package(
     targets: [
         .target(
             name: "NivActionSettingsUI",
-            path: "Packages/NivActionSettingsUI",
+            path: "Packages/NivActionSettingsUI/Sources/NivActionSettingsUI",
             swiftSettings: settings
         ),
         .target(

@@ -20,7 +20,7 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
   NivActionSettingsUI:
-    path: .
+    path: Packages/NivActionSettingsUI
   KeyboardModules:
     path: Packages/KeyboardModules
   Voice:
