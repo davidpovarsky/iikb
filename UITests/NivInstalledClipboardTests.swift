@@ -211,7 +211,7 @@ final class NivInstalledClipboardTests: XCTestCase {
         shot("installed-system-english-keyboard")
 
         selectKeyboard("Niv")
-        XCTAssertTrue(app.showsIikb(relaunching: false), app.debugDescription)
+        XCTAssertTrue(space.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertTrue(space.isHittable, app.debugDescription)
         XCTAssertEqual((field.value as? String)?.lowercased(), "a")
         shot("installed-full-access-off-after-switch")
