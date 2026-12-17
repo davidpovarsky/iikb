@@ -19,6 +19,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
+  NivActionSettingsUI:
+    path: .
   KeyboardModules:
     path: Packages/KeyboardModules
   Voice:
@@ -33,6 +35,8 @@ targets:
     dependencies:
       - target: Keyboard
       - target: Controls
+      - package: NivActionSettingsUI
+        product: NivActionSettingsUI
       - package: KeyboardModules
         product: KeyboardEnglish
       - package: KeyboardModules
