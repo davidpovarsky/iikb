@@ -804,9 +804,25 @@ final class NivInstalledClipboardTests: XCTestCase {
             XCTAssertEqual(actual.registeredTypes.count, expected.count, "Item \(index)")
             XCTAssertNil(actual.name, "Data-only item \(index) has no original filename")
             XCTAssertEqual(Set(actual.representations.keys), Set(expected.keys), "Item \(index)")
-            for (type, bytes) in expected {
+            // Verify explicitly supplied HTML, text and metadata before the generated RTFD.
+            let orderedTypes = expected.keys.sorted { lhs, rhs in
+                if lhs == UTType.flatRTFD.identifier { return false }
+                return rhs == UTType.flatRTFD.identifier || lhs < rhs
+            }
+            for type in orderedTypes {
+                let bytes = try XCTUnwrap(expected[type])
                 let loaded = try XCTUnwrap(actual.representations[type])
                 XCTAssertEqual(loaded.type, type)
+                if type == UTType.flatRTFD.identifier, bytes != loaded.data, expected["com.niv.qa.mention"] != nil {
+                    let left = try NSAttributedString(
+                        data: bytes, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
+                    let right = try NSAttributedString(
+                        data: loaded.data, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
+                    let offsets = zip(bytes, loaded.data).enumerated().compactMap { index, pair in
+                        pair.0 == pair.1 ? nil : index
+                    }
+                    print("Synthetic RTFD equal attributes: \(left.isEqual(to: right)), changed offsets: \(offsets.prefix(30))")
+                }
                 XCTAssertEqual(loaded.data, bytes, "Item \(index), \(type)")
                 XCTAssertEqual(loaded.bytes, bytes.count, "Item \(index), \(type)")
                 XCTAssertEqual(
