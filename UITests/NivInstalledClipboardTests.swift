@@ -830,6 +830,14 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     func testInstalledFormattedPasteOfferDragsHTMLPlainTextAndCustomData() throws {
+        try verifyInstalledHTMLDrag(materializeGeneratedTypes: false)
+    }
+
+    func testInstalledHTMLDragWithAllRepresentationsMaterialized() throws {
+        try verifyInstalledHTMLDrag(materializeGeneratedTypes: true)
+    }
+
+    private func verifyInstalledHTMLDrag(materializeGeneratedTypes: Bool) throws {
         continueAfterFailure = false
         let sample = "Niv שלום " + UUID().uuidString
         let item = [
@@ -838,7 +846,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             "com.niv.qa.mention": Data([0x00, 0xFF, 0x01]) + Data(sample.utf8),
         ]
         UIPasteboard.general.setItems([item.mapValues { $0 as Any }], options: [.localOnly: true])
-        let generation = UIPasteboard.general.changeCount
+        var generation = UIPasteboard.general.changeCount
         // UIKit can publish additional representations when HTML is written.
         // Check the original fixture independently, then require a byte-exact drop of every published type.
         let published = try XCTUnwrap(UIPasteboard.general.types(forItemSet: nil))
@@ -853,6 +861,19 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertEqual(source.count, types.count)
         for (type, bytes) in item {
             XCTAssertEqual(source[type], bytes, type)
+        }
+        for (type, bytes) in source where item[type] == nil {
+            let reread = try XCTUnwrap(
+                UIPasteboard.general.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first)
+            print("Generated \(type) stable on reread: \(reread == bytes)")
+        }
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        if materializeGeneratedTypes {
+            UIPasteboard.general.setItems([source.mapValues { $0 as Any }], options: [.localOnly: true])
+            generation = UIPasteboard.general.changeCount
+            for (type, bytes) in source {
+                XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: type), bytes, type)
+            }
         }
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
