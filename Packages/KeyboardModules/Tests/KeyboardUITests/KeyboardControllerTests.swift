@@ -15,7 +15,8 @@ struct KeyboardControllerTests {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        board.setItems([[UTType.utf8PlainText.identifier: text]])
+        let metadata = Data([1, 2, 3])
+        board.setItems([[UTType.utf8PlainText.identifier: text, "com.example.metadata": metadata]])
         let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
@@ -24,9 +25,11 @@ struct KeyboardControllerTests {
             Keyboard.all(UIControl.self, in: keyboard.bar).first {
                 $0.accessibilityIdentifier == "iikb.paste"
             })
+        #expect(!offer.isHidden)
         offer.sendActions(for: .touchUpInside)
         #expect(keyboard.field.text == text)
         #expect(board.changeCount == original)
+        #expect(board.data(forPasteboardType: "com.example.metadata") == metadata)
 
         let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in
             UIColor.systemTeal.setFill()
