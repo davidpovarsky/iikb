@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "iikb", targets: ["iikb"]),
         .library(name: "Keyboard", targets: ["Keyboard"]),
         .library(name: "Controls", targets: ["Controls"]),
+        .library(name: "NivActionSettingsUI", targets: ["NivActionSettingsUI"]),
     ],
     dependencies: [
         .package(path: "Packages/KeyboardModules"),
@@ -28,8 +29,14 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "NivActionSettingsUI",
+            path: "Packages/NivActionSettingsUI/Sources/NivActionSettingsUI",
+            swiftSettings: settings
+        ),
+        .target(
             name: "iikb",
             dependencies: [
+                "NivActionSettingsUI",
                 .product(name: "KeyboardEnglish", package: "KeyboardModules"),
                 .product(name: "KeyboardStore", package: "KeyboardModules"),
                 .product(name: "KeyboardUI", package: "KeyboardModules"),
