@@ -1,5 +1,6 @@
 import KeyboardCore
 import KeyboardUI
+import NivActionSettingsUI
 import SwiftUI
 
 /// Raycast's Custom Keys: the keys and buttons around the letters (docs/design.md, "Custom Keys").
@@ -43,36 +44,14 @@ private struct ActionSettings: View {
                 isOn: model.binding(\.actionsInBar))
         }
         Box(footer: LabL10n.text("Drag a chosen action to reorder it.")) {
-            OrderRows(items: listed, moves: model.settings.actions.contains) { panel in
-                Toggle(isOn: chosen(panel)) {
-                    HStack(spacing: 14) {
-                        ToolGlyph(panel: panel)
-                        Text(LabL10n.text(panel.title)).foregroundStyle(.primary)
-                    }
-                }
-                .tint(.blue)
-            }
-        }
-    }
-
-    /// The chosen actions in their order, then the rest as Customize Actions lists them.
-    private var listed: Binding<[Panel]> {
-        Binding {
-            let actions = model.settings.actions
-            return actions + Panel.tools.filter { !actions.contains($0) }
-        } set: { order in
-            model.update { settings in settings.actions = order.filter(settings.actions.contains) }
-        }
-    }
-
-    private func chosen(_ panel: Panel) -> Binding<Bool> {
-        Binding {
-            model.settings.actions.contains(panel)
-        } set: { on in
-            withAnimation(.snappy) {
-                model.update { settings in
-                    settings.actions.removeAll { $0 == panel }
-                    if on { settings.actions.append(panel) }
+            ActionSelectionRows(
+                available: Panel.tools, selected: model.binding(\.actions), rowStyle: RowFrame(),
+                rowBackground: Color.appCard, handleColor: Color.appSecondary, tint: .blue,
+                moveUpLabel: Text("Move Up"), moveDownLabel: Text("Move Down")
+            ) { panel in
+                HStack(spacing: 14) {
+                    ToolGlyph(panel: panel)
+                    Text(LabL10n.text(panel.title)).foregroundStyle(.primary)
                 }
             }
         }
@@ -91,7 +70,10 @@ private struct BottomRowSettings: View {
                 footer:
                     "Hold Period for more punctuation. The Snippet key types \(settings.snippetPrefix), the prefix your keywords start with. Drag to set the keys around the space bar in any order."
             ) {
-                OrderRows(items: arranged) { key in
+                OrderRows(
+                    items: arranged, rowStyle: RowFrame(), rowBackground: Color.appCard,
+                    handleColor: Color.appSecondary, moveUpLabel: Text("Move Up"), moveDownLabel: Text("Move Down")
+                ) { key in
                     if let shown = shown(key) {
                         Toggle(isOn: shown) { Text(Self.title(of: key)).foregroundStyle(.primary) }.tint(.blue)
                     } else {

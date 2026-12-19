@@ -1,15 +1,40 @@
 import SwiftUI
 
-/// Rows put in order by dragging the handle at their left, for a `Box`, which draws the hairlines between them; each
+/// Rows put in order by dragging the handle at their leading edge. The host supplies card and row appearance. Each
 /// row is as tall as the page's others and its switch sits where theirs do. VoiceOver moves a row with Move Up and Move
 /// Down. The order is saved once, when the row is let go, and a drag the system takes away (a scroll, a call) puts the
 /// rows back as they were.
-struct OrderRows<Item: Hashable, Label: View>: View {
+public struct OrderRows<Item: Hashable, Label: View, RowStyle: ViewModifier>: View {
     @Binding var items: [Item]
     /// Whether an item takes part in the order: those that do come first, and one that doesn't has an empty slot in the
     /// handle's place, so every row's title lines up.
-    var moves: (Item) -> Bool = { _ in true }
-    @ViewBuilder var label: (Item) -> Label
+    let moves: (Item) -> Bool
+    let label: (Item) -> Label
+    let rowStyle: RowStyle
+    let rowBackground: Color
+    let handleColor: Color
+    let moveUpLabel: Text
+    let moveDownLabel: Text
+
+    public init(
+        items: Binding<[Item]>,
+        moves: @escaping (Item) -> Bool = { _ in true },
+        rowStyle: RowStyle,
+        rowBackground: Color,
+        handleColor: Color,
+        moveUpLabel: Text,
+        moveDownLabel: Text,
+        @ViewBuilder label: @escaping (Item) -> Label
+    ) {
+        _items = items
+        self.moves = moves
+        self.rowStyle = rowStyle
+        self.rowBackground = rowBackground
+        self.handleColor = handleColor
+        self.moveUpLabel = moveUpLabel
+        self.moveDownLabel = moveDownLabel
+        self.label = label
+    }
 
     @State private var dragging: [Item]?
     @State private var lifted: Item?
@@ -21,19 +46,31 @@ struct OrderRows<Item: Hashable, Label: View>: View {
     private var shown: [Item] { dragging ?? items }
     private var movable: Int { shown.prefix { moves($0) }.count }
 
-    var body: some View {
+    public var body: some View {
         ForEach(shown, id: \.self) { item in
             let index = shown.firstIndex(of: item) ?? 0
             HStack(spacing: 12) {
                 if moves(item) { handle(item) } else { Color.clear.frame(width: 22, height: 22) }
                 label(item)
                     .accessibilityActions {
-                        if moves(item), index > 0 { Button("Move Up") { move(item, to: index - 1) } }
-                        if moves(item), index < movable - 1 { Button("Move Down") { move(item, to: index + 1) } }
+                        if moves(item), index > 0 {
+                            Button {
+                                move(item, to: index - 1)
+                            } label: {
+                                moveUpLabel
+                            }
+                        }
+                        if moves(item), index < movable - 1 {
+                            Button {
+                                move(item, to: index + 1)
+                            } label: {
+                                moveDownLabel
+                            }
+                        }
                     }
             }
-            .row()
-            .background(Color.appCard)
+            .modifier(rowStyle)
+            .background(rowBackground)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: {
@@ -52,7 +89,7 @@ struct OrderRows<Item: Hashable, Label: View>: View {
     private func handle(_ item: Item) -> some View {
         Image(systemName: "line.3.horizontal")
             .font(.body.weight(.medium))
-            .foregroundStyle(Color.appSecondary)
+            .foregroundStyle(handleColor)
             .frame(width: 22, height: 22)
             .contentShape(Rectangle().inset(by: -12))
             .gesture(

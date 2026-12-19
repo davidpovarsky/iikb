@@ -1,3 +1,4 @@
+import NivActionSettingsUI
 import SwiftUI
 
 /// How a page uses the window it's given, by its width alone, never the device or the fold: two panes from 700
@@ -198,8 +199,7 @@ struct ToggleRow: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Toggle(isOn: $isOn) { RowText(title: title, detail: detail) }
-            .tint(.blue)
+        ActionSettingsToggle(isOn: $isOn, tint: .blue) { RowText(title: title, detail: detail) }
             .row()
             .accessibilityLabel(LabL10n.text(title))
             .accessibilityHint(LabL10n.text(detail ?? ""))
