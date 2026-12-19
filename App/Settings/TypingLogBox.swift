@@ -9,8 +9,11 @@ struct TypingLogBox: View {
     var body: some View {
         Box(
             header: LabL10n.text("Typing Log"),
-            footer:
-                "Keeps each session on this \(ThisDevice.name) so you can share one that went wrong: what you type, the field’s text and app, your learned words, snippets, text replacements and contact names. Never in password, code or card fields, never backed up. Turning it off deletes it. Needs Full Access."
+            footer: String(
+                format: LabL10n.text(
+                    "Keeps each session on this %@ so you can share one that went wrong: what you type, the field’s text and app, your learned words, snippets, text replacements and contact names. Never in password, code or card fields, never backed up. Turning it off deletes it. Needs Full Access."
+                ),
+                ThisDevice.name)
         ) {
             ToggleRow(
                 title: LabL10n.text("Keep a Typing Log"),
