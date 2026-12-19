@@ -14,6 +14,6 @@ let package = Package(
                 .enableUpcomingFeature("InferIsolatedConformances"),
                 .treatAllWarnings(as: .error),
             ]
-        ),
+        )
     ]
 )

@@ -54,10 +54,18 @@ public struct OrderRows<Item: Hashable, Label: View, RowStyle: ViewModifier>: Vi
                 label(item)
                     .accessibilityActions {
                         if moves(item), index > 0 {
-                            Button { move(item, to: index - 1) } label: { moveUpLabel }
+                            Button {
+                                move(item, to: index - 1)
+                            } label: {
+                                moveUpLabel
+                            }
                         }
                         if moves(item), index < movable - 1 {
-                            Button { move(item, to: index + 1) } label: { moveDownLabel }
+                            Button {
+                                move(item, to: index + 1)
+                            } label: {
+                                moveDownLabel
+                            }
                         }
                     }
             }
