@@ -169,53 +169,53 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
-    private func selectKeyboard(_ name: String) {
-        let globe = element("Next keyboard", in: app)
-        XCTAssertTrue(globe.waitForExistence(timeout: 5) && globe.isHittable, app.debugDescription)
-        globe.press(forDuration: 1)
-        let choice = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH[c] %@", name)
-        ).firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 5) && choice.isHittable, app.debugDescription)
-        choice.tap()
-    }
-
-    func testInstalledKeyboardWithoutFullAccessSwitchesToEnglishAndBack() {
-        continueAfterFailure = false
-        let full = installedFullAccessSwitch()
-        if full.value as? String == "1" {
-            full.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        private func selectKeyboard(_ name: String) {
+            let globe = element("Next keyboard", in: app)
+            XCTAssertTrue(globe.waitForExistence(timeout: 5) && globe.isHittable, app.debugDescription)
+            globe.press(forDuration: 1)
+            let choice = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH[c] %@", name)
+            ).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 5) && choice.isHittable, app.debugDescription)
+            choice.tap()
         }
-        let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: full)
-        XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 8), .completed, settings.debugDescription)
-        XCTAssertEqual(full.value as? String, "0")
-        let access = XCTAttachment(screenshot: settings.screenshot())
-        access.name = "installed-full-access-off"
-        access.lifetime = .keepAlways
-        add(access)
 
-        openKeyboard()
-        let space = app.keys.matching(identifier: "iikb.space").firstMatch
-        XCTAssertTrue(space.isHittable, app.debugDescription)
-        shot("installed-full-access-off-before-switch")
-        selectKeyboard("English (US)")
-        XCTAssertTrue(space.waitForNonExistence(timeout: 8), app.debugDescription)
-        let letter = app.keyboards.firstMatch.keys.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
-        XCTAssertTrue(letter.waitForExistence(timeout: 8) && letter.isHittable, app.debugDescription)
-        XCTAssertFalse(space.exists)
-        letter.tap()
-        let field = app.textViews.firstMatch
-        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] 'a'"), object: field)
-        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 8), .completed, field.debugDescription)
-        XCTAssertFalse(space.exists)
-        shot("installed-system-english-keyboard")
+        func testInstalledKeyboardWithoutFullAccessSwitchesToEnglishAndBack() {
+            continueAfterFailure = false
+            let full = installedFullAccessSwitch()
+            if full.value as? String == "1" {
+                full.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            }
+            let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: full)
+            XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 8), .completed, settings.debugDescription)
+            XCTAssertEqual(full.value as? String, "0")
+            let access = XCTAttachment(screenshot: settings.screenshot())
+            access.name = "installed-full-access-off"
+            access.lifetime = .keepAlways
+            add(access)
 
-        selectKeyboard("Niv")
-        XCTAssertTrue(space.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(space.isHittable, app.debugDescription)
-        XCTAssertEqual((field.value as? String)?.lowercased(), "a")
-        shot("installed-full-access-off-after-switch")
-    }
+            openKeyboard()
+            let space = app.keys.matching(identifier: "iikb.space").firstMatch
+            XCTAssertTrue(space.isHittable, app.debugDescription)
+            shot("installed-full-access-off-before-switch")
+            selectKeyboard("English (US)")
+            XCTAssertTrue(space.waitForNonExistence(timeout: 8), app.debugDescription)
+            let letter = app.keyboards.firstMatch.keys.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
+            XCTAssertTrue(letter.waitForExistence(timeout: 8) && letter.isHittable, app.debugDescription)
+            XCTAssertFalse(space.exists)
+            letter.tap()
+            let field = app.textViews.firstMatch
+            let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] 'a'"), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 8), .completed, field.debugDescription)
+            XCTAssertFalse(space.exists)
+            shot("installed-system-english-keyboard")
+
+            selectKeyboard("Niv")
+            XCTAssertTrue(space.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(space.isHittable, app.debugDescription)
+            XCTAssertEqual((field.value as? String)?.lowercased(), "a")
+            shot("installed-full-access-off-after-switch")
+        }
     #endif
 
     func testConfigureInstalledKeyboardAccess() {
