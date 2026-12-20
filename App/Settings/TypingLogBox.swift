@@ -5,6 +5,7 @@ struct TypingLogBox: View {
     private let model = SettingsModel.shared
     @State private var saved: [SessionLogs.Saved] = []
     @State private var confirmsDelete = false
+    @State private var failed = false
 
     var body: some View {
         Box(
@@ -20,10 +21,12 @@ struct TypingLogBox: View {
                 isOn: Binding {
                     model.settings.sessionLog
                 } set: { on in
-                    model.update { $0.sessionLog = on }
-                    guard !on else { return }
-                    SessionLogs.deleteAll()
-                    saved = []
+                    guard SettingsStore.setSessionLog(on) else {
+                        failed = true
+                        return
+                    }
+                    model.reload()
+                    if !on { saved = [] }
                 })
             ForEach(saved) { session in
                 ShareLink(item: session.url) {
@@ -42,13 +45,19 @@ struct TypingLogBox: View {
             }
         }
         .onAppear { saved = SessionLogs.saved() }
+        .alert(LabL10n.text("Shared data unavailable"), isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        }
         .confirmationDialog(
             "Delete every typing session on this \(ThisDevice.name)?", isPresented: $confirmsDelete,
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) {
-                SessionLogs.deleteAll()
-                saved = []
+                if SessionLogs.deleteAll() {
+                    saved = []
+                } else {
+                    failed = true
+                }
             }
         }
     }

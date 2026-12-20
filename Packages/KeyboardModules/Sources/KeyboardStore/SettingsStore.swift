@@ -91,7 +91,11 @@ public enum SettingsStore {
     public static func load(sharing: Bool = true) -> KeyboardSettings {
         var settings = KeyboardSettings.initial
         for (key, path) in toggles {
-            if let value = value(forKey: key, sharing: sharing) as? Bool { settings[keyPath: path] = value }
+            if path == \.sessionLog, sharing {
+                settings.sessionLog = SessionLogs.optedIn
+            } else if let value = value(forKey: key, sharing: sharing) as? Bool {
+                settings[keyPath: path] = value
+            }
         }
         settings.oneHanded = (value(forKey: oneHandedKey, sharing: sharing) as? String).flatMap(OneHanded.init) ?? .off
         let ids =
@@ -126,10 +130,10 @@ public enum SettingsStore {
         return settings
     }
 
-    /// Keeps every value of `settings`, for the app, which changes them one page at a time.
+    /// Typing log consent changes only through an explicit choice, never from a settings snapshot.
     public static func save(_ settings: KeyboardSettings) {
         defer { notify_post(changed) }
-        for (key, path) in toggles { set(settings[keyPath: path], forKey: key) }
+        for (key, path) in toggles where path != \.sessionLog { set(settings[keyPath: path], forKey: key) }
         set(settings.oneHanded)
         set(settings.languages.map(\.id), forKey: languagesKey)
         set(settings.snippetPrefix, forKey: snippetPrefixKey)
@@ -158,7 +162,22 @@ public enum SettingsStore {
         return token
     }
 
+    @discardableResult public static func setSessionLog(_ enabled: Bool) -> Bool {
+        guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
+        let changedConsent = SessionLogs.store.change(enabled) {
+            shared.set(enabled, forKey: "sessionLog")
+            own.set(enabled, forKey: "sessionLog")
+            own.set(enabled, forKey: "seen.sessionLog")
+        }
+        if changedConsent { notify_post(changed) }
+        return changedConsent
+    }
+
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {
+        if path == \.sessionLog, sharing {
+            setSessionLog(value)
+            return
+        }
         guard let key = toggles.first(where: { $0.path == path })?.key else { return }
         set(value, forKey: key, sharing: sharing)
     }
@@ -217,6 +236,7 @@ public enum SettingsStore {
     }
 
     public static func reset(to settings: KeyboardSettings = .initial) {
+        setSessionLog(settings.sessionLog)
         save(settings)
         keepMicOn = Dictation.micDefault
         microphone = nil
