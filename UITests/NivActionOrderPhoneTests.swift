@@ -30,7 +30,8 @@ final class NivActionOrderPhoneTests: XCTestCase {
             XCTAssertTrue(viewport.frame.contains(point) && row.frame.contains(point))
             XCTAssertLessThan(point.x + handleRadius, row.frame.midX)
         }
-        source.press(forDuration: 0.2, thenDragTo: target)
+        let velocity = XCUIGestureVelocity(rawValue: 80)
+        source.press(forDuration: 0.2, thenDragTo: target, withVelocity: velocity, thenHoldForDuration: 0.5)
         capture("actions-after-files-drag")
 
         let reordered = ["GIFs", "Transcripts", "Clipboard", "Files", "Photos"]
