@@ -682,7 +682,7 @@ open class FullKeyboardViewController: UIInputViewController {
         updateHost()
         keyboard = .random(in: 1 ... .max)
         KeyboardAccessReport.publish(fullAccess: hasFullAccess)
-        memoryStore.refresh { [weak self] memory in
+        memoryStore.refresh(sharing: hasFullAccess) { [weak self] memory in
             self?.apps = memory.apps.map { Array($0.keys) } ?? []
             self?.engine.corrector?.changeMemory { $0 = memory }
             self?.engine.suggestionsChanged()
