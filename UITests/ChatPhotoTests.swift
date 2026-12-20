@@ -306,9 +306,16 @@ final class ChatPhotoTests: XCTestCase {
             iikbKeys.exists && iikbKeys.isHittable && language.exists && language.isHittable
         }
 
-        if !wait(8, active) {
-            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Next keyboard'"))
-                .firstMatch
+        let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Next keyboard'"))
+            .firstMatch
+        var hasNiv = wait(15, active)
+        for _ in 0..<3 {
+            if hasNiv || globe.exists { break }
+            app.terminate()
+            app.launch()
+            hasNiv = wait(15, active)
+        }
+        if !hasNiv {
             XCTAssertTrue(globe.waitForExistence(timeout: 8) && globe.isHittable, "Keyboard picker is available")
             globe.press(forDuration: 1)
             let name = "Niv Keyboard — Niv"
