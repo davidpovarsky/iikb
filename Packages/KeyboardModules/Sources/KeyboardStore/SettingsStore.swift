@@ -194,9 +194,9 @@ public enum SettingsStore {
 
     public static func deleteSessionLogs() -> Bool {
         guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
-        return SessionLogs.store.deleteAll(legacyOptIn: { SessionLogs.legacyOptIn }) { enabled in
-            publishSessionLog(enabled, shared: shared)
-        }
+        return SessionLogs.store.deleteAll(
+            legacyOptIn: { SessionLogs.legacyOptIn },
+            publish: { publishSessionLog($0, shared: shared) })
     }
 
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {
