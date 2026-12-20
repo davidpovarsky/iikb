@@ -1,0 +1,14 @@
+include:
+  - project.yml
+packages:
+  iTorahShortcutsKit:
+    url: https://github.com/davidpovarsky/iTorahShortcutsKit.git
+    revision: 761c2877facc8dcbadccf8af75c6208d111b8992
+targets:
+  iikb:
+    deploymentTarget: "27.0"
+    dependencies:
+      - package: iTorahShortcutsKit
+        product: iTorahShortcutsKit
+      - package: iTorahShortcutsKit
+        product: iTorahShortcutsActions

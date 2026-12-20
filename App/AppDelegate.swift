@@ -248,7 +248,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         return controller
     }
 
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        NivSupport.shared.leaveForeground()
+    }
+
     func sceneDidBecomeActive(_ scene: UIScene) {
+        NivSupport.shared.enterForeground()
         NivCloudRegistration.shared.sync()
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         let allowed = photos == .authorized || photos == .limited

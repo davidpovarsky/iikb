@@ -46,6 +46,7 @@ import UIKit
         keyboardRegistered = registered
         isAdded = registered || keyboardObserved
         groupAvailable = AppGroup.library != nil && (observed?.fullAccess != true || observed?.groupAvailable == true)
+        NivSupport.shared.readiness(available: groupAvailable && isAdded)
         #if APP_STORE
             // The host cannot query another process's TCC permissions via public APIs.
             // Display only what our extension actually observed, including independent paste evidence.

@@ -138,7 +138,9 @@ struct TryPreview: View {
     func update(_ change: (inout KeyboardSettings) -> Void) {
         let languages = Set(settings.languages)
         change(&settings)
+        let finish = NivSupport.shared.beginStorage()
         SettingsStore.save(settings)
+        finish?(SettingsStore.load() == settings)
         if Set(settings.languages) != languages { LanguageDownloads.shared.merge() }
     }
 
@@ -192,23 +194,31 @@ struct TryPreview: View {
     }
 
     func keep(_ snippet: Snippet) {
+        let finish = NivSupport.shared.beginStorage()
         SnippetStore.keep(snippet)
         snippets = SnippetStore.snippets()
+        finish?(snippets.contains(snippet))
     }
 
     func delete(_ snippet: Snippet) {
         snippets.removeAll { $0.id == snippet.id }
+        let finish = NivSupport.shared.beginStorage()
         SnippetStore.save(snippets)
+        finish?(SnippetStore.snippets() == snippets)
     }
 
     func keep(_ link: Quicklink) {
+        let finish = NivSupport.shared.beginStorage()
         SnippetStore.keep(link)
         quicklinks = SnippetStore.quicklinks()
+        finish?(quicklinks.contains(link))
     }
 
     func delete(_ link: Quicklink) {
         quicklinks.removeAll { $0.id == link.id }
+        let finish = NivSupport.shared.beginStorage()
         SnippetStore.save(quicklinks)
+        finish?(SnippetStore.quicklinks() == quicklinks)
     }
 
     /// Changes what starts a keyword, and with it the keywords that start with the old one, but for one another

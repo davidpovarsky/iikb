@@ -19,6 +19,9 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
+  iTorahDiagnosticsKit:
+    url: ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git
+    revision: 29335fb9fc8cb86fb0b56ba21c62a9b1415963a5
   NivActionSettingsUI:
     path: Packages/NivActionSettingsUI
   KeyboardModules:
@@ -33,6 +36,8 @@ targets:
       - path: App
         excludes: ["**/AGENTS.md"]
     dependencies:
+      - package: iTorahDiagnosticsKit
+        product: iTorahDiagnosticsKit
       - target: Keyboard
       - target: Controls
       - package: NivActionSettingsUI

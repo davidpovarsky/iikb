@@ -562,3 +562,9 @@
 "No Links Yet" = "עדיין אין קישורים";
 "iikb keeps the sound of each dictation on this %@, so it can be sent or written again with %@." = "Niv שומרת את ההקלטה של כל הכתבה ב־%@ הזה, כדי שאפשר יהיה לשתף אותה או לתמלל אותה שוב באמצעות %@.";
 "Automatic uses the %@ or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on." = "האפשרות האוטומטית משתמשת ב־%@ או באוזניות חוטיות, ואינה משתמשת ב־Bluetooth, כדי לשמור על איכות המוזיקה ב־AirPods. המיקרופון שנבחר ישמש בכל פעם שהוא מחובר; מיקרופון Bluetooth עשוי להעביר את המכשיר למצב שיחה כשהמיקרופון פעיל.";
+"Diagnostics" = "אבחון";
+"Allow Shortcut Requests" = "אפשר בקשות מקיצורים";
+"Request Scheduled" = "הבקשה תוזמנה";
+"Request Unavailable" = "הבקשה אינה זמינה";
+"Niv Request" = "בקשת ניב";
+"Save Niv Request" = "שמירת בקשת ניב";

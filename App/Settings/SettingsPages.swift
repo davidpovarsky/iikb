@@ -252,6 +252,14 @@ struct PrivacyPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
+            Box(header: LabL10n.text("Diagnostics")) {
+                NivSupportControls().row()
+            }
+            #if canImport(iTorahShortcutsActions)
+                Box(header: LabL10n.text("Shortcuts")) {
+                    NivActionsPanel().row()
+                }
+            #endif
             Box(header: String(format: LabL10n.text("What Leaves This %@"), ThisDevice.name)) {
                 Label(
                     LabL10n.text(
