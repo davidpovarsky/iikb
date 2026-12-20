@@ -15,6 +15,10 @@ app = Path(sys.argv[1])
 def actions(folder):
     data = json.load(open(f"{folder}/extract.actionsdata"))
     data.pop("generator", None)
+    for action in data["actions"].values():
+        for parameter in action.get("parameters", ()):
+            if "resolvableInputTypes" in parameter:
+                parameter["resolvableInputTypes"].sort(key=lambda value: json.dumps(value, sort_keys=True))
     return data
 controls = app / "PlugIns/Controls.appex/Metadata.appintents"
 if actions(controls) != actions("Controls/Metadata.appintents"):
