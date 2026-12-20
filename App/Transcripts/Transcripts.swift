@@ -97,7 +97,9 @@ struct Transcript: Codable, Identifiable, Hashable {
     @ObservationIgnored private var unread: [Data] = []
     @ObservationIgnored private var rewriting = false
     @ObservationIgnored private var takingMade = false
-    @ObservationIgnored private var discarded: Set<UUID> = []
+    @ObservationIgnored private var handoffs: [UUID: URL] = [:]
+    @ObservationIgnored private var deleting: Set<UUID>?
+    @ObservationIgnored private var deletingUnread = false
 
     private struct Named: Decodable {
         var id: UUID
@@ -237,10 +239,7 @@ struct Transcript: Codable, Identifiable, Hashable {
         while let next = Dictation.made.first(where: { !tried.contains($0.made.id) }) {
             let (file, made) = next
             tried.insert(made.id)
-            if discarded.contains(made.id) {
-                if Dictation.take(file) { discarded.remove(made.id) }
-                continue
-            }
+            handoffs[made.id] = file
             let sound = Dictation.sound(of: made.id)
             let stored: Bool
             if !all.contains(where: { $0.id == made.id }) {
@@ -278,7 +277,7 @@ struct Transcript: Codable, Identifiable, Hashable {
             } else {
                 share()
             }
-            _ = Dictation.take(file)
+            if Dictation.take(file) { handoffs[made.id] = nil }
         }
     }
 
@@ -306,13 +305,42 @@ struct Transcript: Codable, Identifiable, Hashable {
     }
 
     func delete(_ ids: Set<Transcript.ID>) {
-        Self.generation.withLock { $0 &+= 1 }
-        discarded.formUnion(ids)
-        for (file, made) in Dictation.made where ids.contains(made.id) {
-            if Dictation.take(file) { discarded.remove(made.id) }
+        if deleting != nil {
+            deleting?.formUnion(ids)
+            return
         }
+        deleting = ids
+        Self.generation.withLock { $0 &+= 1 }
+        Self.sharing.async {
+            DispatchQueue.main.async { self.finishDeletion() }
+        }
+    }
+
+    private func finishDeletion() {
+        guard var ids = deleting else { return }
+        deleting = nil
+        defer { deletingUnread = false }
+        guard load() else { return }
+        for (file, made) in Dictation.made where ids.contains(made.id) {
+            handoffs[made.id] = file
+        }
+        for (id, file) in handoffs where ids.contains(id) {
+            if Dictation.take(file) {
+                handoffs[id] = nil
+            } else {
+                ids.remove(id)
+            }
+        }
+        let previous = all
+        let previousUnread = unread
+        if deletingUnread { unread = [] }
         all.removeAll { ids.contains($0.id) }
-        if !save() { share() }
+        guard save() else {
+            all = previous
+            unread = previousUnread
+            share()
+            return
+        }
         for id in ids {
             let sound = recording(of: id)
             try? FileManager.default.removeItem(at: sound)
@@ -322,8 +350,8 @@ struct Transcript: Codable, Identifiable, Hashable {
 
     /// Every transcript, the lines this build can't read included.
     func deleteAll() {
-        load()
-        unread = []
+        guard load() else { return }
+        deletingUnread = true
         delete(Set(all.map(\.id)))
     }
 
@@ -414,6 +442,10 @@ struct Transcript: Codable, Identifiable, Hashable {
 
     /// The keyboard's copy, for its Transcripts panel, written in order off the main thread.
     private func share(completion: (@Sendable (Bool) -> Void)? = nil) {
+        guard deleting == nil else {
+            completion?(false)
+            return
+        }
         let entries = all.filter { !$0.text.isEmpty }.map {
             TranscriptFeed.Entry(id: $0.id.uuidString, date: $0.date.timeIntervalSince1970, text: $0.text)
         }
