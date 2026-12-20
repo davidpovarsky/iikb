@@ -123,6 +123,12 @@ struct NewlinePredictionContextTests {
         let context = Words.context(before: Words.current(in: next), in: next)
         #expect(context.previous == "ראשון")
         #expect(context.earlier == "")
+        for text in ["(7 p.m.) מחר", "“e.g.” ", "(A.M.) "] {
+            #expect(Words.previous(before: Words.current(in: text), in: text) == nil)
+        }
+        for text in ["7 p.m. מחר", "(stop.m.) מחר"] {
+            #expect(Words.previous(before: Words.current(in: text), in: text) == "")
+        }
         for text in ["(לפני!)", "(לפני!)פ", "(לפני) ", "(לפני,) ", "לפני! ) ", "לפני\n) "] {
             #expect(Words.previous(before: Words.current(in: text), in: text) == nil)
         }

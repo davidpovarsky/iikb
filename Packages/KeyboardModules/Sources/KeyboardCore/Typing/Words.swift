@@ -113,7 +113,11 @@ enum Words {
         let trimmed = head.dropLast { $0 == " " }
         guard let character = trimmed.last, !character.isNewline else { return "" }
         let unclosed = trimmed.dropLast(while: TypingEngine.closers.contains)
-        if let ending = unclosed.last, TypingEngine.sentenceEnders.contains(ending) { return "" }
+        if let ending = unclosed.last, TypingEngine.sentenceEnders.contains(ending) {
+            if ending != "." || unclosed.endIndex == trimmed.endIndex { return "" }
+            let tail = Array(unclosed.suffix(5))
+            if !closesAbbreviation(tail, at: tail.count - 1) { return "" }
+        }
         let previous = current(in: String(trimmed))
         return previous.isEmpty ? nil : plain(previous.lowercased())
     }
