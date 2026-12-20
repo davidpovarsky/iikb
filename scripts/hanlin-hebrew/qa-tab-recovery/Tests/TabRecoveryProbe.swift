@@ -113,11 +113,13 @@ final class TabRecoveryProbe: XCTestCase {
         optional.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
             forDuration: 0.3, thenDragTo: drop, withVelocity: .slow, thenHoldForDuration: 0.5)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40)).tap()
-        let removed = !tab("transcripts").exists
+        let removed = tab("transcripts").waitForNonExistence(timeout: 5)
         print("OPTIONAL_REMOVED|\(removed)")
         shot("new-after-removal")
         XCTAssertTrue(tab("settings").exists && tab("home").exists, app.debugDescription)
         XCTAssertTrue(restore.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(removed, "Transcripts was not removed: \(app.debugDescription)")
+        XCTAssertTrue(!tab("transcripts").exists, "Transcripts reappeared before Restore: \(app.debugDescription)")
         restore.tap()
         let feedback = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "All tabs restored", "כל הטאבים שוחזרו")
