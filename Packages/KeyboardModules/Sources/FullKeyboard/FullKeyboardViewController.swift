@@ -813,7 +813,9 @@ open class FullKeyboardViewController: UIInputViewController {
     private func loadSettings() {
         let previousMode = engine.settings.hebrewPredictionMode
         engine.settings = SettingsStore.load(sharing: hasFullAccess)
-        if !hasFullAccess || !engine.settings.sessionLog {
+        if !hasFullAccess || !engine.settings.sessionLog
+            || (logGeneration != nil && logGeneration != SessionLogs.status.generation)
+        {
             engine.log = nil
             logGeneration = nil
         }

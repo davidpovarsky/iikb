@@ -6,6 +6,12 @@ struct TypingLogBox: View {
     @State private var saved: [SessionLogs.Saved] = []
     @State private var confirmsDelete = false
     @State private var failed = false
+    @State private var status = SessionLogs.Status.unavailable
+
+    private func refresh() {
+        status = SessionLogs.status
+        saved = SessionLogs.saved()
+    }
 
     var body: some View {
         Box(
@@ -21,13 +27,13 @@ struct TypingLogBox: View {
                 isOn: Binding {
                     model.settings.sessionLog
                 } set: { on in
-                    guard SettingsStore.setSessionLog(on) else {
-                        failed = true
-                        return
-                    }
-                    model.reload()
-                    if !on { saved = [] }
-                })
+                    let success = SettingsStore.setSessionLog(on)
+                    refresh()
+                    if status != .unavailable { model.reload() }
+                    failed = !success
+                }
+            )
+            .disabled(status == .pendingDeletion)
             ForEach(saved) { session in
                 ShareLink(item: session.url) {
                     HStack {
@@ -40,11 +46,14 @@ struct TypingLogBox: View {
                     .row()
                 }
             }
-            if !saved.isEmpty {
+            if status == .pendingDeletion {
+                ActionRow(title: LabL10n.text("Try Again"), role: .destructive) { deleteLogs() }
+            } else if !saved.isEmpty || status == .unavailable {
                 ActionRow(title: LabL10n.text("Delete Typing Log"), role: .destructive) { confirmsDelete = true }
             }
         }
-        .onAppear { saved = SessionLogs.saved() }
+        .onAppear { refresh() }
+        .onChange(of: model.settings.sessionLog) { refresh() }
         .alert(LabL10n.text("Shared data unavailable"), isPresented: $failed) {
             Button("OK", role: .cancel) {}
         }
@@ -52,13 +61,15 @@ struct TypingLogBox: View {
             "Delete every typing session on this \(ThisDevice.name)?", isPresented: $confirmsDelete,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) {
-                if SessionLogs.deleteAll() {
-                    saved = []
-                } else {
-                    failed = true
-                }
-            }
+            Button("Delete", role: .destructive) { deleteLogs() }
         }
+    }
+
+    private func deleteLogs() {
+        let success =
+            status == .unavailable ? SettingsStore.setSessionLog(false) : SettingsStore.deleteSessionLogs()
+        refresh()
+        if status != .unavailable { model.reload() }
+        failed = !success
     }
 }

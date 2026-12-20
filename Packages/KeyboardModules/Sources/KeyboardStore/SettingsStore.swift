@@ -92,7 +92,7 @@ public enum SettingsStore {
         var settings = KeyboardSettings.initial
         for (key, path) in toggles {
             if path == \.sessionLog, sharing {
-                settings.sessionLog = SessionLogs.optedIn
+                settings.sessionLog = sessionLogStatus().generation != nil
             } else if let value = value(forKey: key, sharing: sharing) as? Bool {
                 settings[keyPath: path] = value
             }
@@ -162,15 +162,33 @@ public enum SettingsStore {
         return token
     }
 
+    private static func sessionLogStatus() -> SessionLogs.Status {
+        guard Bundle.main.bundleIdentifier == "com.itorah.niv",
+            Bundle.main.bundleURL.pathExtension == "app", let shared = UserDefaults(suiteName: AppGroup.id)
+        else { return SessionLogs.status }
+        let legacy = shared.object(forKey: "sessionLog") ?? own.object(forKey: "sessionLog")
+        return SessionLogs.store.status(legacyOptIn: legacy as? Bool == true) {
+            publishSessionLog(true, shared: shared)
+        }
+    }
+
+    private static func publishSessionLog(_ enabled: Bool, shared: UserDefaults) {
+        shared.set(enabled, forKey: "sessionLog")
+        own.set(enabled, forKey: "sessionLog")
+        own.set(enabled, forKey: "seen.sessionLog")
+        notify_post(changed)
+    }
+
     @discardableResult public static func setSessionLog(_ enabled: Bool) -> Bool {
         guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
-        let changedConsent = SessionLogs.store.change(enabled) {
-            shared.set(enabled, forKey: "sessionLog")
-            own.set(enabled, forKey: "sessionLog")
-            own.set(enabled, forKey: "seen.sessionLog")
+        return SessionLogs.store.change(enabled) {
+            publishSessionLog(enabled, shared: shared)
         }
-        if changedConsent { notify_post(changed) }
-        return changedConsent
+    }
+
+    public static func deleteSessionLogs() -> Bool {
+        defer { notify_post(changed) }
+        return SessionLogs.deleteAll()
     }
 
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {

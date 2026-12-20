@@ -31,7 +31,8 @@ struct SessionLogsTests {
         let store = SessionLogs.Store(library: library)
         let folder = try #require(store.folder)
         let log = try edited()
-        let generation = try #require(store.begin(optedIn: true))
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
         let file = await withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
             MemoryStore.queue.async {
                 store.save(log, as: "synthetic", generation: generation)
@@ -51,9 +52,10 @@ struct SessionLogsTests {
         let keyboard = SessionLogs.Store(library: library)
         let folder = try #require(app.folder)
         let log = try edited()
-        #expect(keyboard.begin(optedIn: false) == nil)
-        let old = try #require(keyboard.begin(optedIn: true))
-        #expect(keyboard.begin(optedIn: true) == old)
+        #expect(keyboard.status().generation == nil)
+        #expect(app.change(true))
+        let old = try #require(keyboard.status().generation)
+        #expect(keyboard.status().generation == old)
         keyboard.save(log, as: "before", generation: old)
         #expect(SessionLogs.saved(in: folder).count == 1)
 
@@ -67,11 +69,11 @@ struct SessionLogsTests {
         release.signal()
         queue.sync {}
         #expect(!FileManager.default.fileExists(atPath: folder.path))
-        #expect(keyboard.begin(optedIn: true) == nil)
+        #expect(keyboard.status().generation == nil)
         #expect(app.change(true))
         queue.sync { keyboard.save(log, as: "late", generation: old) }
         #expect(!FileManager.default.fileExists(atPath: folder.path))
-        let fresh = try #require(keyboard.begin(optedIn: true))
+        let fresh = try #require(keyboard.status().generation)
         #expect(fresh != old)
         keyboard.save(log, as: "new", generation: fresh)
         #expect(SessionLogs.saved(in: folder).map { $0.url.lastPathComponent } == ["new.json"])
@@ -83,24 +85,25 @@ struct SessionLogsTests {
         let store = SessionLogs.Store(library: library)
         let folder = try #require(store.folder)
         let log = try edited()
-        let old = try #require(store.begin(optedIn: true))
+        #expect(store.change(true))
+        let old = try #require(store.status().generation)
         store.save(log, as: "first", generation: old)
         let saved = try #require(SessionLogs.saved(in: folder).first)
         store.delete(saved)
         store.save(log, as: "first", generation: old)
         #expect(SessionLogs.saved(in: folder).isEmpty)
-        let next = try #require(store.begin(optedIn: true))
+        let next = try #require(store.status().generation)
         store.save(log, as: "second", generation: next)
         #expect(SessionLogs.saved(in: folder).count == 1)
-        #expect(store.deleteAll(optedIn: true))
+        #expect(store.deleteAll())
         store.save(log, as: "second", generation: next)
         #expect(!FileManager.default.fileExists(atPath: folder.path))
-        let fresh = try #require(store.begin(optedIn: true))
+        let fresh = try #require(store.status().generation)
         store.save(log, as: "third", generation: fresh)
         #expect(SessionLogs.saved(in: folder).count == 1)
         #expect(store.change(false))
-        #expect(store.deleteAll(optedIn: true))
-        #expect(store.begin(optedIn: true) == nil)
+        #expect(store.deleteAll())
+        #expect(store.status().generation == nil)
     }
 
     @Test func unavailableLibraryOrLockCannotPublishOrWrite() throws {
@@ -110,11 +113,11 @@ struct SessionLogsTests {
         try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: true)
         let log = try edited()
         for store in [SessionLogs.Store(library: nil), SessionLogs.Store(library: library)] {
-            #expect(store.begin(optedIn: true) == nil)
+            #expect(store.status().generation == nil)
             var published = false
             let result = store.change(false) { published = true }
             #expect(!result && !published)
-            #expect(!store.deleteAll(optedIn: true))
+            #expect(!store.deleteAll())
             store.save(log, as: "blocked", generation: UUID())
         }
         #expect(!FileManager.default.fileExists(atPath: library.appending(path: "SessionLogs").path))
@@ -126,14 +129,59 @@ struct SessionLogsTests {
         let store = SessionLogs.Store(library: library)
         let folder = try #require(store.folder)
         let log = try edited()
-        let old = try #require(store.begin(optedIn: true))
+        #expect(store.change(true))
+        let old = try #require(store.status().generation)
         store.save(log, as: "kept", generation: old)
         try Data("broken".utf8).write(to: library.appending(path: ".session-log-consent"))
-        #expect(store.begin(optedIn: true) == nil)
+        #expect(store.status().generation == nil)
         #expect(!store.change(true))
         store.save(log, as: "blocked", generation: old)
         #expect(SessionLogs.saved(in: folder).map { $0.url.lastPathComponent } == ["kept.json"])
         #expect(store.change(false))
         #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func onlyTrustedMigrationCanBootstrapAndCannotOverrideRevocation() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.status() == .off)
+        var published = 0
+        let migrated = store.status(legacyOptIn: true) { published += 1 }
+        #expect(migrated.generation != nil)
+        #expect(store.status() == migrated)
+        #expect(store.change(false))
+        let stale = store.status(legacyOptIn: true) { published += 1 }
+        #expect(stale == .off)
+        #expect(published == 1)
+    }
+
+    @Test func interruptedPurgeHidesFilesAndOnlyRetryCanFinishIt() throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        let folder = try #require(store.folder)
+        #expect(store.change(true))
+        let old = try #require(store.status().generation)
+        let log = try edited()
+        store.save(log, as: "before", generation: old)
+        #expect(store.saved().count == 1)
+        try manager.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        var revoked = false
+        let removed = store.change(false) { revoked = true }
+        #expect(!removed && revoked)
+        #expect(store.status(legacyOptIn: true) == .pendingDeletion)
+        #expect(store.saved().isEmpty)
+        #expect(SessionLogs.saved(in: folder).count == 1)
+        #expect(!store.change(true))
+        try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        #expect(store.deleteAll())
+        #expect(store.status() == .off)
+        #expect(!manager.fileExists(atPath: folder.path))
+        #expect(store.change(true))
+        store.save(log, as: "old", generation: old)
+        #expect(store.saved().isEmpty)
     }
 }

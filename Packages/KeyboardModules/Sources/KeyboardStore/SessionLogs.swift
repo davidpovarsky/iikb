@@ -12,6 +12,18 @@ nonisolated public enum SessionLogs {
         public var id: URL { url }
     }
 
+    nonisolated public enum Status: Equatable, Sendable {
+        case unavailable
+        case pendingDeletion
+        case off
+        case enabled(UUID)
+
+        public var generation: UUID? {
+            if case .enabled(let id) = self { return id }
+            return nil
+        }
+    }
+
     nonisolated struct Store: Sendable {
         let library: URL?
         var folder: URL? { library?.appending(path: "SessionLogs") }
@@ -52,18 +64,27 @@ nonisolated public enum SessionLogs {
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
         }
 
-        func begin(optedIn: Bool) -> UUID? {
-            guard optedIn else { return nil }
-            return locked { url -> UUID? in
+        func status(legacyOptIn: Bool = false, migrated: () -> Void = {}) -> Status {
+            locked { url in
                 switch try read(url) {
-                case .enabled(let generation): return generation
-                case .disabled, .purging: return nil
+                case .enabled(let generation): return .enabled(generation)
+                case .disabled: return .off
+                case .purging: return .pendingDeletion
                 case nil:
+                    guard legacyOptIn else { return .off }
                     let generation = UUID()
                     try write(.enabled(generation), to: url)
-                    return generation
+                    migrated()
+                    return .enabled(generation)
                 }
-            } ?? nil
+            } ?? .unavailable
+        }
+
+        func saved() -> [Saved] {
+            locked { url in
+                guard case .enabled = try read(url), let folder else { return [] }
+                return SessionLogs.saved(in: folder)
+            } ?? []
         }
 
         func change(_ enabled: Bool, publish: () -> Void = {}) -> Bool {
@@ -71,30 +92,31 @@ nonisolated public enum SessionLogs {
                 if enabled {
                     if case .purging = try read(url) { return false }
                     try write(.enabled(UUID()), to: url)
+                    publish()
                 } else {
-                    try purge(at: url, resume: false)
+                    try purge(at: url, resume: false, revoked: publish)
                 }
-                publish()
                 return true
             } ?? false
         }
 
-        private func purge(at url: URL, resume: Bool) throws {
+        private func purge(at url: URL, resume: Bool, revoked: () -> Void = {}) throws {
             guard let folder else { throw CocoaError(.fileNoSuchFile) }
             try write(.purging(resume: resume), to: url)
+            revoked()
             do {
                 try FileManager.default.removeItem(at: folder)
             } catch CocoaError.fileNoSuchFile {}
             try write(resume ? .enabled(UUID()) : .disabled, to: url)
         }
 
-        func deleteAll(optedIn: Bool) -> Bool {
+        func deleteAll() -> Bool {
             locked { url in
                 let resume: Bool
                 switch try read(url) {
-                case .disabled: resume = false
-                case .purging(let prior): resume = prior && optedIn
-                case .enabled, nil: resume = optedIn
+                case .disabled, nil: resume = false
+                case .purging(let prior): resume = prior
+                case .enabled: resume = true
                 }
                 try purge(at: url, resume: resume)
                 return true
@@ -123,12 +145,10 @@ nonisolated public enum SessionLogs {
     static var store: Store { Store(library: AppGroup.library) }
     static var folder: URL? { store.folder }
 
-    static var optedIn: Bool {
-        UserDefaults(suiteName: AppGroup.id)?.object(forKey: "sessionLog") as? Bool == true
-    }
+    public static var status: Status { store.status() }
 
     public static func begin() -> UUID? {
-        store.begin(optedIn: optedIn)
+        status.generation
     }
 
     public static func name(at date: Date = .now) -> String {
@@ -162,8 +182,7 @@ nonisolated public enum SessionLogs {
     }
 
     public static func saved() -> [Saved] {
-        guard let folder else { return [] }
-        return saved(in: folder)
+        store.saved()
     }
 
     static func saved(in folder: URL) -> [Saved] {
@@ -183,6 +202,6 @@ nonisolated public enum SessionLogs {
     }
 
     @discardableResult public static func deleteAll() -> Bool {
-        store.deleteAll(optedIn: optedIn)
+        store.deleteAll()
     }
 }
