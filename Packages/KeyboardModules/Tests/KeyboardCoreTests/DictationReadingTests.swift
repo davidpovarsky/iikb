@@ -30,6 +30,33 @@ struct DictationReadingTests {
         #expect(dictate("our dash team dot io", content: .username) == "our-team.io")
     }
 
+    @Test func aURLFieldPreservesTheBytesOfALiteralWebAddress() {
+        for url in [
+            "https://Example.ORG/Files%2FMyDoc?mode=Read#TopSection", "HTTP://localhost:8080/A%2fb.",
+            "https://example.org?Key=Value", "http://192.0.2.1#Part",
+        ] {
+            for locale in ["en-US", "es-ES"] {
+                #expect(dictate(url, kind: .url, locale: locale).utf8.elementsEqual(url.utf8))
+                #expect(dictate(url, content: .url, locale: locale).utf8.elementsEqual(url.utf8))
+                #expect(dictate("Notes.", plain: url, kind: .url, locale: locale).utf8.elementsEqual(url.utf8))
+            }
+        }
+    }
+
+    @Test func onlyACompleteWebAddressInAURLFieldBypassesSpokenForms() {
+        let url = "https://example.org/ReleaseNotes"
+        for input in [
+            "https:///Path", "http://?Query", "https://-bad.org/A", "https://example..org/B",
+            "https://example.org:65536/C", "http://300.1.2.3/D", "https://example.org/%GG",
+            "https://example.org/A#B#C", "ftp://example.org/Notes", "See \(url)", "\(url) next", "\(url) \(url)",
+        ] {
+            #expect(dictate(input, kind: .url, locale: "en-US") == SpokenAddress.read(input))
+        }
+        #expect(dictate(url, kind: .email) == SpokenAddress.read(url))
+        #expect(dictate(url, kind: .url, content: .username) == SpokenAddress.read(url))
+        #expect(dictate(url, kind: .url, content: .emailAddress) == SpokenAddress.read(url))
+    }
+
     @Test func aNumberFieldTypesTheDigitsSaid() {
         #expect(dictate("Five five five, one two three four.", kind: .number) == "5551234")
         #expect(dictate("Oh seven, oh nine.", content: .oneTimeCode) == "0709")
