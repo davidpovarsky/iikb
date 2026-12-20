@@ -70,6 +70,52 @@ struct HebrewDomainTests {
         #expect(b.source.isWord("מקלדת"))
         #expect(a.correction(for: TypedWord("רב", previous: "אמר"), context: "אמר ") == nil)
     }
+    @Test func deferredModeSwitchDropsOldOffersAndKeepsHistory() throws {
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = .modern
+        let modern = try make(.modern)
+        for _ in 0..<12 { modern.record("מחשבון", after: "אמר") }
+        engine.corrector = modern
+        engine.defersSuggestions = true
+        let doc = TestDocument()
+        engine.documentChanged(doc)
+        engine.type("אמר ", in: doc)
+        var first = try #require(engine.suggestionJob())
+        first.run()
+        engine.finish(first)
+        try #require(engine.suggestions.contains { $0.text == "מחשבון" })
+
+        engine.suggestionsChanged()
+        var delayed = try #require(engine.suggestionJob())
+        #expect(engine.suggestions.contains { $0.text == "מחשבון" })
+        engine.settings.hebrewPredictionMode = .sacred
+        let sacred = try make(.sacred)
+        sacred.changeMemory { $0 = modern.memory }
+        engine.corrector = sacred
+        engine.suggestionsChanged()
+        #expect(engine.suggestions.isEmpty)
+        delayed.run()
+        engine.finish(delayed)
+        #expect(engine.suggestionsAreStale && engine.suggestions.isEmpty)
+        var next = try #require(engine.suggestionJob())
+        next.run()
+        engine.finish(next)
+        #expect(engine.suggestions.contains { $0.text == "רב" })
+        #expect(!engine.suggestions.contains { $0.text == "מחשבון" })
+
+        engine.settings.hebrewPredictionMode = .modern
+        let restored = try make(.modern)
+        restored.changeMemory { $0 = sacred.memory }
+        engine.corrector = restored
+        engine.suggestionsChanged()
+        #expect(engine.suggestions.isEmpty)
+        var last = try #require(engine.suggestionJob())
+        last.run()
+        engine.finish(last)
+        #expect(engine.suggestions.contains { $0.text == "מחשבון" })
+    }
+
     @Test func scopeSurvivesMemoryCopyAndSerialization() throws {
         let a = try make(.modern)
         let b = try make(.sacred)
