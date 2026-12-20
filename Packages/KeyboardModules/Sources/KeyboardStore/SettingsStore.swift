@@ -1,4 +1,3 @@
-import CoreFoundation
 import Foundation
 import KeyboardCore
 import notify
@@ -165,15 +164,11 @@ public enum SettingsStore {
     }
 
     private static func sessionLogStatus() -> SessionLogs.Status {
-        guard Bundle.main.bundleIdentifier == "com.itorah.niv",
-            Bundle.main.bundleURL.pathExtension == "app", let shared = UserDefaults(suiteName: AppGroup.id)
-        else { return SessionLogs.status }
-        let legacy = shared.object(forKey: "sessionLog") ?? own.object(forKey: "sessionLog")
-        guard let value = legacy as? NSNumber, CFGetTypeID(value) == CFBooleanGetTypeID() else {
+        guard let enabled = SessionLogs.legacyOptIn, let shared = UserDefaults(suiteName: AppGroup.id) else {
             return SessionLogs.status
         }
-        return SessionLogs.store.status(legacyOptIn: value.boolValue) {
-            publishSessionLog(value.boolValue, shared: shared)
+        return SessionLogs.store.status(legacyOptIn: enabled) {
+            publishSessionLog(enabled, shared: shared)
         }
     }
 
@@ -198,8 +193,10 @@ public enum SettingsStore {
     }
 
     public static func deleteSessionLogs() -> Bool {
-        defer { notify_post(changed) }
-        return SessionLogs.deleteAll()
+        guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
+        return SessionLogs.store.deleteAll(legacyOptIn: { SessionLogs.legacyOptIn }) { enabled in
+            publishSessionLog(enabled, shared: shared)
+        }
     }
 
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {

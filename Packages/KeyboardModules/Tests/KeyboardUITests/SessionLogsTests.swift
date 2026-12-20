@@ -241,4 +241,36 @@ struct SessionLogsTests {
         #expect(fresh != old)
         #expect(store.saved().isEmpty)
     }
+
+    @Test func manualDeleteResolvesLegacyAfterLockRecoveryAndRepairsOnlyInvalidEncoding() throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        let folder = try #require(store.folder)
+        let file = folder.appending(path: "legacy.json")
+        let log = try edited()
+        #expect(StoredFile<SessionLog>(file).save(log))
+        let lock = library.appending(path: ".session-log.lock")
+        try manager.createDirectory(at: lock, withIntermediateDirectories: false)
+        #expect(store.status() == .unavailable)
+        #expect(!store.deleteAll(legacyOptIn: { true }))
+        let state = library.appending(path: ".session-log-consent")
+        #expect(!manager.fileExists(atPath: state.path))
+        try manager.removeItem(at: lock)
+        #expect(store.deleteAll(legacyOptIn: { true }))
+        let fresh = try #require(store.status().generation)
+        #expect(!manager.fileExists(atPath: file.path))
+        store.save(log, as: "new", generation: fresh)
+        try manager.removeItem(at: state)
+        try manager.createDirectory(at: state, withIntermediateDirectories: false)
+        #expect(!store.deleteAll(legacyOptIn: { true }))
+        #expect(SessionLogs.saved(in: folder).count == 1)
+        try manager.removeItem(at: state)
+        try Data("broken".utf8).write(to: state)
+        #expect(store.status(legacyOptIn: true) == .unavailable)
+        #expect(store.deleteAll(legacyOptIn: { true }))
+        #expect(store.status(legacyOptIn: true) == .off)
+        #expect(!manager.fileExists(atPath: folder.path))
+    }
 }

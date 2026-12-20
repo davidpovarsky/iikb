@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 import KeyboardCore
 
@@ -143,15 +144,20 @@ nonisolated public enum SessionLogs {
             try write(resume ? .enabled(UUID()) : .disabled, to: url)
         }
 
-        func deleteAll() -> Bool {
+        func deleteAll(legacyOptIn: () -> Bool? = { nil }, publish: (Bool) -> Void = { _ in }) -> Bool {
             locked { url in
                 let resume: Bool
-                switch try read(url) {
-                case .disabled, nil: resume = false
-                case .purging(let prior): resume = prior
-                case .enabled: resume = true
+                do {
+                    switch try read(url) {
+                    case nil: resume = legacyOptIn() == true
+                    case .disabled: resume = false
+                    case .purging(let prior): resume = prior
+                    case .enabled: resume = true
+                    }
+                } catch is DecodingError {
+                    resume = false
                 }
-                try purge(at: url, resume: resume)
+                try purge(at: url, resume: resume) { publish(resume) }
                 return true
             } ?? false
         }
@@ -177,6 +183,15 @@ nonisolated public enum SessionLogs {
 
     static var store: Store { Store(library: AppGroup.library) }
     static var folder: URL? { store.folder }
+
+    static var legacyOptIn: Bool? {
+        guard Bundle.main.bundleIdentifier == "com.itorah.niv",
+            Bundle.main.bundleURL.pathExtension == "app", let shared = UserDefaults(suiteName: AppGroup.id)
+        else { return nil }
+        let legacy = shared.object(forKey: "sessionLog") ?? UserDefaults.standard.object(forKey: "sessionLog")
+        guard let value = legacy as? NSNumber, CFGetTypeID(value) == CFBooleanGetTypeID() else { return nil }
+        return value.boolValue
+    }
 
     public static var status: Status { store.status() }
 
@@ -235,6 +250,6 @@ nonisolated public enum SessionLogs {
     }
 
     @discardableResult public static func deleteAll() -> Bool {
-        store.deleteAll()
+        store.deleteAll(legacyOptIn: { legacyOptIn })
     }
 }
