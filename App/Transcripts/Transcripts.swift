@@ -99,6 +99,7 @@ struct Transcript: Codable, Identifiable, Hashable {
     @ObservationIgnored private var takingMade = false
     @ObservationIgnored private var handoffs: [UUID: URL] = [:]
     @ObservationIgnored private var deletions = 0
+    @ObservationIgnored private var needsShare = false
 
     private struct Named: Decodable {
         var id: UUID
@@ -309,9 +310,12 @@ struct Transcript: Codable, Identifiable, Hashable {
         Self.sharing.async {
             let removed = TranscriptFeed.remove(Set(ids.map(\.uuidString)))
             DispatchQueue.main.async {
-                if removed { self.finishDeletion(ids, includingUnread: includingUnread) }
+                if removed {
+                    self.finishDeletion(ids, includingUnread: includingUnread)
+                    self.needsShare = true
+                }
                 self.deletions -= 1
-                if removed && self.deletions == 0 { self.share() }
+                if self.needsShare && self.deletions == 0 { self.share() }
             }
         }
     }
@@ -439,15 +443,18 @@ struct Transcript: Codable, Identifiable, Hashable {
     /// The keyboard's copy, for its Transcripts panel, written in order off the main thread.
     private func share(completion: (@Sendable (Bool) -> Void)? = nil) {
         guard deletions == 0 else {
+            needsShare = true
             completion?(false)
             return
         }
+        needsShare = false
         let entries = all.filter { !$0.text.isEmpty }.map {
             TranscriptFeed.Entry(id: $0.id.uuidString, date: $0.date.timeIntervalSince1970, text: $0.text)
         }
         let generation = Self.generation.withLock { $0 }
         Self.sharing.async {
             let current = Self.generation.withLock { $0 == generation }
+            if !current { DispatchQueue.main.async { self.needsShare = true } }
             let published = current && TranscriptFeed.share(entries)
             completion?(published)
         }
