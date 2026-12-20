@@ -160,7 +160,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 let current = generation
                 let shelf = shelf
                 loadTask = Task { [weak self] in
-                    let loaded = await Task.detached(priority: .userInitiated) { shelf.entries() }.value
+                    let loaded = await Task.detached(priority: .userInitiated) { shelf.availableEntries() }.value
                     guard let self, !Task.isCancelled, generation == current, mode == .files, fullAccess() else {
                         return
                     }
