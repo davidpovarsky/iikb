@@ -15,22 +15,39 @@ final class NivActionOrderPhoneTests: XCTestCase {
         checkOrder(["GIFs", "Transcripts", "Clipboard", "Photos", "Files"])
         let files = action("Files")
         let photos = action("Photos")
-        let handleRadius: CGFloat = 11
-        let gap: CGFloat = 12
-        let leading = files.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-        let handle = leading.withOffset(CGVector(dx: -(gap + handleRadius), dy: 0))
+        let viewport = actionsScroll
         let cardInset: CGFloat = 16
         let rowPadding: CGFloat = 20
-        XCTAssertEqual(handle.screenPoint.x, app.frame.minX + cardInset + rowPadding + handleRadius, accuracy: 2)
-        XCTAssertEqual(files.frame.minX, photos.frame.minX, accuracy: 2)
-        let distance = photos.frame.midY - files.frame.midY
-        handle.press(forDuration: 0.2, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: distance)))
+        let handleRadius: CGFloat = 11
+        let leading = viewport.coordinate(withNormalizedOffset: .zero)
+        let handleX = cardInset + rowPadding + handleRadius
+        let source = leading.withOffset(CGVector(dx: handleX, dy: files.frame.midY - viewport.frame.minY))
+        let target = leading.withOffset(CGVector(dx: handleX, dy: photos.frame.midY - viewport.frame.minY))
+        capture("actions-before-files-drag")
+        for (row, point) in [(files, source.screenPoint), (photos, target.screenPoint)] {
+            XCTAssertEqual(row.frame.minX, viewport.frame.minX + cardInset, accuracy: 2)
+            XCTAssertTrue(viewport.frame.contains(point) && row.frame.contains(point))
+            XCTAssertLessThan(point.x + handleRadius, row.frame.midX)
+        }
+        source.press(forDuration: 0.2, thenDragTo: target)
+        capture("actions-after-files-drag")
 
         let reordered = ["GIFs", "Transcripts", "Clipboard", "Files", "Photos"]
         checkOrder(reordered)
         app.terminate()
         openActions()
         checkOrder(reordered)
+    }
+
+    private var actionsScroll: XCUIElement {
+        app.scrollViews.containing(NSPredicate(format: "label == %@", "GIFs")).element
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func action(_ name: String) -> XCUIElement {
@@ -47,7 +64,7 @@ final class NivActionOrderPhoneTests: XCTestCase {
         customKeys.tap()
         let first = action("GIFs")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        let scroll = app.scrollViews.containing(NSPredicate(format: "label == %@", "GIFs")).element
+        let scroll = actionsScroll
         let middle = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let step = CGVector(dx: 0, dy: -scroll.frame.height / 5)
         for _ in 0..<6 where !action("Files").isHittable || !action("Photos").isHittable {
