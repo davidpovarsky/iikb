@@ -288,7 +288,8 @@ final class ChatPhotoTests: XCTestCase {
                 "-iikbFocus", "YES", "-iikbOrientation",
                 landscape ? "landscape" : environment["IIKB_LAUNCH"] ?? "portrait",
             ]
-            app.launchWithIikb()
+            app.launch()
+            activateNiv()
         }
         if landscape { XCUIDevice.shared.orientation = .landscapeLeft }
         XCTAssertTrue(element("iikb.more").waitForExistence(timeout: 20), "iikb's menu button shows")
@@ -297,6 +298,43 @@ final class ChatPhotoTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "the menu has a Chats shelf with the chats as cards")
         card.tap()
         XCTAssertTrue(element("iikb.chat.attach").waitForExistence(timeout: 10), "the box has a paperclip beside it")
+    }
+
+    private func activateNiv() {
+        let language = app.keys.matching(identifier: "iikb.language").firstMatch
+        func active() -> Bool {
+            iikbKeys.exists && iikbKeys.isHittable && language.exists && language.isHittable
+        }
+
+        if !wait(8, active) {
+            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Next keyboard'"))
+                .firstMatch
+            XCTAssertTrue(globe.waitForExistence(timeout: 8) && globe.isHittable, "Keyboard picker is available")
+            globe.press(forDuration: 1)
+            let name = "Niv Keyboard — Niv"
+            let title = NSPredicate(format: "label == %@", name)
+            let matches = app.descendants(matching: .any).matching(title)
+            _ = matches.firstMatch.waitForExistence(timeout: 5)
+            let rowTypes: [XCUIElement.ElementType] = [.button, .cell, .menuItem, .key]
+            let parents = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "elementType IN %@", rowTypes.map { $0.rawValue }))
+                .containing(.staticText, identifier: name)
+            var rows: [XCUIElement] = []
+            for element in matches.allElementsBoundByIndex + parents.allElementsBoundByIndex {
+                let frame = element.frame
+                guard rowTypes.contains(element.elementType), element.isHittable, !frame.isEmpty else { continue }
+                guard element.label == name || element.staticTexts.matching(title).count == 1 else { continue }
+                if !rows.contains(where: { $0.frame == frame && $0.label == element.label }) {
+                    rows.append(element)
+                }
+            }
+            guard rows.count == 1, let choice = rows.first, choice.isHittable else {
+                return XCTFail("Expected one actionable \(name) row, found \(rows.count)")
+            }
+            choice.tap()
+            XCTAssertTrue(choice.waitForNonExistence(timeout: 8), "Keyboard picker closed")
+        }
+        XCTAssertTrue(wait(8, active), "Niv space and language keys are both hittable")
     }
 
     /// A tap on the box's middle, where your thumb goes, over its photos when it has some.
