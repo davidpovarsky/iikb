@@ -4,6 +4,7 @@ import Foundation
 import KeyboardCore
 import KeyboardStore
 import SwiftUI
+import UserNotifications
 import iTorahShortcutsActions
 import iTorahShortcutsKit
 
@@ -132,16 +133,19 @@ nonisolated struct NivRequest: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Niv Request"
     static let defaultQuery = NivRequestQuery()
     let id: String
-    @Property(title: "Action") var action: String
-    @Property(title: "Status") var status: String
-    @Property(title: "Saved") var saved: Bool?
+    private let storedAction: String
+    @ComputedProperty(title: "Action") var action: String { storedAction }
+    private let storedStatus: String
+    @ComputedProperty(title: "Status") var status: String { storedStatus }
+    private let storedSaved: Bool?
+    @ComputedProperty(title: "Saved") var saved: Bool? { storedSaved }
     var displayRepresentation: DisplayRepresentation { .init(title: "\(action)", subtitle: "\(status)") }
 
     init(_ row: BridgeRequest) {
         id = row.id
-        action = row.action
-        status = row.status
-        saved = row.result?.boolean
+        storedAction = row.action
+        storedStatus = row.status
+        storedSaved = row.result?.boolean
     }
 }
 
