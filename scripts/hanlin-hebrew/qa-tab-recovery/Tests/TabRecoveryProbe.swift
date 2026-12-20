@@ -11,7 +11,7 @@ final class TabRecoveryProbe: XCTestCase {
     }
     private func tab(_ title: String) -> XCUIElement {
         let names: [String: [String]] = [
-            "home": ["iikb", "Niv", "בית"], "transcripts": ["Transcripts", "תמלולים"],
+            "home": ["iikb", "Niv", "בית", "ניב"], "transcripts": ["Transcripts", "תמלולים"],
             "clipboard": ["Clipboard", "לוח העתקה"], "stats": ["Stats", "סטטיסטיקה"],
             "settings": ["Settings", "הגדרות"],
         ]
