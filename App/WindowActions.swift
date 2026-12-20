@@ -58,7 +58,7 @@ nonisolated struct AppWindowLocationResult: TransientAppEntity {
         reading.geometry?.position.suggestedOppositeSide.flatMap { WindowPosition(rawValue: $0.rawValue) }
     }
     @ComputedProperty(title: "Open App Windowing Format") var openAppWindowingFormat: String? {
-        reading.freshness == .live ? reading.geometry?.layout?.openAppPreset : nil
+        reading.openAppWindowingFormat
     }
     @ComputedProperty(title: "Freshness") var freshness: WindowFreshness {
         WindowFreshness(rawValue: reading.freshness.rawValue) ?? .unavailable
