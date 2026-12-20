@@ -8,6 +8,8 @@ skipLSP: true
 resources:
   - App/Settings.bundle
   - App/PrivacyInfo.xcprivacy
+  - Config/xtool/Metadata.appintents
+  - Config/xtool/he.lproj
 extensions:
   - product: Keyboard
     bundleID: com.shahidy.iikb.keyboard

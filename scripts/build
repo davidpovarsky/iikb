@@ -1,18 +1,33 @@
 #!/bin/sh
 # Runs on GitHub's Macs (scripts/ci). Generates the project and builds for the simulator, then fails if the App Intents metadata Xcode
-# made for Controls differs from Controls/Metadata.appintents, the copy the iPhone build (xtool, which can't make it)
-# packs; the error names the copy to commit.
+# made for Controls or the window actions differs from the metadata that xtool packs.
 set -e
 cd "$(dirname "$0")/.."
 xcodegen generate -q
 xcodebuild -project iikb.xcodeproj -scheme iikb -sdk iphonesimulator -configuration Debug \
   -derivedDataPath build -quiet build
-/usr/bin/python3 - build/Build/Products/Debug-iphonesimulator/iikb.app/PlugIns/Controls.appex/Metadata.appintents <<'PY'
+/usr/bin/python3 - build/Build/Products/Debug-iphonesimulator/iikb.app <<'PY'
 import json, sys
+from pathlib import Path
+
+app = Path(sys.argv[1])
+
 def actions(folder):
     data = json.load(open(f"{folder}/extract.actionsdata"))
     data.pop("generator", None)
     return data
-if actions(sys.argv[1]) != actions("Controls/Metadata.appintents"):
-    sys.exit(f"Controls' App Intents changed: commit Xcode's new metadata, cp {sys.argv[1]}/* Controls/Metadata.appintents/")
+controls = app / "PlugIns/Controls.appex/Metadata.appintents"
+if actions(controls) != actions("Controls/Metadata.appintents"):
+    sys.exit(f"Controls' App Intents changed: commit Xcode's new metadata, cp {controls}/* Controls/Metadata.appintents/")
+
+packaged = actions("Config/xtool/Metadata.appintents")
+compiled = actions(app / "Metadata.appintents")
+required = {"GetAppWindowDetails", "GetAppWindowLocation"}
+if set(packaged["actions"]) != required:
+    sys.exit("The xtool app metadata must contain both Niv window actions.")
+for section in ("actions", "entities", "queries"):
+    if any(compiled[section].get(key) != value for key, value in packaged[section].items()):
+        sys.exit(f"Niv window App Intents {section} changed: regenerate the xtool app metadata with Xcode.")
+if any(value not in compiled["enums"] for value in packaged["enums"]):
+    sys.exit("Niv window App Intents enums changed: regenerate the xtool app metadata with Xcode.")
 PY
