@@ -25,7 +25,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/davidpovarsky/iTorahShortcutsKit.git", revision: "80ea2494e79c202648e91e1ca5c805057bde2ee0"),
-        .package(url: "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git", revision: "29335fb9fc8cb86fb0b56ba21c62a9b1415963a5"),
+        .package(url: "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git", revision: "a4dbd03c618154c7cdbca90af11fd71bf4aa30a7"),
         .package(path: "Packages/KeyboardModules"),
         .package(path: "Packages/Voice"),
     ],

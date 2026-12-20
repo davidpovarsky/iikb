@@ -18,8 +18,14 @@ final class NivSupport: HostDiagnosticsAdapter {
         #else
             let local = DiagnosticScope.Environment.production
         #endif
-        privacy = DiagnosticsPrivacy(scope: .init(application: .niv, environment: environment ?? local, build: number),
-                                     delivery: environment == nil ? nil : delivery)
+        let scope = DiagnosticScope(application: .niv, environment: environment ?? local, build: number)
+        if environment != nil {
+            privacy = DiagnosticsPrivacy(scope: scope, delivery: delivery)
+        } else if number > 0 {
+            privacy = DiagnosticsPrivacy.configured(scope: scope)
+        } else {
+            privacy = DiagnosticsPrivacy(scope: scope)
+        }
     }
 
     func enterForeground() {
@@ -46,7 +52,7 @@ final class NivSupport: HostDiagnosticsAdapter {
 
     func snapshot() -> HostDiagnosticsSnapshot {
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        let pin = HostDiagnosticsSnapshot.SDKPin(sdk: .diagnosticsKit, revision: "29335fb9fc8cb86fb0b56ba21c62a9b1415963a5")
+        let pin = HostDiagnosticsSnapshot.SDKPin(sdk: .diagnosticsKit, revision: "a4dbd03c618154c7cdbca90af11fd71bf4aa30a7")
         let available = AppGroup.library != nil
         return .init(appGroup: available ? .available : .unavailable,
                      os: .init(major: UInt16(clamping: os.majorVersion), minor: UInt16(clamping: os.minorVersion),

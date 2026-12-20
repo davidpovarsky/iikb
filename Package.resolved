@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git",
       "state" : {
-        "revision" : "29335fb9fc8cb86fb0b56ba21c62a9b1415963a5"
+        "revision" : "a4dbd03c618154c7cdbca90af11fd71bf4aa30a7"
       }
     },
     {
