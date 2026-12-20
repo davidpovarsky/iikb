@@ -1,5 +1,4 @@
 {
-  "originHash" : "fa3e735934afdada0961ab470d844a0a750208581128ae88460720db606fd1d6",
   "pins" : [
     {
       "identity" : "fluidaudio",
@@ -9,7 +8,23 @@
         "revision" : "c8b41f98eae668794dd0083bbe028fe7e6585051",
         "version" : "0.18.3"
       }
+    },
+    {
+      "identity" : "itorahdiagnosticskit",
+      "kind" : "remoteSourceControl",
+      "location" : "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git",
+      "state" : {
+        "revision" : "29335fb9fc8cb86fb0b56ba21c62a9b1415963a5"
+      }
+    },
+    {
+      "identity" : "itorahshortcutskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/davidpovarsky/iTorahShortcutsKit.git",
+      "state" : {
+        "revision" : "80ea2494e79c202648e91e1ca5c805057bde2ee0"
+      }
     }
   ],
-  "version" : 3
+  "version" : 2
 }

@@ -7,7 +7,12 @@ import SwiftUI
 import iTorahShortcutsActions
 import iTorahShortcutsKit
 
-nonisolated enum NivMenuAction: String, CaseIterable, Sendable {
+nonisolated enum NivMenuAction: String, AppEnum, CaseIterable, Sendable {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Niv Action"
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .snippet: "Add Snippet", .quicklink: "Add Quicklink"
+    ]
+
     case snippet = "niv.add.snippet"
     case quicklink = "niv.add.quicklink"
 
@@ -29,6 +34,7 @@ enum NivRequests {
         return try PickerEngine.mixed(String(decoding: JSONEncoder().encode(items), as: UTF8.self))
     }
 
+    @available(iOS 27.0, *)
     static func enqueue(_ kind: NivMenuAction) async throws -> NivRequest {
         guard enabled, try catalog().contains(where: { $0.originalID == kind.rawValue }) else {
             throw BridgeFailure.invalidRequest
@@ -55,7 +61,20 @@ enum NivRequests {
         return row
     }
 
+    static func validate(kind: NivMenuAction, name: String, value: String) throws {
+        guard enabled, try catalog().contains(where: { $0.originalID == kind.rawValue }),
+              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !value.isEmpty, name.utf8.count <= 256, value.utf8.count <= 8192 else {
+            throw BridgeFailure.invalidInput
+        }
+        if kind == .quicklink {
+            guard let url = URL(string: value), url.scheme == "https", url.host?.isEmpty == false,
+                  url.user == nil, url.password == nil else { throw BridgeFailure.invalidInput }
+        }
+    }
+
     static func save(kind: NivMenuAction, name: String, value: String) throws {
+        try validate(kind: kind, name: name, value: value)
         let model = SettingsModel.shared
         switch kind {
         case .snippet:
@@ -80,7 +99,7 @@ struct NivActionsPanel: View {
         VStack(alignment: .leading, spacing: 16) {
             Toggle("Allow Shortcut Requests", isOn: $enabled)
                 .accessibilityIdentifier("niv.actions.allow")
-            if enabled {
+            if #available(iOS 27.0, *), enabled {
                 ForEach(records, id: \.originalID) { record in
                     Button(record.title) {
                         guard let kind = NivMenuAction(rawValue: record.originalID) else { return }
@@ -108,6 +127,7 @@ struct NivActionsPanel: View {
     }
 }
 
+@available(iOS 27.0, *)
 nonisolated struct NivRequest: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Niv Request"
     static let defaultQuery = NivRequestQuery()
@@ -125,6 +145,7 @@ nonisolated struct NivRequest: AppEntity {
     }
 }
 
+@available(iOS 27.0, *)
 nonisolated struct NivRequestQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [NivRequest] {
         var results: [NivRequest] = []
@@ -135,6 +156,7 @@ nonisolated struct NivRequestQuery: EntityQuery {
     }
 }
 
+@available(iOS 27.0, *)
 struct NivSaveIntent: AppIntent {
     static let title: LocalizedStringResource = "Save Niv Request"
     static let supportedModes: IntentModes = .foreground(.immediate)
@@ -146,15 +168,9 @@ struct NivSaveIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<NivRequest> {
         let row = try await NivRequests.read(request.id)
-        guard row.status == "scheduled", row.expiresAt > Date(), let kind = NivMenuAction(rawValue: row.action),
-              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !value.isEmpty, name.utf8.count <= 256, value.utf8.count <= 8192 else {
-            throw BridgeFailure.invalidInput
-        }
-        if kind == .quicklink {
-            guard let url = URL(string: value), url.scheme == "https", url.host?.isEmpty == false,
-                  url.user == nil, url.password == nil else { throw BridgeFailure.invalidInput }
-        }
+        guard row.status == "scheduled", row.expiresAt > Date(), let kind = NivMenuAction(rawValue: row.action)
+        else { throw BridgeFailure.invalidRequest }
+        try NivRequests.validate(kind: kind, name: name, value: value)
         try await requestConfirmation(dialog: "\(kind.title): \(name)\n\(value)")
         try Task.checkCancellation()
         guard NivRequests.enabled else { throw BridgeFailure.permission }
@@ -172,6 +188,23 @@ struct NivSaveIntent: AppIntent {
         var result = BridgePayload()
         result.boolean = true
         return .result(value: NivRequest(try await bridge.complete(id: row.id, payload: result)))
+    }
+}
+struct NivAddItemIntent: AppIntent {
+    static let title: LocalizedStringResource = "Add to Niv"
+    static let supportedModes: IntentModes = .foreground(.immediate)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    @Parameter(title: "Action") var kind: NivMenuAction
+    @Parameter(title: "Name") var name: String
+    @Parameter(title: "Value") var value: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        try NivRequests.validate(kind: kind, name: name, value: value)
+        try await requestConfirmation(dialog: "\(kind.title): \(name)\n\(value)")
+        try Task.checkCancellation()
+        try NivRequests.save(kind: kind, name: name, value: value)
+        return .result(value: true)
     }
 }
 #endif
