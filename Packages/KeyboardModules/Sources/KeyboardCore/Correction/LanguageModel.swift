@@ -73,11 +73,18 @@ struct LanguageModel {
         }
     }
 
+    func completionLogProbability(
+        _ word: String, after previous: String?, earlier: String?, skipping contexts: Set<String>
+    ) -> Double {
+        Math.log(probability(word, after: previous, earlier: earlier, over: unigram(word), skipping: contexts))
+    }
+
     private func probability(
-        _ word: String, after previous: String?, earlier: String?, over corpus: Double, trusting trust: Double = 1
+        _ word: String, after previous: String?, earlier: String?, over corpus: Double, trusting trust: Double = 1,
+        skipping skipped: Set<String> = []
     ) -> Double {
         var p = corpus
-        for context in TypingMemory.contexts(previous, earlier) {
+        for context in TypingMemory.contexts(previous, earlier) where !skipped.contains(context) {
             p = Self.context(memory.count(of: word, after: context), over: p, trusting: trust)
         }
         guard let app, let previous else { return p }

@@ -52,6 +52,11 @@ extension CorpusContextIndex {
 }
 
 extension Corrector {
+    typealias HebrewScoring = (
+        candidates: [String], score: (String) -> Double, sources: [(HebrewFusionSource, [String])],
+        completionScore: (String) -> Double
+    )
+
     var usesWeightedHebrew: Bool { corpusContext?.isWeighted == true && lexicon != nil }
 
     static func isHebrewWord(_ text: String) -> Bool {
@@ -99,9 +104,9 @@ extension Corrector {
     // One scorer for completions, next words, touch correction and swipe context. No source can occupy the bar merely by
     // being concatenated ahead of another. Keep the literal and exact prefix behavior at the suggestion boundary.
     func hebrewScoring(previous: String?, earlier: String?, context: String, includeSingleObservations: Bool = false)
-        -> (candidates: [String], score: (String) -> Double, sources: [(HebrewFusionSource, [String])])
+        -> HebrewScoring
     {
-        guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }, []) }
+        guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }, [], { _ in -.infinity }) }
         let keys = hebrewKeys(previous: previous, earlier: earlier, context: context)
         var corpus = corpusContext.hebrewDistribution(keys: keys, mode: hebrewPredictionMode)
         let originalWords = Array(corpus.keys)
@@ -116,7 +121,7 @@ extension Corrector {
             for (word, mass) in additional { corpus[word, default: 0] += weight * mass }
         }
         let strict = hebrewPredictionMode != .mixed
-        guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }, []) }
+        guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }, [], { _ in -.infinity }) }
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let model = languageModel(lexicon)
         let next = strict ? nil : expected(after: context)
@@ -136,10 +141,17 @@ extension Corrector {
             history.predictions(after: $0, minimumCount: includeSingleObservations ? 1 : 2)
         }
         var personal: [String: Double] = [:]
+        var singleContexts: Set<String> = []
         for key in personalKeys {
             let counts = history.followingCounts(after: key)
             let total = counts.values.reduce(0, +)
             guard total > 0 else { continue }
+            if hebrewPredictionMode == .modern, total == 1, let previous, let word = counts.keys.first,
+                !history.isKept(word, including: memory.kept),
+                (model.app?.count(of: word, after: previous).count ?? 0) == 0
+            {
+                singleContexts.insert(key)
+            }
             let trust = min(0.80, Double(total) / (Double(total) + 2 * Double(counts.count) + 2))
             for word in personal.keys { personal[word]! *= 1 - trust }
             for (word, count) in counts where count > 1 || (includeSingleObservations && count == 1) {
@@ -152,11 +164,10 @@ extension Corrector {
         let curatedMass = min(1, curated.values.reduce(0, +))
         let personalMass = min(1, personal.values.reduce(0, +))
         let candidates = Array(corpus.keys) + Array(curated.keys) + learned
-        return (
-            candidates,
+        func scorer(_ prediction: @escaping (String) -> Double) -> (String) -> Double {
             { word in
                 let lexical = max(1e-20, model.lexical(word))
-                let neural = min(1, max(0, Math.exp(predict(word))))
+                let neural = min(1, max(0, Math.exp(prediction(word))))
                 let prior = 0.72 * neural + 0.28 * lexical
                 let fromCorpus = (1 - corpusMass) * prior + corpus[word, default: 0]
                 let fromCurated = (1 - curatedMass) * fromCorpus + curated[word, default: 0]
@@ -169,11 +180,18 @@ extension Corrector {
                 else { return base }
                 let lift = supplement.lift(context: key, word: word)
                 return lift.isFinite ? base + 0.25 * min(6, max(0, lift)) * (1 - personalMass) : base
-            },
+            }
+        }
+        let score = scorer(predict)
+        let completion = singleContexts.isEmpty ? score : scorer { word in
+            model.completionLogProbability(word, after: previous, earlier: earlier, skipping: singleContexts)
+        }
+        return (
+            candidates, score,
             [
                 (.corpus, originalWords), (.additionalCorpus, additionalWords),
                 (.curated, Array(curated.keys)), (.personal, learned),
-            ]
+            ], completion
         )
     }
 
@@ -188,7 +206,7 @@ extension Corrector {
                 includeSingleObservations: includeSingles)
             return hebrewPrefixEvidence(
                 prefix: prefix, previous: previous, earlier: earlier, context: context,
-                includeSingleObservations: includeSingles, prepared: prepared
+                includeSingleObservations: includeSingles, prepared: prepared, manualCompletion: !prefix.isEmpty
             ).map(\.word)
         }
         guard let lexicon else { return [] }
