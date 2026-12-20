@@ -21,7 +21,7 @@ settings:
 packages:
   iTorahShortcutsKit:
     url: https://github.com/davidpovarsky/iTorahShortcutsKit.git
-    revision: ca0389b9496456edad21dd362e97eea2bcf0efd6
+    revision: b8e32f2fb845bd54c0bd49b5699899fa84192d8f
   iTorahDiagnosticsKit:
     url: ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git
     revision: a4dbd03c618154c7cdbca90af11fd71bf4aa30a7

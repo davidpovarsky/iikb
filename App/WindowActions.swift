@@ -46,13 +46,25 @@ nonisolated enum WindowFreshness: String, AppEnum {
 nonisolated struct AppWindowLocationResult: TransientAppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "App Window Location"
 
-    @Property(title: "Physical Position") var position: WindowPosition?
-    @Property(title: "Window Layout") var layout: WindowLayout?
-    @Property(title: "Suggested Opposite Side") var suggestedOppositeSide: WindowPosition?
-    @Property(title: "Open App Windowing Format") var openAppWindowingFormat: String?
-    @Property(title: "Freshness") var freshness: WindowFreshness
-    @Property(title: "Window ID") var windowID: String?
-    @Property(title: "Measured At") var measuredAt: Date?
+    private let reading: AppWindowReading
+
+    @ComputedProperty(title: "Physical Position") var position: WindowPosition? {
+        reading.geometry.flatMap { WindowPosition(rawValue: $0.position.rawValue) }
+    }
+    @ComputedProperty(title: "Window Layout") var layout: WindowLayout? {
+        reading.geometry?.layout.flatMap { WindowLayout(rawValue: $0.rawValue) }
+    }
+    @ComputedProperty(title: "Suggested Opposite Side") var suggestedOppositeSide: WindowPosition? {
+        reading.geometry?.position.suggestedOppositeSide.flatMap { WindowPosition(rawValue: $0.rawValue) }
+    }
+    @ComputedProperty(title: "Open App Windowing Format") var openAppWindowingFormat: String? {
+        reading.freshness == .live ? reading.geometry?.layout?.openAppPreset : nil
+    }
+    @ComputedProperty(title: "Freshness") var freshness: WindowFreshness {
+        WindowFreshness(rawValue: reading.freshness.rawValue) ?? .unavailable
+    }
+    @ComputedProperty(title: "Window ID") var windowID: String? { reading.geometry?.windowID }
+    @ComputedProperty(title: "Measured At") var measuredAt: Date? { reading.geometry?.measuredAt }
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: position.flatMap { WindowPosition.caseDisplayRepresentations[$0]?.title }
@@ -61,69 +73,55 @@ nonisolated struct AppWindowLocationResult: TransientAppEntity {
 
     init() { self.init(AppWindowReading(freshness: .unavailable)) }
 
-    init(_ reading: AppWindowReading) {
-        let geometry = reading.geometry
-        position = geometry.flatMap { WindowPosition(rawValue: $0.position.rawValue) }
-        layout = geometry?.layout.flatMap { WindowLayout(rawValue: $0.rawValue) }
-        suggestedOppositeSide = geometry?.position.suggestedOppositeSide.flatMap { WindowPosition(rawValue: $0.rawValue) }
-        if reading.freshness == .live {
-            openAppWindowingFormat = geometry?.layout?.openAppPreset
-        }
-        freshness = WindowFreshness(rawValue: reading.freshness.rawValue) ?? .unavailable
-        windowID = geometry?.windowID
-        measuredAt = geometry?.measuredAt
-    }
+    init(_ reading: AppWindowReading) { self.reading = reading }
 }
 
 @available(iOS 26, *)
 nonisolated struct AppWindowDetailsResult: TransientAppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "App Window Details"
 
-    @Property(title: "Physical Position") var position: WindowPosition?
-    @Property(title: "Window Layout") var layout: WindowLayout?
-    @Property(title: "Suggested Opposite Side") var suggestedOppositeSide: WindowPosition?
-    @Property(title: "Open App Windowing Format") var openAppWindowingFormat: String?
-    @Property(title: "Freshness") var freshness: WindowFreshness
-    @Property(title: "Window ID") var windowID: String?
-    @Property(title: "Measured At") var measuredAt: Date?
-    @Property(title: "X (points)") var x: Double?
-    @Property(title: "Y (points)") var y: Double?
-    @Property(title: "Width (points)") var width: Double?
-    @Property(title: "Height (points)") var height: Double?
-    @Property(title: "Display Width (points)") var displayWidth: Double?
-    @Property(title: "Display Height (points)") var displayHeight: Double?
-    @Property(title: "Display Percentage") var displayPercentage: Double?
+    private let location: AppWindowLocationResult
+    private let geometry: AppWindowGeometry?
 
-    var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: position.flatMap { WindowPosition.caseDisplayRepresentations[$0]?.title }
-            ?? WindowFreshness.caseDisplayRepresentations[freshness]?.title ?? "Unavailable")
+    @ComputedProperty(title: "Physical Position") var position: WindowPosition? { location.position }
+    @ComputedProperty(title: "Window Layout") var layout: WindowLayout? { location.layout }
+    @ComputedProperty(title: "Suggested Opposite Side") var suggestedOppositeSide: WindowPosition? {
+        location.suggestedOppositeSide
     }
+    @ComputedProperty(title: "Open App Windowing Format") var openAppWindowingFormat: String? {
+        location.openAppWindowingFormat
+    }
+    @ComputedProperty(title: "Freshness") var freshness: WindowFreshness { location.freshness }
+    @ComputedProperty(title: "Window ID") var windowID: String? { location.windowID }
+    @ComputedProperty(title: "Measured At") var measuredAt: Date? { location.measuredAt }
+    @ComputedProperty(title: "X (points)") var x: Double? {
+        geometry.map { Double($0.frame.minX - $0.display.minX) }
+    }
+    @ComputedProperty(title: "Y (points)") var y: Double? {
+        geometry.map { Double($0.frame.minY - $0.display.minY) }
+    }
+    @ComputedProperty(title: "Width (points)") var width: Double? { geometry.map { Double($0.frame.width) } }
+    @ComputedProperty(title: "Height (points)") var height: Double? { geometry.map { Double($0.frame.height) } }
+    @ComputedProperty(title: "Display Width (points)") var displayWidth: Double? {
+        geometry.map { Double($0.display.width) }
+    }
+    @ComputedProperty(title: "Display Height (points)") var displayHeight: Double? {
+        geometry.map { Double($0.display.height) }
+    }
+    @ComputedProperty(title: "Display Percentage") var displayPercentage: Double? { geometry?.displayPercentage }
+
+    var displayRepresentation: DisplayRepresentation { location.displayRepresentation }
 
     init() { self.init(AppWindowReading(freshness: .unavailable)) }
 
     init(_ reading: AppWindowReading) {
-        let location = AppWindowLocationResult(reading)
-        position = location.position
-        layout = location.layout
-        suggestedOppositeSide = location.suggestedOppositeSide
-        openAppWindowingFormat = location.openAppWindowingFormat
-        freshness = location.freshness
-        windowID = location.windowID
-        measuredAt = location.measuredAt
-        if let geometry = reading.geometry {
-            x = Double(geometry.frame.minX - geometry.display.minX)
-            y = Double(geometry.frame.minY - geometry.display.minY)
-            width = Double(geometry.frame.width)
-            height = Double(geometry.frame.height)
-            displayWidth = Double(geometry.display.width)
-            displayHeight = Double(geometry.display.height)
-            displayPercentage = geometry.displayPercentage
-        }
+        location = AppWindowLocationResult(reading)
+        geometry = reading.geometry
     }
 }
 
 @available(iOS 26, *)
-nonisolated struct GetAppWindowLocation: AppIntent {
+struct GetAppWindowLocation: AppIntent {
     static let title: LocalizedStringResource = "Get App Window Location"
     static let supportedModes: IntentModes = .background
 
@@ -143,7 +141,7 @@ nonisolated struct GetAppWindowLocation: AppIntent {
 }
 
 @available(iOS 26, *)
-nonisolated struct GetAppWindowDetails: AppIntent {
+struct GetAppWindowDetails: AppIntent {
     static let title: LocalizedStringResource = "Get App Window Details"
     static let supportedModes: IntentModes = .background
 
