@@ -111,8 +111,9 @@ enum Words {
         if last.isNewline { return "" }
         guard last == " " else { return nil }
         let trimmed = head.dropLast { $0 == " " }
-        guard let character = trimmed.last else { return "" }
-        if TypingEngine.sentenceEnders.contains(character) || character.isNewline { return "" }
+        guard let character = trimmed.last, !character.isNewline else { return "" }
+        let unclosed = trimmed.dropLast(while: TypingEngine.closers.contains)
+        if let ending = unclosed.last, TypingEngine.sentenceEnders.contains(ending) { return "" }
         let previous = current(in: String(trimmed))
         return previous.isEmpty ? nil : plain(previous.lowercased())
     }

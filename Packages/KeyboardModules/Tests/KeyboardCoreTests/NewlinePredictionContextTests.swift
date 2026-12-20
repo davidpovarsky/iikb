@@ -106,6 +106,32 @@ struct NewlinePredictionContextTests {
         }
     }
 
+    @Test func sentenceEndersInsideClosersRestartPredictionsAfterASpace() throws {
+        for mode in HebrewPredictionMode.allCases {
+            for prefix in ["", "פ"] {
+                let start = try bar("קודם לפני! " + prefix, mode: mode)
+                for sentence in ["(קודם לפני!)", "[קודם לפני?]", "“קודם לפני.”", "\"קודם לפני!\"", "(‘קודם לפני!’)"] {
+                    let text = sentence + " " + prefix
+                    let context = Words.context(before: Words.current(in: text), in: text)
+                    #expect(context.previous == "")
+                    #expect(context.earlier == nil)
+                    #expect(try bar(text, mode: mode) == start)
+                }
+            }
+        }
+        let next = "(קודם לפני!) ראשון "
+        let context = Words.context(before: Words.current(in: next), in: next)
+        #expect(context.previous == "ראשון")
+        #expect(context.earlier == "")
+        for text in ["(לפני!)", "(לפני!)פ", "(לפני) ", "(לפני,) ", "לפני! ) ", "לפני\n) "] {
+            #expect(Words.previous(before: Words.current(in: text), in: text) == nil)
+        }
+        for word in ["צה״ל", "צה\"ל", "ג׳ירפה", "ג'ירפה", "ג'"] {
+            let text = word + " "
+            #expect(Words.previous(before: Words.current(in: text), in: text) == word)
+        }
+    }
+
     @Test func coldPredictionsRestartAfterNewlinesInEveryMode() throws {
         for mode in HebrewPredictionMode.allCases {
             let start = try bar("", mode: mode)
