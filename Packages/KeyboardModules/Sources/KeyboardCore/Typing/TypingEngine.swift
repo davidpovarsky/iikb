@@ -31,6 +31,11 @@ public struct TypingEngine {
     public var settings = KeyboardSettings() {
         didSet {
             guard settings != oldValue else { return }
+            if settings.letters == .hebrew, settings.hebrewPredictionMode != oldValue.hebrewPredictionMode {
+                suggestions = []
+                emojiSuggestions = []
+                suggestionsBefore = ""
+            }
             if settings.autoCapitalization != oldValue.autoCapitalization, text.isKnown { refreshShift() }
             suggestionsChanged()
         }
