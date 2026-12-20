@@ -17,7 +17,10 @@ public struct TypingEngine {
     /// offers after the prefix.
     public var snippets: [Snippet] = []
     public private(set) var traits: InputTraits
-    public internal(set) var suggestions: [Suggestion] = []
+    public internal(set) var suggestions: [Suggestion] = [] {
+        didSet { localBeforeCloud = nil }
+    }
+    var localBeforeCloud: [Suggestion]?
     /// Emoji for the word being typed, or the one just typed, which take the bar's last slot.
     public internal(set) var emojiSuggestions: [String] = []
     /// Leaves `suggestions` stale after each change, for a `SuggestionJob` to rank off the keystroke's path.
@@ -35,6 +38,10 @@ public struct TypingEngine {
                 suggestions = []
                 emojiSuggestions = []
                 suggestionsBefore = ""
+            } else if !settings.cloudHebrewPrediction, let localBeforeCloud {
+                var localSettings = oldValue
+                localSettings.cloudHebrewPrediction = false
+                suggestions = !suggestionsAreStale && settings == localSettings ? localBeforeCloud : []
             }
             if settings.autoCapitalization != oldValue.autoCapitalization, text.isKnown { refreshShift() }
             suggestionsChanged()
