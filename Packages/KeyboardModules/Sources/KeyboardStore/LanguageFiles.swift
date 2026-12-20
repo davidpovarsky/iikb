@@ -100,7 +100,8 @@ nonisolated public enum LanguageFiles {
         guard
             let url = Bundle.module.url(
                 forResource: "he-context-expanded", withExtension: "contexts", subdirectory: "Languages"),
-            let bytes = Bytes.mapped(url), let index = CorpusContextIndex(bytes: bytes), index.isWeighted
+            let bytes = Bytes.mapped(url),
+            let index = CorpusContextIndex(bytes: bytes, acceptsLegacyGeresh: true), index.isWeighted
         else { return nil }
         return index
     }()

@@ -6,16 +6,18 @@ public struct CorpusContextIndex: Sendable {
     public let count: Int
     private let base: Int
     public let isWeighted: Bool
+    private let acceptsLegacyGeresh: Bool
 
     private static func u32(_ bytes: Bytes, _ at: Int) -> Int {
         (0..<4).reduce(0) { $0 | Int(bytes[at + $1]) << (8 * $1) }
     }
 
-    public init?(bytes: Bytes) {
+    public init?(bytes: Bytes, acceptsLegacyGeresh: Bool = false) {
         guard bytes.count >= 12 else { return nil }
         let header = Array(bytes[0..<4])
         guard header == Array("HXC1".utf8) || header == Array("HXC2".utf8) else { return nil }
         isWeighted = header == Array("HXC2".utf8)
+        self.acceptsLegacyGeresh = isWeighted && acceptsLegacyGeresh
         let count = Self.u32(bytes, 4)
         guard count > 0, count <= 1_000_000, 8 + (count + 1) * 4 <= bytes.count else { return nil }
         let base = 8 + (count + 1) * 4
@@ -70,16 +72,45 @@ public struct CorpusContextIndex: Sendable {
         return String(out)
     }
 
-    private func fields(for context: String) -> [String] {
-        let key = Array(Self.normalized(context).utf8)
+    private func lookup(_ key: [UInt8]) -> Range<Int>? {
         var lo = 0
         var hi = count
         while lo < hi {
             let mid = (lo + hi) / 2
             if compare(mid, key) < 0 { lo = mid + 1 } else { hi = mid }
         }
-        guard lo < count, compare(lo, key) == 0 else { return [] }
-        let row = record(lo)
+        guard lo < count, compare(lo, key) == 0 else { return nil }
+        return record(lo)
+    }
+
+    private func legacyRow(for key: String) -> Range<Int>? {
+        guard acceptsLegacyGeresh, key.unicodeScalars.contains("׳"),
+            let separator = key.firstIndex(of: "|"),
+            ["modern", "torah", "aramaic"].contains(String(key[..<separator]))
+        else { return nil }
+        let context = key[key.index(after: separator)...]
+        let words = context.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: false)
+        guard words.count <= 3, words.allSatisfy({ !$0.isEmpty && !$0.contains("|") }) else { return nil }
+        let positions = words.indices.filter { index in
+            let scalars = words[index].unicodeScalars
+            guard scalars.last == "׳", let previous = scalars.dropLast().last else { return false }
+            return (0x05D0...0x05EA).contains(previous.value)
+        }
+        for mask in 1..<(1 << positions.count) {
+            var variant = words
+            for (bit, index) in positions.enumerated() where mask & (1 << bit) != 0 {
+                variant[index].removeLast()
+                variant[index].append("'")
+            }
+            let alternate = String(key[...separator]) + variant.joined(separator: " ")
+            if let row = lookup(Array(alternate.utf8)) { return row }
+        }
+        return nil
+    }
+
+    private func fields(for context: String) -> [String] {
+        let key = Self.normalized(context)
+        guard let row = lookup(Array(key.utf8)) ?? legacyRow(for: key) else { return [] }
         guard let tab = row.first(where: { bytes[$0] == 9 }) else { return [] }
         return String(decoding: bytes[(tab + 1)..<row.upperBound], as: UTF8.self)
             .split(separator: "\t").map(String.init)
