@@ -16,6 +16,7 @@ final class NivActionOrderPhoneTests: XCTestCase {
         let files = action("Files")
         let photos = action("Photos")
         let viewport = actionsScroll
+        centerRows(files, photos, in: viewport)
         let cardInset: CGFloat = 16
         let rowPadding: CGFloat = 20
         let handleRadius: CGFloat = 11
@@ -37,6 +38,25 @@ final class NivActionOrderPhoneTests: XCTestCase {
         app.terminate()
         openActions()
         checkOrder(reordered)
+    }
+
+    private func centerRows(_ files: XCUIElement, _ photos: XCUIElement, in scroll: XCUIElement) {
+        let middle = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let viewport = scroll.frame.intersection(app.frame)
+        let center = viewport.insetBy(dx: 0, dy: viewport.height / 4)
+        let tabs = app.tabBars.element
+        for step in 0...3 {
+            let rows = files.frame.union(photos.frame)
+            if center.contains(rows) && !tabs.frame.intersects(rows) && files.isHittable && photos.isHittable {
+                return
+            }
+            let distance = min(viewport.height / 5, rows.midY - center.midY)
+            guard step < 3, distance > 0 else { break }
+            let end = middle.withOffset(CGVector(dx: 0, dy: -distance))
+            middle.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        capture("actions-rows-obscured")
+        XCTFail("Photos and Files must be fully visible in the center, clear of the tab bar")
     }
 
     private var actionsScroll: XCUIElement {
