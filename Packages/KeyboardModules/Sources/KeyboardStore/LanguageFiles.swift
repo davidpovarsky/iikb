@@ -100,8 +100,7 @@ nonisolated public enum LanguageFiles {
         guard
             let url = Bundle.module.url(
                 forResource: "he-context-expanded", withExtension: "contexts", subdirectory: "Languages"),
-            let bytes = Bytes.mapped(url),
-            let index = CorpusContextIndex(bytes: bytes, acceptsLegacyGeresh: true), index.isWeighted
+            let bytes = Bytes.mapped(url), let index = CorpusContextIndex(bytes: bytes), index.isWeighted
         else { return nil }
         return index
     }()
@@ -172,7 +171,8 @@ nonisolated public enum LanguageFiles {
     public static let hebrewCorpus: CorpusContextIndex? = {
         if let url = Bundle.module.url(
             forResource: "he-context-v3", withExtension: "contexts", subdirectory: "Languages"),
-            let bytes = Bytes.mapped(url), let index = CorpusContextIndex(bytes: bytes), index.isWeighted
+            let bytes = Bytes.mapped(url),
+            let index = CorpusContextIndex(bytes: bytes, acceptsLegacyGeresh: true), index.isWeighted
         {
             return index
         }
