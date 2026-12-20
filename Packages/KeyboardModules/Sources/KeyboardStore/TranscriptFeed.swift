@@ -27,6 +27,27 @@ nonisolated public enum TranscriptFeed {
         file?.save(entries) ?? false
     }
 
+    public static func remove(_ ids: Set<String>) -> Bool {
+        remove(ids, from: file)
+    }
+
+    static func remove(_ ids: Set<String>, from file: StoredFile<[Entry]>?) -> Bool {
+        guard let file else { return false }
+        switch file.read() {
+        case .missing:
+            do {
+                _ = try file.url.resourceValues(forKeys: [.isRegularFileKey])
+                return false
+            } catch {
+                return (error as? CocoaError)?.code == .fileReadNoSuchFile
+            }
+        case .unreadable: return false
+        case .value(let entries):
+            let remaining = entries.filter { !ids.contains($0.id) }
+            return remaining.count == entries.count || file.save(remaining)
+        }
+    }
+
     /// Reads the file, so call it off the main thread.
     public static func read() -> [Entry] {
         read(pending: Dictation.made.map(\.made), shared: file?.read().value ?? [])

@@ -98,8 +98,7 @@ struct Transcript: Codable, Identifiable, Hashable {
     @ObservationIgnored private var rewriting = false
     @ObservationIgnored private var takingMade = false
     @ObservationIgnored private var handoffs: [UUID: URL] = [:]
-    @ObservationIgnored private var deleting: Set<UUID>?
-    @ObservationIgnored private var deletingUnread = false
+    @ObservationIgnored private var deletions = 0
 
     private struct Named: Decodable {
         var id: UUID
@@ -304,23 +303,22 @@ struct Transcript: Codable, Identifiable, Hashable {
         for file in taken { _ = Dictation.take(file) }
     }
 
-    func delete(_ ids: Set<Transcript.ID>) {
-        if deleting != nil {
-            deleting?.formUnion(ids)
-            return
-        }
-        deleting = ids
+    func delete(_ ids: Set<Transcript.ID>, includingUnread: Bool = false) {
+        deletions += 1
         Self.generation.withLock { $0 &+= 1 }
         Self.sharing.async {
-            DispatchQueue.main.async { self.finishDeletion() }
+            let removed = TranscriptFeed.remove(Set(ids.map(\.uuidString)))
+            DispatchQueue.main.async {
+                if removed { self.finishDeletion(ids, includingUnread: includingUnread) }
+                self.deletions -= 1
+                if removed && self.deletions == 0 { self.share() }
+            }
         }
     }
 
-    private func finishDeletion() {
-        guard var ids = deleting else { return }
-        deleting = nil
-        defer { deletingUnread = false }
+    private func finishDeletion(_ requested: Set<UUID>, includingUnread: Bool) {
         guard load() else { return }
+        var ids = requested
         for (file, made) in Dictation.made where ids.contains(made.id) {
             handoffs[made.id] = file
         }
@@ -333,12 +331,11 @@ struct Transcript: Codable, Identifiable, Hashable {
         }
         let previous = all
         let previousUnread = unread
-        if deletingUnread { unread = [] }
+        if includingUnread { unread = [] }
         all.removeAll { ids.contains($0.id) }
-        guard save() else {
+        guard save(publish: false) else {
             all = previous
             unread = previousUnread
-            share()
             return
         }
         for id in ids {
@@ -351,8 +348,7 @@ struct Transcript: Codable, Identifiable, Hashable {
     /// Every transcript, the lines this build can't read included.
     func deleteAll() {
         guard load() else { return }
-        deletingUnread = true
-        delete(Set(all.map(\.id)))
+        delete(Set(all.map(\.id)), includingUnread: true)
     }
 
     /// Puts a new writing of a transcript's recording in its place.
@@ -442,7 +438,7 @@ struct Transcript: Codable, Identifiable, Hashable {
 
     /// The keyboard's copy, for its Transcripts panel, written in order off the main thread.
     private func share(completion: (@Sendable (Bool) -> Void)? = nil) {
-        guard deleting == nil else {
+        guard deletions == 0 else {
             completion?(false)
             return
         }
