@@ -809,6 +809,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func loadSettings() {
+        let previousMode = engine.settings.hebrewPredictionMode
         engine.settings = SettingsStore.load(sharing: hasFullAccess)
         if !engine.settings.sessionLog { engine.log = nil }
         engine.region = .current
@@ -821,6 +822,10 @@ open class FullKeyboardViewController: UIInputViewController {
         keyMic.stopAnimation = engine.settings.stopAnimation
         useLanguages()
         engine.suggestionsChanged()
+        if engine.settings.letters == .hebrew, engine.settings.hebrewPredictionMode != previousMode {
+            suggestionBar.update([], emoji: [], enabled: false, theme: theme)
+            if engine.showsSuggestions { suggestionBar.update([], emoji: [], enabled: true, theme: theme) }
+        }
     }
 
     /// Corrects in the languages picked in the app, each with its downloaded words, leaving out one whose words aren't
