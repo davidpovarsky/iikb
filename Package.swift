@@ -24,7 +24,7 @@ let package = Package(
         .library(name: "NivActionSettingsUI", targets: ["NivActionSettingsUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/davidpovarsky/iTorahShortcutsKit.git", revision: "80ea2494e79c202648e91e1ca5c805057bde2ee0"),
+        .package(url: "https://github.com/davidpovarsky/iTorahShortcutsKit.git", revision: "ca0389b9496456edad21dd362e97eea2bcf0efd6"),
         .package(url: "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git", revision: "a4dbd03c618154c7cdbca90af11fd71bf4aa30a7"),
         .package(path: "Packages/KeyboardModules"),
         .package(path: "Packages/Voice"),
@@ -40,6 +40,7 @@ let package = Package(
             dependencies: [
                 .product(name: "iTorahShortcutsKit", package: "iTorahShortcutsKit"),
                 .product(name: "iTorahShortcutsActions", package: "iTorahShortcutsKit"),
+                .product(name: "iTorahWindowActions", package: "iTorahShortcutsKit"),
                 .product(name: "iTorahDiagnosticsKit", package: "iTorahDiagnosticsKit"),
                 "NivActionSettingsUI",
                 .product(name: "KeyboardEnglish", package: "KeyboardModules"),

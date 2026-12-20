@@ -21,7 +21,7 @@ settings:
 packages:
   iTorahShortcutsKit:
     url: https://github.com/davidpovarsky/iTorahShortcutsKit.git
-    revision: 80ea2494e79c202648e91e1ca5c805057bde2ee0
+    revision: ca0389b9496456edad21dd362e97eea2bcf0efd6
   iTorahDiagnosticsKit:
     url: ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git
     revision: a4dbd03c618154c7cdbca90af11fd71bf4aa30a7
@@ -43,6 +43,8 @@ targets:
         product: iTorahShortcutsKit
       - package: iTorahShortcutsKit
         product: iTorahShortcutsActions
+      - package: iTorahShortcutsKit
+        product: iTorahWindowActions
       - package: iTorahDiagnosticsKit
         product: iTorahDiagnosticsKit
       - target: Keyboard

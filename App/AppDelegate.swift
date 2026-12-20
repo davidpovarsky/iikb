@@ -4,6 +4,9 @@ import SwiftUI
 import UIKit
 import VoiceCore
 import VoiceModels
+#if !targetEnvironment(macCatalyst)
+import iTorahWindowActions
+#endif
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -11,6 +14,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        #if !targetEnvironment(macCatalyst)
+        AppWindowMonitor.shared.start()
+        #endif
         guard !VoiceProbe.asked, !RankingProbe.asked, !JudgeProbe.asked else { return true }
         #if STAGE
             if Stage.requested != nil { return true }
