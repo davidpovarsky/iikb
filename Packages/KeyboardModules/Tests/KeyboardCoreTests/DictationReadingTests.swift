@@ -34,6 +34,8 @@ struct DictationReadingTests {
         for url in [
             "https://Example.ORG/Files%2FMyDoc?mode=Read#TopSection", "HTTP://localhost:8080/A%2fb.",
             "https://example.org?Key=Value", "http://192.0.2.1#Part",
+            "https://Example.org.:443/Docs", "https://[2001:db8::1]/ReleaseNotes", "http://[::]/Path",
+            "https://[2001:DB8:0:1:2:3:4:5]:8080/A%2F", "http://[::ffff:192.0.2.1]?Mode=Read",
         ] {
             for locale in ["en-US", "es-ES"] {
                 #expect(dictate(url, kind: .url, locale: locale).utf8.elementsEqual(url.utf8))
@@ -46,6 +48,9 @@ struct DictationReadingTests {
     @Test func onlyACompleteWebAddressInAURLFieldBypassesSpokenForms() {
         let url = "https://example.org/ReleaseNotes"
         for input in [
+            "https://example.org../A", "https://[::1::2]/A", "http://[:::]/A", "https://[::1/A",
+            "https://[2001:db8:1]/A", "https://[1:2:3:4:5:6:7:8::]/A", "https://[12345::1]/A",
+            "http://[::ffff:192.0.2.256]/A", "http://[192.0.2.1::]/A", "http://[::ffff:192.0.02.1]/A",
             "https:///Path", "http://?Query", "https://-bad.org/A", "https://example..org/B",
             "https://example.org:65536/C", "http://300.1.2.3/D", "https://example.org/%GG",
             "https://example.org/A#B#C", "ftp://example.org/Notes", "See \(url)", "\(url) next", "\(url) \(url)",
