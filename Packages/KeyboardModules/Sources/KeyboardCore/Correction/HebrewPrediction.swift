@@ -206,7 +206,7 @@ extension Corrector {
                 includeSingleObservations: includeSingles)
             return hebrewPrefixEvidence(
                 prefix: prefix, previous: previous, earlier: earlier, context: context,
-                includeSingleObservations: includeSingles, prepared: prepared, manualCompletion: !prefix.isEmpty
+                includeSingleObservations: includeSingles, prepared: prepared
             ).map(\.word)
         }
         guard let lexicon else { return [] }
