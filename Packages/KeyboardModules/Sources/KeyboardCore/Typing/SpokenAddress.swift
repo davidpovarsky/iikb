@@ -70,6 +70,7 @@ enum SpokenAddress {
             case .word(let word):
                 if spanishDecimal, !pointed,
                     let match = word.wholeMatch(of: /(\+?)([0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+),([0-9]+)/),
+                    parts.count == 1 || !match.2.contains("."),
                     match.3.count != 3 || match.2.count > 3 || match.2 == "0"
                 {
                     if digits.isEmpty { digits += match.1 }

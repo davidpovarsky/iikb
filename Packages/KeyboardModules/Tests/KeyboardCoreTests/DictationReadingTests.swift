@@ -60,6 +60,8 @@ struct DictationReadingTests {
         #expect(dictate("1.234,5", kind: .decimal, locale: "es-ES") == "1234.5")
         #expect(dictate("1.234.567,89", kind: .decimal, locale: "es-ES") == "1234567.89")
         #expect(dictate("+123.456,789", kind: .decimal, locale: "es-MX") == "+123456.789")
+        #expect(dictate("1 234.567,89", kind: .decimal, locale: "es-ES") == "1234.56789")
+        #expect(dictate("1.234,5 6", kind: .decimal, locale: "es-ES") == "1.23456")
         #expect(dictate("12.34,5", kind: .decimal, locale: "es-ES") == "12.345")
         #expect(dictate("0.123,5", kind: .decimal, locale: "es-ES") == "0.1235")
         #expect(dictate("1.234,5", kind: .decimal, locale: "en-US") == "1.2345")
