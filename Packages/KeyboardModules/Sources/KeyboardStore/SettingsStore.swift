@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 import KeyboardCore
 import notify
@@ -87,12 +88,13 @@ public enum SettingsStore {
 
     private static var group: UserDefaults { UserDefaults(suiteName: AppGroup.id) ?? .standard }
     private static var own: UserDefaults { .standard }
+    private static let localLogKey = "sessionLog.localOnly"
 
     public static func load(sharing: Bool = true) -> KeyboardSettings {
         var settings = KeyboardSettings.initial
         for (key, path) in toggles {
-            if path == \.sessionLog, sharing {
-                settings.sessionLog = sessionLogStatus().generation != nil
+            if path == \.sessionLog {
+                settings.sessionLog = sharing ? sessionLogStatus().generation != nil : own.bool(forKey: localLogKey)
             } else if let value = value(forKey: key, sharing: sharing) as? Bool {
                 settings[keyPath: path] = value
             }
@@ -167,8 +169,11 @@ public enum SettingsStore {
             Bundle.main.bundleURL.pathExtension == "app", let shared = UserDefaults(suiteName: AppGroup.id)
         else { return SessionLogs.status }
         let legacy = shared.object(forKey: "sessionLog") ?? own.object(forKey: "sessionLog")
-        return SessionLogs.store.status(legacyOptIn: legacy as? Bool == true) {
-            publishSessionLog(true, shared: shared)
+        guard let value = legacy as? NSNumber, CFGetTypeID(value) == CFBooleanGetTypeID() else {
+            return SessionLogs.status
+        }
+        return SessionLogs.store.status(legacyOptIn: value.boolValue) {
+            publishSessionLog(value.boolValue, shared: shared)
         }
     }
 
@@ -181,6 +186,12 @@ public enum SettingsStore {
 
     @discardableResult public static func setSessionLog(_ enabled: Bool) -> Bool {
         guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
+        if enabled {
+            switch sessionLogStatus() {
+            case .unavailable, .pendingDeletion: return false
+            case .off, .enabled: break
+            }
+        }
         return SessionLogs.store.change(enabled) {
             publishSessionLog(enabled, shared: shared)
         }
@@ -192,8 +203,12 @@ public enum SettingsStore {
     }
 
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {
-        if path == \.sessionLog, sharing {
-            setSessionLog(value)
+        if path == \.sessionLog {
+            if sharing {
+                setSessionLog(value)
+            } else {
+                own.set(value, forKey: localLogKey)
+            }
             return
         }
         guard let key = toggles.first(where: { $0.path == path })?.key else { return }

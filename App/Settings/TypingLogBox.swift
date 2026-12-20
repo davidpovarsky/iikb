@@ -25,7 +25,7 @@ struct TypingLogBox: View {
             ToggleRow(
                 title: LabL10n.text("Keep a Typing Log"),
                 isOn: Binding {
-                    model.settings.sessionLog
+                    status.generation != nil
                 } set: { on in
                     let success = SettingsStore.setSessionLog(on)
                     refresh()
@@ -33,7 +33,11 @@ struct TypingLogBox: View {
                     failed = !success
                 }
             )
-            .disabled(status == .pendingDeletion)
+            .disabled(status == .pendingDeletion || status == .unavailable)
+            if status == .unavailable {
+                RowText(title: LabL10n.text("Shared data unavailable")).row()
+                ActionRow(title: LabL10n.text("Try Again")) { refresh() }
+            }
             ForEach(saved) { session in
                 ShareLink(item: session.url) {
                     HStack {
@@ -66,8 +70,7 @@ struct TypingLogBox: View {
     }
 
     private func deleteLogs() {
-        let success =
-            status == .unavailable ? SettingsStore.setSessionLog(false) : SettingsStore.deleteSessionLogs()
+        let success = SettingsStore.deleteSessionLogs()
         refresh()
         if status != .unavailable { model.reload() }
         failed = !success

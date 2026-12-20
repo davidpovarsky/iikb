@@ -34,16 +34,25 @@ nonisolated public enum SessionLogs {
             case purging(resume: Bool)
         }
 
+        private func excludeFromBackup(_ url: URL) {
+            var file = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? file.setResourceValues(values)
+        }
+
         private func locked<T>(_ body: (URL) throws -> T) -> T? {
             guard let library else { return nil }
             do {
                 try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
                 let lock = library.appending(path: ".session-log.lock")
+                let newLock = !FileManager.default.fileExists(atPath: lock.path)
                 let fd = open(lock.path(percentEncoded: false), O_CREAT | O_RDWR | O_NOFOLLOW, 0o600)  // file: lock
                 guard fd >= 0 else { return nil }
                 defer { close(fd) }
                 guard flock(fd, LOCK_EX) == 0 else { return nil }
                 defer { flock(fd, LOCK_UN) }
+                if newLock { excludeFromBackup(lock) }
                 return try body(library.appending(path: ".session-log-consent"))
             } catch {
                 return nil
@@ -62,16 +71,35 @@ nonisolated public enum SessionLogs {
         private func write(_ state: Consent, to url: URL) throws {
             // file: typing log consent, replaced atomically before deleting sessions
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
+            excludeFromBackup(url)
         }
 
-        func status(legacyOptIn: Bool = false, migrated: () -> Void = {}) -> Status {
+        private func hasSessions() throws -> Bool {
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
+            do {
+                return try !FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty
+            } catch CocoaError.fileReadNoSuchFile {
+                return false
+            }
+        }
+
+        func status(legacyOptIn: Bool? = nil, migrated: () -> Void = {}) -> Status {
             locked { url in
                 switch try read(url) {
                 case .enabled(let generation): return .enabled(generation)
                 case .disabled: return .off
                 case .purging: return .pendingDeletion
                 case nil:
-                    guard legacyOptIn else { return .off }
+                    guard let legacyOptIn else { return try hasSessions() ? .unavailable : .off }
+                    guard legacyOptIn else {
+                        do {
+                            try purge(at: url, resume: false, revoked: migrated)
+                        } catch {
+                            if case .purging = try read(url) { return .pendingDeletion }
+                            throw error
+                        }
+                        return .off
+                    }
                     let generation = UUID()
                     try write(.enabled(generation), to: url)
                     migrated()
@@ -90,7 +118,12 @@ nonisolated public enum SessionLogs {
         func change(_ enabled: Bool, publish: () -> Void = {}) -> Bool {
             locked { url in
                 if enabled {
-                    if case .purging = try read(url) { return false }
+                    switch try read(url) {
+                    case .purging: return false
+                    case nil: if try hasSessions() { return false }
+                    case .disabled: if try hasSessions() { try purge(at: url, resume: false) }
+                    case .enabled: break
+                    }
                     try write(.enabled(UUID()), to: url)
                     publish()
                 } else {

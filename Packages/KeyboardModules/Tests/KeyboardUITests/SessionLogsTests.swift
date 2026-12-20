@@ -184,4 +184,61 @@ struct SessionLogsTests {
         store.save(log, as: "old", generation: old)
         #expect(store.saved().isEmpty)
     }
+
+    @Test func legacyFilesRequireKnownConsentBeforeFirstEnable() throws {
+        for legacy in [false, true, nil] {
+            let library = root
+            defer { try? FileManager.default.removeItem(at: library) }
+            let store = SessionLogs.Store(library: library)
+            let folder = try #require(store.folder)
+            let file = folder.appending(path: "legacy.json")
+            let log = try edited()
+            #expect(StoredFile<SessionLog>(file).save(log))
+            #expect(store.saved().isEmpty)
+            #expect(!store.change(true))
+            let status = store.status(legacyOptIn: legacy)
+            switch legacy {
+            case true:
+                #expect(status.generation != nil)
+                #expect(store.saved().map { $0.url.lastPathComponent } == ["legacy.json"])
+                continue
+            case false:
+                #expect(status == .off)
+            case nil:
+                #expect(status == .unavailable)
+                #expect(FileManager.default.fileExists(atPath: file.path))
+                #expect(!store.change(true))
+                #expect(store.saved().isEmpty)
+                #expect(store.deleteAll())
+            }
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+            #expect(store.change(true))
+            #expect(store.saved().isEmpty)
+            let fresh = try #require(store.status().generation)
+            store.save(log, as: "new", generation: fresh)
+            #expect(store.saved().map { $0.url.lastPathComponent } == ["new.json"])
+        }
+    }
+
+    @Test func manualDeletionRechecksConsentAfterTemporaryFailure() throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let old = try #require(store.status().generation)
+        store.save(try edited(), as: "before", generation: old)
+        let lock = library.appending(path: ".session-log.lock")
+        let parked = library.appending(path: "parked")
+        try manager.moveItem(at: lock, to: parked)
+        try manager.createDirectory(at: lock, withIntermediateDirectories: false)
+        #expect(store.status() == .unavailable)
+        #expect(!store.deleteAll())
+        try manager.removeItem(at: lock)
+        try manager.moveItem(at: parked, to: lock)
+        #expect(store.deleteAll())
+        let fresh = try #require(store.status().generation)
+        #expect(fresh != old)
+        #expect(store.saved().isEmpty)
+    }
 }
