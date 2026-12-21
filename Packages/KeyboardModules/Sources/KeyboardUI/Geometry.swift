@@ -2,7 +2,10 @@ import KeyboardCore
 import UIKit
 
 extension CGFloat {
-    func rounded(scale: CGFloat) -> CGFloat { (self * scale).rounded() / scale }
+    func rounded(scale: CGFloat) -> CGFloat {
+        guard scale.isFinite, scale > 0 else { return self }
+        return (self * scale).rounded() / scale
+    }
 }
 
 extension CGRect {
