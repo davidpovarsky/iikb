@@ -56,7 +56,7 @@ extension Corrector {
 
     static func isHebrewWord(_ text: String) -> Bool {
         let normalized = CorpusContextIndex.normalized(text)
-        return !normalized.isEmpty
+        return normalized.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
             && normalized.unicodeScalars.allSatisfy {
                 (0x05D0...0x05EA).contains($0.value) || $0.value == 0x05F3 || $0.value == 0x05F4
             }

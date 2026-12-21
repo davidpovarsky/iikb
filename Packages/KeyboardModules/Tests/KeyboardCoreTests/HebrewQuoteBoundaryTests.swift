@@ -41,6 +41,20 @@ struct HebrewQuoteBoundaryTests {
         return engine
     }
 
+    @Test func nextWordKeysRequireHebrewLettersAlongsideQuotes() throws {
+        let model = try corrector(.modern)
+        func keys(_ text: String) -> [String] {
+            let context = Words.context(before: text[text.endIndex...], in: text)
+            return model.hebrewKeys(previous: context.previous, earlier: context.earlier, context: text)
+        }
+        for punctuation in ["׳", "״", "׳״"] {
+            #expect(keys("שלום \(punctuation) ").isEmpty)
+            #expect(keys("\(punctuation) שלום ") == ["שלום"])
+        }
+        #expect(keys("ג׳אז רמב״ם ") == ["רמב״ם", "ג׳אז רמב״ם", "<s> ג׳אז רמב״ם"])
+        #expect(keys("ג׳ ") == ["ג׳", "<s> ג׳"])
+    }
+
     @Test func internalHebrewQuoteSpellingsStayInTheCurrentWord() {
         for quote in quotes {
             for stem in ["דוא", "דּוּא"] {
