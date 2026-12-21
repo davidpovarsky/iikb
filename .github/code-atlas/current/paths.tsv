@@ -1,0 +1,1667 @@
+path	size	category
+.claude/skills/verify/SKILL.md	8127	תיעוד
+.claude/skills/verify/features/README.md	1459	תיעוד
+.claude/skills/verify/features/autocorrect.md	1182	תיעוד
+.claude/skills/verify/features/clipboard-tab.md	1245	תיעוד
+.claude/skills/verify/features/duo.md	1719	תיעוד
+.claude/skills/verify/features/emoji.md	1968	תיעוד
+.claude/skills/verify/features/every-tap-lands.md	1083	תיעוד
+.claude/skills/verify/features/haptics.md	1015	תיעוד
+.claude/skills/verify/features/panels.md	1944	תיעוד
+.claude/skills/verify/features/settings.md	1757	תיעוד
+.claude/skills/verify/features/snippets.md	1382	תיעוד
+.claude/skills/verify/features/sources.md	861	תיעוד
+.claude/skills/verify/features/split.md	780	תיעוד
+.claude/skills/verify/features/themes.md	1096	תיעוד
+.claude/skills/verify/features/transcripts.md	1972	תיעוד
+.claude/skills/verify/features/typing.md	1410	תיעוד
+.claude/skills/verify/features/voice.md	2882	תיעוד
+.claude/skills/verify/features/writing-style.md	1891	תיעוד
+.claude/skills/verify/features/your-taps.md	2073	תיעוד
+.git-blame-ignore-revs	76	משאבים ונכסים
+.github/actions/mac/action.yml	1402	בנייה וכלים
+.github/workflows/android-proof.yml	1367	בנייה וכלים
+.github/workflows/beta.yml	769	בנייה וכלים
+.github/workflows/check.yml	1897	בנייה וכלים
+.github/workflows/eval.yml	1179	בנייה וכלים
+.github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
+.github/workflows/screens.yml	5040	בנייה וכלים
+.github/workflows/shots.yml	407	בנייה וכלים
+.github/workflows/sim.yml	2453	בנייה וכלים
+.gitignore	932	משאבים ונכסים
+.oxfmtrc.json	1642	משאבים ונכסים
+.swift-format	2815	משאבים ונכסים
+AGENTS.md	6352	תיעוד
+ARCHITECTURE-proposal.md	13211	תיעוד
+App/AGENTS.md	7700	תיעוד
+App/AppBackup.swift	1236	מימוש
+App/AppDelegate.swift	16289	מימוש
+App/AppName.swift	3264	מימוש
+App/AppStatus.swift	4876	מימוש
+App/Assets.xcassets/AppIcon.appiconset/Contents.json	208	משאבים ונכסים
+App/Assets.xcassets/AppIcon.appiconset/icon.png	18210	משאבים ונכסים
+App/Assets.xcassets/Contents.json	63	משאבים ונכסים
+App/Clipboard/ClipboardPage.swift	31589	מימוש
+App/Design/Components.swift	24224	מסכים וממשק
+App/Design/CopyButton.swift	4409	מימוש
+App/Design/DownloadRow.swift	5389	מימוש
+App/Design/OrderRows.swift	4431	מימוש
+App/Design/SlotText.swift	5277	מימוש
+App/Design/Style.swift	6173	מימוש
+App/Dictionary/VocabularyView.swift	5586	מסכים וממשק
+App/Dictionary/VoiceVocabulary.swift	842	מימוש
+App/Home/HomeViewController.swift	44601	מסכים וממשק
+App/LabL10n.swift	273	מימוש
+App/LaunchOptions.swift	10355	מימוש
+App/NivCloudRegistration.swift	9583	מימוש
+App/PrivacyInfo.xcprivacy	598	משאבים ונכסים
+App/RankingProbe.swift	5020	מימוש
+App/Settings.bundle/Feedback.plist	1847	בנייה וכלים
+App/Settings.bundle/Keys.plist	5881	בנייה וכלים
+App/Settings.bundle/Root.plist	1484	בנייה וכלים
+App/Settings.bundle/Theme.plist	1723	בנייה וכלים
+App/Settings.bundle/Typing.plist	3491	בנייה וכלים
+App/Settings.bundle/Voice.plist	4043	בנייה וכלים
+App/Settings.bundle/he.lproj/Feedback.strings	742	משאבים ונכסים
+App/Settings.bundle/he.lproj/Keys.strings	3679	משאבים ונכסים
+App/Settings.bundle/he.lproj/Root.strings	450	משאבים ונכסים
+App/Settings.bundle/he.lproj/Theme.strings	555	משאבים ונכסים
+App/Settings.bundle/he.lproj/Typing.strings	1664	משאבים ונכסים
+App/Settings.bundle/he.lproj/Voice.strings	2593	משאבים ונכסים
+App/Settings/ChangelogPage.swift	2789	מימוש
+App/Settings/CustomKeysSettings.swift	6478	מימוש
+App/Settings/KeyboardSettingsPages.swift	32429	מימוש
+App/Settings/LanguageDownloads.swift	5567	מימוש
+App/Settings/LanguageSettings.swift	5044	מימוש
+App/Settings/NivCloudPredictionSettings.swift	1809	מימוש
+App/Settings/SettingsPage.swift	9719	מימוש
+App/Settings/SettingsPages.swift	23557	מימוש
+App/Settings/TypingLogBox.swift	2130	מימוש
+App/Settings/VoiceSettingsPages.swift	12911	מימוש
+App/Settings/changelog.tsv	2057	משאבים ונכסים
+App/Snippets/QuicklinksPage.swift	6344	מימוש
+App/Snippets/SnippetsPage.swift	13271	מימוש
+App/Snippets/TemplateField.swift	9325	מימוש
+App/Stage/Stage.swift	10820	מימוש
+App/Stage/StageChats.swift	3978	מימוש
+App/Stage/StageViewController.swift	10588	מסכים וממשק
+App/Stats/Activity.swift	5186	מימוש
+App/Stats/AddComputer.swift	2687	מימוש
+App/Stats/Computers.swift	4996	מימוש
+App/Stats/KeystrokeStats.swift	2857	מימוש
+App/Stats/Overview.swift	44843	מסכים וממשק
+App/Stats/StatsPage.swift	8517	מימוש
+App/Stats/StatsSections.swift	14269	מימוש
+App/Stats/TapsPage.swift	36410	מימוש
+App/Transcripts/RecordingPlayer.swift	1601	מימוש
+App/Transcripts/RecordingShare.swift	2762	מימוש
+App/Transcripts/TranscribeAgain.swift	5857	מימוש
+App/Transcripts/Transcripts.swift	20693	מימוש
+App/Transcripts/TranscriptsPage.swift	18649	מימוש
+App/UpdateToast.swift	5551	מימוש
+App/Voice/AGENTS.md	7794	תיעוד
+App/Voice/DictationBar.swift	7202	מימוש
+App/Voice/DictationStyle+App.swift	3104	מימוש
+App/Voice/HostApp.swift	2776	מימוש
+App/Voice/JudgeProbe.swift	4822	מימוש
+App/Voice/Listener.swift	19310	מימוש
+App/Voice/MicSwitch.swift	3308	מימוש
+App/Voice/VoiceLog.swift	1595	מימוש
+App/he.lproj/InfoPlist.strings	469	משאבים ונכסים
+App/he.lproj/Localizable.strings	45240	משאבים ונכסים
+App/iikb.entitlements	297	בנייה וכלים
+CLAUDE.md	2231	תיעוד
+CODE_ATLAS.md	13373	תיעוד
+Config/Signing.xcconfig	138	בנייה וכלים
+Config/xtool/Controls-Info.plist	429	בנייה וכלים
+Config/xtool/Keyboard-Info.plist	971	בנייה וכלים
+Config/xtool/iikb-Info.plist	1793	בנייה וכלים
+Controls/Controls.entitlements	297	בנייה וכלים
+Controls/Metadata.appintents/extract.actionsdata	1593	משאבים ונכסים
+Controls/Metadata.appintents/version.json	53	משאבים ונכסים
+Controls/MicControl.swift	2462	מימוש
+Controls/he.lproj/InfoPlist.strings	442	משאבים ונכסים
+EVIDENCE_ARCHIVE.md	1843	תיעוד
+HEBREW-LAB.md	1700	תיעוד
+Keyboard/Keyboard.entitlements	297	בנייה וכלים
+Keyboard/KeyboardViewController.swift	87	מסכים וממשק
+Keyboard/PrivacyInfo.xcprivacy	373	משאבים ונכסים
+Keyboard/he.lproj/InfoPlist.strings	457	משאבים ונכסים
+LICENSE	1071	משאבים ונכסים
+PROGRESS.md	90046	תיעוד
+Package.resolved	397	משאבים ונכסים
+Package.swift	2831	בנייה וכלים
+Packages/KeyboardModules/Examples/MinimalKeyboard/KeyboardViewController.swift	12096	מסכים וממשק
+Packages/KeyboardModules/Package.swift	5210	בנייה וכלים
+Packages/KeyboardModules/Sources/FullKeyboard/AGENTS.md	11961	תיעוד
+Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift	1096	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ChatDragPayload.swift	7445	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ChatPanel.swift	14339	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ChatPhotos.swift	18468	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ChatSeen.swift	1613	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/Chats.swift	15701	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ClipPreview.swift	3992	מסכים וממשק
+Packages/KeyboardModules/Sources/FullKeyboard/ClipTitle.swift	6365	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ClipboardDragPreparation.swift	4258	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/ClipboardPanel.swift	34803	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/FieldLines.swift	11749	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/FirstFrame.swift	1510	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/FormPanel.swift	8003	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/FullKeyboardViewController.swift	93574	מסכים וממשק
+Packages/KeyboardModules/Sources/FullKeyboard/GifPanel.swift	13531	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/KeyClicks.swift	1052	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardExtension.swift	3173	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardHealth.swift	5608	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardHost.swift	5046	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/KeyboardMemory.swift	1766	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/Klipy.swift	5842	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/LocalDictation.swift	41651	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/LookStrip.swift	5284	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/MeasuredField.swift	1610	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/MediaDragPayload.swift	18566	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/MediaPanel.swift	18792	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/MenuView.swift	9737	מסכים וממשק
+Packages/KeyboardModules/Sources/FullKeyboard/NivCloudClient.swift	2227	שירותים וליבה
+Packages/KeyboardModules/Sources/FullKeyboard/NivCloudResponse.swift	1116	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/PanelTextDrag.swift	2926	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/README.md	181	תיעוד
+Packages/KeyboardModules/Sources/FullKeyboard/Resources/fields.json	1419	משאבים ונכסים
+Packages/KeyboardModules/Sources/FullKeyboard/RewritePanel.swift	4247	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/SnippetsPanel.swift	10831	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/Sources.swift	3925	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/TranscriptsPanel.swift	7560	מימוש
+Packages/KeyboardModules/Sources/FullKeyboard/VoiceExtension.swift	10724	מימוש
+Packages/KeyboardModules/Sources/KeyboardArbiter/KeyboardArbiter.c	772	מימוש
+Packages/KeyboardModules/Sources/KeyboardArbiter/include/KeyboardArbiter.h	407	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/AGENTS.md	45702	תיעוד
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift	4632	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/AppWords.swift	2092	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Bytes.swift	1295	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	347	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	4801	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	62750	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Decoder.swift	13200	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift	4548	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewNativeSupplement.swift	2723	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift	21339	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift	14640	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewValidityIndex.swift	5445	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/KeyMap.swift	2625	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/LanguageModel.swift	9587	מודלים וחוזים
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Languages.swift	9310	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/LetterKeys.swift	3166	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Lexicon.swift	10633	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Math.swift	1449	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Network.swift	13534	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Swipe.swift	7124	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeKernels.swift	6769	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeLayout.swift	5668	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeMath.swift	2056	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeNetwork.swift	13851	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/SwipeSearch.swift	10661	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/Tap.swift	797	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/TouchModel.swift	15806	מודלים וחוזים
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/TypingMemory.swift	10109	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/TypingMemoryReading.swift	3246	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Accent.swift	1632	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Alternates.swift	4497	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/BarLayout.swift	5724	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/CompactPadLayouts.swift	5629	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Emoji.swift	12689	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Key.swift	4442	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyFace.swift	6774	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyGrid.swift	12014	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardGeometry.swift	1973	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardMetrics.swift	18258	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/KeyboardTheme.swift	5664	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Language.swift	5777	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/LargePadLayouts.swift	8265	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Layouts.swift	24155	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/OneHanded.swift	376	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/PadLayouts.swift	6900	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/PhoneLayouts.swift	12772	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Region.swift	3304	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Themes.swift	11176	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Keys/Toolbar.swift	6427	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/ClipboardHistory.swift	5509	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/ClipboardKind.swift	5437	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Panels/GifSearch.swift	4937	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Fill.swift	2294	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Snippet.swift	3976	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Template.swift	6287	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Snippets/TypingEngine+Snippets.swift	8683	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Calculation.swift	16182	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/LetterCase.swift	6429	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Rewrite.swift	2033	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/TextStyle.swift	4414	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Tools/Unit.swift	5401	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift	872	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/CustomKeys.swift	2248	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationDraft.swift	18773	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationEdit.swift	30461	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationLanguage.swift	2865	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationReading.swift	2044	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationStyle.swift	46005	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/DictationTextMode.swift	5562	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/EditHistory.swift	2812	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/ExtensionModel.swift	8515	מודלים וחוזים
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/InputTraits.swift	3613	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardDictation.swift	18406	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardEvent.swift	3167	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardSettings.swift	12869	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/LineDocument.swift	2576	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Lines.swift	3840	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/NivCloudPrediction.swift	6597	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Panel.swift	2148	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SaidMarks.swift	5975	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Sentences.swift	2994	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SessionLog.swift	7364	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/ShiftState.swift	123	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SourceFeed.swift	3906	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Spoken.swift	4428	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenAddress.swift	14668	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenForms.swift	16777	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenList.swift	11857	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/SpokenNumber.swift	13954	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Suggestion.swift	737	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TextDocument.swift	427	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TextState.swift	6029	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TrackpadDrag.swift	1530	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Swipe.swift	6744	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Tools.swift	3472	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Words.swift	28891	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	43690	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	3973	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Vocabulary.swift	18432	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/Words.swift	5448	מימוש
+Packages/KeyboardModules/Sources/KeyboardEnglish/AGENTS.md	1556	תיעוד
+Packages/KeyboardModules/Sources/KeyboardEnglish/Lexicon+English.swift	1412	מימוש
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/LEXICON-LICENSE	3859	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/NETWORK-LICENSE	834	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/SWIPE-LICENSE	6731	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/emoji-search.txt	134669	תיעוד
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/emoji.txt	117716	תיעוד
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.lexicon	2422328	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.network	7939740	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardEnglish/Resources/en.swipe	3764944	משאבים ונכסים
+Packages/KeyboardModules/Sources/KeyboardStore/AGENTS.md	8403	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift	2089	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Backup.swift	9700	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/ChatAccount.swift	5260	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/ClipboardStore.swift	49548	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Dictation.swift	20658	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Download.swift	5067	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/InstallLink.swift	1487	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardAccessReport.swift	3901	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardHealthLog.swift	2630	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardSignal.swift	867	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/KeyboardVoiceLog.swift	1162	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/LanguageFiles.swift	17680	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/LatinIMESuggestions.swift	6617	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/LinkIcons.swift	6371	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/MediaShelf.swift	5084	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/MemoryStore.swift	8038	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift	3463	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/NivCloudAccess.swift	4876	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/PersonalNetwork.swift	2196	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Recording.swift	8957	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Keys/README.md	206	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/de.LICENSE	1369	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/es.LICENSE	1369	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/fr.LICENSE	1369	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-LatinIME-JNI-NOTICE.txt	10695	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-LatinIME-native-NOTICE.txt	10752	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-PROVENANCE.md	1391	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-completion-expansion-provenance.json	4411	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-context-expanded.contexts	24349335	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-context-v3-provenance.json	1680	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-context-v3.contexts	26065788	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-context.txt	3881	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-corpus-provenance.json	1696	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-LICENSE.txt	189	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-README.md	17112	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-noncommercial.lexicon	8708544	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-dicta-valid.words	12476362	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-kenlm-LGPL	26530	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-kenlm-NOTICE	1150	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-kenlm-continuations-provenance.json	771	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-kenlm-double-conversion-LICENSE	1527	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-latinime-NOTICE.txt	10752	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-mixed-expanded.lexicon	10244904	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-modern-expanded.lexicon	5782160	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-modern-kenlm.contexts	3460485	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-modern.klm	9546340	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-modern.lexicon	960392	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-native-engines-provenance.json	2042	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-network-v3-metrics.json	2452	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-network-v3.network	1272168	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-neural-metrics.json	1313	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sacred-expanded.lexicon	5585616	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sacred-kenlm.contexts	4718201	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sacred.klm	16014462	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sacred.lexicon	2661352	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sefaria-CORPUS_CARD.md	38774	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-sefaria-NOTICE.md	426386	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-symspell-LICENSE	1069	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-symspell.nss	66449576	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-tatoeba-attribution.txt	2068	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-vendor-provenance.json	2493	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-vendor-runtime-manifest.json	727	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-wordlist-license.txt	1657	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he-wordlist-sources.md	5444	תיעוד
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he.contexts	1219916	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he.lexicon	3709320	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/he.network	673628	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/it.LICENSE	1369	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/iw-native.dict/iw-native.dict.body	2899973	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/iw-native.dict/iw-native.dict.header	226	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json	1898	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/pt.LICENSE	1504	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/sv.LICENSE	1369	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/SessionLogs.swift	2616	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/SettingsStore.swift	16731	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/SnippetStore.swift	2573	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/Source.swift	2179	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/StoredFile.swift	3936	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/TranscriptFeed.swift	1644	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/TypingStats.swift	5662	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/VocabularyFeed.swift	734	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardUI/AGENTS.md	9169	תיעוד
+Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift	6780	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/AlternatesView.swift	7232	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ButtonScrollView.swift	1913	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/CalloutView.swift	4594	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/CancelButton.swift	2473	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ChatTabs.swift	9097	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ChatThread.swift	24558	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/DeleteRepeat.swift	1022	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Dust.swift	4912	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/EmojiPanel.swift	18628	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ExpanderView.swift	1905	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/FormField.swift	3815	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Geometry.swift	570	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/HostLayout.swift	1729	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/HostText.swift	940	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ImageBubble.swift	10877	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyHaptics.swift	4756	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyView.swift	16415	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardFont.swift	847	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardInputView.swift	873	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardL10n.swift	820	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardPreviewView.swift	5816	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardStyle+UIKit.swift	952	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardView+Touches.swift	16804	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyboardView.swift	8779	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeycapSwatchView.swift	2524	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/MenuShelf.swift	5434	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/MessageField.swift	23203	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/MicButton.swift	17822	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Motion.swift	1468	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/PanelView.swift	16271	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/PasteOffer.swift	6462	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/PendingStack.swift	7831	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/ProxyDocument.swift	5214	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Region+Locale.swift	256	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Resources/he.lproj/Localizable.strings	32217	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/StopShapes.swift	4878	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/StylePicker.swift	6706	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/SuggestionBar.swift	57057	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/TapCharts.swift	14701	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/TapMapView.swift	16691	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Tools.swift	12914	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/TouchTrace.swift	3793	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/TrailView.swift	2049	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/Waveform.swift	10221	מסכים וממשק
+Packages/KeyboardModules/Sources/VoiceCore/AGENTS.md	2789	תיעוד
+Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift	5060	מימוש
+Packages/KeyboardModules/Sources/VoiceCore/Parakeet.swift	10348	מימוש
+Packages/KeyboardModules/Sources/VoiceCore/SpeechModel.swift	2165	מודלים וחוזים
+Packages/KeyboardModules/Sources/VoiceCore/Styled.swift	1017	מימוש
+Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift	10069	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift	15224	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/AutocorrectTests.swift	18579	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/BarBenchTests.swift	5042	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/BarLayoutTests.swift	15068	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ClipboardHistoryTests.swift	8653	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/CustomKeysTests.swift	9084	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationDraftTests.swift	21264	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationLanguageTests.swift	15130	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationReadingTests.swift	5053	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationStyleTests.swift	21492	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationTests.swift	5000	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationTextModeTests.swift	2945	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/EditingTests.swift	5118	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/EmojiTests.swift	3284	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ExtensionModelTests.swift	11525	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/FieldBenchTests.swift	3584	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/FormatTests.swift	5684	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GateTests.swift	5251	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GeometryTests.swift	5024	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/GifSearchTests.swift	3896	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinCorpusTests.swift	2980	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinHebrewPunctuationTests.swift	2826	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinLanguageSwitchTests.swift	1651	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinNativeHebrewTests.swift	3856	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinVendorLexiconTests.swift	3128	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HanlinWeightedHebrewTests.swift	5661	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HapticFeedbackTests.swift	522	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewAppLearningTests.swift	6147	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewDomainTests.swift	10611	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewExplicitKeepTests.swift	3736	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewExtraEngineTests.swift	1218	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewMemoryQuoteCompatibilityTests.swift	8509	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewPadGlyphMetricsTests.swift	4197	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewQuoteBoundaryTests.swift	5529	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewScopedKeepCompatibilityTests.swift	5624	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewSingleObservationNextTests.swift	3362	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/HebrewUnifiedFusionTests.swift	7684	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/KeyboardDictationTests.swift	27905	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LanguageTests.swift	16252	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/LEXICON-LICENSE	524	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/de.tsv	117195	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/es.tsv	114254	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Languages/fr.tsv	114882	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LayoutTests.swift	24277	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LearnedWordsTests.swift	10361	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LineDocumentTests.swift	4389	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/LinesTests.swift	4449	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/MemoryCodingTests.swift	3405	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NetworkTests.swift	7517	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NewlinePredictionContextTests.swift	6077	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NivCloudOwnedContextTests.swift	4640	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NivCloudPredictionTests.swift	4295	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/NivPadParityTests.swift	18468	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/OnceTypedPredictionTests.swift	3863	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/OneHandedTests.swift	6591	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/OneTimeCodeTests.swift	1847	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PadKeyboardPresentationTests.swift	2183	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PanelTests.swift	7225	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PasteOfferTests.swift	2846	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/PredictionRecoveryTests.swift	6599	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/RoundnessTests.swift	1556	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SavedFormatTests.swift	5293	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SentencesTests.swift	3133	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SessionLogTests.swift	6752	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SessionReplay.swift	11320	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/Sessions/corrects-two-typos.json	69057	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SeveralLanguagesTests.swift	9058	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SnippetTests.swift	10703	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SourceFeedTests.swift	4572	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SpacingTests.swift	3648	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SplitTests.swift	7365	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/StrayKeyTests.swift	7746	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SwipeTests.swift	10025	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/SwipeTypingTests.swift	13816	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TestDocument.swift	2298	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextStateStressTests.swift	14283	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextStateTests.swift	5012	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TextToolsTests.swift	14324	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/ThemeTests.swift	6173	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TrackpadDragTests.swift	2107	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingDetailsTests.swift	12065	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingEngineTests.swift	10849	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingModelTests.swift	34192	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/TypingTallyTests.swift	3788	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/UndoTests.swift	4003	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/VocabularyTests.swift	5253	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/WordListSource.swift	1507	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/swipe.reference	24772	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift	11250	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardBackupTests.swift	1328	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardDragPreparationTests.swift	15030	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardStoreTests.swift	34758	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/DictationRequestTests.swift	2635	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/EnglishEmojiTests.swift	836	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/EnglishLexiconTests.swift	1510	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/Evaluation.swift	36026	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/GifPanelTests.swift	7069	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/GifTests.swift	1144	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/HebrewPadGlyphRenderingTests.swift	3246	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/KeyboardControllerTests.swift	23969	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/KeyboardHostTests.swift	571	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/KeyboardViewTouchTests.swift	10335	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/LanguageFilesTests.swift	8983	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/LocalDictationTests.swift	2026	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/MediaDragPayloadTests.swift	9491	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/MediaShelfTests.swift	2962	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/MediaToolbarTests.swift	2540	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/MemoryStoreTests.swift	7634	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/ModeToolbarTests.swift	3968	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/NivCloudCredentialTests.swift	3392	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/NivCloudResponseTests.swift	2496	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/OwnerTyping.swift	5019	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/PanelTextDragTests.swift	16669	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/PeopleTyping.swift	5692	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/PhotoGridTests.swift	2119	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/RealTyping.swift	19678	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/SessionLogsTests.swift	1653	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/StoredFileTests.swift	1659	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/SwipeEvaluation.swift	33073	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/TextCheckerSource.swift	1190	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/TouchReplayTests.swift	8414	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/TranscriberTests.swift	1394	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/chat.txt	36018	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/klipy.json	3959	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.de.txt	21020	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.es.txt	17663	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.fr.txt	18102	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.it.txt	17745	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.pt.txt	16687	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.sv.txt	17874	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/phrases.txt	14813	בדיקות
+Packages/KeyboardModules/Tools/LexiconBuilder/main.swift	796	מימוש
+Packages/KeyboardModules/Tools/NetworkBuilder/main.swift	1249	מימוש
+Packages/KeyboardModules/Tools/SwipeBuilder/main.swift	903	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/COPYING	26530	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/COPYING.3	35147	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/COPYING.LESSER.3	7637	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/LICENSE	1150	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/LICENSE-double-conversion	1527	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/NivKenLM.cpp	2137	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/UPSTREAM.json	11313	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/include/NivKenLM.h	457	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/bhiksha.cc	3710	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/bhiksha.hh	4348	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/binary_format.cc	12931	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/binary_format.hh	3498	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/blank.hh	1379	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/config.cc	675	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/config.hh	3913	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/enumerate_vocab.hh	722	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/facade.hh	2544	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/left.hh	7174	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/lm_exception.cc	637	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/lm_exception.hh	1057	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/max_order.hh	644	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/model.cc	16256	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/model.hh	7051	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/model_type.hh	798	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/ngram_query.hh	3534	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/partial.hh	6003	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/quantize.cc	3743	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/quantize.hh	7749	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/read_arpa.cc	7543	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/read_arpa.hh	3016	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/return.hh	1248	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/search_hashed.cc	12060	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/search_hashed.hh	5935	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/search_trie.cc	23394	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/search_trie.hh	4906	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/sizes.cc	2594	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/sizes.hh	374	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/state.hh	3440	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/trie.cc	5639	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/trie.hh	3563	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/trie_sort.cc	10964	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/trie_sort.hh	2795	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/value.hh	3935	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/value_build.cc	2045	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/value_build.hh	2568	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/virtual_interface.cc	380	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/virtual_interface.hh	5668	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/vocab.cc	11083	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/vocab.hh	8680	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/weights.hh	358	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/lm/word_index.hh	293	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/bit_packing.cc	1176	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/bit_packing.hh	5967	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/bignum-dtoa.cc	27617	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/bignum-dtoa.h	4300	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/bignum.cc	24726	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/bignum.h	5891	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/cached-powers.cc	9913	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/cached-powers.h	3021	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/diy-fp.h	5030	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/double-conversion.h	1804	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/double-to-string.cc	15851	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/double-to-string.h	22349	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/fast-dtoa.cc	31645	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/fast-dtoa.h	4064	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/fixed-dtoa.cc	15352	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/fixed-dtoa.h	2770	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/ieee.h	15223	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/string-to-double.cc	27857	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/string-to-double.h	10848	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/strtod.cc	23469	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/strtod.h	3038	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/double-conversion/utils.h	15340	מימוש
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/ersatz_progress.cc	1367	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/ersatz_progress.hh	1603	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/exception.cc	2765	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/exception.hh	4392	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/fake_ostream.hh	3994	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/file.cc	18350	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/file.hh	4746	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/file_piece.cc	10877	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/file_piece.hh	6515	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/file_stream.hh	2424	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/fixed_array.hh	5545	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/float_to_string.cc	729	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/float_to_string.hh	609	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/getopt.hh	472	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/have.hh	270	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/integer_to_string.cc	22498	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/integer_to_string.hh	1636	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/joint_sort.hh	4905	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/mmap.cc	13507	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/mmap.hh	6780	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/multi_intersection.hh	3379	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/murmur_hash.cc	4074	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/murmur_hash.hh	616	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/parallel_read.cc	1546	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/parallel_read.hh	461	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/pcqueue.hh	3480	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/pool.cc	705	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/pool.hh	2956	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/probing_hash_table.hh	13233	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/proxy_iterator.hh	3526	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/read_compressed.cc	13086	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/read_compressed.hh	2034	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/scoped.cc	1118	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/scoped.hh	3660	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/sized_iterator.hh	6581	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/sorted_uniform.hh	3257	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/spaces.cc	751	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/spaces.hh	167	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/string_piece.cc	5480	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/string_piece.hh	9185	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/string_piece_hash.hh	1500	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/string_stream.hh	1039	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/thread_pool.hh	3825	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/tokenize_piece.hh	4890	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/usage.cc	11091	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivKenLM/src/util/usage.hh	702	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivLatinIME/NOTICE-LatinIME	10752	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivLatinIME/NOTICE-nativehelper	10695	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivLatinIME/NivLatinIME.cpp	6108	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/PORT-PROVENANCE.json	29471	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivLatinIME/compat/jni.h	52385	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/include/NivLatinIME.h	1395	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/sources.txt	4571	תיעוד
+Packages/KeyboardModules/Vendor/NivLatinIME/src/defines.h	11565	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header/header_policy.cpp	7939	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header/header_policy.h	12335	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header/header_read_write_utils.cpp	10197	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header/header_read_write_utils.h	4841	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/dictionary_bigrams_structure_policy.h	1353	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/dictionary_header_structure_policy.h	1887	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/dictionary_shortcuts_structure_policy.h	1501	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/dictionary_structure_with_buffer_policy.h	4902	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/ngram_listener.h	1195	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/historical_info.h	1576	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/ngram_context.cpp	4865	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/ngram_context.h	2989	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/ngram_property.h	1956	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/unigram_property.h	5343	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/word_attributes.h	2326	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/property/word_property.h	2055	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/Readme.txt	53	תיעוד
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/bigram/ver4_bigram_list_policy.cpp	12306	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/bigram/ver4_bigram_list_policy.h	3371	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/bigram_dict_content.cpp	10468	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/bigram_dict_content.h	5599	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/bigram_entry.h	3718	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/dict_content.h	1235	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/probability_dict_content.cpp	7401	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/probability_dict_content.h	2630	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/probability_entry.h	2925	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/shortcut_dict_content.cpp	8384	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/shortcut_dict_content.h	4318	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/single_dict_content.h	3024	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/sparse_table_dict_content.cpp	1721	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/sparse_table_dict_content.h	5389	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/terminal_position_lookup_table.cpp	4449	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/content/terminal_position_lookup_table.h	2386	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/shortcut/ver4_shortcut_list_policy.h	5153	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_dict_buffers.cpp	6789	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_dict_buffers.h	5515	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_dict_constants.cpp	3841	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_dict_constants.h	3140	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_node_reader.cpp	4941	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_node_reader.h	2699	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_node_writer.cpp	21219	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_node_writer.h	6372	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_policy.cpp	30637	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_policy.h	7665	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_reading_utils.cpp	1227	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_reading_utils.h	1487	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_writing_helper.cpp	15235	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_patricia_trie_writing_helper.h	4764	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_pt_node_array_reader.cpp	3596	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/backward/v402/ver4_pt_node_array_reader.h	1840	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/dictionary_structure_with_buffer_policy_factory.cpp	9926	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/dictionary_structure_with_buffer_policy_factory.h	2983	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/bigram/bigram_list_read_write_utils.cpp	3933	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/bigram/bigram_list_read_write_utils.h	2402	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_gc_event_listeners.cpp	6021	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_gc_event_listeners.h	6207	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_reading_helper.cpp	13087	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_reading_helper.h	11366	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_reading_utils.cpp	2856	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_reading_utils.h	2943	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_updating_helper.cpp	15272	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_updating_helper.h	4120	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_writing_utils.cpp	5829	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/dynamic_pt_writing_utils.h	3237	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/patricia_trie_reading_utils.cpp	7260	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/patricia_trie_reading_utils.h	5582	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/pt_node_array_reader.h	1520	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/pt_node_params.h	10599	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/pt_node_reader.h	1179	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/pt_node_writer.h	3754	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/shortcut/shortcut_list_reading_utils.cpp	2333	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/pt_common/shortcut/shortcut_list_reading_utils.h	2546	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/bigram/bigram_list_policy.h	2121	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/patricia_trie_policy.cpp	27486	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/patricia_trie_policy.h	7531	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/shortcut/shortcut_list_policy.h	2594	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/ver2_patricia_trie_node_reader.cpp	2216	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/ver2_patricia_trie_node_reader.h	1960	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/ver2_pt_node_array_reader.cpp	2197	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/ver2_pt_node_array_reader.h	1493	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/dynamic_language_model_probability_utils.cpp	1436	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/dynamic_language_model_probability_utils.h	3017	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/language_model_dict_content.cpp	21879	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/language_model_dict_content.h	10607	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/language_model_dict_content_global_counters.cpp	1331	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/language_model_dict_content_global_counters.h	3544	מודלים וחוזים
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/probability_entry.h	7160	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/shortcut_dict_content.cpp	7860	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/shortcut_dict_content.h	3825	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/single_dict_content.h	1994	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/sparse_table_dict_content.cpp	1427	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/sparse_table_dict_content.h	3625	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/terminal_position_lookup_table.cpp	3964	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/content/terminal_position_lookup_table.h	2023	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/shortcut/ver4_shortcut_list_policy.h	4781	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_dict_buffers.cpp	8301	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_dict_buffers.h	4785	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_dict_constants.cpp	3605	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_dict_constants.h	2785	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_node_reader.cpp	4287	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_node_reader.h	1909	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_node_writer.cpp	16603	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_node_writer.h	4566	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_policy.cpp	28434	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_policy.h	6125	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_reading_utils.cpp	988	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_reading_utils.h	1137	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_writing_helper.cpp	9170	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_patricia_trie_writing_helper.h	2865	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_pt_node_array_reader.cpp	3364	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/ver4_pt_node_array_reader.h	1497	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/binary_dictionary_bigrams_iterator.h	2488	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/binary_dictionary_shortcut_iterator.h	2529	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/bloom_filter.h	2583	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/buffer_with_extendable_buffer.cpp	6691	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/buffer_with_extendable_buffer.h	4683	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/byte_array_utils.cpp	923	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/byte_array_utils.h	11033	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/dict_file_writing_utils.cpp	6251	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/dict_file_writing_utils.h	2579	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/entry_counters.h	2764	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/file_utils.cpp	6191	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/file_utils.h	2162	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/forgetting_curve_utils.cpp	11289	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/forgetting_curve_utils.h	4211	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/format_utils.cpp	2758	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/format_utils.h	1945	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/mmapped_buffer.cpp	3376	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/mmapped_buffer.h	2526	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/multi_bigram_map.cpp	4410	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/multi_bigram_map.h	3375	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/probability_utils.cpp	793	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/probability_utils.h	2856	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/sparse_table.cpp	4227	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/sparse_table.h	1897	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/trie_map.cpp	17942	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/trie_map.h	14691	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node.cpp	1311	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node.h	20434	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_pool.h	2758	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_priority_queue.h	3979	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_profiler.h	5887	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_utils.cpp	3591	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_utils.h	2034	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_node_vector.h	2523	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_nodes_cache.cpp	1130	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/dic_nodes_cache.h	6948	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_properties.h	4522	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_state.h	2820	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_state_input.h	3121	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_state_output.h	5852	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_state_scoring.h	7885	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/dictionary.cpp	10488	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/dictionary.h	6286	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/dictionary_utils.cpp	4412	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/dictionary_utils.h	1453	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/digraph_utils.cpp	4918	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/digraph_utils.h	2107	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/error_type_utils.cpp	2021	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dictionary/error_type_utils.h	3223	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/additional_proximity_chars.cpp	1514	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/additional_proximity_chars.h	2981	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/geometry_utils.h	2005	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/normal_distribution.h	1672	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/normal_distribution_2d.h	2128	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info.cpp	13150	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info.h	6333	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_params.cpp	5607	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_params.h	4802	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_state.cpp	13990	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_state.h	8722	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_state_utils.cpp	49605	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_state_utils.h	10045	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/proximity_info_utils.h	10493	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/layout/touch_position_correction_utils.h	2235	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/scoring.h	2032	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/suggest_policy.h	1150	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/traversal.h	2757	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/weighting.cpp	7815	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/weighting.h	4515	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggested_word.h	2395	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggestion_results.cpp	4715	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggestion_results.h	2863	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggestions_output_utils.cpp	14749	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggestions_output_utils.h	2637	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/session/dic_traverse_session.cpp	3909	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/session/dic_traverse_session.h	7395	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/suggest.cpp	21442	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/suggest.h	3812	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/suggest_interface.h	1313	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/suggest_options.h	2983	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/gesture/gesture_suggest_policy_factory.cpp	804	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/gesture/gesture_suggest_policy_factory.h	1396	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/scoring_params.cpp	3638	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/scoring_params.h	3427	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_scoring.cpp	768	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_scoring.h	5506	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_suggest_policy.cpp	786	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_suggest_policy.h	1730	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_suggest_policy_factory.h	1128	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_traversal.cpp	967	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_traversal.h	8486	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_weighting.cpp	5286	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/typing/typing_weighting.h	10790	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/utils/damerau_levenshtein_edit_distance_policy.h	2833	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/utils/edit_distance.h	3792	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/utils/edit_distance_policy.h	1501	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/autocorrection_threshold_utils.cpp	4885	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/autocorrection_threshold_utils.h	1374	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/byte_array_view.h	2613	מסכים וממשק
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/char_utils.cpp	81520	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/char_utils.h	4712	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/int_array_view.h	4984	מסכים וממשק
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/jni_data_utils.cpp	6602	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/jni_data_utils.h	7237	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/log_utils.cpp	2957	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/log_utils.h	1045	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/ngram_utils.h	1754	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/profiler.h	2589	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/time_keeper.cpp	1128	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/src/utils/time_keeper.h	1142	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/tools/build_dictionary.cpp	3435	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/tools/build_native.py	844	מימוש
+Packages/KeyboardModules/Vendor/NivLatinIME/tools/prepare_words.py	994	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/DeleteIndex.swift	4270	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE	1069	משאבים ונכסים
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/LinearSpaceDamerauLevenshtein.swift	2675	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/String+Extension.swift	483	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/SuggestItem.swift	891	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/SymSpell.swift	33557	מימוש
+Packages/KeyboardModules/Vendor/NivSymSpellSwift/UPSTREAM.json	641	משאבים ונכסים
+Packages/Voice/Package.swift	1730	בנייה וכלים
+Packages/Voice/Sources/VoiceCapture/AGENTS.md	4256	תיעוד
+Packages/Voice/Sources/VoiceCapture/Capture.swift	2986	מימוש
+Packages/Voice/Sources/VoiceCapture/Microphone.swift	18878	מימוש
+Packages/Voice/Sources/VoiceCapture/MicrophoneChoices.swift	3367	מימוש
+Packages/Voice/Sources/VoiceEditor/AGENTS.md	4084	תיעוד
+Packages/Voice/Sources/VoiceEditor/Editor.swift	8815	מימוש
+Packages/Voice/Sources/VoiceEditor/Weights.swift	2458	מימוש
+Packages/Voice/Sources/VoiceModels/AGENTS.md	11411	תיעוד
+Packages/Voice/Sources/VoiceModels/CleanModel.swift	7886	מודלים וחוזים
+Packages/Voice/Sources/VoiceModels/Memory.swift	971	מודלים וחוזים
+Packages/Voice/Sources/VoiceModels/VoiceModel.swift	12256	מודלים וחוזים
+Packages/Voice/Sources/VoiceModels/VoiceProbe.swift	6866	מודלים וחוזים
+README.md	12471	תיעוד
+TestFlight/Description.en-US.txt	312	תיעוד
+TestFlight/WhatToTest.en-US.txt	1159	תיעוד
+Tools/FieldBench/cases.jsonl	9211	משאבים ונכסים
+Tools/FieldBench/make.py	746	מימוש
+Tools/VoiceBench/Edit/main.swift	1758	מימוש
+Tools/VoiceBench/Package.swift	675	בנייה וכלים
+Tools/VoiceBench/Sources/KeyboardStore/AppGroup.swift	413	שירותים וליבה
+Tools/VoiceBench/Sources/KeyboardStore/Recording.swift	74	שירותים וליבה
+Tools/VoiceBench/Sources/VoiceBench/main.swift	5195	מימוש
+Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift	69	מימוש
+Tools/VoiceBench/Sources/VoiceCore/SpeechModel.swift	72	מודלים וחוזים
+Tools/VoiceBench/Text/main.swift	4863	מימוש
+UITests/AppShots.swift	3754	בדיקות
+UITests/AppleBar.swift	4265	בדיקות
+UITests/AppleEmojiShots.swift	2847	בדיקות
+UITests/AppleSplitShots.swift	2252	בדיקות
+UITests/AppleTypingProbe.swift	5571	בדיקות
+UITests/BackTests.swift	2142	בדיקות
+UITests/BarShots.swift	2552	בדיקות
+UITests/CaptureTests.swift	2464	בדיקות
+UITests/ChatBoxDeviceTests.swift	14846	בדיקות
+UITests/ChatPhotoTests.swift	21667	בדיקות
+UITests/ChatTests.swift	9507	בדיקות
+UITests/DictationEditTests.swift	3284	בדיקות
+UITests/EventSynthesis.h	810	בדיקות
+UITests/ExtensionTests.swift	6213	בדיקות
+UITests/FirstTapTests.swift	2341	בדיקות
+UITests/HomeTests.swift	1685	בדיקות
+UITests/IikbKeys.swift	1447	בדיקות
+UITests/KeyboardDictationTests.swift	1888	בדיקות
+UITests/LanguageTests.swift	7567	בדיקות
+UITests/MenuShots.swift	2660	בדיקות
+UITests/MicControlTests.swift	3612	בדיקות
+UITests/NivInstalledClipboardTests.swift	43235	בדיקות
+UITests/NivSuggestionTouchTests.swift	6235	בדיקות
+UITests/PadShots.swift	5927	בדיקות
+UITests/PasteFromOtherApps.swift	1512	בדיקות
+UITests/RecordingShareTests.swift	2310	בדיקות
+UITests/SettingsAppTests.swift	4655	בדיקות
+UITests/SnippetPagesTests.swift	3608	בדיקות
+UITests/SourceTests.swift	2806	בדיקות
+UITests/SuggestionShots.swift	1696	בדיקות
+UITests/SwipeBench.swift	8046	בדיקות
+UITests/SwipeShots.swift	2608	בדיקות
+UITests/TextToolsShots.swift	8504	בדיקות
+UITests/TranscriptEndTests.swift	1917	בדיקות
+UITests/TypingDetailsShots.swift	3107	בדיקות
+UITests/UpdateTests.swift	1876	בדיקות
+UITests/VoiceTests.swift	10186	בדיקות
+android/.gitignore	67	משאבים ונכסים
+android/AGENTS.md	20150	תיעוד
+android/Package.swift	748	בנייה וכלים
+android/Sources/CJNI/module.modulemap	58	משאבים ונכסים
+android/Sources/CJNI/shim.h	17	מימוש
+android/Sources/KeyboardAndroid/App.swift	5784	מימוש
+android/Sources/KeyboardAndroid/Bridge.swift	16384	שירותים וליבה
+android/Sources/KeyboardAndroid/Clips.swift	5768	מימוש
+android/Sources/KeyboardAndroid/Frame.swift	10033	מימוש
+android/Sources/KeyboardAndroid/Gifs.swift	4530	מימוש
+android/Sources/KeyboardAndroid/HostDocument.swift	2692	מימוש
+android/Sources/KeyboardAndroid/JNI.swift	2474	מימוש
+android/Sources/KeyboardAndroid/Keyboard.swift	17189	מימוש
+android/Sources/KeyboardAndroid/Line.swift	2120	מימוש
+android/Sources/KeyboardAndroid/Sources.swift	4524	מימוש
+android/Sources/KeyboardAndroid/Stats.swift	8170	מימוש
+android/Sources/KeyboardAndroid/Swatch.swift	1303	מימוש
+android/app/build.gradle.kts	8397	משאבים ונכסים
+android/app/proguard-rules.pro	357	משאבים ונכסים
+android/app/src/main/AndroidManifest.xml	3617	משאבים ונכסים
+android/app/src/main/assets/licenses/roboto-mono.txt	4395	תיעוד
+android/app/src/main/kotlin/com/shahidy/iikb/Folds.kt	680	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/Iikb.kt	352	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/Services.kt	3009	שירותים וליבה
+android/app/src/main/kotlin/com/shahidy/iikb/Settings.kt	3851	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/Text.kt	10581	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/ThisDevice.kt	206	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/Transcripts.kt	5225	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/TypingStats.kt	1781	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/Vocabulary.kt	2840	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/AllowPhotos.kt	1186	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/App.kt	11192	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Core.kt	4572	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Dictionary.kt	4848	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Glass.kt	5052	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Home.kt	11606	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/KeyboardPages.kt	20930	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/MainActivity.kt	6244	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Rows.kt	29780	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/ServicesPage.kt	5127	שירותים וליבה
+android/app/src/main/kotlin/com/shahidy/iikb/app/SettingsPages.kt	17785	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Sheet.kt	10181	מסכים וממשק
+android/app/src/main/kotlin/com/shahidy/iikb/app/Store.kt	3154	שירותים וליבה
+android/app/src/main/kotlin/com/shahidy/iikb/app/Style.kt	4918	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/Symbols.kt	24004	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/VoicePage.kt	6883	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/WritingStyle.kt	7685	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard/ClipboardPage.kt	15339	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/design/Cards.kt	26594	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/design/Glyphs.kt	1033	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Activity.kt	7599	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Charts.kt	9689	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Computers.kt	7922	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/DeviceStats.kt	9156	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/Overview.kt	29181	מסכים וממשק
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/StatsPage.kt	14189	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapBoard.kt	9305	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapMap.kt	20493	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/stats/TapsPage.kt	20939	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/RecordingShare.kt	5387	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/TranscriptsPage.kt	26357	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt	4099	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatPanel.kt	44331	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatPhotos.kt	12983	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatSeen.kt	1773	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ChatTabs.kt	10203	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Chats.kt	15230	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/ClipboardPanel.kt	22741	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Clips.kt	6468	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Dust.kt	4299	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/EmojiPanel.kt	10098	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Faded.kt	1229	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Feedback.kt	2302	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Field.kt	3082	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Frame.kt	6056	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/GifPanel.kt	7655	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/GifShadow.kt	1208	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Gifs.kt	5065	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Glyphs.kt	22898	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/IikbService.kt	45847	שירותים וליבה
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/KeyPainter.kt	9031	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/KeyboardView.kt	48554	מסכים וממשק
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Klipy.kt	6305	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/LookRows.kt	7016	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Menu.kt	15496	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/MicBar.kt	36648	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Motion.kt	4205	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Native.kt	6318	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Overlay.kt	12923	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Peek.kt	24141	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/PendingStack.kt	8675	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/SiteIcons.kt	7238	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Sources.kt	3834	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/StylePicker.kt	7064	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Trail.kt	1688	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/TranscriptsPanel.kt	4915	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/keyboard/Waveform.kt	7398	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/AndroidSpeech.kt	6584	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Dictation.kt	9248	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/LatinJoiner.kt	2850	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Microphone.kt	5732	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Microphones.kt	4340	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/ModelFiles.kt	3664	מודלים וחוזים
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Parakeet.kt	6546	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Recording.kt	2208	מימוש
+android/app/src/main/kotlin/com/shahidy/iikb/voice/VoiceModel.kt	5965	מודלים וחוזים
+android/app/src/main/kotlin/com/shahidy/iikb/voice/Windows.kt	12438	מימוש
+android/app/src/main/res/font/roboto_mono.ttf	88120	משאבים ונכסים
+android/app/src/main/res/mipmap-anydpi/ic_launcher.xml	259	משאבים ונכסים
+android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png	1811	משאבים ונכסים
+android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png	1255	משאבים ונכסים
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png	2324	משאבים ונכסים
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png	3149	משאבים ונכסים
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png	4057	משאבים ונכסים
+android/app/src/main/res/values/strings.xml	108	משאבים ונכסים
+android/app/src/main/res/values/themes.xml	225	משאבים ונכסים
+android/app/src/main/res/xml/files.xml	256	משאבים ונכסים
+android/app/src/main/res/xml/method.xml	387	משאבים ונכסים
+android/app/src/main/res/xml/network.xml	396	משאבים ונכסים
+android/build.gradle.kts	176	משאבים ונכסים
+android/changelog.tsv	2177	משאבים ונכסים
+android/download/index.html	6143	משאבים ונכסים
+android/download/vercel.json	387	משאבים ונכסים
+android/gradle.properties	133	משאבים ונכסים
+android/gradle/libs.versions.toml	1476	בנייה וכלים
+android/gradle/wrapper/gradle-wrapper.jar	49154	משאבים ונכסים
+android/gradle/wrapper/gradle-wrapper.properties	281	משאבים ונכסים
+android/gradlew	8656	משאבים ונכסים
+android/gradlew.bat	4776	משאבים ונכסים
+android/settings.gradle.kts	721	משאבים ונכסים
+brand/BRAND.md	6253	תיעוד
+brand/brand.css	1253	משאבים ונכסים
+brand/fonts/README.md	191	תיעוד
+brand/fonts/texgyreheros-bold.woff2	52424	משאבים ונכסים
+brand/fonts/texgyreheros-regular.woff2	52272	משאבים ונכסים
+brand/logo/gen.ts	4492	מימוש
+brand/logo/out/apple-touch-icon.png	2941	משאבים ונכסים
+brand/logo/out/direction-poster.svg	1537	משאבים ונכסים
+brand/logo/out/direction-spacebar.svg	1604	משאבים ונכסים
+brand/logo/out/favicon.svg	1400	משאבים ונכסים
+brand/logo/out/icon-1024.png	17524	משאבים ונכסים
+brand/logo/out/icon-512.png	8435	משאבים ונכסים
+brand/logo/out/icon-light.svg	1526	משאבים ונכסים
+brand/logo/out/icon-rounded.svg	1537	משאבים ונכסים
+brand/logo/out/icon.svg	1526	משאבים ונכסים
+brand/logo/out/wordmark-ink-1024.png	15328	משאבים ונכסים
+brand/logo/out/wordmark-ink-512.png	6955	משאבים ונכסים
+brand/logo/out/wordmark-ink.svg	1279	משאבים ונכסים
+brand/logo/out/wordmark-paper-1024.png	16885	משאבים ונכסים
+brand/logo/out/wordmark-paper-512.png	7678	משאבים ונכסים
+brand/logo/out/wordmark-paper.svg	1279	משאבים ונכסים
+brand/og/frames.sh	591	מימוש
+brand/og/frames/s00.webp	22618	משאבים ונכסים
+brand/og/frames/s01.webp	23150	משאבים ונכסים
+brand/og/frames/s02.webp	23316	משאבים ונכסים
+brand/og/frames/s03.webp	23984	משאבים ונכסים
+brand/og/frames/s04.webp	23612	משאבים ונכסים
+brand/og/frames/s05.webp	23660	משאבים ונכסים
+brand/og/frames/s06.webp	24304	משאבים ונכסים
+brand/og/frames/s07.webp	24444	משאבים ונכסים
+brand/og/frames/s08.webp	27072	משאבים ונכסים
+brand/og/frames/s09.webp	24052	משאבים ונכסים
+brand/og/frames/s10.webp	22238	משאבים ונכסים
+brand/og/frames/s11.webp	23116	משאבים ונכסים
+brand/og/frames/s12.webp	23780	משאבים ונכסים
+brand/og/frames/s13.webp	24230	משאבים ונכסים
+brand/og/frames/s14.webp	25156	משאבים ונכסים
+brand/og/frames/s15.webp	25448	משאבים ונכסים
+brand/og/frames/s16.webp	27102	משאבים ונכסים
+brand/og/frames/s17.webp	26886	משאבים ונכסים
+brand/og/frames/s18.webp	27204	משאבים ונכסים
+brand/og/frames/s19.webp	27220	משאבים ונכסים
+brand/og/frames/s20.webp	27308	משאבים ונכסים
+brand/og/frames/s21.webp	27248	משאבים ונכסים
+brand/og/frames/s22.webp	22504	משאבים ונכסים
+brand/og/frames/s23.webp	22504	משאבים ונכסים
+brand/og/frames/s24.webp	22736	משאבים ונכסים
+brand/og/frames/s25.webp	25258	משאבים ונכסים
+brand/og/frames/s26.webp	23282	משאבים ונכסים
+brand/og/frames/s27.webp	23158	משאבים ונכסים
+brand/og/frames/s28.webp	23312	משאבים ונכסים
+brand/og/frames/s29.webp	24486	משאבים ונכסים
+brand/og/frames/s30.webp	23518	משאבים ונכסים
+brand/og/frames/s31.webp	24244	משאבים ונכסים
+brand/og/frames/s32.webp	24416	משאבים ונכסים
+brand/og/frames/s33.webp	24440	משאבים ונכסים
+brand/og/frames/s34.webp	24990	משאבים ונכסים
+brand/og/frames/s35.webp	28564	משאבים ונכסים
+brand/og/frames/s36.webp	22736	משאבים ונכסים
+brand/og/index.html	1612	משאבים ונכסים
+brand/og/out/github.png	83310	משאבים ונכסים
+brand/og/out/og.mp4	59720	משאבים ונכסים
+brand/og/out/og.png	42059	משאבים ונכסים
+brand/og/render.sh	1641	מימוש
+brand/readme/header-dark.html	622	משאבים ונכסים
+brand/readme/header-dark.png	33375	משאבים ונכסים
+brand/readme/header-light.html	621	משאבים ונכסים
+brand/readme/header-light.png	33517	משאבים ונכסים
+brand/specimen.html	6431	משאבים ונכסים
+bun.lock	124120	משאבים ונכסים
+bunfig.toml	43	בנייה וכלים
+ci_scripts/appstore.xcconfig	234	בנייה וכלים
+ci_scripts/ci_post_clone.sh	1341	מימוש
+ci_scripts/ci_post_xcodebuild.sh	1286	מימוש
+copy/MESSAGING.md	3122	תיעוד
+copy/facts.json	1434	משאבים ונכסים
+copy/facts.ts	6577	מימוש
+docs/apple-and-iikb.png	134706	משאבים ונכסים
+docs/backup.md	11122	תיעוד
+docs/build-a-keyboard.md	9054	תיעוד
+docs/computers.md	2667	תיעוד
+docs/design.md	91594	תיעוד
+docs/duo.png	268726	משאבים ונכסים
+docs/extensions.md	6459	תיעוד
+docs/niv-source-and-licenses.md	4286	תיעוד
+docs/privacy.md	3510	תיעוד
+docs/sources.md	7741	תיעוד
+docs/stats.md	5151	תיעוד
+docs/taps-dark.png	271835	משאבים ונכסים
+docs/taps-light.png	275623	משאבים ונכסים
+docs/themes.png	272366	משאבים ונכסים
+docs/trackpad.md	2486	תיעוד
+docs/voice.png	130794	משאבים ונכסים
+extensions/iikb.test.ts	2942	בדיקות
+extensions/iikb.ts	3305	מימוש
+mac/share	4629	משאבים ונכסים
+oxlint.config.ts	2199	מימוש
+package.json	719	בנייה וכלים
+project.yml	5352	בנייה וכלים
+scripts/AGENTS.md	48777	תיעוד
+scripts/android	1975	משאבים ונכסים
+scripts/android-download	1420	משאבים ונכסים
+scripts/android-emulator	1048	משאבים ונכסים
+scripts/android-firebase	1072	משאבים ונכסים
+scripts/android-gif-proof.py	2566	מימוש
+scripts/android-shots	1574	משאבים ונכסים
+scripts/android-shots.py	44234	מימוש
+scripts/applebar	1098	משאבים ונכסים
+scripts/appleemoji	1741	משאבים ונכסים
+scripts/appleprobe	1562	משאבים ונכסים
+scripts/backup	5029	משאבים ונכסים
+scripts/barbench	861	משאבים ונכסים
+scripts/barmatch.py	2595	מימוש
+scripts/beta-cut	2766	משאבים ונכסים
+scripts/build	954	משאבים ונכסים
+scripts/capture	1254	משאבים ונכסים
+scripts/chatdevice	1503	משאבים ונכסים
+scripts/chats.ts	6356	מימוש
+scripts/chattest	2528	משאבים ונכסים
+scripts/check	963	משאבים ונכסים
+scripts/ci	3113	משאבים ונכסים
+scripts/clean	2776	משאבים ונכסים
+scripts/clean.txt	1543	תיעוד
+scripts/cleanup.txt	3319	תיעוד
+scripts/clock.c	3671	מימוש
+scripts/controltest	1512	משאבים ונכסים
+scripts/coretest	949	משאבים ונכסים
+scripts/devicehub.c	3874	מימוש
+scripts/duoshot-check.swift	1620	מימוש
+scripts/duoshots	6789	משאבים ונכסים
+scripts/edited.py	944	מימוש
+scripts/edits.txt	9920	תיעוד
+scripts/edittest	3147	משאבים ונכסים
+scripts/emoji-search.py	3383	מימוש
+scripts/emoji.py	5032	מימוש
+scripts/eval	8222	משאבים ונכסים
+scripts/eval.expected	32328	משאבים ונכסים
+scripts/expo	5465	משאבים ונכסים
+scripts/fieldbench	1007	משאבים ונכסים
+scripts/format	1024	משאבים ונכסים
+scripts/formats	425	משאבים ונכסים
+scripts/formats.txt	9058	תיעוד
+scripts/gate	689	משאבים ונכסים
+scripts/gate.txt	1755	תיעוד
+scripts/hanlin-hebrew/README.md	5166	תיעוד
+scripts/hanlin-hebrew/benchmark_latinime.swift	6986	מימוש
+scripts/hanlin-hebrew/benchmark_v3.swift	4568	מימוש
+scripts/hanlin-hebrew/build_context_v3.py	4868	מימוש
+scripts/hanlin-hebrew/build_hebrew_pack.py	5384	מימוש
+scripts/hanlin-hebrew/completion-expansion/README.md	3115	תיעוד
+scripts/hanlin-hebrew/completion-expansion/benchmark_expansion.swift	5054	מימוש
+scripts/hanlin-hebrew/completion-expansion/build_expansion.py	10140	מימוש
+scripts/hanlin-hebrew/completion-expansion/corpus-lock.json	1204	משאבים ונכסים
+scripts/hanlin-hebrew/completion-expansion/count_corpus.cpp	4633	מימוש
+scripts/hanlin-hebrew/completion-expansion/download.py	855	מימוש
+scripts/hanlin-hebrew/context-development/README.md	8090	תיעוד
+scripts/hanlin-hebrew/context-development/learning-development.json	1337	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/main.swift	8341	מימוש
+scripts/hanlin-hebrew/context-development/receipts/INDEX.json	4006	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/domain-investigation.json	918	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/format-receipt.json	436	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-acceptance.json	394	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-baseline.json	65684	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-baseline.tests.log.gz	1264	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-candidate.json	65686	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-candidate.pre-fixture.tests.log.gz	22917	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-candidate.previous-contract.tests.log.gz	29739	מודלים וחוזים
+scripts/hanlin-hebrew/context-development/receipts/learning-full-timeout-resource.json	802	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-full-timeout-return.json	159	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-manifest-initial.json	3250	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/learning-targeted-resource.json	779	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-baseline.json	70557	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-candidate.json	70552	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-comparison-with-authority-guards.json	259	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-comparison.json	137	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-manifest-initial.json	4214	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-manifest.json	4844	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-resource.json	839	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/pool-return.json	101	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/receipts/source-equivalence.json	511	משאבים ונכסים
+scripts/hanlin-hebrew/context-development/run.py	12244	מימוש
+scripts/hanlin-hebrew/context-development/verify_receipts.py	3148	מימוש
+scripts/hanlin-hebrew/coreml-lab/README.md	3834	תיעוד
+scripts/hanlin-hebrew/coreml-lab/convert-initial.py	9582	מימוש
+scripts/hanlin-hebrew/coreml-lab/convert.py	10356	מימוש
+scripts/hanlin-hebrew/coreml-lab/download_models.py	1556	מודלים וחוזים
+scripts/hanlin-hebrew/coreml-lab/ios-probe/App/App.swift	5237	מימוש
+scripts/hanlin-hebrew/coreml-lab/ios-probe/App/DictaTokenizer.swift	7521	מימוש
+scripts/hanlin-hebrew/coreml-lab/ios-probe/App/NativeModelProbe.swift	8456	מודלים וחוזים
+scripts/hanlin-hebrew/coreml-lab/ios-probe/Keyboard/DictaTokenizer.swift	7521	מימוש
+scripts/hanlin-hebrew/coreml-lab/ios-probe/Keyboard/Keyboard.swift	6879	מימוש
+scripts/hanlin-hebrew/coreml-lab/ios-probe/Keyboard/NativeModelProbe.swift	8456	מודלים וחוזים
+scripts/hanlin-hebrew/coreml-lab/ios-probe/KeyboardInfo.plist	1185	בנייה וכלים
+scripts/hanlin-hebrew/coreml-lab/ios-probe/Tests/ExtensionTest.swift	3153	בדיקות
+scripts/hanlin-hebrew/coreml-lab/ios-probe/project.yml	2100	בנייה וכלים
+scripts/hanlin-hebrew/coreml-lab/receipts/BEREL-seg-source-lock.json	540	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/dictabert-joint-source-lock.json	977	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/dictabert-tiny-joint-source-lock.json	1102	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/dictabert-tiny-source-lock.json	1094	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/ios-summary.json	6658	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/mac-summary.json	13310	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/pre-BEREL-source-lock.json	395	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/tensor-receipt.json	5702	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-joint.json	64	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-mlm.json	64	משאבים ונכסים
+scripts/hanlin-hebrew/coreml-lab/rerank/main.swift	5365	מימוש
+scripts/hanlin-hebrew/coreml-lab/runtime/DictaTokenizer.swift	7521	שירותים וליבה
+scripts/hanlin-hebrew/coreml-lab/runtime/NativeModelProbe.swift	8456	מודלים וחוזים
+scripts/hanlin-hebrew/coreml-lab/runtime/main.swift	679	שירותים וליבה
+scripts/hanlin-hebrew/coreml-lab/runtime/tokenizer-main.swift	568	שירותים וליבה
+scripts/hanlin-hebrew/coreml-lab/stable-model-files.json	3237	מודלים וחוזים
+scripts/hanlin-hebrew/coreml-lab/summarize.py	3349	מימוש
+scripts/hanlin-hebrew/domain-packs/build_domain_packs.py	5263	מימוש
+scripts/hanlin-hebrew/domain-packs/domain-pack-receipt.json	1821	משאבים ונכסים
+scripts/hanlin-hebrew/extra-words.tsv	89	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/DictaMorphologyIndex.swift	15129	מימוש
+scripts/hanlin-hebrew/morphology-lab/README.md	2892	תיעוד
+scripts/hanlin-hebrew/morphology-lab/build_index.py	4325	מימוש
+scripts/hanlin-hebrew/morphology-lab/coverage/main.swift	2850	מימוש
+scripts/hanlin-hebrew/morphology-lab/fresh_samples.py	2101	מימוש
+scripts/hanlin-hebrew/morphology-lab/grammar-rerank/main.swift	7998	מימוש
+scripts/hanlin-hebrew/morphology-lab/ios-probe/Probe.swift	3264	מימוש
+scripts/hanlin-hebrew/morphology-lab/ios-probe/project.yml	892	בנייה וכלים
+scripts/hanlin-hebrew/morphology-lab/main.swift	885	מימוש
+scripts/hanlin-hebrew/morphology-lab/receipts/BEREL-3-source-lock.json	951	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/receipts/BEREL-source-lock.json	947	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/receipts/dicta-full.receipt.json	532	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/receipts/ios-receipt.json	192	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/receipts/parity-receipt.json	80	משאבים ונכסים
+scripts/hanlin-hebrew/morphology-lab/reference.py	7203	מימוש
+scripts/hanlin-hebrew/native-engines/README.md	3793	תיעוד
+scripts/hanlin-hebrew/native-engines/benchmark_native.swift	8549	שירותים וליבה
+scripts/hanlin-hebrew/native-engines/build_symspell_index.cpp	1968	שירותים וליבה
+scripts/hanlin-hebrew/native-engines/export_ranked.py	967	שירותים וליבה
+scripts/hanlin-hebrew/native-engines/sample_corpora.cpp	783	שירותים וליבה
+scripts/hanlin-hebrew/newline-context/README.md	4871	תיעוד
+scripts/hanlin-hebrew/newline-context/receipts/INDEX.json	7014	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/NewlinePredictionContextTests.swift.gz	1725	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/Package.swift.gz	198	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/acceptance-summary.json.gz	635	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-1-closure.json.gz	110	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-1-entry.json.gz	344	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-1-execution.json.gz	440	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-1.log.gz	3185	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-native-controller.py.gz	2378	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-preflight.json.gz	830	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/baseline-provider.stderr.gz	20	שירותים וליבה
+scripts/hanlin-hebrew/newline-context/receipts/baseline-provider.stdout.gz	2707	שירותים וליבה
+scripts/hanlin-hebrew/newline-context/receipts/baseline-source-manifest.json.gz	6101	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-1-closure.json.gz	110	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-1-entry.json.gz	343	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-1-execution.json.gz	429	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-1.log.gz	2131	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-Words.swift.gz	1507	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-native-controller.py.gz	2613	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-preflight.json.gz	720	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/candidate-provider.stderr.gz	20	שירותים וליבה
+scripts/hanlin-hebrew/newline-context/receipts/candidate-provider.stdout.gz	2499	שירותים וליבה
+scripts/hanlin-hebrew/newline-context/receipts/candidate-source-manifest.json.gz	6102	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/collect-native-receipts.py.gz	1423	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/format.json.gz	55	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/product-commit.json.gz	569	משאבים ונכסים
+scripts/hanlin-hebrew/newline-context/receipts/swift-format.json.gz	1111	משאבים ונכסים
+scripts/hanlin-hebrew/pack_contexts.py	596	מימוש
+scripts/hanlin-hebrew/prepare_resources.py	879	מימוש
+scripts/hanlin-hebrew/qa-hardware-compact/App/App.swift	1166	מימוש
+scripts/hanlin-hebrew/qa-hardware-compact/README.md	1061	תיעוד
+scripts/hanlin-hebrew/qa-hardware-compact/Tests/NivCompactProbe.swift	4780	בדיקות
+scripts/hanlin-hebrew/qa-hardware-compact/project.yml	746	בנייה וכלים
+scripts/hanlin-hebrew/qa-quicktype-comparison/App/App.swift	3155	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/App/NivContinuousHost.swift	4545	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/App/Samples.swift	4423	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/README.md	16898	תיעוד
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixture-freeze.json	5042	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-english-v1.json	28930	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-mixed-v1.json	29836	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-modern-v1.json	29871	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-torah-v1.json	26533	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/preflight.template.json	2010	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/prepare_xctestrun.py	3903	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/protocol-v1.json	14587	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/test_prepare_xctestrun.py	4416	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/verify_frozen_development.py	4402	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/README.md	3286	תיעוד
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/ActualVoiceSmoke.swift	4411	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/InteractionSmoke.swift	1809	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/NivContinuousComparison.swift	36320	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/QuickTypeComparison.swift	5505	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/Samples.swift	4423	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/Tests/SyntheticVoiceSmoke.swift	3029	בדיקות
+scripts/hanlin-hebrew/qa-quicktype-comparison/cases.json	5171	משאבים ונכסים
+scripts/hanlin-hebrew/qa-quicktype-comparison/core-modes-probe.swift	3612	מימוש
+scripts/hanlin-hebrew/qa-quicktype-comparison/project.yml	736	בנייה וכלים
+scripts/hanlin-hebrew/qa-quicktype-comparison/synthetic_voice.py	3768	מימוש
+scripts/hanlin-hebrew/qa-tab-recovery/App/App.swift	104	מימוש
+scripts/hanlin-hebrew/qa-tab-recovery/README.md	906	תיעוד
+scripts/hanlin-hebrew/qa-tab-recovery/Tests/TabRecoveryProbe.swift	6796	בדיקות
+scripts/hanlin-hebrew/qa-tab-recovery/project.yml	744	בנייה וכלים
+scripts/hanlin-hebrew/quote-boundaries/README.md	5748	תיעוד
+scripts/hanlin-hebrew/quote-boundaries/prepare.py	2556	מימוש
+scripts/hanlin-hebrew/quote-boundaries/receipts/INDEX.json	11584	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-1-controller.py.gz	2017	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-2-controller.py.gz	2253	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-2-errors-closure.json.gz	2519	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-3-controller.py.gz	2252	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-4-controller.py.gz	2289	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-ci-full.log.gz	17775	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-ci-log.stderr.gz	20	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-ci-runs.json.gz	184	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline-ci-status-final.json.gz	742	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-baseline4-red-closure.json.gz	581	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-candidate-1-controller.py.gz	2792	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-candidate-ci-full.log.gz	13077	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-candidate-ci-log.stderr.gz	20	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-candidate-ci-status-final.json.gz	706	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/gcp-native-collection-index.json.gz	1630	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-1-preflight.json.gz	455	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2-closure.json.gz	100	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2-entry.json.gz	252	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2-execution.json.gz	260	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2-preflight.json.gz	538	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2-source-manifest.json.gz	6361	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-2.log.gz	2736	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-3-preflight.json.gz	531	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-3-source-manifest.json.gz	6502	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4-closure.json.gz	110	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4-entry.json.gz	251	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4-execution.json.gz	428	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4-preflight.json.gz	565	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4-source-manifest.json.gz	6502	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-4.log.gz	5369	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-Words.swift.gz	1507	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-baseline-stage.json.gz	185	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-closure.json.gz	297	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-entry.json.gz	251	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-execution.json.gz	438	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-format.json.gz	54	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-preflight.json.gz	566	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1-source-manifest.json.gz	6510	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-1.log.gz	3239	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-candidate-Words.swift.gz	1775	משאבים ונכסים
+scripts/hanlin-hebrew/quote-boundaries/receipts/native-swift-format.json.gz	1111	משאבים ונכסים
+scripts/hanlin-hebrew/train_hebrew_network.py	7136	מימוש
+scripts/hanlin-hebrew/train_hebrew_network_v3.py	8446	מימוש
+scripts/hanlin-hebrew/unified-fusion/README.md	4854	תיעוד
+scripts/hanlin-hebrew/unified-fusion/benchmark_fusion.swift	10972	מימוש
+scripts/hanlin-hebrew/unified-fusion/build_continuations.py	1771	מימוש
+scripts/hanlin-hebrew/unified-fusion/calibration-fresh-fixed.json	8110	משאבים ונכסים
+scripts/hanlin-hebrew/unified-fusion/calibration-selection.json	556	משאבים ונכסים
+scripts/hanlin-hebrew/upstreams/README.md	3494	תיעוד
+scripts/hanlin-hebrew/upstreams/build_runtime.py	1441	שירותים וליבה
+scripts/hanlin-hebrew/upstreams/compile_wordlists.py	8718	מימוש
+scripts/hanlin-hebrew/upstreams/dicta-original/CHANGELOG.MD	7463	תיעוד
+scripts/hanlin-hebrew/upstreams/dicta-original/prefix-table.json	69121	משאבים ונכסים
+scripts/hanlin-hebrew/upstreams/dicta-original/wordlist_query.py	27094	מימוש
+scripts/hanlin-hebrew/upstreams/dicta-source-lock.json	1149	משאבים ונכסים
+scripts/hanlin-hebrew/upstreams/latinime-source-lock.json	500	משאבים ונכסים
+scripts/hanlin-hebrew/upstreams/sync_upstreams.py	3703	מימוש
+scripts/hanlin-hebrew/upstreams/verify_runtime.py	520	שירותים וליבה
+scripts/hooks/pre-push	217	משאבים ונכסים
+scripts/iphone-paths.txt	439	תיעוד
+scripts/judgeprobe	1621	משאבים ונכסים
+scripts/keyboardvoicetest	3044	משאבים ונכסים
+scripts/keystroke	842	משאבים ונכסים
+scripts/language.py	20496	מימוש
+scripts/languages	1663	משאבים ונכסים
+scripts/launchtime	1453	משאבים ונכסים
+scripts/lexicon	976	משאבים ונכסים
+scripts/lexicon.py	5949	מימוש
+scripts/llama	1660	משאבים ונכסים
+scripts/loopback.swift	1620	מימוש
+scripts/mac	775	משאבים ונכסים
+scripts/memory	1081	משאבים ונכסים
+scripts/menushots	3083	משאבים ונכסים
+scripts/montage.py	1308	מימוש
+scripts/network	549	משאבים ונכסים
+scripts/network.py	10561	מימוש
+scripts/niv-cloud/README.md	2957	תיעוד
+scripts/niv-cloud/apple-app-attest-root.pem	798	משאבים ונכסים
+scripts/niv-cloud/enrollment.py	9022	מימוש
+scripts/niv-cloud/owned-context/README.md	5143	תיעוד
+scripts/niv-cloud/owned-context/receipts/INDEX.json	6704	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/Package.swift.gz	222	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-2-execution.json.gz	98	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-2-manifest.json.gz	5369	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-2.stderr.log.gz	394	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-2.stdout.log.gz	142645	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-3-execution.json.gz	340	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-3-manifest.json.gz	5425	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-3.stderr.log.gz	417	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-3.stdout.log.gz	144416	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-execution.json.gz	121	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline-manifest.json.gz	5297	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline.stderr.log.gz	2503	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/baseline.stdout.log.gz	20	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-2-execution.json.gz	339	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-2-manifest.json.gz	5424	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-2.stderr.log.gz	409	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-2.stdout.log.gz	833	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-execution.json.gz	304	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate-manifest.json.gz	5383	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate.stderr.log.gz	410	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/candidate.stdout.log.gz	1098	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/comparison.json.gz	523	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/final-pair-runner.py.gz	1805	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/format-lint.log.gz	20	משאבים ונכסים
+scripts/niv-cloud/owned-context/receipts/test-binaries.json.gz	301	משאבים ונכסים
+scripts/niv-cloud/prototype.py	5959	מימוש
+scripts/niv-cloud/requirements.txt	159	תיעוד
+scripts/niv-cloud/serving_v2.py	8307	מימוש
+scripts/niv-cloud/test_enrollment.py	9643	מימוש
+scripts/owner.py	5632	מימוש
+scripts/padshots	2696	משאבים ונכסים
+scripts/parity	1690	משאבים ונכסים
+scripts/personal	303	משאבים ונכסים
+scripts/personal.py	11352	מימוש
+scripts/phone	14930	משאבים ונכסים
+scripts/phototest	6468	משאבים ונכסים
+scripts/public-review.ts	8983	מסכים וממשק
+scripts/rankprobe	2336	משאבים ונכסים
+scripts/realtyping.py	15682	מימוש
+scripts/replay	1078	משאבים ונכסים
+scripts/resign	2858	משאבים ונכסים
+scripts/restore	6836	שירותים וליבה
+scripts/rivals	201	משאבים ונכסים
+scripts/rivals.py	12499	מימוש
+scripts/rivals.txt	8431	תיעוד
+scripts/rollback	781	משאבים ונכסים
+scripts/score_installed_ab.py	47157	מימוש
+scripts/screens-watch	3404	מסכים וממשק
+scripts/screens.paths	217	מסכים וממשק
+scripts/screens.py	8135	מסכים וממשק
+scripts/sharetest	2592	משאבים ונכסים
+scripts/shotdiff.py	4043	מימוש
+scripts/shots	1156	משאבים ונכסים
+scripts/sim	30769	משאבים ונכסים
+scripts/site	338	משאבים ונכסים
+scripts/source.py	920	מימוש
+scripts/sourcetest	1390	משאבים ונכסים
+scripts/stage	2512	משאבים ונכסים
+scripts/stages.py	8735	מימוש
+scripts/stoptest	2438	משאבים ונכסים
+scripts/strict_barmatch.py	8613	מימוש
+scripts/swipe	1959	משאבים ונכסים
+scripts/swipe.py	17711	מימוש
+scripts/swipebench	1725	משאבים ונכסים
+scripts/swipebench-hello.tsv	692	משאבים ונכסים
+scripts/swipebench-sample.py	1502	מימוש
+scripts/swipebench.LICENSE	1219	משאבים ונכסים
+scripts/swipebench.tsv	518246	משאבים ונכסים
+scripts/swipescore.py	874	מימוש
+scripts/swipeshots	1400	משאבים ונכסים
+scripts/sync	1087	משאבים ונכסים
+scripts/test	605	משאבים ונכסים
+scripts/test_score_installed_ab.py	29215	מימוש
+scripts/test_strict_barmatch.py	6855	מימוש
+scripts/texttoolshots	2242	משאבים ונכסים
+scripts/tool	760	משאבים ונכסים
+scripts/typing	1241	משאבים ונכסים
+scripts/uitest	654	משאבים ונכסים
+scripts/updatetest	365	משאבים ונכסים
+scripts/verify	4112	משאבים ונכסים
+scripts/voiceapp.py	5628	מימוש
+scripts/voicebench	2103	משאבים ונכסים
+scripts/voicecorpus.py	21949	מימוש
+scripts/voicehealth.py	5142	מימוש
+scripts/voicelabel	183	משאבים ונכסים
+scripts/voicelabel.py	6169	מימוש
+scripts/voiceloop	446	משאבים ונכסים
+scripts/voiceloop.py	35735	מימוש
+scripts/voiceprobe	1772	משאבים ונכסים
+scripts/voicescore.py	7205	מימוש
+scripts/voicespoken.txt	4392	תיעוד
+scripts/voicetest	1550	משאבים ונכסים
+scripts/web	853	משאבים ונכסים
+server/backup.test.ts	13002	בדיקות
+server/backup.ts	6213	מימוש
+server/keystroke.ts	3565	מימוש
+shots/demo/.gitignore	13	משאבים ונכסים
+shots/demo/env	502	משאבים ונכסים
+shots/demo/make.py	20513	מימוש
+simulators/app.json	229	משאבים ונכסים
+simulators/package.json	51	בנייה וכלים
+sources/record.test.ts	2943	בדיקות
+sources/record.ts	3824	מימוש
+tsconfig.json	525	משאבים ונכסים
+web/AGENTS.md	2605	תיעוד
+web/Package.resolved	669	משאבים ונכסים
+web/Package.swift	704	בנייה וכלים
+web/Sources/KeyboardWeb/Frame.swift	4403	מימוש
+web/Sources/KeyboardWeb/main.swift	6540	מימוש
+web/changes.ts	1936	מימוש
+web/demo/app.js	21916	מימוש
+web/demo/haptics.js	1262	מימוש
+web/demo/settings.js	2903	מימוש
+web/demo/spelling.js	3280	מימוש
+web/demo/style.css	9967	משאבים ונכסים
+web/redirect/vercel.json	115	משאבים ונכסים
+web/site/.gitignore	40	משאבים ונכסים
+web/site/app/device.css	17264	משאבים ונכסים
+web/site/app/globals.css	4196	משאבים ונכסים
+web/site/app/layout.tsx	1992	מימוש
+web/site/app/page.tsx	13069	מימוש
+web/site/components.json	516	מסכים וממשק
+web/site/components/.gitkeep	0	מסכים וממשק
+web/site/components/site/chart.tsx	4858	מסכים וממשק
+web/site/components/site/code.tsx	1146	מסכים וממשק
+web/site/components/site/fold.tsx	11430	מסכים וממשק
+web/site/components/site/footer.tsx	5262	מסכים וממשק
+web/site/components/site/header.tsx	3281	מסכים וממשק
+web/site/components/site/icons.tsx	1540	מסכים וממשק
+web/site/components/site/keys.tsx	2409	מסכים וממשק
+web/site/components/site/section.tsx	1390	מסכים וממשק
+web/site/components/site/shot.tsx	1255	מסכים וממשק
+web/site/components/site/themes.tsx	3604	מסכים וממשק
+web/site/components/site/voice.tsx	2804	מסכים וממשק
+web/site/components/ui/badge.tsx	1894	מסכים וממשק
+web/site/components/ui/button.tsx	3457	מסכים וממשק
+web/site/components/ui/card.tsx	2554	מסכים וממשק
+web/site/components/ui/dropdown-menu.tsx	8753	מסכים וממשק
+web/site/components/ui/separator.tsx	535	מסכים וממשק
+web/site/components/ui/tabs.tsx	3469	מסכים וממשק
+web/site/lib/brand.ts	1845	מימוש
+web/site/lib/bus.ts	515	מימוש
+web/site/lib/data.ts	1397	מימוש
+web/site/lib/icons.js	2682	מימוש
+web/site/lib/keyboard.js	11416	מימוש
+web/site/lib/themes.js	3585	מימוש
+web/site/lib/utils.ts	25	מימוש
+web/site/lib/wordmark.js	9498	מימוש
+web/site/next.config.ts	260	מימוש
+web/site/package.json	611	בנייה וכלים
+web/site/postcss.config.mjs	94	מימוש
+web/site/public/apple-touch-icon.png	2941	משאבים ונכסים
+web/site/public/favicon.svg	1400	משאבים ונכסים
+web/site/public/fonts/CommitMono-OFL.txt	4300	תיעוד
+web/site/public/fonts/README.md	332	תיעוד
+web/site/public/fonts/commit-mono-400.woff2	23984	משאבים ונכסים
+web/site/public/fonts/texgyreheros-bold.woff2	52424	משאבים ונכסים
+web/site/public/fonts/texgyreheros-regular.woff2	52272	משאבים ונכסים
+web/site/public/icon-512.png	8435	משאבים ונכסים
+web/site/public/og.mp4	59720	משאבים ונכסים
+web/site/public/og.png	42059	משאבים ונכסים
+web/site/public/shots/README.md	792	תיעוד
+web/site/public/shots/kb-clipboard-dark.webp	23660	משאבים ונכסים
+web/site/public/shots/kb-clipboard-light.webp	25918	משאבים ונכסים
+web/site/public/shots/kb-emoji-dark.webp	22254	משאבים ונכסים
+web/site/public/shots/kb-emoji-light.webp	26508	משאבים ונכסים
+web/site/public/shots/kb-gif-dark.webp	57808	משאבים ונכסים
+web/site/public/shots/kb-gif-light.webp	61956	משאבים ונכסים
+web/site/public/shots/kb-transcripts-dark.webp	26318	משאבים ונכסים
+web/site/public/shots/kb-transcripts-light.webp	28224	משאבים ונכסים
+web/site/public/shots/kb-typing-dark.webp	19774	משאבים ונכסים
+web/site/public/shots/kb-typing-light.webp	23454	משאבים ונכסים
+web/site/public/shots/kb-voice-dark.webp	21534	משאבים ונכסים
+web/site/public/shots/kb-voice-light.webp	25664	משאבים ונכסים
+web/site/public/shots/phone-chat-dark.webp	45446	משאבים ונכסים
+web/site/public/shots/phone-chat-light.webp	49514	משאבים ונכסים
+web/site/public/shots/phone-menu-dark.webp	76044	משאבים ונכסים
+web/site/public/shots/phone-menu-light.webp	80986	משאבים ונכסים
+web/site/tsconfig.json	783	משאבים ונכסים
+xtool.yml	710	בנייה וכלים
