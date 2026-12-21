@@ -262,7 +262,17 @@ extension Corrector {
             let weight = hebrewFusionPolicy == .legacy ? 1.5 : 1.0
             scores[word, default: 0] += weight / Double(rank + 2)
         }
-        return scores.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
+        var fused = scores.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
+        // Only preserve a one-shot continuation if it already won the contextual ranking
+        // and matches the most specific history key. Keep legacy fusion for the other slots.
+        if let leader = fresh.first, leader != fused.first, let exact = keys.first,
+            memory.followingCounts(after: exact)[leader] == 1,
+            let index = fused.firstIndex(of: leader)
+        {
+            fused.remove(at: index)
+            fused.insert(leader, at: 0)
+        }
+        return fused
     }
 
     // Only unambiguous local orthographic operations: a repeated key or misplaced final form. Valid Dicta words are
