@@ -5,7 +5,9 @@ import Testing
 struct HebrewSingleObservationNextTests {
     private let newWord = "קוזמוטרון"
 
-    private func make(_ mode: HebrewPredictionMode, memory: TypingMemory? = nil) throws -> Corrector {
+    private func make(_ mode: HebrewPredictionMode, memory: TypingMemory? = nil, legacy: CorpusContextIndex? = nil)
+        throws -> Corrector
+    {
         let rows = ["@aramaic\t1000\t1", "@modern\t1000\t1", "@torah\t1000\t1"]
         var offsets = [0]
         var data: [UInt8] = []
@@ -23,10 +25,35 @@ struct HebrewSingleObservationNextTests {
         ]
         let words = Lexicon(counts: counts)
         let result = Corrector(
-            source: words, corpusContext: corpus, hebrewPredictionMode: mode,
+            source: words, corpusContext: corpus, legacyHebrewCorpus: legacy, hebrewPredictionMode: mode,
             hebrewDomainLexicon: mode == .mixed ? nil : words)
         if let memory { result.changeMemory { $0 = memory } }
         return result
+    }
+
+    @Test func legacyConsensusDoesNotDisplaceTheLearnedLeaderInItsExactContext() throws {
+        let row = Array("את\tשלום\tמכתב\tמסמך".utf8)
+        func u32(_ value: Int) -> [UInt8] {
+            (0..<4).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
+        }
+        let legacy = try #require(
+            CorpusContextIndex(bytes: Bytes(Array("HXC1".utf8) + u32(1) + u32(0) + u32(row.count) + row)))
+        let c = try make(.mixed, legacy: legacy)
+        func bar() -> [String] {
+            c.predictions(after: "את", earlier: "בדקנו", context: "בדקנו את ").map(\.text)
+        }
+        let cold = bar()
+        c.record(newWord, after: "את", earlier: "בדקנו")
+        let fresh = c.hebrewRanked(
+            previous: "את", earlier: "בדקנו", context: "בדקנו את ", includeSingleObservations: true)
+        #expect(fresh.first == newWord)
+        #expect(bar().first == newWord)
+        c.forget(newWord, after: "את", earlier: "בדקנו")
+        #expect(bar() == cold)
+
+        // The same last word in a different phrase must not bypass the legacy ranking.
+        c.record(newWord, after: "את", earlier: "שלחנו")
+        #expect(bar().first == cold.first)
     }
 
     @Test(arguments: HebrewPredictionMode.allCases)
