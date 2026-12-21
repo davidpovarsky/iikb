@@ -1,4 +1,4 @@
-# iikb · main · 098f15049f · 932 tracked paths (synced 2026-12-21)
+# iikb · upstream-sync/iikb-20261222 · 63ca7ae8c0 · 952 tracked paths (synced 2026-12-21)
 
 .claude/  (19)
   .claude/skills/  (19)
@@ -13,7 +13,7 @@
 .swift-format
 AGENTS.md
 ARCHITECTURE-proposal.md
-App/  (63)
+App/  (66)
   App/Assets.xcassets/  (3)
     App/Assets.xcassets/AppIcon.appiconset/  (2)
   App/Clipboard/  (1)
@@ -23,6 +23,7 @@ App/  (63)
   App/Settings.bundle/  (6)
   App/Settings/  (10)
   App/Snippets/  (3)
+  App/Stage/  (3)
   App/Stats/  (8)
   App/Transcripts/  (5)
   App/Voice/  (8)
@@ -38,29 +39,32 @@ LICENSE
 PROGRESS.md
 Package.resolved
 Package.swift
-Packages/  (321)
-  Packages/KeyboardModules/  (308)
+Packages/  (337)
+  Packages/KeyboardModules/  (321)
     Packages/KeyboardModules/Examples/  (1)
-    Packages/KeyboardModules/Sources/  (213)
-    Packages/KeyboardModules/Tests/  (90)
+    Packages/KeyboardModules/Sources/  (217)
+    Packages/KeyboardModules/Tests/  (98)
     Packages/KeyboardModules/Tools/  (3)
-  Packages/Voice/  (13)
-    Packages/Voice/Sources/  (12)
+  Packages/Voice/  (16)
+    Packages/Voice/Sources/  (15)
 README.md
 TestFlight/  (2)
-Tools/  (10)
+Tools/  (9)
   Tools/FieldBench/  (2)
-  Tools/VoiceBench/  (8)
+  Tools/VoiceBench/  (7)
     Tools/VoiceBench/Edit/  (1)
-    Tools/VoiceBench/Sources/  (5)
+    Tools/VoiceBench/Sources/  (4)
     Tools/VoiceBench/Text/  (1)
-UITests/  (44)
-android/  (130)
+UITests/  (35)
+UPSTREAM_FORK.md
+android/  (135)
   android/Sources/  (14)
     android/Sources/CJNI/  (2)
     android/Sources/KeyboardAndroid/  (12)
-  android/app/  (102)
-    android/app/src/  (100)
+  android/Tests/  (2)
+    android/Tests/KeyboardAndroidTests/  (2)
+  android/app/  (104)
+    android/app/src/  (102)
   android/download/  (2)
   android/gradle/  (3)
     android/gradle/wrapper/  (2)
@@ -82,7 +86,7 @@ mac/  (1)
 oxlint.config.ts
 package.json
 project.yml
-scripts/  (124)
+scripts/  (129)
   scripts/hooks/  (1)
 server/  (3)
 shots/  (3)

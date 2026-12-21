@@ -1,14 +1,14 @@
 # Niv · מקלדת וקול
 
 <!-- code-atlas-live-sync-20261221 -->
-## קטלוג חי לענף הנוכחי (`main`)
+## קטלוג חי לענף הנוכחי (`upstream-sync/iikb-20261222`)
 
-- **מאגר:** `davidpovarsky/iikb` · **ענף:** `main` · **בסיס מסונכרן:** `098f15049f47` · **תאריך סנכרון:** `2026-12-21`
-- **סה״כ נתיבים במעקב (אחרי ניקיון):** `932` · **תיקיות קוד:** `73`
+- **מאגר:** `davidpovarsky/iikb` · **ענף:** `upstream-sync/iikb-20261222` · **בסיס מסונכרן:** `63ca7ae8c0c1` · **תאריך סנכרון:** `2026-12-21`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `952` · **תיקיות קוד:** `77`
 - **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
 - **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
 
-### עץ ברמה העליונה (main)
+### עץ ברמה העליונה (upstream-sync/iikb-20261222)
 
 ```text
   .claude/  (19)
@@ -19,7 +19,7 @@
   .swift-format
   AGENTS.md
   ARCHITECTURE-proposal.md
-  App/  (63)
+  App/  (66)
   CLAUDE.md
   CODE_ATLAS.md
   Config/  (4)
@@ -30,12 +30,13 @@
   PROGRESS.md
   Package.resolved
   Package.swift
-  Packages/  (321)
+  Packages/  (337)
   README.md
   TestFlight/  (2)
-  Tools/  (10)
-  UITests/  (44)
-  android/  (130)
+  Tools/  (9)
+  UITests/  (35)
+  UPSTREAM_FORK.md
+  android/  (135)
   brand/  (69)
   bun.lock
   bunfig.toml
@@ -47,7 +48,7 @@
   oxlint.config.ts
   package.json
   project.yml
-  scripts/  (124)
+  scripts/  (129)
   server/  (3)
   shots/  (3)
   simulators/  (2)
@@ -57,18 +58,18 @@
   xtool.yml
 ```
 
-### התפלגות נתיבים (main)
+### התפלגות נתיבים (upstream-sync/iikb-20261222)
 
 | סוג משוער | כמות | דוגמאות |
 |---|---:|---|
-| מימוש | 321 | `App/AppBackup.swift` · `App/AppDelegate.swift` |
-| משאבים ונכסים | 237 | `.git-blame-ignore-revs` · `.gitignore` |
-| בדיקות | 137 | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` · `Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift` |
-| מסכים וממשק | 77 | `App/Design/Components.swift` · `App/Dictionary/VocabularyView.swift` |
-| תיעוד | 70 | `.claude/skills/verify/SKILL.md` · `.claude/skills/verify/features/README.md` |
+| מימוש | 329 | `App/AppBackup.swift` · `App/AppDelegate.swift` |
+| משאבים ונכסים | 241 | `.git-blame-ignore-revs` · `.gitignore` |
+| בדיקות | 140 | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` · `Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift` |
+| מסכים וממשק | 80 | `App/Design/Components.swift` · `App/Dictionary/VocabularyView.swift` |
+| תיעוד | 71 | `.claude/skills/verify/SKILL.md` · `.claude/skills/verify/features/README.md` |
 | שירותים וליבה | 43 | `Packages/KeyboardModules/Sources/KeyboardCore/Snippets/TypingEngine+Snippets.swift` · `Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Swipe.swift` |
 | בנייה וכלים | 36 | `.github/actions/mac/action.yml` · `.github/workflows/android-proof.yml` |
-| מודלים וחוזים | 11 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/LanguageModel.swift` · `Packages/KeyboardModules/Sources/KeyboardCore/Correction/TouchModel.swift` |
+| מודלים וחוזים | 12 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/LanguageModel.swift` · `Packages/KeyboardModules/Sources/KeyboardCore/Correction/TouchModel.swift` |
 <!-- /code-atlas-live-sync-20261221 -->
 
 [תיקיות מימוש](.github/code-atlas/MODULES.md) · [עץ מלא](.github/code-atlas/TREE.txt) · [מפתח נתיבים](.github/code-atlas/paths.tsv) · [הצהרות נבחרות](.github/code-atlas/symbols.tsv)

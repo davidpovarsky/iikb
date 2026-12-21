@@ -1,20 +1,20 @@
-# iikb · מפת תיקיות מימוש חיה (main)
+# iikb · מפת תיקיות מימוש חיה (upstream-sync/iikb-20261222)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `main` · גרסה `098f15049f` · סונכרן `2026-12-21`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-20261222` · גרסה `63ca7ae8c0` · סונכרן `2026-12-21`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|
-| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 57 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
-| `UITests` | 44 | בדיקות | `UITests/AppShots.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 63 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardUI` | 43 | מסכים וממשק | `Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift` |
-| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 36 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift` |
-| `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 36 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
-| `scripts` | 33 | מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
-| `Packages/KeyboardModules/Sources/FullKeyboard` | 27 | מימוש · מסכים וממשק | `Packages/KeyboardModules/Sources/FullKeyboard/ChatPanel.swift` |
+| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 37 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift` |
+| `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
+| `scripts` | 36 | בדיקות · מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
+| `UITests` | 35 | בדיקות | `UITests/AppShots.swift` |
+| `Packages/KeyboardModules/Sources/FullKeyboard` | 29 | מימוש · מסכים וממשק | `Packages/KeyboardModules/Sources/FullKeyboard/ChatPanel.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardStore` | 23 | שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction` | 21 | מודלים וחוזים · מימוש | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardUITests` | 21 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardStoreTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Keys` | 20 | מימוש | `Packages/KeyboardModules/Sources/KeyboardCore/Keys/Accent.swift` |
-| `Packages/KeyboardModules/Tests/KeyboardUITests` | 19 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ClipboardStoreTests.swift` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app` | 17 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/app/AllowPhotos.kt` |
 | `android/Sources/KeyboardAndroid` | 12 | מימוש · שירותים וליבה | `android/Sources/KeyboardAndroid/App.swift` |
 | `web/site/components/site` | 11 | מסכים וממשק | `web/site/components/site/chart.tsx` |
@@ -30,11 +30,12 @@
 | `web/site/components/ui` | 6 | מסכים וממשק | `web/site/components/ui/badge.tsx` |
 | `App/Transcripts` | 5 | מימוש | `App/Transcripts/RecordingPlayer.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Tools` | 5 | מימוש | `Packages/KeyboardModules/Sources/KeyboardCore/Tools/Calculation.swift` |
+| `Packages/KeyboardModules/Sources/VoiceCore` | 5 | מודלים וחוזים · מימוש | `Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift` |
+| `Packages/Voice/Sources/VoiceModels` | 5 | מודלים וחוזים | `Packages/Voice/Sources/VoiceModels/CleanModel.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Snippets` | 4 | מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Fill.swift` |
-| `Packages/KeyboardModules/Sources/VoiceCore` | 4 | מודלים וחוזים · מימוש | `Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift` |
-| `Packages/Voice/Sources/VoiceModels` | 4 | מודלים וחוזים | `Packages/Voice/Sources/VoiceModels/CleanModel.swift` |
 | `web/demo` | 4 | מימוש | `web/demo/app.js` |
 | `App/Snippets` | 3 | מימוש | `App/Snippets/QuicklinksPage.swift` |
+| `App/Stage` | 3 | מימוש · מסכים וממשק | `App/Stage/Stage.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Panels` | 3 | מימוש | `Packages/KeyboardModules/Sources/KeyboardCore/Panels/ClipboardHistory.swift` |
 | `Packages/Voice/Sources/VoiceCapture` | 3 | מימוש | `Packages/Voice/Sources/VoiceCapture/Capture.swift` |
 | `server` | 3 | בדיקות · מימוש | `server/backup.test.ts` |
@@ -42,7 +43,7 @@
 | `App/Dictionary` | 2 | מימוש · מסכים וממשק | `App/Dictionary/VocabularyView.swift` |
 | `Packages/Voice/Sources/VoiceEditor` | 2 | מימוש | `Packages/Voice/Sources/VoiceEditor/Editor.swift` |
 | `Tools/VoiceBench/Sources/KeyboardStore` | 2 | שירותים וליבה | `Tools/VoiceBench/Sources/KeyboardStore/AppGroup.swift` |
-| `Tools/VoiceBench/Sources/VoiceCore` | 2 | מודלים וחוזים · מימוש | `Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift` |
+| `android/Tests/KeyboardAndroidTests` | 2 | בדיקות | `android/Tests/KeyboardAndroidTests/LineTests.swift` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/design` | 2 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/design/Cards.kt` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts` | 2 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/RecordingShare.kt` |
 | `brand/og` | 2 | מימוש | `brand/og/frames.sh` |
@@ -66,14 +67,17 @@
 | `Packages/KeyboardModules/Tools/NetworkBuilder` | 1 | מימוש | `Packages/KeyboardModules/Tools/NetworkBuilder/main.swift` |
 | `Packages/KeyboardModules/Tools/SwipeBuilder` | 1 | מימוש | `Packages/KeyboardModules/Tools/SwipeBuilder/main.swift` |
 | `Packages/Voice` | 1 | בנייה וכלים | `Packages/Voice/Package.swift` |
+| `Packages/Voice/Sources/VoiceWhisper` | 1 | מימוש | `Packages/Voice/Sources/VoiceWhisper/Whisper.swift` |
 | `Tools/FieldBench` | 1 | מימוש | `Tools/FieldBench/make.py` |
 | `Tools/VoiceBench` | 1 | בנייה וכלים | `Tools/VoiceBench/Package.swift` |
 | `Tools/VoiceBench/Edit` | 1 | מימוש | `Tools/VoiceBench/Edit/main.swift` |
 | `Tools/VoiceBench/Sources/VoiceBench` | 1 | מימוש | `Tools/VoiceBench/Sources/VoiceBench/main.swift` |
+| `Tools/VoiceBench/Sources/VoiceCore` | 1 | מימוש | `Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift` |
 | `Tools/VoiceBench/Text` | 1 | מימוש | `Tools/VoiceBench/Text/main.swift` |
 | `android` | 1 | בנייה וכלים | `android/Package.swift` |
 | `android/Sources/CJNI` | 1 | מימוש | `android/Sources/CJNI/shim.h` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard` | 1 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard/ClipboardPage.kt` |
+| `android/app/src/test/kotlin/com/shahidy/iikb/keyboard` | 1 | בדיקות | `android/app/src/test/kotlin/com/shahidy/iikb/keyboard/EditorTraitsTest.kt` |
 | `brand/logo` | 1 | מימוש | `brand/logo/gen.ts` |
 | `copy` | 1 | מימוש | `copy/facts.ts` |
 | `shots/demo` | 1 | מימוש | `shots/demo/make.py` |
