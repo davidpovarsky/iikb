@@ -128,3 +128,6 @@ iikb's typing engine is yours to build on. Draw the keys your way, and `Keyboard
 ## License
 
 The original iikb code and Niv’s own code are MIT-licensed. Third-party libraries, weights and language data retain their respective licenses. Niv is currently a non-commercial beta. See [LICENSE](LICENSE) and [Niv source, build instructions and third-party notices](docs/niv-source-and-licenses.md).
+
+
+[מפת הקוד · Project code atlas](CODE_ATLAS.md)
