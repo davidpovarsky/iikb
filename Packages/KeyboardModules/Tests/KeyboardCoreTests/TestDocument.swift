@@ -1,3 +1,5 @@
+import Foundation
+
 @testable import KeyboardCore
 
 class TestDocument: TextDocument {
