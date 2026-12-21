@@ -6,6 +6,14 @@ import UIKit
 
 @MainActor
 struct HebrewPadGlyphRenderingTests {
+    @Test func keyFrameRoundingPreservesCoordinatesWithoutADisplayScale() {
+        let frame = CGRect(x: 6.25, y: 8, width: 54.375, height: 55.5)
+        for scale in [CGFloat.zero, -1, .nan, .infinity] {
+            #expect(frame.rounded(scale: scale) == frame)
+        }
+        #expect(frame.rounded(scale: 2) == CGRect(x: 6.5, y: 8, width: 54, height: 55.5))
+    }
+
     @Test func hebrewLettersAndFlickHintsUseCalibratedFontsAndBaselines() throws {
         let screen = Size(width: 820, height: 1180)
         var context = LayoutContext(device: .pad, layer: .letters)
