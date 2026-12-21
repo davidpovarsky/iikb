@@ -195,10 +195,13 @@ public final class Corrector {
     /// Any other change to what's learned, or a memory in its place.
     public func changeMemory(_ change: (inout TypingMemory) -> Void) {
         let counts = rankingHistory.counts
+        let kept = rankingHistory.kept
         version += 1
         change(&memory)
         if rankingHistory.counts != counts {
             novel = nil
+            ownWords = nil
+        } else if rankingHistory.kept != kept {
             ownWords = nil
         }
         typedIndex = nil

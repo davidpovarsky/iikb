@@ -29,6 +29,10 @@ public struct AppWords: Codable, Hashable, Sendable {
         }
     }
 
+    mutating func forgetUsage(of key: String) {
+        TypingMemory.remove(key, from: &counts, following: &following, total: &total)
+    }
+
     func count(of word: String) -> (count: Int, total: Int, types: Int) {
         (Self.count(of: word, in: counts), total, counts.count)
     }
