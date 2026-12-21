@@ -1,0 +1,9 @@
+path	size	category
+.github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
+.gitignore	518	משאבים ונכסים
+AGENTS.md	2231	תיעוד
+CLAUDE.md	2231	תיעוד
+EVIDENCE_ARCHIVE.md	1258	תיעוד
+Package.swift	604	בנייה וכלים
+Sources/NivActionSettingsUI/ActionSelectionRows.swift	2772	מסכים וממשק
+Sources/NivActionSettingsUI/OrderRows.swift	5540	מסכים וממשק

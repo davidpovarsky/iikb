@@ -1,0 +1,11 @@
+# iikb · distribution/niv-action-settings-ui · c136880143 · 8 tracked paths (synced 2026-12-21)
+
+.github/  (1)
+  .github/workflows/  (1)
+.gitignore
+AGENTS.md
+CLAUDE.md
+EVIDENCE_ARCHIVE.md
+Package.swift
+Sources/  (2)
+  Sources/NivActionSettingsUI/  (2)
