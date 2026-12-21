@@ -636,6 +636,7 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     private struct ClipboardFixture {
+        let renderedHTML: String
         let preview: String
         let items: [[String: Data]]
         let attachmentName: String
@@ -679,6 +680,7 @@ final class NivInstalledClipboardTests: XCTestCase {
             ("<!doctype html><html><head><meta charset=\"utf-8\"></head>"
                 + "<body><strong>" + preview + "</strong><p>Original HTML " + token + "</p></body></html>").utf8)
         let fixture = ClipboardFixture(
+            renderedHTML: preview + "\nOriginal HTML " + token + "\n",
             preview: preview,
             items: [
                 [
@@ -734,10 +736,10 @@ final class NivInstalledClipboardTests: XCTestCase {
         guard receipt.items.count == fixture.items.count else { throw CocoaError(.fileReadCorruptFile) }
         for (index, expected) in fixture.items.enumerated() {
             let actual = receipt.items[index]
-            XCTAssertEqual(Set(actual.registeredTypes), Set(expected.keys), "Item \(index)")
-            XCTAssertEqual(actual.registeredTypes.count, expected.count, "Item \(index)")
+            let registered = Set(actual.registeredTypes)
+            XCTAssertEqual(actual.registeredTypes.count, registered.count, "Duplicate type on item \(index)")
             XCTAssertNil(actual.name, "Data-only item \(index) has no original filename")
-            XCTAssertEqual(Set(actual.representations.keys), Set(expected.keys), "Item \(index)")
+            XCTAssertEqual(Set(actual.representations.keys), registered, "Item \(index)")
             for (type, bytes) in expected {
                 let loaded = try XCTUnwrap(actual.representations[type])
                 XCTAssertEqual(loaded.type, type)
@@ -746,6 +748,25 @@ final class NivInstalledClipboardTests: XCTestCase {
                 XCTAssertEqual(
                     loaded.digest, SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
                     "Item \(index), \(type)")
+            }
+            // iOS can expose the first item's HTML as RTF and flat RTFD across processes.
+            // Check their content too, since the second item has its own RTFD with an attachment.
+            let conversions = registered.subtracting(expected.keys)
+            let allowed = index == 0 ? [UTType.rtf.identifier, UTType.flatRTFD.identifier] : []
+            XCTAssertTrue(conversions.isSubset(of: allowed), "Unexpected types on item \(index): \(conversions)")
+            for type in conversions {
+                let loaded = try XCTUnwrap(actual.representations[type])
+                XCTAssertEqual(loaded.type, type)
+                XCTAssertEqual(loaded.bytes, loaded.data.count)
+                let digest = SHA256.hash(data: loaded.data).map { String(format: "%02x", $0) }.joined()
+                XCTAssertEqual(loaded.digest, digest)
+                let format: NSAttributedString.DocumentType = type == UTType.rtf.identifier ? .rtf : .rtfd
+                let rich = try NSAttributedString(
+                    data: loaded.data, options: [.documentType: format], documentAttributes: nil)
+                XCTAssertEqual(rich.string, fixture.renderedHTML)
+                rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
+                    XCTAssertNil(value, "Unexpected attachment in \(type) on item \(index)")
+                }
             }
         }
         let rtfd = try XCTUnwrap(receipt.items[1].representations[UTType.flatRTFD.identifier]?.data)
