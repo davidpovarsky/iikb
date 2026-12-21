@@ -99,8 +99,14 @@ public struct VoiceInput: Equatable, Sendable {
     public var app = AppStatus()
     public var local = LocalStatus()
     public var recorded: Double = 0
+    private var destination: String?
 
     public init() {}
+
+    public mutating func move(to field: String?) -> Bool {
+        defer { destination = field }
+        return destination != nil && destination != field
+    }
 
     public var status: InputStatus {
         let phase: InputStatus.Phase =

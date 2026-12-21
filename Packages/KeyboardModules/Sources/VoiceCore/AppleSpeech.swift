@@ -73,8 +73,6 @@ public nonisolated enum AppleSpeech {
         var errorDescription: String? { "Apple's model can't write \(language) on this device." }
     }
 
-    public static var transcriberAvailable: Bool { SpeechTranscriber.isAvailable }
-
     private struct NotInstalled: LocalizedError {
         var errorDescription: String? { "Apple's model isn't downloaded yet." }
     }
@@ -82,4 +80,12 @@ public nonisolated enum AppleSpeech {
     private struct Unconvertible: LocalizedError {
         var errorDescription: String? { "This recording can't be read by Apple's model." }
     }
+}
+
+nonisolated extension SpeechModel {
+    public static let apple = Self(
+        id: "apple", title: "Apple", detail: "Built into iOS.",
+        app: .ready { try await AppleSpeech.write($0) },
+        keyboard: .onDevice { try await AppleSpeech.write($0, vocabulary: $1, installs: false) },
+        acceptsSavedRecordings: true)
 }

@@ -32,3 +32,4 @@ e77e304	Character Preview moved to the top of Typing
 556f0263	With the mic off, dictation hears wired or USB mics
 0b34b61d	With the mic off, Parakeet loads before you dictate, so dictations wait less for it
 e7236431	
+6447ce98	On iPad, Undo stays in the current field, even when two fields end with the same words.

@@ -72,8 +72,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
     private lateinit var seen: ChatSeen
     /** A chat is open, its message line in the app's field's place, which the keys type into (`Native.lineOpen`). */
     private var chatOpen = false
-    /** What you'd begun in each chat you switched away from, by chat id. */
-    private val drafts = mutableMapOf<String, String>()
+    private val drafts = mutableMapOf<Chats.Key, String>()
     /** The photos attached to the open chat's next message, and the grid they're picked in. */
     private lateinit var photos: ChatPhotos
     /** The photo grid is up in the keys' place, the chat over it as with the keys up. */
@@ -82,7 +81,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
     private var keptChat: KeptChat? = null
 
     private class KeptChat(
-        val app: String?, val field: Int, val chat: String?, val text: String, val keysUp: Boolean, val picking: Boolean,
+        val app: String?, val field: Int, val chat: Chats.Key?, val text: String, val keysUp: Boolean, val picking: Boolean,
     )
     /** The menu's Chats shelf is following the chats' list. */
     private var listing = false
@@ -194,7 +193,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         val seen = settings.preferences.getLong(SEEN_CLIP, 0)
         if (time <= seen) return
         settings.preferences.edit().putLong(SEEN_CLIP, time).apply()
-        if (incognito || description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true) return
+        if (host.isPrivate || description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true) return
         clips.keep(clip, time / 1000.0)
     }
 
@@ -228,6 +227,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
     private val emojiFile get() = File(filesDir, "emoji-history.json")
 
     private fun save() {
+        if (host.isPrivate) return
         Native.memory(handle)?.let { write(memoryFile, it) }
         Native.emojiHistory(handle)?.let { write(emojiFile, it) }
     }
@@ -275,10 +275,21 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         return root
     }
 
+    private var host = EditorTraits()
+
+    override fun onStartInput(info: EditorInfo, restarting: Boolean) {
+        super.onStartInput(info, restarting)
+        if (!restarting) {
+            Native.leaveField(handle)
+            fieldId = null
+        }
+        host = host.start(info.inputType, info.imeOptions, restarting)
+        traits()
+    }
+
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (!restarting) {
-            leave()
             fieldCount++
             fieldId = UUID.randomUUID().toString()
             learnLexicon()
@@ -287,7 +298,6 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         app?.let { ranking.execute { AppNames.learn(this, it) } }
         chats.reload()
         Native.changeApp(handle, app?.encodeToByteArray())
-        traits(info)
         place()
         showDictation()
         field.forget()
@@ -306,15 +316,9 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         overlay?.held = null
         Native.panel(handle, null)
         Native.endSession(handle)
-        if (!incognito) save()
+        save()
         TypingStats.append(Native.takeTyping(typing))
         super.onFinishInputView(finishingInput)
-    }
-
-    /** Leaves the field; what an incognito field taught is dropped by reading back what was kept before it. */
-    private fun leave() {
-        Native.leaveField(handle)
-        if (incognito) memoryFile.takeIf { it.exists() }?.readBytes()?.let { Native.restoreMemory(handle, it) }
     }
 
     override fun onUpdateSelection(
@@ -324,7 +328,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         field.forget()
         if (Native.documentChanged(handle)) {
             tellSources(byKeyboard = false)
-            if (!incognito) save()
+            save()
         }
         render()
     }
@@ -360,55 +364,12 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         render()
     }
 
-    /** The field's keyboard, return key and capitals, as `InputTraits(_ proxy:)` reads them on iOS. */
-    private fun traits(info: EditorInfo) {
-        val type = info.inputType
-        val variation = type and InputType.TYPE_MASK_VARIATION
-        val text = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
-        val kind = when {
-            type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER ->
-                if (type and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0) "decimal" else "number"
-            type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_PHONE -> "number"
-            text && (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
-                variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) -> "email"
-            text && variation == InputType.TYPE_TEXT_VARIATION_URI -> "url"
-            else -> "text"
-        }
-        val password = text && variation in setOf(
-            InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-        )
-        val content = when {
-            type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_PHONE -> "telephoneNumber"
-            kind == "email" -> "emailAddress"
-            kind == "url" -> "url"
-            else -> "other"
-        }
-        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
-        val noEnterAction = info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
-        val returnKind = if (noEnterAction) "default" else when (action) {
-            EditorInfo.IME_ACTION_GO -> "go"
-            EditorInfo.IME_ACTION_SEARCH -> "search"
-            EditorInfo.IME_ACTION_SEND -> "send"
-            EditorInfo.IME_ACTION_DONE -> "done"
-            EditorInfo.IME_ACTION_NEXT -> "next"
-            else -> "default"
-        }
-        val capitals = when {
-            !text -> "none"
-            type and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS != 0 -> "allCharacters"
-            type and InputType.TYPE_TEXT_FLAG_CAP_WORDS != 0 -> "words"
-            type and InputType.TYPE_TEXT_FLAG_CAP_SENTENCES != 0 -> "sentences"
-            else -> "none"
-        }
-        val corrects = text && !password && type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0 &&
-            kind == "text" && variation != InputType.TYPE_TEXT_VARIATION_FILTER
+    private fun traits() {
+        val traits = if (chatOpen) host.chat() else host
         Native.traits(
-            handle, "$kind $content $returnKind $capitals".encodeToByteArray(), smartPunctuation = !password,
-            requiresText = false, autocorrection = corrects,
+            handle, traits.names.encodeToByteArray(), traits.smartPunctuation, requiresText = false,
+            autocorrection = traits.autocorrection, isPrivate = traits.isPrivate,
         )
-        incognito = info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0 || password
-        if (incognito) save()
     }
 
     /** The hours typed since the keyboard last closed, as counts, for Stats (`TypingStats`). */
@@ -422,9 +383,6 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         )
     }
 
-    /** A field that asks for no learning (an incognito tab) or holds a password: what's typed there isn't kept. */
-    private var incognito = false
-
     /**
      * What a source sees: the field's text as the keyboard knows it, outside password fields and the ones that ask for
      * no learning (an incognito tab), and never a chat's line or the stand-in Android starts a keyboard on when no field
@@ -433,11 +391,11 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
     private fun tellSources(byKeyboard: Boolean) {
         val info = currentInputEditorInfo ?: return
         val field = fieldId ?: return
-        if (incognito || chatOpen || info.inputType == InputType.TYPE_NULL || currentInputConnection == null) return
+        if (host.isPrivate || chatOpen || info.inputType == InputType.TYPE_NULL || currentInputConnection == null) return
         sources.observe(field, app, byKeyboard)
     }
 
-    private val hint get() = fieldId?.takeUnless { incognito || chatOpen }?.let { sources.hint(it, app) }
+    private val hint get() = fieldId?.takeUnless { host.isPrivate || chatOpen }?.let { sources.hint(it, app) }
 
     /**
      * Android's personal dictionary, which a keyboard reads as iOS's reads Text Replacements: each word with a shortcut
@@ -566,28 +524,35 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
 
     /**
      * A chat opens with its message line in place of the app's field, which the keys type into as into a message box,
-     * return starting a new line and the box's send sending; `id` the chat, or the first.
+     * return starting a new line and the box's send sending.
      */
-    private fun startChat(id: String?) {
+    private fun startChat(key: Chats.Key?, text: String? = null) {
         if (chatOpen) return
         menuOpen = false
         keysUp = false
         Native.panel(handle, null)
-        Native.leaveField(handle)
-        Native.traits(handle, "text other default sentences".encodeToByteArray(), true, requiresText = false, autocorrection = true)
-        Native.lineOpen(handle, null)
-        chatOpen = true
         chats.reload()
-        chats.start(id)
+        val target = key ?: chats.list.firstOrNull { it.service in chats.services }?.key
+        chats.start(target)
+        chatOpen = true
+        traits()
+        openLine(text ?: target?.let(drafts::remove))
         render()
+    }
+
+    private fun openLine(text: String?) {
+        fieldCount++
+        Native.lineOpen(handle, text?.encodeToByteArray())
     }
 
     /** Another chat from its pill: the line you'd begun goes with the chat you left, and this chat's comes back. */
     private fun switchChat(chat: Chats.Chat) {
-        if (!chatOpen || chat == chats.open) return
-        val begun = line?.text.orEmpty()
-        chats.open?.let { open -> if (begun.isEmpty()) drafts.remove(open.id) else drafts[open.id] = begun }
-        Native.lineRestore(handle, (drafts.remove(chat.id) ?: "").encodeToByteArray())
+        if (!chatOpen || chat.key == chats.open?.key) return
+        if (chat.key != chats.target) {
+            val begun = line?.text.orEmpty()
+            chats.target?.let { if (begun.isEmpty()) drafts.remove(it) else drafts[it] = begun }
+            openLine(drafts.remove(chat.key))
+        }
         chats.pick(chat)
         render()
     }
@@ -597,8 +562,6 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         if (!chatOpen) return
         photos.clear()
         leaveChat()
-        field.forget()
-        Native.documentChanged(handle)
         render()
     }
 
@@ -607,26 +570,23 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         photos.dropGrid()
         picking = false
         chats.stop()
-        Native.leaveField(handle)
+        fieldCount++
+        field.forget()
         Native.lineClose(handle)
         chatOpen = false
         keysUp = false
-        currentInputEditorInfo?.let(::traits)
+        traits()
     }
 
     private val line get() = Native.lineState(handle)?.let { Json.decodeFromString<Overlay.Line>(it.decodeToString()) }
 
-    /**
-     * `text` and the photos attached go to the open chat, which keeps them until its extension has them, and with photos
-     * the chat comes back down to read. With no chat open to keep them, the text comes back to the box.
-     */
-    private fun deliver(text: String) {
+    override fun send() {
+        val chat = chats.open ?: return
+        val text = Native.lineTake(handle)?.decodeToString()?.trim() ?: return
+        feedback(Feedback.Kind.SEPARATOR)
         val attached = photos.attached
         if (text.isEmpty() && attached.isEmpty()) return
-        if (!chats.send(text, attached)) {
-            if (text.isNotEmpty() && line?.text.isNullOrEmpty()) Native.lineRestore(handle, text.encodeToByteArray())
-            return render()
-        }
+        chats.send(chat, text, attached)
         photos.clear()
         if (attached.isNotEmpty()) {
             keysUp = false
@@ -638,7 +598,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
     /** The open chat as the keyboard goes away, so it can open again as it was. */
     private fun keepChat() {
         keptChat = if (chatOpen) {
-            KeptChat(app, currentInputEditorInfo?.fieldId ?: 0, chats.open?.id, line?.text.orEmpty(), keysUp && !picking, picking)
+            KeptChat(app, currentInputEditorInfo?.fieldId ?: 0, chats.target, line?.text.orEmpty(), keysUp && !picking, picking)
         } else null
     }
 
@@ -650,8 +610,7 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         val kept = keptChat ?: return
         keptChat = null
         if (kept.app != info.packageName || kept.field != info.fieldId) return photos.clear()
-        startChat(kept.chat)
-        Native.lineRestore(handle, kept.text.encodeToByteArray())
+        startChat(kept.chat, kept.text)
         keysUp = kept.keysUp
         if (kept.picking) {
             photos.show()
@@ -1004,22 +963,15 @@ class IikbService : InputMethodService(), KeyboardView.Actions, Overlay.Actions,
         switchChat(chat)
     }
 
-    override fun openChat(id: String) {
+    override fun openChat(key: Chats.Key?) {
         feedback(Feedback.Kind.OTHER)
-        startChat(id.ifEmpty { null })
+        startChat(key)
     }
 
     override fun browse() {
         keysUp = false
         picking = false
         render()
-    }
-
-    /** The box's send: the word being typed is finished, and all of the box goes with the photos, or the photos alone. */
-    override fun send() {
-        val text = Native.lineTake(handle)?.decodeToString() ?: return
-        feedback(Feedback.Kind.SEPARATOR)
-        deliver(text.trim())
     }
 
     override fun closePanel() {

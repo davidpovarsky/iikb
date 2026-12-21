@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs on the Mac, inside the emulator's lock (scripts/android-shots): every screen of iikb on the Android emulator,
-light and dark, under the names scripts/parity gives iOS's, with the same steps as UITests/ParityShots and the same
+light and dark, under the names scripts/parity gives iOS's, with the same steps as iOS's stage scenes (App/Stage) and the same
 made-up data, into <work>/out/<screen>-<appearance>.png. The app's files, settings and microphone permission go back
 as they were at the end, so other agents' runs find the emulator as they left it.
 
@@ -804,7 +804,7 @@ servers = []
 
 
 def chats():
-    """As iOS's ParityShots: the menu's Chats shelf, Notes open with the keys down, the keys up under its box, "ok"
+    """As iOS's panel-chat stage scenes: the menu's Chats shelf, Notes open with the keys down, the keys up under its box, "ok"
     typed, sent and answered with the keys down, Trip's file and photo, every chat in the tabs' hold menu, the photo
     opened large and held for Copy, and a message's text selected, each of the last three from a fresh keyboard."""
     seed(extensions=json.dumps([{"name": "Notes", "url": serve(Extension.fresh())}]))

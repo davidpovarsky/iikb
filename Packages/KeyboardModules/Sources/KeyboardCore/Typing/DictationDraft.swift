@@ -22,6 +22,20 @@ public struct DictationDraft: Codable, Sendable {
         public var kind: InputKind?
         public var content: InputContent?
         public var before: String?
+
+        public init(
+            id: String, typed: String, final: String, sent: Bool, uncertain: Bool, kind: InputKind? = nil,
+            content: InputContent? = nil, before: String? = nil
+        ) {
+            self.id = id
+            self.typed = typed
+            self.final = final
+            self.sent = sent
+            self.uncertain = uncertain
+            self.kind = kind
+            self.content = content
+            self.before = before
+        }
     }
 
     private struct Dictation: Codable, Sendable {

@@ -264,8 +264,8 @@ struct KeyboardDictationTests {
     }
 
     static func preload(_ dictation: inout KeyboardDictation, room: KeyboardDictation.Room = roomy) -> Int? {
-        let effects = dictation.preload(picked: .parakeet, downloaded: true, dictatedBefore: true, room: room)
-        guard case .loadParakeet(let load) = effects.first else { return nil }
+        let effects = dictation.preload(picked: .managed, downloaded: true, dictatedBefore: true, room: room)
+        guard case .loadModel(let load) = effects.first else { return nil }
         return load
     }
 
@@ -278,12 +278,12 @@ struct KeyboardDictationTests {
 
     @Test func parakeetLoadsAheadOnceYouveDictatedInTheKeyboard() {
         var dictation = KeyboardDictation()
-        #expect(dictation.preload(picked: .apple, downloaded: true, dictatedBefore: true, room: Self.roomy).isEmpty)
-        #expect(dictation.preload(picked: .parakeet, downloaded: false, dictatedBefore: true, room: Self.roomy).isEmpty)
-        #expect(dictation.preload(picked: .parakeet, downloaded: true, dictatedBefore: false, room: Self.roomy).isEmpty)
+        #expect(dictation.preload(picked: .ready, downloaded: true, dictatedBefore: true, room: Self.roomy).isEmpty)
+        #expect(dictation.preload(picked: .managed, downloaded: false, dictatedBefore: true, room: Self.roomy).isEmpty)
+        #expect(dictation.preload(picked: .managed, downloaded: true, dictatedBefore: false, room: Self.roomy).isEmpty)
         let load = Self.preload(&dictation)
         #expect(load != nil)
-        #expect(dictation.parakeet == .loading(load!))
+        #expect(dictation.loadState == .loading(load!))
         #expect(Self.preload(&dictation) == nil)
         let kept = dictation.finishedLoading(load!)
         #expect(kept)
@@ -310,27 +310,58 @@ struct KeyboardDictationTests {
     @Test func aDictationWaitsForParakeetWhileItLoads() {
         var dictation = KeyboardDictation()
         let load = Self.preload(&dictation)!
-        #expect(dictation.writer(picked: .parakeet, seconds: 5, room: Self.room(limit: 177, left: 20)) == .parakeet)
-        #expect(dictation.loadParakeet().isEmpty)
+        #expect(dictation.writer(picked: .managed, seconds: 5, room: Self.room(limit: 177, left: 20)) == .managed)
+        #expect(dictation.loadModel().isEmpty)
         _ = dictation.finishedLoading(load)
-        #expect(dictation.writer(picked: .parakeet, seconds: 5, room: Self.roomy) == .parakeet)
+        #expect(dictation.writer(picked: .managed, seconds: 5, room: Self.roomy) == .managed)
     }
 
     @Test func parakeetLoadsAtTheWriteWhenItCan() {
         var dictation = KeyboardDictation()
-        #expect(dictation.writer(picked: .parakeet, seconds: 5, room: Self.roomy) == .parakeet)
-        #expect(dictation.loadParakeet() == [.loadParakeet(1)])
-        #expect(dictation.parakeet == .loading(1))
-        #expect(dictation.writer(picked: .parakeet, seconds: 5, room: Self.room(limit: 177, left: 59)) == .parakeet)
+        #expect(dictation.writer(picked: .managed, seconds: 5, room: Self.roomy) == .managed)
+        #expect(dictation.loadModel() == [.loadModel(1)])
+        #expect(dictation.loadState == .loading(1))
+        #expect(dictation.writer(picked: .managed, seconds: 5, room: Self.room(limit: 177, left: 59)) == .managed)
         #expect(
-            KeyboardDictation().writer(picked: .parakeet, seconds: 5, room: Self.room(limit: 177, left: 59)) == .app)
+            KeyboardDictation().writer(picked: .managed, seconds: 5, room: Self.room(limit: 177, left: 59)) == .app)
+    }
+
+    @Test func disablingVoiceKeepsSoundButNeverInsertsAnOldResult() throws {
+        var dictation = Self.recording()
+        let first = try #require(dictation.recording?.take)
+        _ = dictation.hidden(Self.a)
+        dictation.appeared(Self.b, in: "field")
+        _ = dictation.start(Self.b, in: "field", at: 10, canStart: true)
+        let second = try #require(dictation.recording?.take)
+        _ = dictation.sound(second, seconds: 1, level: 0.1, at: 11)
+        let effects = dictation.disable()
+        #expect(effects.contains(.leave(second, typed: false)))
+        #expect(effects.contains(.detach(Self.b)))
+        #expect(!dictation.hasCapture)
+        dictation.appeared(Self.b, in: "field")
+        #expect(dictation.written(first, .words) == [.leave(first, typed: false), .changed(Self.a)])
+    }
+
+    @Test func changingEnginesInvalidatesThePreviousLoad() throws {
+        var state = KeyboardDictation()
+        let old = try #require(Self.preload(&state))
+        #expect(state.modelChanged() == [.letGoOfModel])
+        let new = try #require(Self.preload(&state))
+        state.failedLoading(old, setAside: true)
+        let acceptedOld = state.finishedLoading(old)
+        let acceptedNew = state.finishedLoading(new)
+        #expect(!acceptedOld)
+        #expect(acceptedNew)
+        #expect(state.writer(picked: .app, seconds: 1, room: Self.roomy) == .app)
+        #expect(state.modelChanged() == [.letGoOfModel])
+        #expect(state.loadState == .unloaded)
     }
 
     @Test func applesModelNeverWritesForAPickedParakeet() {
         var loading = KeyboardDictation()
         _ = Self.preload(&loading)
         var setAside = KeyboardDictation()
-        setAside.failedLoading(Self.preload(&setAside)!, onCPU: true)
+        setAside.failedLoading(Self.preload(&setAside)!, setAside: true)
         var warned = Self.loaded()
         _ = warned.memoryWarning()
         let states = [KeyboardDictation(), loading, Self.loaded(), setAside, warned]
@@ -340,8 +371,8 @@ struct KeyboardDictationTests {
         for state in states {
             for room in rooms {
                 for seconds in [1.0, 30, 90] {
-                    #expect(state.writer(picked: .parakeet, seconds: seconds, room: room) != .apple)
-                    #expect(state.writer(picked: .apple, seconds: seconds, room: room) == .apple)
+                    #expect(state.writer(picked: .managed, seconds: seconds, room: room) != .ready)
+                    #expect(state.writer(picked: .ready, seconds: seconds, room: room) == .ready)
                 }
             }
         }
@@ -354,11 +385,11 @@ struct KeyboardDictationTests {
         dictation.opened(take, at: 0)
         _ = dictation.sound(take, seconds: 2, level: 0.1, at: 1)
         _ = dictation.ended(take)
-        #expect(dictation.memoryWarning() == [.letGoOfCapture, .letGoOfParakeet])
-        #expect(dictation.parakeet == .unloaded)
+        #expect(dictation.memoryWarning() == [.letGoOfCapture, .letGoOfModel])
+        #expect(dictation.loadState == .unloaded)
         #expect(dictation.writing(in: Self.a) == [2])
         #expect(dictation.written(take, .words).contains(.type(take, in: Self.a)))
-        #expect(dictation.writer(picked: .parakeet, seconds: 2, room: Self.roomy) == .app)
+        #expect(dictation.writer(picked: .managed, seconds: 2, room: Self.roomy) == .app)
         #expect(Self.preload(&dictation) == nil)
         dictation.appeared(Self.a, in: "field")
         #expect(Self.preload(&dictation) != nil)
@@ -370,7 +401,7 @@ struct KeyboardDictationTests {
         let take = dictation.recording!.take
         dictation.opened(take, at: 0)
         _ = dictation.sound(take, seconds: 2, level: 0.1, at: 1)
-        #expect(dictation.memoryWarning() == [.letGoOfParakeet])
+        #expect(dictation.memoryWarning() == [.letGoOfModel])
         #expect(dictation.recording?.phase == .recording)
         #expect(dictation.hasCapture)
     }
@@ -378,10 +409,10 @@ struct KeyboardDictationTests {
     @Test func aLoadAMemoryWarningOvertookIsntKept() {
         var dictation = KeyboardDictation()
         let load = Self.preload(&dictation)!
-        #expect(dictation.memoryWarning() == [.letGoOfParakeet])
+        #expect(dictation.memoryWarning() == [.letGoOfModel])
         let kept = dictation.finishedLoading(load)
         #expect(!kept)
-        #expect(dictation.parakeet == .unloaded)
+        #expect(dictation.loadState == .unloaded)
     }
 
     @Test func parakeetLoadsOnlyWithRoomForItsFirstLoad() {
@@ -398,25 +429,25 @@ struct KeyboardDictationTests {
 
     @Test func whatParakeetHasNoRoomForIsLeftForTheApp() {
         let loaded = Self.loaded()
-        #expect(loaded.writer(picked: .parakeet, seconds: 10, room: Self.room(limit: 177, left: 40)) == .parakeet)
-        #expect(loaded.writer(picked: .parakeet, seconds: 40, room: Self.room(limit: 177, left: 40)) == .app)
-        #expect(loaded.writer(picked: .parakeet, seconds: 10, room: Self.room(limit: 130, left: 100)) == .app)
-        #expect(loaded.writer(picked: .apple, seconds: 10, room: Self.roomy) == .apple)
+        #expect(loaded.writer(picked: .managed, seconds: 10, room: Self.room(limit: 177, left: 40)) == .managed)
+        #expect(loaded.writer(picked: .managed, seconds: 40, room: Self.room(limit: 177, left: 40)) == .app)
+        #expect(loaded.writer(picked: .managed, seconds: 10, room: Self.room(limit: 130, left: 100)) == .app)
+        #expect(loaded.writer(picked: .ready, seconds: 10, room: Self.roomy) == .ready)
     }
 
     @Test func anEncoderOnTheCPUSetsParakeetAsideForGood() {
         var dictation = KeyboardDictation()
         let load = Self.preload(&dictation)!
-        dictation.failedLoading(load, onCPU: true)
-        #expect(dictation.parakeet == .setAside)
-        #expect(dictation.writer(picked: .parakeet, seconds: 2, room: Self.roomy) == .app)
+        dictation.failedLoading(load, setAside: true)
+        #expect(dictation.loadState == .setAside)
+        #expect(dictation.writer(picked: .managed, seconds: 2, room: Self.roomy) == .app)
         dictation.appeared(Self.a, in: "field")
         #expect(dictation.memoryWarning().isEmpty)
         #expect(Self.preload(&dictation) == nil)
 
         var failed = KeyboardDictation()
-        failed.failedLoading(Self.preload(&failed)!, onCPU: false)
-        #expect(failed.parakeet == .unloaded)
+        failed.failedLoading(Self.preload(&failed)!, setAside: false)
+        #expect(failed.loadState == .unloaded)
         #expect(Self.preload(&failed) != nil)
     }
 

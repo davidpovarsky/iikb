@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs on GitHub's Macs (scripts/ci). Headless simulator helpers for screenshots and keyboard checks.
 set -euo pipefail
-[ -n "${GITHUB_ACTIONS:-}" ] || { echo "simulators run on GitHub's Macs: scripts/ci '<command>'" >&2; exit 1; }
+[ "${1:-}" = pages ] || [ -n "${GITHUB_ACTIONS:-}" ] || { echo "simulators run on GitHub's Macs: scripts/ci '<command>'" >&2; exit 1; }
 # A run leaves its simulator booted for the next command in the job; KEEP= shuts it down.
 KEEP=${KEEP-1}
 cd "$(dirname "$0")/.."
@@ -363,6 +363,8 @@ privacy -iikbSettings privacy
 changelog -iikbSettings changelog
 about -iikbSettings about"
 
+pages() { cut -d' ' -f1 <<<"$APP_PAGES"; }
+
 # Fills an installed app with what duoapp and ipadapp show: TOUCHES (a touch model, as the keyboard shares it), TYPING
 # (JSON lines of hours, as the keyboard shares them) and TRANSCRIPTS (JSON lines, as the app keeps them, with RECORDINGS a
 # folder of their <id>.wav sounds) fill Stats and Transcripts, MAC (a Keystroke typing-stats.json) Stats' Mac as the copy last read, and CLIPBOARD (a history.json, as
@@ -451,7 +453,7 @@ phoneapp() {
     while read -r page args; do
       [ -n "${PAGES:-}" ] && [[ " $PAGES " != *" $page "* ]] && continue
       xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true
-      xcrun simctl launch "$id" "$BUNDLE" -iikbOrientation portrait $look $args ${ARGS:-} >/dev/null 2>&1 || true
+      xcrun simctl launch "$id" "$BUNDLE" -iikbOrientation portrait $look $args ${ARGS:-} >/dev/null
       screenshot "$id" "shots/raw/phone/app/$tag-$page-$appearance.png" || failed=1
     done <<<"$APP_PAGES"
   done

@@ -1,3 +1,2 @@
-- Coming back to an app: type in one app, switch to another, then come back and type again. The keyboard should still know the words it learned from you and how you tap, and keep learning them. Corrections and suggestions shouldn't get worse after a while of switching apps.
-- Dictation through a long day: keep iikb as your keyboard while you switch between many apps for hours, then dictate. What you say should still be typed where you are.
-- Dictation with the mic off: turn off the mic switch at the top of Home, then tap the mic in the keyboard. It dictates by itself, without opening iikb, and lands in Transcripts. Try a notification mid-sentence and tapping stop right as you finish.
+- Private fields stay private: type a made-up word and an emoji in a verification code or card number field. Afterwards, in a normal text field, iikb shouldn't suggest the word, and the emoji shouldn't be among your recent ones.
+- Emoji button on iPad: with Emoji Key on (Settings app › Apps › iikb › Layout), the keyboard preview in iikb's Settings › Custom Keys should show the emoji button in the suggestion bar, as the keyboard does.

@@ -42,6 +42,39 @@ struct CustomKeysTests {
         #expect(settings.showsActions, "with Predictive Text off, they take the suggestions' room")
     }
 
+    @Test func theBarKeepsTheChosenOrderAndReservesTheTabletsEmojiButton() {
+        var settings = KeyboardSettings.initial
+        func tools(_ device: DeviceClass, width: Double = 820, inDocument: Bool = false) -> [Panel] {
+            let screen = Size(width: width, height: 1180)
+            let context = LayoutContext(device: device, layer: .letters, screen: screen, settings: settings)
+            return KeyboardGeometry(context, screen: screen, style: .ios27).barTools(settings, inDocument: inDocument)
+        }
+
+        #expect(tools(.pad) == [.emoji])
+        #expect(tools(.phone, width: 390) == [])
+        settings.actionsInBar = true
+        settings.actions = [.clipboard, .emoji, .gif, .quicklinks]
+        #expect(tools(.phone, width: 375) == settings.actions)
+        #expect(tools(.pad) == [.emoji, .clipboard, .gif, .quicklinks])
+        #expect(tools(.pad, width: 320) == [])
+        #expect(tools(.pad, inDocument: true) == [.emoji])
+        #expect(tools(.phone, width: 390, inDocument: true) == [])
+        settings.emojiKey = false
+        #expect(tools(.pad) == settings.actions)
+    }
+
+    @Test func barActionsExcludeDisabledAndNonToolPanelsWithoutChangingSavedChoices() {
+        var settings = KeyboardSettings.initial
+        settings.predictiveText = false
+        settings.actions = [.chats, .clipboard, .form, .textStyles, .gif, .clipboard]
+        let chosen = settings.actions
+        settings.extensions.subtract([.clipboard, .gifs])
+        #expect(keys(settings).barTools(settings) == [.textStyles])
+        settings.extensions = ExtensionID.all
+        #expect(keys(settings).barTools(settings) == [.clipboard, .textStyles, .gif])
+        #expect(settings.actions == chosen)
+    }
+
     @Test func theKeysAroundSpaceGoWhereTheyWereArranged() {
         var settings = KeyboardSettings.initial
         settings.periodKey = true
@@ -152,6 +185,19 @@ struct CustomKeysTests {
         #expect(bottom(keys(settings)).first == .dictate)
         settings.dictationButton = false
         #expect(!bottom(keys(settings)).contains(.dictate))
+    }
+
+    @Test func disablingVoiceReturnsTheGlobeAndKeepsTheUsersChoices() {
+        var settings = KeyboardSettings.initial
+        settings.micKey = true
+        settings.actions = [.clipboard, .transcripts, .gif]
+        settings.extensions.remove(.voice)
+        #expect(!settings.showsDictationButton)
+        #expect(bottom(keys(settings)).first == .globeSpacer)
+        #expect(settings.enabledActions == [.clipboard, .gif])
+        settings.extensions.insert(.voice)
+        #expect(bottom(keys(settings)).first == .dictate)
+        #expect(settings.enabledActions == [.clipboard, .transcripts, .gif])
     }
 
     @Test func anArrangementKeepsEachKeyOnceWithSpace() {

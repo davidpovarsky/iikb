@@ -9,6 +9,7 @@ Usage: uv run --no-project --python 3.12 --with executorch --with numpy --with t
   extract <dir>                       download the .pte files into <dir>, write <dir>/weights.{txt,f32}
   data <dir> <split> [limit]          download <split> (test, dev) and write <dir>/<split>.swipes
   languages <dir>                     download swipe-5 and write <dir>/swipe5/<language>-<layout>.swipes
+  howweswipe <dir>                    download How We Swipe and write <dir>/howweswipe-{dev,test}.swipes
   reference <dir> <split> <count> [out]  ExecuTorch's emissions for <count> swipes of <split>, to [out] (<dir>/<split>.reference)
 """
 
@@ -23,6 +24,7 @@ import numpy as np
 
 MODELS = "https://huggingface.co/futo-org/futo-swipe/resolve/main"
 DATASET = "https://huggingface.co/datasets/futo-org/swipe.futo.org/resolve/main"
+HOW_WE_SWIPE = "https://osf.io/download"
 ENCODER = "honorable_sturgeon"
 DECODER = "magic_macaw"
 FILES = [f"{ENCODER}/model_fp32.pte", f"{DECODER}/model_fp32.pte", "scoring.json", "LICENSE.md"]
@@ -293,6 +295,63 @@ def reference(directory, split, count, path=None):
     print(f"{len(chosen)} swipes")
 
 
+def howweswipe(directory):
+    """How We Swipe (Leiva et al., MobileHCI 2021, osf.io/sj67f, MIT): 1,338 people swiping phrases on a web keyboard
+    on their own phones, another keyboard and people than FUTO's. Each word's last attempt in a phrase, its touchmove rows
+    as the path, placed as `data` places FUTO's: x across the ten columns, y down the three letter rows, inferred from the
+    study's keyboard (ten columns across its width, rows (height - 4) / 3.7 tall from one pixel down). Each person is in
+    dev or test by a hash of their log's name, as scripts/realtyping.py splits people."""
+    import hashlib
+    import zipfile
+
+    path = os.path.join(directory, "howweswipe.zip")
+    if not os.path.exists(path):
+        os.makedirs(directory, exist_ok=True)
+        urllib.request.urlretrieve(f"{HOW_WE_SWIPE}/x4yjn/", path + ".part")
+        os.rename(path + ".part", path)
+    splits = {"dev": [], "test": []}
+    with zipfile.ZipFile(path) as archive:
+        for name in sorted(n for n in archive.namelist() if n.endswith(".log")):
+            person = os.path.basename(name)[:-4]
+            split = "test" if int(hashlib.sha256(f"hws/{person}".encode()).hexdigest(), 16) % 2 else "dev"
+            phrases, phrase, attempt = [], None, None
+            for line in archive.read(name).decode(errors="replace").splitlines()[1:]:
+                row = line.split()
+                if len(row) < 12 or row[11] not in ("0", "1") or row[4] not in ("touchmove", "touchend", "touchstart"):
+                    continue
+                sentence, time, width, height, event, x, y, word = row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[10]
+                if phrase is None or phrase["sentence"] != sentence:
+                    phrase = {"sentence": sentence, "words": {}}
+                    phrases.append(phrase)
+                    attempt = None
+                if event != "touchmove":
+                    attempt = None
+                    continue
+                if attempt is None or attempt["word"] != word:
+                    attempt = {"word": word, "points": []}
+                    phrase["words"][word] = attempt
+                pitch = (float(height) - 4) / 3.7
+                attempt["points"].append((float(x) / float(width), (float(y) - 1) / (3 * pitch), float(time)))
+            for phrase in phrases:
+                words = phrase["sentence"].split("_")
+                for word, attempt in phrase["words"].items():
+                    if word not in words or len(attempt["points"]) < 2 or not re.fullmatch(r"[a-z']+", word.lower()):
+                        continue
+                    points = np.array(attempt["points"], np.float64)
+                    points[:, 2] -= points[0, 2]
+                    splits[split].append((word, points, " ".join(words[: words.index(word)])))
+    for split, swipes in splits.items():
+        with open(os.path.join(directory, f"howweswipe-{split}.swipes"), "wb") as out:
+            out.write(b"SWP1" + struct.pack("<I", len(swipes)))
+            for word, points, _ in swipes:
+                raw = word.encode()
+                out.write(struct.pack("<HH", len(raw), len(points)) + raw)
+                out.write(points.astype("<f4").tobytes())
+        with open(os.path.join(directory, f"howweswipe-{split}.context"), "w") as out:
+            out.write("\n".join(context for _, _, context in swipes) + "\n")
+        print(f"howweswipe {split}: {len(swipes)} swipes")
+
+
 if __name__ == "__main__":
     command, directory, *rest = sys.argv[1:]
-    {"extract": extract, "data": data, "languages": languages, "reference": reference}[command](directory, *rest)
+    {"extract": extract, "data": data, "languages": languages, "howweswipe": howweswipe, "reference": reference}[command](directory, *rest)

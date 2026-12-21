@@ -1,6 +1,7 @@
 #!/bin/sh
 # swift format, as .swift-format sets it, on every tracked Swift file; --check fails on what it would change.
 set -e
+. "$(dirname "$0")/cpu-share"
 cd "$(dirname "$0")/.."
 files=$(git ls-files '*.swift')
 if [ "${1:-}" = --check ]; then

@@ -334,6 +334,36 @@ extension Evaluation {
         }
     }
 
+    /// How We Swipe's test people (`scripts/swipe howweswipe`), another keyboard and other people than FUTO's, read as the
+    /// keyboard reads a swipe: the decoder, then the sentence before it (`Swipe.Scoring.contextWeight`), and again in an
+    /// empty field. Nothing is tuned on it.
+    @Test(.enabled(if: Swipes.exists("howweswipe-test")))
+    func swipeHowWeSwipe() throws {
+        let layout = Self.layout
+        let swipes = try Swipes("howweswipe-test").placed(on: layout)
+        let lexicon = Lexicon.english
+        let ranked = Self.parallel(swipes.count) { index in
+            Swipe.english.emissions(of: swipes[index].path, on: layout).map {
+                Swipe.rank($0, in: lexicon, .refined, limit: 30)
+            } ?? []
+        }
+        let corrector = Corrector(source: lexicon, network: .english)
+        let starting = corrector.continuation(after: "")
+        var (alone, withContext) = (Accuracy(), Accuracy())
+        for (item, found) in zip(swipes, ranked) {
+            alone.add(found.prefix(10).map { $0.word.lowercased() }, item.word)
+            let continues = corrector.continuation(after: item.context.isEmpty ? "" : item.context + " ")
+            let words = found.map {
+                ($0.word, $0.score + Swipe.Scoring.contextWeight * (continues($0.word) - starting($0.word)))
+            }
+            withContext.add(words.sorted { $0.1 > $1.1 }.prefix(10).map { $0.0.lowercased() }, item.word)
+        }
+        let inLexicon = swipes.count { lexicon.logProbability(of: $0.word) != nil }
+        print(
+            "EVAL swipe howweswipe=test swipes=\(swipes.count) inLexicon=\(String(format: "%.2f", 100 * Double(inLexicon) / Double(max(swipes.count, 1))))% empty \(alone.summary) | context \(withContext.summary)"
+        )
+    }
+
     /// One decode's cost on one core, from the points to the ranked words.
     @Test(.enabled(if: Swipes.exists("test")))
     func swipeLatency() throws {

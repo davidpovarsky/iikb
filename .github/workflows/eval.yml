@@ -9,7 +9,10 @@ on:
     paths:
       - Packages/KeyboardModules/Sources/KeyboardCore/**
       - Packages/KeyboardModules/Sources/KeyboardEnglish/**
-      - Packages/KeyboardModules/Tests/KeyboardUITests/**
+      - Packages/KeyboardModules/Tests/KeyboardUITests/*Evaluation.swift
+      - Packages/KeyboardModules/Tests/KeyboardUITests/*Typing.swift
+      - Packages/KeyboardModules/Tests/KeyboardUITests/phrases*.txt
+      - Packages/KeyboardModules/Tests/KeyboardUITests/chat.txt
       - scripts/eval
       - scripts/eval.expected
       - scripts/realtyping.py

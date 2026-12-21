@@ -10,6 +10,6 @@ The clipboard tool beside it opens what you copied, pinned first, newest first, 
 
 Tap the GIF or clipboard tool at the bar's left, before the suggestions.
 
-## Driving it with XCUITest
+## Tests
 
-`ToolPanelTests` (UI, `scripts/paneltest`) turns on Full Access, searches "cat", taps a GIF, checks the clipboard holds a GIF and the clock shows it; then copies text in the test runner, meets the Paste from Other Apps message on a fresh simulator, taps Turn On and allows it, finds the copy, searches it, types it into the app and pins it, screenshotting each step into `shots/raw/panels/`. `ClipboardHistoryTests` and `GifSearchTests` (package) pin the history's order, pins and search, and the one-request-at-a-time searching; `ClipboardStoreTests` and `GifTests` (package, simulator) pin what's kept from a real pasteboard and how KLIPY's pages decode.
+`ClipboardHistoryTests`, `PasteOfferTests` and `GifSearchTests` (`scripts/coretest`) pin the history's order, pins and search, how a link is named, the offer of what was just copied, and the one-request-at-a-time searching; `ClipboardStoreTests`, `GifTests` and `GifPanelTests` (KeyboardUITests) what's kept from a real pasteboard, how KLIPY's pages decode and what a tapped GIF puts on the clipboard; `KeyboardControllerTests` the menu and panels taking the keys' place and giving it back, and the menu's Cut with Full Access (only the installed keyboard may read another app's copy). `ExtensionTests.testAnotherAppsCopyReachesTheKeyboardWithFullAccess` (`scripts/verify`) copies text in the test runner, allows Paste from Other Apps when the panel asks, and types the copy from the panel.

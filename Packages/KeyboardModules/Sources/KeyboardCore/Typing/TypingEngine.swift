@@ -27,7 +27,7 @@ public struct TypingEngine {
     public internal(set) var keyMap: KeyMap?
     /// The text before the word the suggestions were ranked for: a tap on one replaces only that word.
     var suggestionsBefore = ""
-    var revision = 0
+    var revision = SuggestionRevision()
     public var settings = KeyboardSettings() {
         didSet {
             guard settings != oldValue else { return }
@@ -36,6 +36,7 @@ public struct TypingEngine {
         }
     }
     public var corrector: Corrector?
+    var learner: Corrector? { traits.isPrivate ? nil : corrector }
     /// Where the device is set to be, for the currency key and the period's web endings; the platform sets it.
     public var region = Region()
     /// The bundle ID of the app the keyboard is typing in (`changeApp`); nil when it can't tell.
@@ -102,6 +103,11 @@ public struct TypingEngine {
 
     public mutating func update(_ traits: InputTraits) {
         guard traits != self.traits else { return }
+        if self.traits.isPrivate && !traits.isPrivate { leaveField() }
+        if traits.isPrivate {
+            log = nil
+            _ = takeDraft()
+        }
         let logged = begins(.traits(traits))
         defer { if logged { ends() } }
         if traits.kind != self.traits.kind { layer = Self.initialLayer(for: traits.kind) }
@@ -130,9 +136,13 @@ public struct TypingEngine {
         case .nextKeyboard, .globeSpacer, .dictate, .dismiss, .emoji:
             return
         case .undo:
-            return replay(history.undo(before: text.before).map { ($0.removed, $0.inserted.count) }, in: document)
+            guard panel == nil, canUndo else { return }
+            return replay(
+                history.undo(before: text.before, in: learner).map { ($0.removed, $0.inserted.count) }, in: document)
         case .redo:
-            return replay(history.redo(before: text.before).map { ($0.inserted, $0.removed.count) }, in: document)
+            guard panel == nil, canRedo else { return }
+            return replay(
+                history.redo(before: text.before, in: learner).map { ($0.inserted, $0.removed.count) }, in: document)
         case .character, .space, .return, .tab, .delete, .snippetPrefix:
             break
         }
@@ -149,7 +159,7 @@ public struct TypingEngine {
         lastSpace = nil
         self.revert = nil
         self.accent = nil
-        if wasSpace, action != .delete { corrector?.changeMemory { $0.recordAfterSpace(isSpace: action == .space) } }
+        if wasSpace, action != .delete { learner?.changeMemory { $0.recordAfterSpace(isSpace: action == .space) } }
 
         switch action {
         case .character(let key):
@@ -281,7 +291,7 @@ public struct TypingEngine {
 
     /// Writes back what an undo or redo gives, as its own step, which typing next doesn't join.
     private mutating func replay(_ edit: (string: String, replacing: Int)?, in document: some TextDocument) {
-        guard let edit, panel == nil else { return }
+        guard let edit else { return }
         forgetWord()
         replaying = true
         write(edit.string, replacing: edit.replacing, in: document)
@@ -367,7 +377,7 @@ public struct TypingEngine {
         case .submit:
             submit(in: document)
         case .emoji(let emoji, let base):
-            emojiHistory.use(emoji, base: base)
+            if !traits.isPrivate { emojiHistory.use(emoji, base: base) }
             tally.emoji += 1
             insertWhole(emoji, in: document)
         case .paste(let text):
@@ -467,19 +477,10 @@ public struct TypingEngine {
         return true
     }
 
-    /// Deleting by the word ends the word being typed, and one autocorrect is waiting to learn is unlearned, since words
-    /// you delete teach nothing.
     private mutating func forgetDeletedWord() {
         lastSpace = nil
         revert = nil
-        if typing.letters.isEmpty, let pending {
-            let head = Substring(text.before).dropLast(while: { !Words.isWordCharacter($0) })
-            if head.hasSuffix(pending.word) {
-                let context = Words.context(before: Words.current(in: String(head)), in: String(head))
-                corrector?.forget(pending.word, after: context.previous, earlier: context.earlier)
-            }
-            self.pending = nil
-        }
+        if typing.letters.isEmpty { pending = nil }
         typing = WordTaps()
     }
 
@@ -613,6 +614,7 @@ public struct TypingEngine {
         let logged = begins(.endSession)
         defer { if logged { ends() } }
         keepWord(in: text)
+        corrector?.forgetContext()
         typing = WordTaps()
         sessionEnded = true
     }
@@ -622,15 +624,12 @@ public struct TypingEngine {
     public mutating func changeApp(_ app: String?) {
         let logged = begins(.app(app))
         defer { if logged { ends() } }
+        if self.app != nil, self.app != app {
+            endSession()
+            leaveField()
+        }
         self.app = app
         guard corrector?.app != app else { return }
-        if corrector?.app != nil {
-            endSession()
-            text = TextState()
-            history.clear()
-            forgetWord()
-            sessionEnded = false
-        }
         corrector?.app = app
         suggestionsChanged()
     }
@@ -647,8 +646,11 @@ public struct TypingEngine {
         if report == .changed {
             deleteHeld = false
             deleteSlide = nil
+            if text.isEmpty, !sessionEnded {
+                keepWord(in: known)
+                corrector?.forgetContext()
+            }
             history.clear()
-            if text.isEmpty, !sessionEnded { keepWord(in: known) }
             sessionEnded = false
             forgetWord()
         }
@@ -685,7 +687,7 @@ public struct TypingEngine {
         if !text.selected.isEmpty {
             history.clear()
         } else if !replaying {
-            history.record(replacing: count, of: text.before, with: string)
+            history.record(replacing: count, of: text, with: string, in: learner)
         }
         sessionEnded = false
         crossing = nil
@@ -744,6 +746,25 @@ public struct TypingEngine {
         let logged = begins(.leaveField)
         defer { if logged { ends() } }
         finishDraft(sent: false)
+        corrector?.forgetContext()
+        text = TextState()
+        sessionEnded = false
+        history.clear()
+        forgetWord()
+        if fill != nil { closeFill() }
+        finished = nil
+        deleteHeld = false
+        deleteHeldInSearch = false
+        lineGoal = nil
+        crossing = nil
+        deleteSlide = nil
+        swiped = nil
+        takenBack = nil
+        rewritten = nil
+        suggestions = []
+        emojiSuggestions = []
+        suggestionsBefore = ""
+        suggestionsChanged()
     }
 
     /// The dictations still being followed, which the engine lets go of, for the next keyboard in the same field
@@ -755,6 +776,7 @@ public struct TypingEngine {
 
     /// Goes on following the dictations another keyboard was following in this field, from the next window the host shows.
     public mutating func resume(_ draft: DictationDraft) {
+        guard !traits.isPrivate else { return }
         finishDraft(sent: false)
         self.draft = draft
         self.draft?.lose()

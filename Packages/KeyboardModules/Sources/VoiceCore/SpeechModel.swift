@@ -1,47 +1,107 @@
-import FluidAudio
-import Foundation
+import KeyboardCore
 import KeyboardStore
 
-/// The speech model voice typing writes with, picked in Settings: one of NVIDIA's Parakeets, run on the Neural Engine by
-/// FluidAudio and downloaded from Hugging Face once, or Apple's SpeechTranscriber. The pick is kept in `SettingsStore`,
-/// so the keyboard writes with it too.
-public nonisolated enum SpeechModel: String, CaseIterable, Sendable {
-    case ultra, v3, apple
+public nonisolated struct SpeechModel: Identifiable, Sendable, Equatable {
+    public typealias Write = @Sendable ([Float]) async throws -> String
+    public typealias Progress = @Sendable (Double?) -> Void
+    public typealias Load = @Sendable (@escaping Progress) async throws -> Write
 
-    @MainActor public static var picked: SpeechModel {
-        get { SettingsStore.voiceModel.flatMap(SpeechModel.init) ?? .v3 }
-        set { SettingsStore.voiceModel = newValue.rawValue }
+    public enum App: Sendable {
+        case ready(Write)
+        case load(keepWarm: Bool, Load)
     }
 
-    public var title: String {
-        switch self {
-        case .ultra: "Parakeet Ultra"
-        case .v3: "Parakeet v3"
-        case .apple: "Apple"
+    public struct KeyboardModel: Sendable {
+        public typealias Load = @Sendable (@escaping @Sendable () -> Int) async throws -> Write
+
+        public let id: String
+        public let title: String
+        public let available: @Sendable () -> Bool
+        public let load: Load
+
+        public init(id: String, title: String, available: @escaping @Sendable () -> Bool, load: @escaping Load) {
+            self.id = id
+            self.title = title
+            self.available = available
+            self.load = load
         }
     }
 
-    public var detail: String {
-        switch self {
-        case .v3: "Fast and accurate. Downloads once, about 500 MB."
-        case .ultra:
-            "A little more accurate. Each time iikb opens, it takes minutes to get ready and runs warm. With the mic off, the keyboard uses v3 if it's downloaded."
-        case .apple: "Built into iOS."
+    public struct UnavailableInKeyboard: Error {
+        public init() {}
+    }
+
+    public enum Keyboard: Sendable {
+        case app
+        case onDevice(
+            available: @Sendable () -> Bool = { true }, write: @Sendable ([Float], [String]) async throws -> String)
+        case managed(KeyboardModel)
+
+        public var writer: KeyboardDictation.Writer {
+            switch self {
+            case .app: .app
+            case .onDevice: .ready
+            case .managed: .managed
+            }
+        }
+
+        public var available: Bool {
+            switch self {
+            case .app: false
+            case .onDevice(let check, _): check()
+            case .managed(let model): model.available()
+            }
         }
     }
 
-    /// Loads in a moment once this install has compiled it, so iikb lets go of it between dictations, and the keyboard
-    /// can load it to write a dictation down itself; Ultra's encoder never caches, so iikb keeps it.
-    public var reloadsQuickly: Bool { self == .v3 }
+    public enum Request: Sendable {
+        case dictation(startedWith: String)
+        case saved
+        case replaceApple
+    }
 
-    /// Where this Parakeet's files are, in the App Group (`AsrModelVersion.folder`); nil for Apple's.
-    public var folder: URL? { version?.folder }
+    public let id: String
+    public let title: String
+    public let detail: String
+    public let app: App
+    public let keyboard: Keyboard
 
-    public var version: AsrModelVersion? {
-        switch self {
-        case .ultra: .ultra
-        case .v3: .v3
-        case .apple: nil
+    private let acceptsSavedRecordings: Bool
+
+    public init(
+        id: String, title: String, detail: String, app: App, keyboard: Keyboard = .app,
+        acceptsSavedRecordings: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.app = app
+        self.keyboard = keyboard
+        self.acceptsSavedRecordings = acceptsSavedRecordings
+    }
+
+    public func accepts(_ request: Request) -> Bool {
+        switch request {
+        case .dictation(let startedWith): id == startedWith || acceptsSavedRecordings
+        case .saved: acceptsSavedRecordings
+        case .replaceApple: version != nil
         }
     }
+
+    public func provider(for request: Request) -> Self? {
+        if accepts(request) { return self }
+        if case .saved = request { return .apple }
+        return nil
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+    public static let all: [Self] = [.v3, .ultra, .apple]
+
+    public static func selected(_ id: String?, from models: [Self] = all) -> Self? {
+        guard let id, !id.isEmpty else { return .v3 }
+        return models.first { $0.id == id }
+    }
+
+    @MainActor public static var picked: Self? { selected(SettingsStore.voiceModel) }
 }

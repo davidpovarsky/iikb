@@ -60,8 +60,8 @@ public final class KeyboardPreviewView: UIView {
         bar.toolbar = keys.metrics.toolbar
         bar.keys = keys.grid.barRow.map { (minX: $0.frame.x, maxX: $0.frame.x + $0.frame.width) }
         bar.update(more: keys.context.showsMoreButton)
-        bar.micInBar = settings.dictationButton && !keys.context.showsMicKey
-        bar.update(tools: settings.showsActions ? settings.actions : [], theme: theme)
+        bar.micInBar = settings.showsDictationButton && !keys.context.showsMicKey
+        bar.update(tools: keys.barTools(settings), theme: theme)
         bar.update(split: keys.context.allowsSplit ? keys.context.isSplit : nil)
         bar.update(mic: .off, recorded: 0, saved: [], waitingFor: nil, notice: nil, theme: theme)
         bar.update(

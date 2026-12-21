@@ -1,12 +1,15 @@
 # web
 
-iikb's page, and a WebAssembly demo of KeyboardCore that nothing deploys.
+| Surface | Edit | Verify from the repo root |
+| --- | --- | --- |
+| iikb.vercel.app | Next.js under `site/` | `bun run site` locally, `bun run check` for TypeScript, `scripts/site` to export into `web/dist/` |
+| WebAssembly demo | `Sources/KeyboardWeb` forwards to Swift’s `TypingEngine`. Page code lives in `demo/`. | `scripts/web` compiles to `web/.build/demo/` with the Swift Wasm SDK and wasm-opt. No deployed page loads it. |
 
-- `site/` is iikb.vercel.app: Next.js exported as static files (`output: "export"`), every control a shadcn/ui component (`components/ui`, Base UI underneath, added with `bunx shadcn@latest add`), in Tailwind with the tokens in `app/globals.css`. It is a bun workspace of the repo, so `bun install` at the root installs it and `bun run check` lints and typechecks it.
-  - `components/site/fold.tsx` is the hero: an iPhone Duo as a 3D rig that the page folds open and turns as it scrolls, its screens drawn live by `lib/keyboard.js` in the app's current look. That keyboard is a scripted stand-in, not KeyboardCore: it types set lines (`LINES`) and suggests from a word list of its own. The open screen spans both halves; the lid's half is a copy of the base's, kept in step while it folds. Each pose wears a theme (`POSES`), sent on `bus.ts`'s `duoTheme` while the hero is in view, as the Themes section sends its pick on `theme`, so the header's key wears the keyboard on screen. Buttons are keys through `button.tsx`'s `key` and `send` variants, drawn by `.keycap` in `device.css` from the theme around them.
-  - `lib/themes.js` holds the five themes as `KeyboardCore/Keys/Themes.swift` paints them (keep the two in step); `components/site/keys.tsx` turns them into CSS and draws a keyboard without JavaScript, which the Themes section cycles through. `lib/wordmark.js` draws the footer's iikb in keycaps.
-  - Numbers come from `copy/facts.json` and the changelog from git through `changes.ts`, both read at build time (`lib/data.ts`). Screenshots are in `site/public/shots/` (its README says how they are made).
-  - Edges are solid 1px `border` in the `--border` token, never a translucent ring or a shadow standing in for one.
-- `scripts/site` builds it into `web/dist`, which is deployed to Vercel as `iikb` (`vercel deploy --prod` from `web/dist`). Nothing deploys it on a push, so the live page, its changelog and numbers included, is main as of the last deploy by hand. `bun run site` runs it locally.
-- `Sources/KeyboardWeb` exports a `Keyboard` class to JavaScript (JavaScriptKit BridgeJS) that forwards to `TypingEngine` the way `FullKeyboardViewController` does, against a page's text field. `demo/` is that WebAssembly demo's page code, built by `scripts/web` into `web/.build/demo`, apart from the site's `web/dist`. No page has loaded it since Nov 4, so the build only shows KeyboardCore still compiles to WebAssembly.
-- `redirect/` is the old `hex-keyboard` project, sending its address to iikb.vercel.app.
+## Site
+
+- The folding phone in `site/components/site/fold.tsx` mounts `site/lib/keyboard.js`. That file owns both interactive typing and scripted playback. Changes to KeyboardCore don’t reach the hero.
+- Keep `site/lib/themes.js` in sync with `KeyboardCore/Keys/Themes.swift`. The header follows the visible phone or the theme picker through `site/lib/bus.ts`.
+- Use shadcn/ui controls and tokens from `site/app/globals.css`. Edges use a solid 1px border with the border token.
+- `site/lib/data.ts` reads facts and the Git changelog at build time. See [the screenshot guide](site/public/shots/README.md) for images.
+
+Production deployment is manual from `web/dist/` to the Vercel project `iikb`. A push alone leaves the live site unchanged. `redirect/` serves the old address.

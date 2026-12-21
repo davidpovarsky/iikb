@@ -8,20 +8,21 @@ struct LineState: Encodable {
     var caret: Int
 }
 
+extension TypingEngine {
+    mutating func enterField(_ document: some TextDocument) {
+        leaveField()
+        documentChanged(document)
+    }
+}
+
 @_cdecl("Java_com_shahidy_iikb_keyboard_Native_lineOpen")
 public func lineOpen(env: Env, _: jclass, handle: jlong, text: jbyteArray?) {
-    let keyboard = keyboard(handle)
-    let line = LineDocument(env.string(text) ?? "")
-    keyboard.line = line
-    keyboard.engine.documentChanged(line)
+    with(env, handle) { $0.line = LineDocument(env.string(text) ?? "") }
 }
 
 @_cdecl("Java_com_shahidy_iikb_keyboard_Native_lineClose")
 public func lineClose(env: Env, _: jclass, handle: jlong) {
-    let keyboard = keyboard(handle)
-    keyboard.document.env = env
-    keyboard.line = nil
-    keyboard.engine.documentChanged(keyboard.document)
+    with(env, handle) { $0.line = nil }
 }
 
 /// The line's text and caret, as JSON, or nothing when no chat is open.
@@ -41,14 +42,4 @@ public func lineTake(env: Env, _: jclass, handle: jlong) -> jbyteArray? {
     let text = line.take()
     keyboard.engine.documentChanged(line)
     return env.array(text)
-}
-
-/// Puts text back in the line, like a message that couldn't be sent.
-@_cdecl("Java_com_shahidy_iikb_keyboard_Native_lineRestore")
-public func lineRestore(env: Env, _: jclass, handle: jlong, text: jbyteArray?) {
-    let keyboard = keyboard(handle)
-    guard let line = keyboard.line else { return }
-    line.clear()
-    line.insert(env.string(text) ?? "")
-    keyboard.engine.documentChanged(line)
 }

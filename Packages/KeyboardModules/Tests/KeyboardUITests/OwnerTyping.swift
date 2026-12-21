@@ -52,15 +52,19 @@ extension Evaluation {
         corrector.grid = grid
         corrector.changeMemory { $0 = memory }
         session.engine.corrector = corrector
-        var sentences = 0
+        var final = FinishedText()
+        var letters = FinishedText()
         for line in try String(contentsOf: url.appending(path: "text.txt"), encoding: .utf8).split(separator: "\n") {
             let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
             corrector.app = parts[0].isEmpty ? nil : String(parts[0])
             session.startPhrase()
-            for word in parts[1].split(separator: " ").map(String.init) {
+            let meant = parts[1].split(separator: " ").map(String.init)
+            for word in meant {
                 session.type(word, taps: word.filter { grid.key(holding: String($0)) != nil }.map(tap), space: nil)
             }
-            sentences += 1
+            final.add(session.document.text, meant: meant)
+            let plain = Self.plain(session.document.text[...]).filter { $0 != "'" }
+            letters.add(plain, meant: meant.map { word in word.filter { $0 != "'" } })
         }
         let score = session.score
         let changed = score.brokenWords.map {
@@ -73,8 +77,10 @@ extension Evaluation {
         }.count
         let share = { (count: Int) in String(format: "%.1f%%", 100.0 * Double(count) / Double(max(score.words, 1))) }
         print(
-            "EVAL owner split=\(split) sentences=\(sentences) words=\(score.words) raw=\(share(score.raw)) autocorrect=\(share(score.corrected)) top3=\(share(score.topThree)) fixed=\(score.fixed) broken=\(score.broken): apostrophe=\(apostrophe) known=\(known) new=\(score.broken - apostrophe - known)"
+            "EVAL owner split=\(split) sentences=\(final.sentences) words=\(score.words) raw=\(share(score.raw)) autocorrect=\(share(score.corrected)) top3=\(share(score.topThree)) fixed=\(score.fixed) broken=\(score.broken): apostrophe=\(apostrophe) known=\(known) new=\(score.broken - apostrophe - known)"
         )
+        print("EVAL owner split=\(split) \(final)")
+        print("EVAL owner split=\(split) ignoringApostrophes \(letters)")
         if split == "dev" {
             try score.brokenWords.joined(separator: "\n").write(
                 to: url.appending(path: "misses.txt"), atomically: true, encoding: .utf8)

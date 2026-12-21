@@ -43,6 +43,20 @@ struct ExtensionModelTests {
         #expect(doc.text == "copied clip")
     }
 
+    @Test func onlyLeavingAKnownDestinationInvalidatesDictation() {
+        var voice = VoiceInput()
+        voice.appUpdated(micIsOn: true, status: .init(listening: true), recorded: 1)
+        let attached = voice.move(to: "host")
+        let unchanged = voice.move(to: "host")
+        let opening = voice.move(to: nil)
+        let firstChat = voice.move(to: "host/one")
+        let nextChat = voice.move(to: "host/two")
+        let disabled = voice.move(to: "host")
+        let returned = voice.move(to: "host")
+        #expect(!attached && !unchanged && !firstChat && !returned)
+        #expect(opening && nextChat && disabled)
+    }
+
     @Test func voiceInputTapAndArmDecisions() {
         var voice = VoiceInput()
 

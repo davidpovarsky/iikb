@@ -8,6 +8,6 @@ A keyword typed at a word's start in any app ("!addr") becomes its snippet, Imme
 
 Type a keyword, or tap the Snippet key, in any field; More, then the Snippets shelf's name; or add Snippets and Quicklinks to Custom Keys › Actions.
 
-## Driving it with XCUITest
+## Tests
 
-`SnippetTypingTests` (UI, `SUITE=SnippetTypingTests scripts/paneltest`, shots in `shots/raw/panels/`) seeds two snippets and a quicklink (`-iikbSnippets`), types `!addr` from the Snippet key, fills a greeting's argument in the form, and taps and holds a snippet in the panel opened from the menu. `SnippetPagesTests` drives the app's pages. `SnippetTests` and `CustomKeysTests` (package, `scripts/coretest`) pin expansion, the fill, Create Snippet and the key's place in the bottom row.
+`SnippetTests` and `CustomKeysTests` (`scripts/coretest`) pin the Snippet key, the bar's keywords, expansion, the form's fill with its defaults, a pick from the panel, Create Snippet and the key's place in the bottom row. `SnippetPagesTests` (`scripts/verify`) drives the app's pages; `-iikbSnippets` seeds snippets at launch.

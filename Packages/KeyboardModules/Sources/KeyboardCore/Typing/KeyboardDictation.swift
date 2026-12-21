@@ -41,7 +41,7 @@ public struct KeyboardDictation: Sendable {
     public struct Writing: Equatable, Sendable {
         public let take: Take
         public let keyboard: Keyboard
-        public let field: String?
+        public fileprivate(set) var field: String?
         public let seconds: Double
         public fileprivate(set) var held: Bool
         public fileprivate(set) var outcome: Outcome?
@@ -51,16 +51,14 @@ public struct KeyboardDictation: Sendable {
 
     public enum Notice: Equatable, Sendable { case micDidntStart, notWritten, noSound, noWords, longest }
 
-    public enum Parakeet: Equatable, Sendable {
+    public enum LoadState: Equatable, Sendable {
         case unloaded
         case loading(Int)
         case loaded(Int)
         case setAside
     }
 
-    public enum Model: Equatable, Sendable { case parakeet, apple }
-
-    public enum Writer: Equatable, Sendable { case parakeet, apple, app }
+    public enum Writer: Equatable, Sendable { case managed, ready, app }
 
     public enum Effect: Equatable, Sendable {
         case attach(Keyboard)
@@ -77,8 +75,8 @@ public struct KeyboardDictation: Sendable {
         case notice(Notice, Keyboard)
         case openApp(Keyboard)
         case letGoOfCapture
-        case loadParakeet(Int)
-        case letGoOfParakeet
+        case loadModel(Int)
+        case letGoOfModel
         case resumeOthers
         case changed(Keyboard)
     }
@@ -128,7 +126,7 @@ public struct KeyboardDictation: Sendable {
     public private(set) var place: Keyboard?
     public private(set) var hasCapture = false
     public private(set) var othersPaused = false
-    public private(set) var parakeet = Parakeet.unloaded
+    public private(set) var loadState = LoadState.unloaded
     public private(set) var warned = false
     private var takes = 0
     private var loadCount = 0
@@ -223,6 +221,21 @@ public struct KeyboardDictation: Sendable {
         guard let recording, recording.keyboard == keyboard, recording.kept else { return [] }
         self.recording?.canceled = true
         return end(recording.take)
+    }
+
+    public mutating func disable() -> [Effect] {
+        shown = nil
+        var effects: [Effect] = []
+        if let recording {
+            effects += recording.kept ? cancel(recording.keyboard) : disarm(recording.keyboard)
+        }
+        for index in writing.indices {
+            writing[index].field = nil
+            writing[index].held = true
+        }
+        if let place { effects += hidden(place) }
+        effects += memoryWarning()
+        return effects
     }
 
     public mutating func hidden(_ keyboard: Keyboard) -> [Effect] {
@@ -377,25 +390,25 @@ public struct KeyboardDictation: Sendable {
     public mutating func memoryWarning() -> [Effect] {
         warned = true
         var effects = letGoOfCapture()
-        switch parakeet {
+        switch loadState {
         case .loading, .loaded:
-            parakeet = .unloaded
-            effects.append(.letGoOfParakeet)
+            loadState = .unloaded
+            effects.append(.letGoOfModel)
         case .unloaded, .setAside:
             break
         }
         return effects
     }
 
-    public func writer(picked: Model, seconds: Double, room: Room) -> Writer {
+    public func writer(picked: Writer, seconds: Double, room: Room) -> Writer {
         switch picked {
-        case .apple: .apple
-        case .parakeet: parakeetWrites(seconds, room: room) ? .parakeet : .app
+        case .ready, .app: picked
+        case .managed: modelWrites(seconds, room: room) ? .managed : .app
         }
     }
 
-    private func parakeetWrites(_ seconds: Double, room: Room) -> Bool {
-        switch parakeet {
+    private func modelWrites(_ seconds: Double, room: Room) -> Bool {
+        switch loadState {
         case .loaded: room.writes(seconds)
         case .loading: room.fitsKeyboard
         case .unloaded: !warned && room.loads && room.writes(seconds)
@@ -403,32 +416,35 @@ public struct KeyboardDictation: Sendable {
         }
     }
 
-    public mutating func preload(picked: Model, downloaded: Bool, dictatedBefore: Bool, room: Room) -> [Effect] {
-        guard picked == .parakeet, downloaded, dictatedBefore, !warned, recording == nil, room.fitsKeyboard,
+    public mutating func preload(picked: Writer, downloaded: Bool, dictatedBefore: Bool, room: Room) -> [Effect] {
+        guard picked == .managed, downloaded, dictatedBefore, !warned, recording == nil, room.fitsKeyboard,
             room.fits(Room.toLoad + Room.toRestart)
         else { return [] }
-        return loadParakeet()
+        return loadModel()
     }
 
-    public mutating func loadParakeet() -> [Effect] {
-        guard parakeet == .unloaded else { return [] }
+    public mutating func modelChanged() -> [Effect] {
+        guard loadState != .unloaded else { return [] }
+        loadState = .unloaded
+        return [.letGoOfModel]
+    }
+
+    public mutating func loadModel() -> [Effect] {
+        guard loadState == .unloaded else { return [] }
         loadCount += 1
-        parakeet = .loading(loadCount)
-        return [.loadParakeet(loadCount)]
+        loadState = .loading(loadCount)
+        return [.loadModel(loadCount)]
     }
 
     public mutating func finishedLoading(_ load: Int) -> Bool {
-        guard parakeet == .loading(load) else { return false }
-        parakeet = .loaded(load)
+        guard loadState == .loading(load) else { return false }
+        loadState = .loaded(load)
         return true
     }
 
-    public mutating func failedLoading(_ load: Int, onCPU: Bool) {
-        if onCPU {
-            parakeet = .setAside
-        } else if parakeet == .loading(load) {
-            parakeet = .unloaded
-        }
+    public mutating func failedLoading(_ load: Int, setAside: Bool) {
+        guard loadState == .loading(load) else { return }
+        loadState = setAside ? .setAside : .unloaded
     }
 
     public static func held(_ fields: [(field: String, at: Double)], in field: String?, at now: Double)

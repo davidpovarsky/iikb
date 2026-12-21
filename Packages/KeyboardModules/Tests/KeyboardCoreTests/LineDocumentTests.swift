@@ -3,6 +3,23 @@ import Testing
 @testable import KeyboardCore
 
 struct LineDocumentTests {
+    @Test func leavingAPanelForAFieldWithTheSameEndingDropsItsTextAndUndoHistory() {
+        var engine = TypingEngine()
+        let line = LineDocument()
+        engine.documentChanged(line)
+        engine.write(.text("For your eyes only"), in: line)
+        #expect(engine.canUndo)
+
+        engine.leaveField()
+        let host = LineDocument("only")
+        engine.documentChanged(host)
+        #expect(engine.text.before == "only")
+        #expect(engine.text.owned == 0)
+        #expect(!engine.canUndo)
+        engine.perform(.undo, in: host)
+        #expect(host.text == "only")
+    }
+
     @Test func returnStartsANewLineAndTakeEmptiesIt() {
         var engine = TypingEngine()
         let line = LineDocument()

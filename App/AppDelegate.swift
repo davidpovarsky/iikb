@@ -12,9 +12,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         guard !VoiceProbe.asked, !RankingProbe.asked, !JudgeProbe.asked else { return true }
+        #if STAGE
+            if Stage.requested != nil { return true }
+        #endif
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         Dictation.photosAllowed = photos == .authorized || photos == .limited
-        if Transcriber.hasNeuralEngine { VoiceModel.shared.prepare() }
+        if SettingsStore.voiceEnabled, Transcriber.hasNeuralEngine { VoiceModel.shared.prepare() }
         LanguageDownloads.shared.reload()
         CleanModel.shared.prepare()
         Task {
@@ -133,6 +136,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
+        #if STAGE
+            if let (_, stage) = Stage.requested {
+                stage.prepare()
+                window.overrideUserInterfaceStyle = LaunchOptions.appearance ?? .unspecified
+                window.rootViewController = StageViewController(stage)
+                window.makeKeyAndVisible()
+                self.window = window
+                return
+            }
+        #endif
         LaunchOptions.resetSettingsIfAsked()
         LaunchOptions.applySettings()
         LaunchOptions.applyLook()
@@ -207,6 +220,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return Router.shared.show(.settings, settings: .appearance)
         }
         if contexts.contains(where: { $0.url == AppLink.mic }) {
+            guard SettingsStore.voiceEnabled else { return Router.shared.show(.settings, settings: .extensions) }
             Router.shared.show(.home)
             Task { try? await Listener.shared.turnMicOn() }
             return
@@ -216,6 +230,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         guard let request = contexts.lazy.compactMap({ Dictation.Request($0.url) }).first else { return }
+        guard SettingsStore.voiceEnabled else { return Router.shared.show(.settings, settings: .extensions) }
         let fromSelf = request.host == Bundle.main.bundleIdentifier
         Task { await listen(thenOpen: fromSelf ? nil : request.host) }
     }
@@ -260,7 +275,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let alert = UIAlertController(
             title: "Add “\(added.name)”?",
             message:
-                "With Allow Full Access on, its chats open from the keyboard’s menu, and what you write and the photos you attach in them go to \(added.url.host() ?? "it").",
+                "With Chats and Full Access on, you can open these chats from the keyboard menu. Messages and photos you send there go to \(added.url.host() ?? "this service").",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))

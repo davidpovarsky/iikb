@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+. ../scripts/cpu-share
+export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-25-openjdk} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+./gradlew :app:testDebugUnitTest --console=plain
+include=$JAVA_HOME/include
+exec swift test -Xcc "-I$include" -Xcc "-I$include/linux" -Xcc -DJNINativeInterface_=JNINativeInterface "$@"

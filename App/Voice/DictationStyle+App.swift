@@ -21,8 +21,8 @@ extension VoiceModel {
 
     /// A finished recording written down by the picked model, once it's ready: a dictation, Transcribe Again, and a
     /// recording an ended app left all go through here, in the style picked for `app`, the one it was said for.
-    func write(_ recording: [Float], for app: String?) async throws -> Written {
-        let (heard, model) = try await write(recording)
+    func write(_ recording: [Float], for app: String?, request: SpeechModel.Request = .saved) async throws -> Written {
+        let (heard, model) = try await write(recording, request: request)
         let (edited, cost) = await CleanModel.shared.edit(heard)
         let writing = SettingsStore.load().dictation(in: app)
         let vocabulary = VoiceVocabulary.shared.vocabulary

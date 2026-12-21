@@ -1,7 +1,7 @@
 import Foundation
 import KeyboardCore
 
-public enum SessionLogs {
+public nonisolated enum SessionLogs {
     public static let mostBytes = 64 << 20
 
     public struct Saved: Identifiable, Sendable {
@@ -11,7 +11,7 @@ public enum SessionLogs {
         public var id: URL { url }
     }
 
-    nonisolated static var folder: URL? {
+    static var folder: URL? {
         AppGroup.library?.appending(path: "SessionLogs")
     }
 

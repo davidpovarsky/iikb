@@ -6,8 +6,6 @@ import UIKit
 /// Voice typing as a contribution-based `KeyboardExtension`: contributes the mic `InputControl` and the `Transcripts`
 /// panel, driving app dictation and in-keyboard `LocalDictation` through `KeyboardCore.VoiceInput` and `KeyboardSurface`.
 @MainActor final class VoiceExtension: KeyboardExtension, InputControl {
-    static let id = ExtensionID.voice
-
     var input: InputControl? { self }
     var panels: [Panel: PanelContent] { [.transcripts: transcriptsPanel] }
     var onLevel: (Float, Double) -> Void = { _, _ in }
@@ -18,6 +16,7 @@ import UIKit
     private var appearance = UInt64.random(in: 1 ... .max)
     private var observers: [Int32] = []
     private var superseded = false
+    private var away = false
 
     private lazy var transcriptsPanel: TranscriptsPanel = {
         let panel = TranscriptsPanel()
@@ -45,8 +44,9 @@ import UIKit
         }
         local.onWritten = { [weak self] text, plain, id in
             guard let self else { return }
-            if self.superseded {
+            guard !self.superseded else {
                 KeyboardHealth.note("a dictation finished after another keyboard appeared")
+                return
             }
             self.surface?.write(.dictated(text, plain: plain, id: id.uuidString))
             self.surface?.changed()
@@ -79,6 +79,7 @@ import UIKit
     func keyboard(_ moment: KeyboardMoment) {
         switch moment {
         case .appeared:
+            away = false
             superseded = false
             appearance = .random(in: 1 ... .max)
             guard surface?.fullAccess == true else { return }
@@ -96,7 +97,7 @@ import UIKit
         case .drewFirstFrame:
             if surface?.fullAccess == true, !Dictation.micIsOn { local.prepare() }
         case .fieldChanged(let field, let outcomes, let resume):
-            local.appeared(in: field)
+            destinationChanged()
             if let kept = Dictation.takeDraft() {
                 if let field, kept.field == field {
                     resume(kept.draft)
@@ -108,40 +109,62 @@ import UIKit
         case .fieldSent(let outcomes):
             Dictation.leave(outcomes)
         case .hostLeft:
+            away = true
             local.keyboardWillHide()
-        case .hostCameBack(let field):
-            local.appeared(in: field)
+        case .hostCameBack:
+            away = false
+            destinationChanged()
             if surface?.fullAccess == true, !Dictation.micIsOn { local.prepare() }
+        case .disabled:
+            stopObserving()
+            local.disable()
         case .settingsChanged:
-            if surface?.settings.extensions.contains(.voice) == false {
-                local.keyboardWillHide()
-                stopObserving()
-            }
+            local.modelChanged()
+        case .menuClosed:
+            break
         case .memoryWarning:
             local.memoryWarning()
         case .superseded:
             superseded = true
+            local.keyboardWillHide()
             syncLocal()
             if voice.hasActiveDictation {
                 KeyboardHealth.note("another keyboard appeared while a dictation was still active")
             }
             stopObserving()
         case .gone(let field, let draft, let outcomes):
+            away = false
             Dictation.leave(outcomes)
+            _ = voice.move(to: nil)
             local.keyboardWillHide()
             stopObserving()
             Dictation.keep(draft, in: field)
         }
     }
 
+    func destinationChanged() {
+        let next = surface?.destinationID
+        if voice.move(to: next), !observers.isEmpty {
+            appearance = .random(in: 1 ... .max)
+            if voice.app.listening { Dictation.send(.cancel) }
+            local.keyboardWillHide()
+        }
+        if !away {
+            local.appeared(in: next)
+            changed()
+        }
+    }
+
+    private var waitingForDocument: Bool { surface?.fieldID != nil && surface?.destinationID == nil }
+
     func tap() {
-        guard let surface else { return }
+        guard let surface, !waitingForDocument else { return }
         syncLocal()
         perform(voice.tap(fullAccess: surface.fullAccess, micIsOn: Dictation.micIsOn))
     }
 
     func arm() {
-        guard let surface else { return }
+        guard let surface, !waitingForDocument else { return }
         syncLocal()
         perform(voice.arm(fullAccess: surface.fullAccess, micIsOn: Dictation.micIsOn))
     }
@@ -206,6 +229,7 @@ import UIKit
     }
 
     private func changed() {
+        guard !superseded, !away, !waitingForDocument, !observers.isEmpty else { return }
         let appStatus = Dictation.status
         voice.appUpdated(
             micIsOn: Dictation.micIsOn,

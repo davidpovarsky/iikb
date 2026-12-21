@@ -2,6 +2,7 @@ import KeyboardCore
 import KeyboardStore
 import KeyboardUI
 import SwiftUI
+import VoiceModels
 
 /// iikb drawn as these settings make it on the screen the app is on, at the width it's offered.
 struct KeyboardPreview: UIViewRepresentable {
@@ -134,8 +135,14 @@ struct TryPreview: View {
     }
 
     func update(_ change: (inout KeyboardSettings) -> Void) {
+        let voiceWasOn = settings.extensions.contains(.voice)
         change(&settings)
+        if voiceWasOn && !settings.extensions.contains(.voice) {
+            Listener.shared.disableVoice()
+            for (file, _) in Dictation.notes { _ = Dictation.take(file) }
+        }
         SettingsStore.save(settings)
+        if !voiceWasOn && settings.extensions.contains(.voice) { VoiceModel.shared.prepare() }
     }
 
     func binding<Value>(_ path: WritableKeyPath<KeyboardSettings, Value>) -> Binding<Value> {

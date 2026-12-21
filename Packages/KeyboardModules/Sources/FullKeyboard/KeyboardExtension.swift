@@ -1,11 +1,22 @@
 import KeyboardCore
+import KeyboardStore
 import KeyboardUI
 import UIKit
 
 /// What the keyboard knows of the host app it is typing into.
 struct HostApp: Equatable, Sendable {
     let bundleID: String?
+    let process: Int32
     let canReturn: Bool
+}
+
+@MainActor protocol DocumentPanel: PanelContent {
+    var documentID: String? { get }
+    var minimumFieldHeight: CGFloat { get }
+    var fieldFirst: Bool { get }
+    var onOpen: () -> Void { get }
+    func close(keeping: Bool, bar: SuggestionBar, theme: KeyboardTheme)
+    func updateBar(_ bar: SuggestionBar, origin: CGFloat, keysUp: Bool, theme: KeyboardTheme)
 }
 
 /// An input control contributed by an extension (such as voice): the keyboard owns the bar's mic and the Record Key,
@@ -17,6 +28,7 @@ struct HostApp: Equatable, Sendable {
     func arm()
     func disarm()
     func cancel()
+    func destinationChanged()
 }
 
 /// Lifecycle moments the keyboard broadcasts to its extensions.
@@ -33,6 +45,8 @@ enum KeyboardMoment {
     case hostLeft
     case hostCameBack(field: String?)
     case settingsChanged
+    case menuClosed
+    case disabled
     /// iOS is short of memory; comes once per warning however many keyboards are alive.
     case memoryWarning
     /// Another keyboard appeared, so this one stops listening to cross-process signals.
@@ -47,6 +61,15 @@ enum KeyboardMoment {
     var fullAccess: Bool { get }
     var settings: KeyboardSettings { get }
     var host: HostApp { get }
+    var fieldID: String? { get }
+    var destinationID: String? { get }
+    var theme: KeyboardTheme { get }
+    var keysUp: Bool { get }
+    func updateHost()
+    func feedback(_ haptic: KeyHaptics.Kind)
+    func setKeys(up: Bool, replacement: UIView?)
+    func finishWord()
+    func documentChanged(switched: Bool)
     /// Writes text or dictation into the active document (the host field or an open panel's document), without drawing.
     func write(_ write: Write)
     /// Sets or clears a notice in the bar, drawn at the next `changed()`.
@@ -60,16 +83,48 @@ enum KeyboardMoment {
     func detach(_ child: UIView)
 }
 
-/// A contribution-based keyboard feature built on `KeyboardSurface`.
+@MainActor
+struct ExtensionRegistration {
+    static let all = [
+        Self(id: .chats, access: .network { !ChatAccountStore.load().isEmpty }, make: ChatsExtension.init),
+        Self(id: .voice, access: .onDevice, make: VoiceExtension.init),
+        Self(id: .snippets, access: .onDevice, make: SnippetsExtension.init),
+    ]
+
+    enum Access {
+        case onDevice
+        case network(authorized: @MainActor () -> Bool)
+    }
+
+    let id: ExtensionID
+    let access: Access
+    let make: @MainActor (FullKeyboardViewController) -> KeyboardExtension
+
+    func enabled(on surface: KeyboardSurface) -> Bool {
+        guard surface.settings.extensions.contains(id) else { return false }
+        switch access {
+        case .onDevice: return true
+        case .network(let authorized): return surface.fullAccess && authorized()
+        }
+    }
+}
+
 @MainActor protocol KeyboardExtension: AnyObject {
-    static var id: ExtensionID { get }
     var input: InputControl? { get }
     var panels: [Panel: PanelContent] { get }
+    func shelf(for panel: Panel, width: CGFloat) -> PanelResults?
     func keyboard(_ moment: KeyboardMoment)
+    #if STAGE
+        var stageReady: Bool { get }
+    #endif
 }
 
 extension KeyboardExtension {
     var input: InputControl? { nil }
     var panels: [Panel: PanelContent] { [:] }
+    func shelf(for panel: Panel, width: CGFloat) -> PanelResults? { panels[panel] }
     func keyboard(_ moment: KeyboardMoment) {}
+    #if STAGE
+        var stageReady: Bool { true }
+    #endif
 }

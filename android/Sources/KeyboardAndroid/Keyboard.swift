@@ -7,7 +7,9 @@ final class Keyboard {
     var engine = TypingEngine()
     let document: HostDocument
     /// A chat's message line while one is open, which the keys type into in place of the app's field.
-    var line: LineDocument?
+    var line: LineDocument? {
+        didSet { engine.enterField(typing) }
+    }
     /// What the keys type into: the open chat's line, or the app's field.
     var typing: any TextDocument { line ?? document }
     /// What the sources you added are sent, and their hints.

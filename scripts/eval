@@ -16,11 +16,15 @@
 # lines. A full run must match eval.expected, its baseline lines only on a
 # Mac; a change that moves the numbers updates that file in the same commit.
 set -euo pipefail
+. "$(dirname "$0")/cpu-share"
 root=$(cd "$(dirname "$0")/.." && pwd)
 src=$root/Packages/KeyboardModules
-out=$root/build/eval.txt
+report=$root/build/eval
+if [ "${1:-}" = owner ]; then report=$root/build/owner; fi
+out=$report.txt
 mkdir -p "$root/build"
-export REAL_DATA=${REAL_DATA:-$root/build/real} TEST_RUNNER_REAL_DATA=${REAL_DATA:-$root/build/real}
+export REAL_DATA=${REAL_DATA:-$root/build/real}
+export TEST_RUNNER_REAL_DATA=$REAL_DATA
 mirror=${IIKB_BACKUP:-$HOME/.local/share/iikb/backup}/mirror
 if [ -f "$mirror/personal/en.network" ] && [ -f "$mirror/keyboard/support/typing-memory.json" ]; then
   export PHONE_NETWORK=$mirror/personal/en.network PHONE_MEMORY=$mirror/keyboard/support/typing-memory.json
@@ -31,7 +35,7 @@ if [ "${1:-}" = owner ]; then
   export OWNER_DATA=$HOME/.local/share/iikb/owner
   [ -f "$OWNER_DATA/test/text.txt" ] || python3 -I "$root/scripts/owner.py" "$OWNER_DATA"
 fi
-case "${1:-real}" in real* | people) [ "$REAL_DATA/taps.txt" -nt "$root/scripts/realtyping.py" ] || python3 -I "$root/scripts/realtyping.py" "$REAL_DATA" ;; esac
+case "${1:-real}" in real* | people | context | sentences | suites) [ "$REAL_DATA/taps.txt" -nt "$root/scripts/realtyping.py" ] || python3 -I "$root/scripts/realtyping.py" "$REAL_DATA" ;; esac
 if [ "${1:-}" = languages ] || [ "${1:-}" = swipe ]; then
   export LANGUAGES=$root/build/languages
   python3 - "$root/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json" "$LANGUAGES" <<'PY'
@@ -68,53 +72,95 @@ let package = Package(name: "Eval", targets: [
 ])
 SWIFT
   cd "$pkg"
+  : > "$out"
+  if ! swift build -c release -Xswiftc -enable-testing --build-tests > "$report-build.log" 2>&1; then
+    cat "$report-build.log" >&2
+    exit 1
+  fi
+  runner=.build/release/KeyboardUITests-test-runner
+  slots=$(nproc)
+  if [ "$slots" -gt 4 ]; then slots=4; fi
+  locks=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/iikb-eval-$UID
+  (umask 077; mkdir -p "$locks")
+  pids=()
+  logs=()
+  run() {
+    local log=$root/build/$1.txt
+    local slot=$((${#pids[@]} % slots))
+    flock "$locks/$slot" nice -n 10 "$runner" --testing-library swift-testing --filter "Evaluation/$2\\(" > "$log" 2>&1 &
+    pids+=("$!")
+    logs+=("$log")
+  }
   if [ "${1:-}" = languages ]; then
-    swift build -c release -Xswiftc -enable-testing --build-tests 2>&1 | grep -E "error:" || true
-    for id in $(python3 -c 'import json, sys; print(" ".join(l["id"] for l in json.load(open(sys.argv[1]))["lexicons"]))' "$root/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json"); do
-      LANGUAGE=$id .build/release/KeyboardUITests-test-runner --testing-library swift-testing --filter Evaluation/languages > "$root/build/eval.$id.txt" 2>&1 &
+    ids=$(python3 -c 'import json, sys; print(" ".join(l["id"] for l in json.load(open(sys.argv[1]))["lexicons"]))' "$root/Packages/KeyboardModules/Sources/KeyboardStore/Resources/Languages/manifest.json")
+    for id in $ids; do
+      LANGUAGE=$id run "eval.$id" languages
     done
-    wait
-    cat "$root"/build/eval.*.txt | grep -E "error:|EVAL|✘" | tee "$out"
   elif [ "${1:-}" = owner ]; then
-    swift build -c release -Xswiftc -enable-testing --build-tests 2>&1 | grep -E "error:" || true
     for split in dev test; do
-      OWNER_SPLIT=$split .build/release/KeyboardUITests-test-runner --testing-library swift-testing --filter Evaluation/owner > "$root/build/owner.$split.txt" 2>&1 &
+      OWNER_SPLIT=$split run "owner.$split" owner
     done
-    wait
-    cat "$root"/build/owner.*.txt | grep -E "error:|EVAL|✘" | tee "$out"
   else
-    swift build -c release -Xswiftc -enable-testing --build-tests 2>&1 | grep -E "error:" || true
-    runner=.build/release/KeyboardUITests-test-runner
-    rm -f "$root"/build/eval.part.*.txt
-    for test in $("$runner" --testing-library swift-testing --list-tests | sed -n 's|^KeyboardUITests\.Evaluation/\(.*\)()$|\1|p' | grep "^${1:-}"); do
+    tests=$("$runner" --testing-library swift-testing --list-tests | sed -n 's|^KeyboardUITests\.Evaluation/\(.*\)()$|\1|p')
+    for test in $tests; do
+      [[ $test == "${1:-}"* ]] || continue
       if [ "$test" = people ]; then
         for source in enron nus; do for split in dev test; do for user in new learned; do
-          PEOPLE="$source $split $user" "$runner" --testing-library swift-testing --filter 'Evaluation/people\(' > "$root/build/eval.part.people-$source-$split-$user.txt" 2>&1 &
+          PEOPLE="$source $split $user" run "eval.part.people-$source-$split-$user" people
         done; done; done
+      elif [ "$test" = sentences ]; then
+        for split in dev test; do
+          SPLIT=$split run "eval.part.sentences-$split" sentences
+        done
       else
-        "$runner" --testing-library swift-testing --filter "Evaluation/$test\\(" > "$root/build/eval.part.$test.txt" 2>&1 &
+        run "eval.part.$test" "$test"
       fi
     done
-    wait
-    cat "$root"/build/eval.part.*.txt | grep -E "error:|EVAL|✘" | tee "$out"
   fi
-  scored='keyboard=(decoder|learning)|EVAL (emoji|predict|thumbs learned|strayKeys|real|people)'
+  if [ "${#pids[@]}" -eq 0 ]; then
+    echo "No evaluation tests matched '${1:-}'" >&2
+    exit 1
+  fi
+  failed=0
+  for i in "${!pids[@]}"; do
+    log=${logs[i]}
+    if ! wait "${pids[i]}"; then
+      echo "Evaluation failed: $log" >&2
+      failed=1
+    elif ! grep -Eq '^EVAL [^[:space:]]|^➜ Test .* skipped\.' "$log"; then
+      echo "No score in $log" >&2
+      failed=1
+    fi
+  done
+  sed -En '/error:|^EVAL |✘/p' "${logs[@]}" | tee "$out"
+  [ "$failed" -eq 0 ] || exit 1
+  if ! grep -q '^EVAL [^[:space:]]' "$out"; then
+    echo "No evaluation scores" >&2
+    exit 1
+  fi
+  scored='keyboard=(decoder|learning)|EVAL (emoji|predict|thumbs learned|strayKeys|real|people|context|heldout|suite)'
 fi
-if [ "${1:-}" = languages ]; then
-  diff -u <(grep '^EVAL language' "$root/scripts/eval.expected") <(grep '^EVAL language' "$out") && echo "EVAL languages match eval.expected"
-  exit
+expected=$report.expected
+actual=$report.actual
+case "${1:-}" in
+  "")
+    awk -v scored="$scored" '$0 ~ scored && !/^EVAL (swipe|language|owner)/' "$root/scripts/eval.expected" | sort > "$expected"
+    awk '/^EVAL / && !/^EVAL (latency|phone|swipe)/' "$out" | sort > "$actual"
+    match="EVAL matches eval.expected" ;;
+  languages | owner | people | context | swipe)
+    pattern="^EVAL $1 "
+    match="EVAL $1 matches eval.expected"
+    if [ "$1" = languages ]; then
+      pattern='^EVAL language='
+      match="EVAL languages match eval.expected"
+    fi
+    sed -n "/$pattern/p" "$root/scripts/eval.expected" | sort > "$expected"
+    sed -n "/$pattern/p" "$out" | sort > "$actual" ;;
+  *) exit 0 ;;
+esac
+diff -u "$expected" "$actual"
+if [ ! -s "$actual" ]; then
+  echo "No scores to compare against eval.expected" >&2
+  exit 1
 fi
-if [ "${1:-}" = owner ]; then
-  diff -u <(grep '^EVAL owner' "$root/scripts/eval.expected") <(grep '^EVAL owner' "$out" | sort) && echo "EVAL owner matches eval.expected"
-  exit
-fi
-if [ "${1:-}" = people ]; then
-  diff -u <(grep '^EVAL people' "$root/scripts/eval.expected") <(grep '^EVAL people' "$out" | sort) && echo "EVAL people matches eval.expected"
-  exit
-fi
-if [ "${1:-}" = swipe ]; then
-  diff -u <(grep '^EVAL swipe' "$root/scripts/eval.expected" | sort) <(grep '^EVAL swipe' "$out" | sort) && echo "EVAL swipe matches eval.expected"
-  exit
-fi
-[ -z "${1:-}" ] || exit 0
-diff -u <(grep -E "$scored" "$root/scripts/eval.expected" | grep -v '^EVAL swipe' | grep -vE '^EVAL (language|owner)' | sort) <(grep '^EVAL' "$out" | grep -vE '^EVAL (latency|phone)' | grep -v '^EVAL swipe' | sort) && echo "EVAL matches eval.expected"
+echo "$match"

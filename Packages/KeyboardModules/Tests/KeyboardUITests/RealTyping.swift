@@ -39,28 +39,27 @@ extension Evaluation {
                 let people = Dictionary(grouping: lines.filter { $0[0] == source && $0[1] == split }, by: { $0[2] })
                 for keyboard in Keyboard.scored where keyboard != .baseline {
                     var score = Score()
-                    var words = 0
-                    var wrong = 0
+                    var final = FinishedText()
                     for person in people.keys.sorted() {
                         var session = Session(keyboard, grid: grid)
                         for line in people[person]! {
                             session.startPhrase()
                             let meant = line[3].split(separator: " ").map(String.init)
-                            for (word, taps) in zip(meant, line[4].split(separator: "|")) {
+                            let groups = line[4].split(separator: "|", omittingEmptySubsequences: false)
+                            try #require(groups.count == meant.count)
+                            for (word, taps) in zip(meant, groups) {
                                 let parts = taps.split(separator: "/", omittingEmptySubsequences: false)
                                 session.type(
                                     word, taps: parts[0].split(separator: " ").map(point),
                                     space: parts.count > 1 ? space(parts[1]) : nil)
                             }
-                            words += meant.count
-                            wrong += Tally.distance(
-                                Self.plain(session.document.text[...]).split(separator: " ").map(String.init), meant)
+                            final.add(session.document.text, meant: meant)
                         }
                         score.add(session.score)
                     }
-                    let phrases = String(format: "%.1f%%", 100.0 * Double(wrong) / Double(max(words, 1)))
+                    let phrases = String(format: "%.1f%%", 100.0 * Double(final.errors) / Double(max(score.words, 1)))
                     print(
-                        "EVAL real=taps source=\(source) split=\(split) people=\(people.count) keyboard=\(keyboard.rawValue) phrasesWer=\(phrases) \(score)"
+                        "EVAL real=taps source=\(source) split=\(split) people=\(people.count) keyboard=\(keyboard.rawValue) phrasesWer=\(phrases) \(final) \(score)"
                     )
                 }
             }
@@ -75,6 +74,7 @@ extension Evaluation {
             var engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
             let corrector = Corrector(source: Lexicon.english, network: .english)
             var tally = Tally()
+            var final = FinishedText()
             for line in lines where line[0] == split {
                 corrector.changeMemory { $0 = TypingMemory() }
                 engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
@@ -91,12 +91,11 @@ extension Evaluation {
                     engine.perform(.space, in: document)
                     out.append(Self.plain(document.text.dropFirst(start)))
                 }
-                tally.add(
-                    meant: line[2].split(separator: " ").map(String.init), typed: typed.map { $0.lowercased() },
-                    out: out,
-                    bars: bars)
+                let meant = line[2].split(separator: " ").map(String.init)
+                final.add(document.text, meant: meant)
+                tally.add(meant: meant, typed: typed.map { $0.lowercased() }, out: out, bars: bars)
             }
-            print("EVAL real=typed split=\(split) \(tally)")
+            print("EVAL real=typed split=\(split) \(final) \(tally)")
         }
     }
 
@@ -142,9 +141,158 @@ extension Evaluation {
         }
     }
 
-    static func plain(_ text: Substring) -> String {
+    /// Hex's held-out sentences (`sentences.txt`), each typed by a new user, as Hex's gate types them: noisy, the taps
+    /// as they were drawn, each on iikb's key of the one it hit, with the spaces where they landed; clean, the sentence
+    /// at the key centers. Noisy prints the word errors of the keys hit and of what iikb leaves, clean the words typed
+    /// right that iikb changed, both scored as Hex scores them: words, case and . , ! ? ; : " aside.
+    @Test func sentences() throws {
+        guard let lines = try Self.real("sentences.txt") else { return }
+        let grid = SimulatedUser(width: Self.width, noise: 0, seed: 0).grid
+        let (q, w, a, bar) = (grid.frame(of: "q")!, grid.frame(of: "w")!, grid.frame(of: "a")!, grid.frame(of: " ")!)
+        let pitch = (x: w.midX - q.midX, y: a.midY - q.midY)
+        let corrector = Corrector(source: Lexicon.english, network: .english)
+        corrector.grid = grid
+        func words(_ text: String) -> [String] {
+            text.lowercased().replacingOccurrences(of: "’", with: "'")
+                .replacing(/[.,!?;:"“”]/, with: " ").split(separator: " ").map(String.init)
+        }
+        func type(_ keys: [(label: String, point: (Double, Double)?)]) -> String {
+            corrector.changeMemory { $0 = TypingMemory() }
+            var engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
+            engine.corrector = corrector
+            let document = Document()
+            engine.suggestionsChanged()
+            for (label, point) in keys {
+                guard let point else {
+                    engine.perform(label == " " ? .space : .character(label), in: document)
+                    continue
+                }
+                guard let hit = engine.key(atX: point.0, y: point.1, in: grid),
+                    let key = grid.rows[hit.row][hit.key].key.label
+                else { continue }
+                let typed = key == " " || label.lowercased() != key ? key : label
+                engine.perform(
+                    key == " " ? .space : .character(typed), in: document, tap: Tap(x: point.0, y: point.1, key: key))
+            }
+            return document.text
+        }
+        func center(_ character: Character) -> (label: String, point: (Double, Double)?) {
+            let label = String(character)
+            guard let frame = grid.frame(of: label.lowercased()) else { return (label, nil) }
+            return (label, (frame.midX, frame.midY))
+        }
+        for split in ["dev", "test"] where ProcessInfo.processInfo.environment["SPLIT"] ?? split == split {
+            var (count, total, raw, errors, changed) = (0, 0, 0, 0, 0)
+            var exact = 0
+            var broken: [String] = []
+            for line in lines where line[0] == split {
+                let meant = words(line[2])
+                let noisy = line[4].split(separator: " ").map { tap -> (label: String, point: (Double, Double)?) in
+                    let parts = tap.split(separator: ":", omittingEmptySubsequences: false)
+                    let key = String(parts[0])
+                    let offset = parts[1].split(separator: ",").compactMap { Double($0) }
+                    if key == "_" {
+                        return (" ", (bar.midX + offset[0] * bar.width / 2, bar.midY + offset[1] * pitch.y))
+                    }
+                    guard offset.count == 2, let frame = grid.frame(of: key) else { return (key, nil) }
+                    return (key, (frame.midX + offset[0] * pitch.x, frame.midY + offset[1] * pitch.y))
+                }
+                let typedKeys = Array(line[3])
+                try #require(typedKeys.count == noisy.count)
+                count += 1
+                total += meant.count
+                raw += Tally.distance(words(line[3]), meant)
+                let noisyOut = words(type(zip(typedKeys, noisy).map { (String($0), $1.point) }))
+                let distance = Tally.distance(noisyOut, meant)
+                errors += distance
+                if distance == 0 { exact += 1 }
+                if split == "dev", distance > 0,
+                    ProcessInfo.processInfo.environment["MISSES"] != nil
+                {
+                    print("MISS \(meant.joined(separator: " ")) | \(line[3]) | \(noisyOut.joined(separator: " "))")
+                }
+                let clean = words(type((line[2] + " ").map(center)))
+                for (index, other) in Tally.aligned(meant, clean) where other != meant[index] {
+                    changed += 1
+                    if split == "dev", broken.count < 8 { broken.append("\(meant[index])→\(other ?? "")") }
+                }
+            }
+            let rate = { (n: Int) in String(format: "%.2f%%", 100.0 * Double(n) / Double(max(total, 1))) }
+            print(
+                "EVAL heldout=hex split=\(split) sentences=\(count) words=\(total) noisy: raw=\(raw) errors=\(errors) wer=\(rate(errors)) exact=\(exact) clean: changed=\(changed) (\(rate(changed))) \(broken)"
+            )
+        }
+    }
+
+    /// Hex's suites (`suites.txt`), each case typed at the key centers by a new user with no capitals added, and right
+    /// when what's left is what it should be, capitals and all: words autocorrect must leave as typed (commands, handles,
+    /// paths, camelCase, names, slang), missed spaces it should put back and words the text around should decide.
+    @Test func suites() throws {
+        guard let lines = try Self.real("suites.txt") else { return }
+        let grid = SimulatedUser(width: Self.width, noise: 0, seed: 0).grid
+        let corrector = Corrector(source: Lexicon.english, network: .english)
+        corrector.grid = grid
+        for split in ["dev", "test"] {
+            for suite in ["false-correction-traps", "missed-space", "contested-context"] {
+                var (cases, right) = (0, 0)
+                var wrong: [String: Int] = [:]
+                var misses: [String] = []
+                for line in lines where line[0] == split && line[1] == suite {
+                    corrector.changeMemory { $0 = TypingMemory() }
+                    var engine = TypingEngine(traits: InputTraits(autocapitalization: .none))
+                    engine.corrector = corrector
+                    let document = Document()
+                    engine.suggestionsChanged()
+                    for character in line[4] + " " {
+                        let label = String(character)
+                        if label == " " {
+                            let bar = grid.frame(of: " ")!
+                            engine.perform(.space, in: document, tap: Tap(x: bar.midX, y: bar.midY, key: " "))
+                        } else if let frame = grid.frame(of: label.lowercased()) {
+                            engine.perform(
+                                .character(label), in: document,
+                                tap: Tap(x: frame.midX, y: frame.midY, key: label.lowercased()))
+                        } else {
+                            engine.perform(.character(label), in: document)
+                        }
+                    }
+                    let out = document.text.trimmingCharacters(in: .whitespaces).replacingOccurrences(
+                        of: "’", with: "'"
+                    )
+                    .replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"")
+                    cases += 1
+                    if out == line[5] {
+                        right += 1
+                    } else {
+                        wrong[line[2], default: 0] += 1
+                        if misses.count < 6 { misses.append("\(line[4]) → \(out)") }
+                    }
+                }
+                let byCategory = wrong.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+                print(
+                    "EVAL suite=\(suite) split=\(split) cases=\(cases) right=\(right) wrong: \(split == "dev" ? byCategory + " \(misses)" : "\(cases - right)")"
+                )
+            }
+        }
+    }
+
+    nonisolated static func plain(_ text: Substring) -> String {
         text.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "’", with: "'")
     }
+}
+
+struct FinishedText: CustomStringConvertible {
+    private(set) var sentences = 0, exact = 0, errors = 0
+
+    mutating func add(_ text: String, meant: [String]) {
+        let words = Evaluation.plain(text[...]).split(whereSeparator: \.isWhitespace).map(String.init)
+        let distance = Tally.distance(words, meant)
+        errors += distance
+        sentences += 1
+        if distance == 0 { exact += 1 }
+    }
+
+    var description: String { "finalErrors=\(errors) exact=\(exact)/\(sentences)" }
 }
 
 /// Word error rate before and after, the typos fixed or offered in the bar, and correct words broken, with what was

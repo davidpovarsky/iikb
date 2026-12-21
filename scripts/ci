@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs a simulator check on one of GitHub's free Macs (.github/workflows/sim.yml) and copies its shots/raw/ back:
-# scripts/ci 'OPEN=1 scripts/looktest'. It runs this checkout's tree, uncommitted changes included, pushed as a
+# scripts/ci 'OPEN=1 scripts/menushots'. It runs this checkout's tree, uncommitted changes included, pushed as a
 # signed commit on a branch of its own (ci/…) that's deleted after; scripts/verify runs main's last commit instead.
 # Prints the run's link, then the command's output once it ends, and exits as it did.
 set -euo pipefail
@@ -38,7 +38,7 @@ listing() {
   jq -r "$1" "$runs" 2>/dev/null
 }
 # GitHub's five Macs take queued runs in no set order, so runs wait here, one at a time, while two wait there: main's
-# check, which a push starts without scripts/ci, then finds a short queue.
+# nightly check, which starts without scripts/ci, then finds a short queue.
 exec 8>"${runs%.json}.gate"
 flock 8
 queued() { listing '[.[] | select(.status != "completed" and .status != "in_progress")] | length'; }

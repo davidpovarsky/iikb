@@ -91,6 +91,9 @@ enum LaunchOptions {
     /// `-iikbResetSettings YES` puts back Apple's keyboard settings, which the UI tests are written against, and forgets
     /// what iikb learned.
     static func resetSettingsIfAsked() {
+        #if STAGE
+            if defaults.string(forKey: "iikbResetSettings") == "demo" { return SettingsStore.reset() }
+        #endif
         guard defaults.bool(forKey: "iikbResetSettings") else { return }
         SettingsStore.reset(to: KeyboardSettings())
         MemoryStore.reset()

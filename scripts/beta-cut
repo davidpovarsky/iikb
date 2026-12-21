@@ -1,6 +1,6 @@
 #!/bin/bash
-# Here, as the iikb-beta-cut user timer (dotfiles), every few hours: when beta hasn't moved for 24 hours and main has a
-# change testers would notice since (a Changelog trailer), Claude writes TestFlight/WhatToTest.en-US.txt for it, the
+# Here, as the iikb-beta-cut user timer (dotfiles), every few hours: when beta hasn't moved for 24 hours and main is
+# ahead of it, Claude writes TestFlight/WhatToTest.en-US.txt from its Changelog trailers and commits, the
 # note goes to main through the public reviewer (scripts/hooks/pre-push), rewritten with its findings until it passes,
 # and that commit goes to beta, which Xcode Cloud builds for TestFlight. Config/notify hears the cut or why it failed.
 # It works in its own worktree beside the checkout, so agents' work never reaches beta.
@@ -16,7 +16,6 @@ git merge-base --is-ancestor origin/main origin/beta && exit 0
 moved=$(gh api "repos/$repo/activity?ref=refs/heads/beta&per_page=1" --jq '.[0].timestamp')
 (($(date +%s) - $(date -d "$moved" +%s) >= 86400)) || exit 0
 changes=$(git log --format='%(trailers:key=Changelog,valueonly)' origin/beta..origin/main | sed '/^$/d')
-[ -n "$changes" ] || exit 0
 
 work=$(realpath ..)/iikb-beta-cut
 [ -d "$work" ] || git worktree add -q --detach "$work" origin/main
@@ -32,7 +31,7 @@ for _ in 1 2 3; do
 Rewrite $note for TestFlight's testers of iikb, a custom keyboard for iPhone: what's new in this beta, a few short
 lines on what to try, in the style of the current file, not commit messages. Keep what's in the current note only
 when it's still worth trying. What changed since the last beta, as its Changelog lines:
-$changes
+${changes:-(none: work out from the commits what a tester could notice)}
 
 Its commits, for detail (git log origin/beta..origin/main):
 $(git log --format='%s%n%b' origin/beta..origin/main | head -c 60000)
