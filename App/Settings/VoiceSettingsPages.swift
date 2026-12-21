@@ -57,7 +57,10 @@ private struct ModelProgress: View {
         switch state {
         case .downloading(let done):
             ProgressView(value: done) {
-                Text("Downloading, \(done.formatted(.percent.precision(.fractionLength(0))))")
+                Text(
+                    String(
+                        format: LabL10n.text("Downloading, %@"), done.formatted(.percent.precision(.fractionLength(0))))
+                )
             }
             .font(.footnote)
             .foregroundStyle(Color.appSecondary)
@@ -72,7 +75,7 @@ private struct ModelProgress: View {
             .padding(.top, 8)
         case .failed(let reason):
             VStack(alignment: .leading, spacing: 6) {
-                Text("Couldn’t get it ready: \(reason)")
+                Text(String(format: LabL10n.text("Couldn’t get it ready: %@"), reason))
                     .font(.footnote)
                     .foregroundStyle(.red)
                 Button("Try Again", action: tryAgain)
@@ -144,7 +147,9 @@ struct WritingSettings: View {
 
     /// The default style with Text Mode's words kept from before, as Excited! with Abbreviated, which no style types.
     private var kept: String? {
-        model.settings.dictationWords.map { model.settings.dictationStyle.title + " · " + $0.title }
+        model.settings.dictationWords.map {
+            LabL10n.text(model.settings.dictationStyle.title) + " · " + LabL10n.text($0.title)
+        }
     }
 
     private func pick(_ style: DictationStyle?) {
@@ -239,7 +244,7 @@ private struct WritingPreview: View {
 
     private func line(_ title: String, _ text: String, primary: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(LabL10n.text(title))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(Color.appSecondary)
             Text(text)
@@ -279,11 +284,15 @@ private struct MicrophoneSettings: View {
         Box(
             header: LabL10n.text("Microphone"),
             footer:
-                "Automatic uses the \(ThisDevice.name) or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on."
+                String(
+                    format: LabL10n.text(
+                        "Automatic uses the %@ or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on."
+                    ), ThisDevice.name)
         ) {
             ChoiceRow(title: LabL10n.text("Automatic"), picked: choices.picked == nil) { pick(nil) }
             ForEach(choices.all, id: \.uid) { microphone in
-                ChoiceRow(title: microphone.title, detail: detail(microphone), picked: choices.isPicked(microphone)) {
+                ChoiceRow(verbatim: microphone.title, detail: detail(microphone), picked: choices.isPicked(microphone))
+                {
                     pick(microphone)
                 }
             }

@@ -98,6 +98,49 @@ test("the same file sent twice at once keeps both, the later one in place", asyn
   ).toBe("c");
 });
 
+test("a slow upload keeps its place ahead of the next upload to the same file", async () => {
+  const { dir, send } = await server();
+  await send("PUT", "/keyboard/support/emoji-history.json", "a");
+  const fetch = backup(dir, "secret");
+  const waiting = Promise.withResolvers<undefined>();
+  const reading = Promise.withResolvers<undefined>();
+
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      reading.resolve(undefined);
+      await waiting.promise;
+      controller.enqueue(new TextEncoder().encode("b"));
+      controller.close();
+    },
+  });
+
+  const put = async (contents: BodyInit) =>
+    await fetch(
+      new Request("http://server/keyboard/support/emoji-history.json", {
+        method: "PUT",
+        body: contents,
+        headers: { authorization: "Bearer secret", "x-modified": "1762000000" },
+      }),
+    );
+
+  const first = put(body);
+  await reading.promise;
+  const second = put("c");
+
+  const overtook = await Promise.race([second.then(() => true), Bun.sleep(100).then(() => false)]);
+
+  waiting.resolve(undefined);
+  const responses = await Promise.all([first, second]);
+
+  expect(overtook).toBe(false);
+  expect(responses.map((response) => response.status)).toEqual([204, 204]);
+  expect(await readdir(path.join(dir, "incoming"))).toEqual([]);
+  expect(await readdir(path.join(dir, "versions"))).toHaveLength(2);
+  expect(
+    await readFile(path.join(dir, "mirror/keyboard/support/emoji-history.json"), "utf-8"),
+  ).toBe("c");
+});
+
 test("takes nothing without the token, outside its folder, or without a time", async () => {
   const { send, held } = await server();
   expect((await send("GET", "/", null, 0, "wrong")).status).toBe(401);
@@ -106,6 +149,71 @@ test("takes nothing without the token, outside its folder, or without a time", a
   expect((await send("PUT", "/", "a")).status).toBe(400);
   expect((await send("PUT", "/app/x", "a", Number.NaN)).status).toBe(400);
   expect((await send("DELETE", "/app/x")).status).toBe(400);
+  expect(await held()).toEqual({});
+});
+
+test("an interrupted upload removes only its incomplete staging file and permits the next upload", async () => {
+  const { dir, send } = await server();
+  await send("PUT", "/app/synthetic.txt", "original synthetic");
+  const fetch = backup(dir, "secret");
+  const interruption = new Error("synthetic upload interruption");
+
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("incomplete synthetic"));
+    },
+    pull(controller) {
+      controller.error(interruption);
+    },
+  });
+
+  const put = async (contents: BodyInit) =>
+    await fetch(
+      new Request("http://server/app/synthetic.txt", {
+        method: "PUT",
+        body: contents,
+        headers: { authorization: "Bearer secret", "x-modified": "1762000000" },
+      }),
+    );
+
+  const [failure] = await Promise.allSettled([put(body)]);
+  expect(failure).toEqual({ status: "rejected", reason: interruption });
+  expect(await readFile(path.join(dir, "mirror/app/synthetic.txt"), "utf-8")).toBe(
+    "original synthetic",
+  );
+  expect(await readdir(path.join(dir, "incoming"))).toEqual([]);
+  expect((await put("next synthetic")).status).toBe(204);
+  expect(await readFile(path.join(dir, "mirror/app/synthetic.txt"), "utf-8")).toBe(
+    "next synthetic",
+  );
+  expect(await readdir(path.join(dir, "versions"))).toHaveLength(1);
+});
+
+test("a missing or blank modified time is rejected before storing a file", async () => {
+  const { dir, held } = await server();
+  const fetch = backup(dir, "secret");
+
+  const statuses = await Promise.all(
+    [null, "", " "].map(async (modified, index) => {
+      const headers = new Headers({ authorization: "Bearer secret" });
+
+      if (modified !== null) {
+        headers.set("x-modified", modified);
+      }
+
+      return (
+        await fetch(
+          new Request(`http://server/app/untimed-${index}.txt`, {
+            method: "PUT",
+            body: "synthetic",
+            headers,
+          }),
+        )
+      ).status;
+    }),
+  );
+
+  expect(statuses).toEqual([400, 400, 400]);
   expect(await held()).toEqual({});
 });
 

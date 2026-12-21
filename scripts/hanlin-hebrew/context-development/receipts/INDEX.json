@@ -1,0 +1,105 @@
+{
+  "scope": "Exact native measurement and validation receipts; no held-out inputs",
+  "files": {
+    "domain-investigation.json": {
+      "bytes": 918,
+      "sha256": "270cd7c3d9edfbf37b329d7b7152cb21081fedb16a5f71e42be1e7d84dc958ce"
+    },
+    "format-receipt.json": {
+      "bytes": 436,
+      "sha256": "a1319a01e35a019b8646b1866e12b985639c3f8d30e361150733512dff2aac83"
+    },
+    "learning-acceptance.json": {
+      "bytes": 394,
+      "sha256": "e1e2f6718e27d8a20cfd630b743ebe20e68226173f251e59a05f7dc60ff0981c"
+    },
+    "learning-baseline.json": {
+      "bytes": 65684,
+      "sha256": "773d21b16daefaf08d7f0ac4e78bd0507b1210bb69914f36719ddb8898e8d6fc"
+    },
+    "learning-baseline.tests.log.gz": {
+      "bytes": 1264,
+      "sha256": "5ac2a3c5447fbc8988571c3a0c5d108e100bdc34c1eecde290052c7a1e08abe8",
+      "original_bytes": 6233,
+      "original_sha256": "f0b448f1349699cc71c68a7a51e9c7df9d0754345b5ca58474ddc69fabd20b46"
+    },
+    "learning-candidate.json": {
+      "bytes": 65686,
+      "sha256": "36ad4a926b2912647038c6ad03f58ede16d041283171279a43c8bd8922a10781"
+    },
+    "learning-candidate.pre-fixture.tests.log.gz": {
+      "bytes": 22917,
+      "sha256": "060ab89a2ee5112e1a06672131d7068604fddc6a5557e18e39ddad337b9758ee",
+      "original_bytes": 285974,
+      "original_sha256": "5fe02fdc6068b0d21268a649f925f4039e890fc71c0e1182ad64fb1e0ba0ea2e"
+    },
+    "learning-candidate.previous-contract.tests.log.gz": {
+      "bytes": 29739,
+      "sha256": "7e803c20532c83856111c1585564887df4370b6514e1ed690a244d97aff0e483",
+      "original_bytes": 123427,
+      "original_sha256": "72506b514867825ef4e9addfdb564d6e4a5947ac5f481d31266ce4ca6ccbf04e"
+    },
+    "learning-full-timeout-resource.json": {
+      "bytes": 802,
+      "sha256": "27bb5cc26ae53cf7c6ed4829d701978d75c9fafc6e073a7c21049694a91847e8"
+    },
+    "learning-full-timeout-return.json": {
+      "bytes": 159,
+      "sha256": "33df7c74c3651ed4296c782f198f017fbd47d3db398f8574653d9e3394c581a5"
+    },
+    "learning-manifest-initial.json": {
+      "bytes": 3250,
+      "sha256": "27e719e6b75aaa09dadfcf25b23ed72c1b3b8868f1b0b7f74211816fd51d2cde"
+    },
+    "learning-targeted-resource.json": {
+      "bytes": 779,
+      "sha256": "4ca4ebf2513db6de66ef27b5dd0408e71e50780f18325b41696b48ece9ad425d"
+    },
+    "learning-targeted.tests.log": {
+      "bytes": 2351,
+      "sha256": "212cf7cd6eff3c197a5852873eb2bfad2128e198daae18a80750ae5c939237db",
+      "archive_commit": "ddb97172ad8a6e57830478b3e9c653f65153a602"
+    },
+    "pool-baseline.json": {
+      "bytes": 70557,
+      "sha256": "c043e049fa14eac82dd064563ab78e84e0d2ee8b5f6973005313cf3a3b46ddc8"
+    },
+    "pool-candidate.json": {
+      "bytes": 70552,
+      "sha256": "d075605ff9d90bf8792205ec46790e99b3e0c8759e19e21993853505690e564c"
+    },
+    "pool-candidate.tests.log": {
+      "bytes": 18153,
+      "sha256": "a84b89ed5599bb593d6ad85c327387695000f055de41e58840b54042e6e60a2f",
+      "archive_commit": "ddb97172ad8a6e57830478b3e9c653f65153a602"
+    },
+    "pool-comparison-with-authority-guards.json": {
+      "bytes": 259,
+      "sha256": "ed612ae14588c54537772effef73635251f5ac9a12e9117bc00256da87ed9734"
+    },
+    "pool-comparison.json": {
+      "bytes": 137,
+      "sha256": "4a47895bb6ee6c479ea413680a72986e5333a16e2c318bb156bbc4678b2d0f38"
+    },
+    "pool-manifest-initial.json": {
+      "bytes": 4214,
+      "sha256": "3adcfc0adf890f33ae02a14bb87185d09100f81d81ea6f5025e597e5913f09c5"
+    },
+    "pool-manifest.json": {
+      "bytes": 4844,
+      "sha256": "00327db87859bba73281424ba07e8768fcff8413ac83f45cf37604fe8d6d83d1"
+    },
+    "pool-resource.json": {
+      "bytes": 839,
+      "sha256": "a16ecb32c1518239eb338333276a900a3d9d10ee765c124f00ad456c28659764"
+    },
+    "pool-return.json": {
+      "bytes": 101,
+      "sha256": "4a0e72f464922e48cf78097ad36b67d936b9d151a24d5b1b3008eaa1f759ef15"
+    },
+    "source-equivalence.json": {
+      "bytes": 511,
+      "sha256": "cdb85b6bc0c3e2f6e746bacbe555e9fb021a1b9bd7d9f94261998b315c3e65be"
+    }
+  }
+}

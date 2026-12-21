@@ -1,0 +1,26 @@
+{
+  "owner": "Amit prediction conv-7e1d1da38e8a4f9b99949a0612b15555",
+  "pid": 51233,
+  "sha": "ade55111daf27b87b6f8077e46b8271e48142be1",
+  "started": "2026-12-14T01:15:53.993451+00:00",
+  "disk_free_before": 18077691904,
+  "ram_limit": 2684354560,
+  "incremental_disk_limit": 536870912,
+  "deadline_seconds": 550,
+  "command": [
+    "python3",
+    "/Users/m1/builds/niv-context-5e671ae5-amit-7e1d1da3/build/run-pool-paired-cached.py"
+  ],
+  "command_sha256": "70151c20c310831e784fd6ceef5b938a16d1461746c3494bb171605fca538282",
+  "sample_interval_seconds": 5,
+  "max_rss": 1686700032,
+  "max_incremental_disk": 2150400,
+  "state": "completed",
+  "elapsed_seconds": 206.47,
+  "rss": 44023808,
+  "incremental_disk": 0,
+  "returncode": 0,
+  "reason": null,
+  "finished": "2026-12-14T01:19:25.553869+00:00",
+  "disk_free_after": 18157211648
+}

@@ -1,0 +1,38 @@
+{
+  "baseline": "773acd47778b6160740a40f121fb604ee56dd57c",
+  "candidate": "246db142b32d9b43eec187ac4b2972ed4f928744",
+  "fixtures": {
+    "continuous-development-modern-v1.json": "28075016aef81f2c68ef193eef16656fb38ab892dd19a4a9f9ba0b31f9c2721f",
+    "continuous-development-mixed-v1.json": "926be294f31dd31c76e76b3d59086bd28e6f4166cb66098c907c820a9512c74e",
+    "continuous-development-torah-v1.json": "a5b489f3ab9429c05d9265cb5bc7aa3f98dd20c5abeb6288c4a5014196481c32"
+  },
+  "learning": "14635a53d661c9060ab83fab4339aec343cde343d1ca81a8a10be9750bae8295",
+  "sample_sha256": "39ce960861c09b7f663f63e956c1faa13c2a747e457ddf008ba665c136ac65d9",
+  "purpose": "development only; no held-out data",
+  "resource_sha256": {
+    "he-modern.klm": "36f05a7b422f7aa3ec4ba5811ef7ca6482bf2bc9ad2869a7c3fc72d827c24cbb",
+    "he-modern-kenlm.contexts": "29f96d6acf4c5276ddf141a8ee3a007d4d61d29f530294e13d83afa5d6ed8d77",
+    "he-context-v3.contexts": "a63240e292a78eb3ab24a702c443f43aa0ec6d33c8ac0eb82daca7127419f7d7",
+    "he-network-v3.network": "b3bd070a233e9fb46d3790ba6a046d680645a5e548d3db6bf3c27d23886e20c8",
+    "he-modern-expanded.lexicon": "c955c41b18638d6f0fab46ff00f376d91e05b7539ce98c14fa2c3fdd817c8e45",
+    "he-context-expanded.contexts": "ca159598d4cb011f81ada17dd4dde46cc9c9bc29c5d71f2a4eb01307d1867701",
+    "he-sacred-expanded.lexicon": "3c3e1b7565437ffe882bcf35b94aa14d79093bcb091645c7c855299b5e54c09d",
+    "he-mixed-expanded.lexicon": "35c74aabbd546602ff63359ca08a84be9bf6ea95166967b64dfca9555f49462c",
+    "he-symspell.nss": "f9c0f01cbc3f2cffd450402f39216b55a2c1a9587ea6a32633a743ac51f991fb",
+    "he-sacred-kenlm.contexts": "5e623b771e906f1a9e69e092106c1cf73646ed223517c346b8213877f96ece2e",
+    "he-context.txt": "6c8c88a8da723ab6e38a648c388bb96025509b1ee8be6b0c4afef93bb7004f70",
+    "he-dicta-valid.words": "2004bc1ae91e09945a98e6787e7839c582d4deab2a252fb6eaf5f9d4ed96525f",
+    "he.contexts": "a8e9f923ff8d3973f9579f3ccd5f13bea7cf31253756f79f1c75fe24a87d76dd",
+    "he-sacred.klm": "c33ddde4e39f35e402455e3d76278994ec9beb808dfd0462d8eb8e79dcb585af"
+  },
+  "resumed_after": "Focused test generic tuple labels fixed; prior compilation failure retained.",
+  "unchanged_package_tree": "git diff 5e671ae53a6935de900a95e43af014aee870c125 7854154f9f4843c50976035b6a10fc36c96f1a64 -- Packages: empty",
+  "harness_sha256": "b419aebe29a603abc88082a9504b9dc6ee2a1b260afa688ee4df128dd66f2f21",
+  "unchanged_product_tree": "git diff 5e671ae53a6935de900a95e43af014aee870c125 7da89f209cb783e8626de54755b13bfd751ab29d -- Packages/KeyboardModules/Sources Packages/KeyboardModules/Vendor: empty; test constructor tuple labels are the only test change.",
+  "compiled_source": "7da89f209cb783e8626de54755b13bfd751ab29d",
+  "fixture_resume": "Exact shipped resource/source fixtures, 1541 files 236343794 bytes. Core+tests+vendor tree unchanged from compiled source. Baseline results reused unchanged.",
+  "en_lexicon_sha256": "1cc82fdb8b020aa50ee80037d47e4ad283831665a4cf8213f0f02cc2b208649d",
+  "candidate_binary_sha256": "47a5b2c2fb0fbbef69f653766c2b9028937933ba24be81b9cb35b68e0094c43c",
+  "candidate_measurement_seconds": 16.292,
+  "candidate_tests": "Full765/90 completed with four documented old-contract !next expectations. Not a full-suite PASS."
+}

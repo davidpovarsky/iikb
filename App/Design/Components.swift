@@ -145,15 +145,29 @@ struct Box<Content: View>: View {
 
 /// A row's title and, under it, a line on what it does.
 struct RowText: View {
-    let title: String
-    var detail: String? = nil
+    private let title: String
+    private let detail: String?
+    private let localizesText: Bool
+
+    init(title: String, detail: String? = nil) {
+        self.title = title
+        self.detail = detail
+        localizesText = true
+    }
+
+    /// User content and already formatted details are displayed exactly as provided.
+    init(verbatim title: String, detail: String? = nil) {
+        self.title = title
+        self.detail = detail
+        localizesText = false
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(LabL10n.text(title))
+            Text(localizesText ? LabL10n.text(title) : title)
                 .foregroundStyle(.primary)
             if let detail {
-                Text(LabL10n.text(detail))
+                Text(localizesText ? LabL10n.text(detail) : detail)
                     .font(.subheadline)
                     .foregroundStyle(Color.appSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -216,6 +230,7 @@ struct Radio: View {
 struct ChoiceRow<Extra: View>: View {
     let title: String
     var detail: String? = nil
+    var localizesTitle = true
     let picked: Bool
     let pick: () -> Void
     @ViewBuilder var extra: Extra
@@ -224,7 +239,11 @@ struct ChoiceRow<Extra: View>: View {
         Button(action: pick) {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    RowText(title: title, detail: detail)
+                    if localizesTitle {
+                        RowText(title: title, detail: detail)
+                    } else {
+                        RowText(verbatim: title, detail: detail.map(LabL10n.text))
+                    }
                     extra
                 }
                 Radio(picked: picked)
@@ -239,6 +258,11 @@ struct ChoiceRow<Extra: View>: View {
 extension ChoiceRow where Extra == EmptyView {
     init(title: String, detail: String? = nil, picked: Bool, pick: @escaping () -> Void) {
         self.init(title: title, detail: detail, picked: picked, pick: pick) { EmptyView() }
+    }
+
+    /// Device names are user content; their explanatory detail remains a UI label.
+    init(verbatim title: String, detail: String? = nil, picked: Bool, pick: @escaping () -> Void) {
+        self.init(title: title, detail: detail, localizesTitle: false, picked: picked, pick: pick) { EmptyView() }
     }
 }
 

@@ -53,8 +53,9 @@ struct VocabularyView: View {
     private func row(_ term: Vocabulary.Term) -> some View {
         HStack(spacing: 12) {
             RowText(
-                title: term.term,
-                detail: term.heardAs.isEmpty ? nil : "Written as " + term.heardAs.joined(separator: ", "))
+                verbatim: term.term,
+                detail: term.heardAs.isEmpty
+                    ? nil : String(format: LabL10n.text("Written as %@"), term.heardAs.joined(separator: ", ")))
             Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.appSecondary)

@@ -161,11 +161,14 @@ export const backup = (dir: string, token: string, now = () => new Date()) => {
     }
 
     const file = path.join(mirror, name);
-    const modified = Number(request.headers.get("x-modified"));
+    const modifiedHeader = request.headers.get("x-modified");
+    const modified = Number(modifiedHeader);
 
     if (
       request.method !== "PUT" ||
       !file.startsWith(mirror + path.sep) ||
+      modifiedHeader === null ||
+      modifiedHeader.trim() === "" ||
       !Number.isSafeInteger(modified)
     ) {
       return status(400);
@@ -173,9 +176,16 @@ export const backup = (dir: string, token: string, now = () => new Date()) => {
 
     const incoming = path.join(own, "incoming", crypto.randomUUID());
 
-    await mkdir(path.dirname(incoming), { recursive: true });
-    await Bun.write(incoming, request);
     await inTurn(file, async () => {
+      await mkdir(path.dirname(incoming), { recursive: true });
+
+      try {
+        await Bun.write(incoming, request);
+      } catch (error) {
+        await rm(incoming, { force: true });
+        throw error;
+      }
+
       await keepReplaced({ own, name, file, incoming, now });
 
       if (await Bun.file(incoming).exists()) {

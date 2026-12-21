@@ -71,12 +71,15 @@ struct RecordingSection: View {
         if kept || transcript.mic != nil {
             Box(
                 footer: kept
-                    ? "iikb keeps the sound of each dictation on this \(ThisDevice.name), so it can be sent or written again with \(VoiceModel.shared.model.title)."
+                    ? String(
+                        format: LabL10n.text(
+                            "iikb keeps the sound of each dictation on this %@, so it can be sent or written again with %@."
+                        ), ThisDevice.name, VoiceModel.shared.model.title)
                     : nil
             ) {
                 if let mic = transcript.mic { Fact(title: LabL10n.text("Microphone"), value: mic) }
                 if let voiceProcessing = transcript.voiceProcessing {
-                    Fact(title: LabL10n.text("Voice Processing"), value: voiceProcessing ? "On" : "Off")
+                    Fact(title: LabL10n.text("Voice Processing"), value: LabL10n.text(voiceProcessing ? "On" : "Off"))
                 }
                 if let capture = transcript.capture.flatMap(Capture.init) {
                     Fact(title: LabL10n.text("Heard As"), value: capture.title)
@@ -86,15 +89,20 @@ struct RecordingSection: View {
                         title: writing
                             ? VoiceModel.shared.state == .ready
                                 ? "Transcribing Again…"
-                                : "Transcribing Again once \(VoiceModel.shared.model.title) is ready…"
+                                : String(
+                                    format: LabL10n.text("Transcribing Again once %@ is ready…"),
+                                    VoiceModel.shared.model.title)
                             : "Transcribe Again", symbol: "arrow.clockwise"
                     ) { Task { await write() } }
                     .disabled(writing)
                 }
                 if let again, again.text.isEmpty {
-                    RowText(title: LabL10n.text("Nothing heard"), detail: "Written by \(again.model)").row()
+                    RowText(
+                        verbatim: LabL10n.text("Nothing heard"),
+                        detail: String(format: LabL10n.text("Written by %@"), again.model)
+                    ).row()
                 } else if let again {
-                    RowText(title: again.text, detail: "Written by \(again.model)")
+                    RowText(verbatim: again.text, detail: String(format: LabL10n.text("Written by %@"), again.model))
                         .textSelection(.enabled)
                         .row()
                     ActionRow(title: LabL10n.text("Use This Transcript")) {

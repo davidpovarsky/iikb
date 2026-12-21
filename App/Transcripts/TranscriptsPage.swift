@@ -405,8 +405,8 @@ private struct TranscriptDetail: View {
             if let replaced = transcript.replaced {
                 Box(header: LabL10n.text("First Written")) {
                     RowText(
-                        title: replaced.text.isEmpty ? "Nothing heard" : replaced.text,
-                        detail: replaced.model.map { "Written by \($0)" }
+                        verbatim: replaced.text.isEmpty ? LabL10n.text("Nothing heard") : replaced.text,
+                        detail: replaced.model.map { String(format: LabL10n.text("Written by %@"), $0) }
                     )
                     .textSelection(.enabled)
                     .row()

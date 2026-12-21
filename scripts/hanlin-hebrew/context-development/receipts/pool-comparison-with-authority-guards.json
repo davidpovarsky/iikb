@@ -1,0 +1,10 @@
+{
+  "missing_before": 662,
+  "missing_after": 0,
+  "actual_both_domain_tail_witness": true,
+  "strict_changed": [],
+  "regressions": [],
+  "passed": true,
+  "comparison_source": "0938ea3be42eeb5a988278cb1b1e4d823483756c",
+  "reuses_native_measurement": true
+}

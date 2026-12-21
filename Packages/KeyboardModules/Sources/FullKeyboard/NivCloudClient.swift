@@ -1,5 +1,6 @@
 import Foundation
 import KeyboardCore
+import KeyboardStore
 
 nonisolated private final class NivNoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(
@@ -28,16 +29,6 @@ nonisolated enum NivCloudClient {
         let prefix: String
         let mode = "modern"
     }
-    private struct Response: Decodable {
-        struct Entry: Decodable {
-            let word: String
-            let rank: Int
-        }
-        let model: String
-        let eligible: Bool
-        let suggestions: [Entry]
-    }
-
     @concurrent static func predict(_ plan: NivCloudPlan, code: String) async -> [String] {
         guard !Task.isCancelled else { return [] }
         // timer: source answer
@@ -46,13 +37,13 @@ nonisolated enum NivCloudClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(code)", forHTTPHeaderField: "Authorization")
         request.httpBody = try? JSONEncoder().encode(Request(context: plan.context, prefix: plan.prefix))
-        guard let (data, response) = try? await session.data(for: request),
-            !Task.isCancelled, let http = response as? HTTPURLResponse,
-            http.statusCode == 200, http.url == endpoint, data.count <= 4096,
-            let answer = try? JSONDecoder().decode(Response.self, from: data),
-            answer.eligible, answer.model == "dictabert", answer.suggestions.count <= (plan.prefix.isEmpty ? 3 : 2),
-            answer.suggestions.enumerated().allSatisfy({ $0.offset + 1 == $0.element.rank })
-        else { return [] }
-        return answer.suggestions.map(\.word)
+        guard let (data, response) = try? await session.data(for: request), !Task.isCancelled else { return [] }
+        switch NivCloudResponse.decode(data, response: response, endpoint: endpoint, prefix: plan.prefix) {
+        case .suggestions(let words): return words
+        case .sessionRejected:
+            NivCloudAccess.reject(code)
+            return []
+        case .unavailable: return []
+        }
     }
 }

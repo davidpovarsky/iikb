@@ -10,6 +10,7 @@
     "Packages/**",
     "copy/facts.json",
     "scripts/hanlin-hebrew/completion-expansion/corpus-lock.json",
+    "scripts/hanlin-hebrew/context-development/receipts/*.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tensor-receipt.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-joint.json",
     "scripts/hanlin-hebrew/coreml-lab/receipts/tokenizer-mlm.json",
@@ -18,6 +19,10 @@
     "scripts/hanlin-hebrew/morphology-lab/receipts/BEREL-source-lock.json",
     "scripts/hanlin-hebrew/morphology-lab/receipts/parity-receipt.json",
     "scripts/hanlin-hebrew/qa-quicktype-comparison/cases.json",
+    "scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-english-v1.json",
+    "scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-mixed-v1.json",
+    "scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-modern-v1.json",
+    "scripts/hanlin-hebrew/qa-quicktype-comparison/Continuous/fixtures/development/continuous-development-torah-v1.json",
     "scripts/hanlin-hebrew/unified-fusion/calibration-fresh-fixed.json",
     "scripts/hanlin-hebrew/unified-fusion/calibration-selection.json",
     "scripts/hanlin-hebrew/upstreams/dicta-original/prefix-table.json"

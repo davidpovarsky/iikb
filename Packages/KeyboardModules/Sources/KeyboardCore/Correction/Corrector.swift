@@ -166,7 +166,7 @@ public final class Corrector {
         let rankingTotal = rankingHistory.total
         memory.record(word, after: previous, earlier: earlier)
         if usesWeightedHebrew, Self.isHebrewWord(word) {
-            memory.recordHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
+            memory.recordHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode, app: app)
         }
         if let app {
             if memory.apps == nil { memory.apps = [:] }
@@ -185,7 +185,7 @@ public final class Corrector {
         let rankingTotal = rankingHistory.total
         memory.forget(word, after: previous, earlier: earlier)
         if usesWeightedHebrew, Self.isHebrewWord(word) {
-            memory.forgetHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode)
+            memory.forgetHebrew(word, after: previous, earlier: earlier, mode: hebrewPredictionMode, app: app)
         }
         if let app { memory.apps?[app]?.forget(Words.plain(word), after: previous.map(Words.plain)) }
         recount(word, by: -1, since: rankingTotal)
@@ -196,12 +196,13 @@ public final class Corrector {
     public func changeMemory(_ change: (inout TypingMemory) -> Void) {
         let counts = rankingHistory.counts
         let kept = rankingHistory.kept
+        let globalKept = memory.kept
         version += 1
         change(&memory)
         if rankingHistory.counts != counts {
             novel = nil
             ownWords = nil
-        } else if rankingHistory.kept != kept {
+        } else if rankingHistory.kept != kept || memory.kept != globalKept {
             ownWords = nil
         }
         typedIndex = nil
@@ -357,7 +358,7 @@ public final class Corrector {
         }
         if correcting, guessing, let split = split(word, context: context) { add([split], as: .candidate) }
         if Words.isNumberLed(word.text) { return [Suggestion(word.text, .literal)] + alternatives }
-        if lexicon != nil {
+        if let lexicon {
             let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
             let contextual = contextualWords(after: preceding?.previous, earlier: preceding?.earlier)
             let personal =
@@ -372,6 +373,11 @@ public final class Corrector {
                 },
                 as: .candidate)
             add(completions(for: word, context: context), as: .candidate)
+            if alternatives.count < 2, word.text.contains(where: { "\"“”".contains($0) }),
+                Self.isHebrewWord(word.text)
+            {
+                add(lexicon.completions(for: CorpusContextIndex.normalized(word.text)), as: .candidate)
+            }
         } else {
             add(names(startingWith: word.text).sorted(), as: .candidate)
             add(memory.completions(for: word.text), as: .candidate)
@@ -820,7 +826,7 @@ extension Corrector {
         if let ownWords { return ownWords }
         let history = rankingHistory
         let words = Lexicon(
-            counts: history.familiar.filter { lexicon.logProbability(of: $0) == nil }.map {
+            counts: history.familiar(including: memory.kept).filter { lexicon.logProbability(of: $0) == nil }.map {
                 (word: $0, count: Double(max(history.count(of: $0), 1)))
             },
             letters: lexicon.letters)
