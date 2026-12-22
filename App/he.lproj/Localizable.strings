@@ -122,6 +122,7 @@
 "In clipboard" = "בלוח ההעתקה";
 "Keep Mic On" = "השאר את המיקרופון פעיל";
 "Keep a Typing Log" = "שמור יומן הקלדה";
+"Keeps each session on this %@ so you can share one that went wrong: what you type, the field’s text and app, your learned words, snippets, text replacements and contact names. Never in password, code or card fields, never backed up. Turning it off deletes it. Needs Full Access." = "כל מקטע הקלדה נשמר ב־%@ הזה כדי שאפשר יהיה לשתף מקטע שבו אירעה תקלה. היומן כולל את מה שהקלדת, את תוכן השדה ואת היישום שבו הוא נמצא, מילים שנלמדו, קטעי מלל, קיצורי החלפת מלל ושמות אנשי קשר. ההקלדה בשדות סיסמה, קוד או כרטיס תשלום לעולם אינה נרשמת. היומן אינו מגובה לעולם. כיבוי האפשרות מוחק את היומן. נדרשת גישה מלאה.";
 "Key Haptics" = "משוב רטט של מקשים";
 "Key Roundness" = "עיגול פינות המקשים";
 "Key Spacing" = "מרווח בין מקשים";
