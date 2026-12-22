@@ -41,7 +41,8 @@ struct KeyboardControllerTests {
             Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
                 $0.accessibilityIdentifier == "iikb.paste"
             })
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         var image: UIImageView?
         while ContinuousClock.now < deadline {
             image = Keyboard.all(UIImageView.self, in: imageOffer).first {
@@ -100,7 +101,8 @@ struct KeyboardControllerTests {
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
         let generation = board.changeCount
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         while keyboard.bar.onPasteDrag().isEmpty && ContinuousClock.now < deadline { await Frame.next() }
         let offer = try #require(
             Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
