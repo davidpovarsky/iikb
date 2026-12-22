@@ -5,12 +5,12 @@ import Testing
 struct DictationReadingTests {
     private func dictate(
         _ heard: String, plain: String? = nil, into text: String = "", kind: InputKind = .text,
-        content: InputContent = .other
+        content: InputContent = .other, locale: String? = nil
     ) -> String {
         var engine = TypingEngine(traits: InputTraits(kind: kind, content: content))
         engine.corrector = Corrector(source: testLexicon)
         let document = TestDocument(text)
-        engine.handle(.dictated(heard, plain: plain), in: document)
+        engine.handle(.dictated(heard, plain: plain, localeIdentifier: locale), in: document)
         return document.text
     }
 
@@ -44,6 +44,36 @@ struct DictationReadingTests {
         #expect(dictate("Three point five", kind: .decimal) == "3.5")
         #expect(dictate("It's 12.75.", kind: .decimal) == "12.75")
         #expect(dictate("Nine four one oh five.", kind: .number) == "94105")
+    }
+
+    @Test func aDecimalFieldReadsSpanishSeparatorsBetweenNumbers() {
+        #expect(dictate("tres coma cinco", kind: .decimal, locale: "es-ES") == "3.5")
+        #expect(dictate("tres punto cinco", kind: .decimal, locale: "es-MX") == "3.5")
+        #expect(dictate("3,5", kind: .decimal, locale: "es-ES") == "3.5")
+        #expect(dictate("0,125", kind: .decimal, locale: "es-ES") == "0.125")
+        #expect(dictate("tres coma cinco punto dos", kind: .decimal, locale: "es-MX") == "3.52")
+        #expect(dictate("tres coma cinco", kind: .number, locale: "es-ES") == "35")
+        #expect(dictate("tres punto cinco", content: .telephoneNumber, locale: "es-MX") == "35")
+    }
+
+    @Test func aSpanishDecimalFieldReadsWholeGroupsBeforeTheComma() {
+        #expect(dictate("1.234,5", kind: .decimal, locale: "es-ES") == "1234.5")
+        #expect(dictate("1.234.567,89", kind: .decimal, locale: "es-ES") == "1234567.89")
+        #expect(dictate("+123.456,789", kind: .decimal, locale: "es-MX") == "+123456.789")
+        #expect(dictate("1 234.567,89", kind: .decimal, locale: "es-ES") == "1234.56789")
+        #expect(dictate("1.234,5 6", kind: .decimal, locale: "es-ES") == "1.23456")
+        #expect(dictate("12.34,5", kind: .decimal, locale: "es-ES") == "12.345")
+        #expect(dictate("0.123,5", kind: .decimal, locale: "es-ES") == "0.1235")
+        #expect(dictate("1.234,5", kind: .decimal, locale: "en-US") == "1.2345")
+        #expect(dictate("1.234,5", kind: .number, locale: "es-ES") == "12345")
+    }
+
+    @Test func ambiguousGroupsKeepTheirWrittenReading() {
+        for locale in ["en-US", "es-ES", "es-MX"] {
+            #expect(dictate("1,234", kind: .decimal, locale: locale) == "1234")
+            #expect(dictate("1.234", kind: .decimal, locale: locale) == "1.234")
+            #expect(dictate("1,234.5", kind: .decimal, locale: locale) == "1234.5")
+        }
     }
 
     @Test func aNumberFieldWithNoDigitsTypesProse() {
