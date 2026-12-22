@@ -111,7 +111,7 @@ App/he.lproj/InfoPlist.strings	469	משאבים ונכסים
 App/he.lproj/Localizable.strings	46932	משאבים ונכסים
 App/iikb.entitlements	297	בנייה וכלים
 CLAUDE.md	2927	תיעוד
-CODE_ATLAS.md	16270	תיעוד
+CODE_ATLAS.md	16294	תיעוד
 Config/Signing.xcconfig	138	בנייה וכלים
 Config/xtool/Controls-Info.plist	429	בנייה וכלים
 Config/xtool/Keyboard-Info.plist	971	בנייה וכלים
@@ -973,7 +973,7 @@ UITests/KeyboardDictationTests.swift	1888	בדיקות
 UITests/LanguageTests.swift	7567	בדיקות
 UITests/MenuShots.swift	2660	בדיקות
 UITests/MicControlTests.swift	3612	בדיקות
-UITests/NivInstalledClipboardTests.swift	49331	בדיקות
+UITests/NivInstalledClipboardTests.swift	49428	בדיקות
 UITests/NivSuggestionTouchTests.swift	6235	בדיקות
 UITests/PadShots.swift	5927	בדיקות
 UITests/PasteFromOtherApps.swift	1512	בדיקות
