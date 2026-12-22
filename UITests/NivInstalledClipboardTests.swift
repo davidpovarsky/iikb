@@ -28,7 +28,7 @@ final class NivInstalledClipboardTests: XCTestCase {
         row.tap()
     }
 
-    private func enableKeyboard() {
+    private func installedFullAccessSwitch() -> XCUIElement {
         app.launchArguments = [
             "-iikbFocus", "NO", "-iikbLanguage", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
         ]
@@ -56,6 +56,11 @@ final class NivInstalledClipboardTests: XCTestCase {
         tapVisible(installed, in: settings)
         let full = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] %@", "Full Access")).firstMatch
         XCTAssertTrue(full.waitForExistence(timeout: 10), settings.debugDescription)
+        return full
+    }
+
+    private func enableKeyboard() {
+        let full = installedFullAccessSwitch()
         if full.value as? String != "1" {
             full.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
             let allow = settings.alerts.buttons["Allow"].firstMatch
@@ -162,6 +167,56 @@ final class NivInstalledClipboardTests: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
     }
+
+    #if targetEnvironment(simulator)
+    private func selectKeyboard(_ name: String) {
+        let globe = element("Next keyboard", in: app)
+        XCTAssertTrue(globe.waitForExistence(timeout: 5) && globe.isHittable, app.debugDescription)
+        globe.press(forDuration: 1)
+        let choice = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH[c] %@", name)
+        ).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5) && choice.isHittable, app.debugDescription)
+        choice.tap()
+    }
+
+    func testInstalledKeyboardWithoutFullAccessSwitchesToEnglishAndBack() {
+        continueAfterFailure = false
+        let full = installedFullAccessSwitch()
+        if full.value as? String == "1" {
+            full.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        }
+        let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: full)
+        XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 8), .completed, settings.debugDescription)
+        XCTAssertEqual(full.value as? String, "0")
+        let access = XCTAttachment(screenshot: settings.screenshot())
+        access.name = "installed-full-access-off"
+        access.lifetime = .keepAlways
+        add(access)
+
+        openKeyboard()
+        let space = app.keys.matching(identifier: "iikb.space").firstMatch
+        XCTAssertTrue(space.isHittable, app.debugDescription)
+        shot("installed-full-access-off-before-switch")
+        selectKeyboard("English (US)")
+        XCTAssertTrue(space.waitForNonExistence(timeout: 8), app.debugDescription)
+        let letter = app.keyboards.firstMatch.keys.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
+        XCTAssertTrue(letter.waitForExistence(timeout: 8) && letter.isHittable, app.debugDescription)
+        XCTAssertFalse(space.exists)
+        letter.tap()
+        let field = app.textViews.firstMatch
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] 'a'"), object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 8), .completed, field.debugDescription)
+        XCTAssertFalse(space.exists)
+        shot("installed-system-english-keyboard")
+
+        selectKeyboard("Niv")
+        XCTAssertTrue(space.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(space.isHittable, app.debugDescription)
+        XCTAssertEqual((field.value as? String)?.lowercased(), "a")
+        shot("installed-full-access-off-after-switch")
+    }
+    #endif
 
     func testConfigureInstalledKeyboardAccess() {
         continueAfterFailure = false
@@ -713,9 +768,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         XCTAssertEqual(wrapper.regularFileContents, fixture.attachmentData)
     }
 
-    private func verifyDirectClipboard(
-        _ fixture: ClipboardFixture, from card: XCUIElement, pasteboardGeneration: Int
-    ) throws {
+    private func directClipboardReceipt(
+        for items: [[String: Data]], from card: XCUIElement, pasteboardGeneration: Int
+    ) throws -> ClipboardDropReceipt {
         let field = app.textViews.firstMatch
         let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directClipboardDrop").firstMatch
         XCTAssertTrue(receiver.waitForExistence(timeout: 10) && receiver.isHittable, app.debugDescription)
@@ -732,9 +787,9 @@ final class NivInstalledClipboardTests: XCTestCase {
         let receipt = try JSONDecoder().decode(
             ClipboardDropReceipt.self, from: Data(value.dropFirst(prefix.count).utf8))
         XCTAssertEqual(receipt.count, 1)
-        XCTAssertEqual(receipt.items.count, fixture.items.count)
-        guard receipt.items.count == fixture.items.count else { throw CocoaError(.fileReadCorruptFile) }
-        for (index, expected) in fixture.items.enumerated() {
+        XCTAssertEqual(receipt.items.count, items.count)
+        guard receipt.items.count == items.count else { throw CocoaError(.fileReadCorruptFile) }
+        for (index, expected) in items.enumerated() {
             let actual = receipt.items[index]
             let registered = Set(actual.registeredTypes)
             XCTAssertEqual(actual.registeredTypes.count, registered.count, "Duplicate type on item \(index)")
@@ -769,10 +824,42 @@ final class NivInstalledClipboardTests: XCTestCase {
                 }
             }
         }
+        return receipt
+    }
+
+    private func verifyDirectClipboard(
+        _ fixture: ClipboardFixture, from card: XCUIElement, pasteboardGeneration: Int
+    ) throws {
+        let field = app.textViews.firstMatch
+        let receipt = try directClipboardReceipt(
+            for: fixture.items, from: card, pasteboardGeneration: pasteboardGeneration)
         let rtfd = try XCTUnwrap(receipt.items[1].representations[UTType.flatRTFD.identifier]?.data)
         try verifyClipboardAttachment(rtfd, fixture: fixture)
         XCTAssertEqual(field.value as? String, "")
         XCTAssertEqual(UIPasteboard.general.changeCount, pasteboardGeneration)
+    }
+
+    func testInstalledFormattedPasteOfferDragsHTMLPlainTextAndCustomData() throws {
+        continueAfterFailure = false
+        let sample = "Niv שלום " + UUID().uuidString
+        let item = [
+            UTType.utf8PlainText.identifier: Data(sample.utf8),
+            UTType.html.identifier: Data(("<meta charset=\"utf-8\"><b>" + sample + "</b>").utf8),
+            "com.niv.qa.mention": Data([0x00, 0xFF, 0x01]) + Data(sample.utf8),
+        ]
+        UIPasteboard.general.setItems([item.mapValues { $0 as Any }], options: [.localOnly: true])
+        let generation = UIPasteboard.general.changeCount
+        openKeyboard(extraArguments: ["-nivDirectClipboardDropProbe"])
+        let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 8) && offer.isHittable, app.debugDescription)
+        shot("installed-formatted-paste-offer")
+        _ = try directClipboardReceipt(for: [item], from: offer, pasteboardGeneration: generation)
+        XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
+        XCTAssertEqual(UIPasteboard.general.changeCount, generation)
+        for (type, bytes) in item {
+            XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: type), bytes, type)
+        }
+        shot("installed-formatted-paste-offer-originals-received")
     }
 
     func testDirectClipboardMultipleItemsPreserveHTMLAndRTFDRepresentations() throws {

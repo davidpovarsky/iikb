@@ -85,18 +85,17 @@ public final class ClipboardStore {
         }) {
             return .init(text: nil, kind: .file)
         }
-        let rich = identifiers.contains { identifier in
-            guard let type = UTType(identifier) else { return true }
-            return !type.conforms(to: .plainText) && !type.conforms(to: .url)
+        if types.contains(where: {
+            $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .flatRTFD)
+                || $0.conforms(to: .html) || $0.conforms(to: .webArchive)
+        }) {
+            return .init(text: nil, kind: .formattedText, hasTextFallback: pasteboard.hasStrings || pasteboard.hasURLs)
         }
         if pasteboard.hasStrings {
-            return .init(text: nil, kind: rich ? .formattedText : .text, hasTextFallback: true)
+            return .init(text: nil, kind: .text)
         }
         if pasteboard.hasURLs {
-            return .init(text: nil, kind: rich ? .formattedText : .link, hasTextFallback: true)
-        }
-        if types.contains(where: { $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .html) }) {
-            return .init(text: nil, kind: .formattedText)
+            return .init(text: nil, kind: .link)
         }
         return identifiers.isEmpty ? nil : .init(text: nil, kind: .other)
     }

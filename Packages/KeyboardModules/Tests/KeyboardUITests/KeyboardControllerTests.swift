@@ -16,7 +16,8 @@ struct KeyboardControllerTests {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        board.setItems([[UTType.utf8PlainText.identifier: text]])
+        let metadata = Data([1, 2, 3])
+        board.setItems([[UTType.utf8PlainText.identifier: text, "com.example.metadata": metadata]])
         let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
@@ -25,9 +26,11 @@ struct KeyboardControllerTests {
             Keyboard.all(UIControl.self, in: keyboard.bar).first {
                 $0.accessibilityIdentifier == "iikb.paste"
             })
+        #expect(!offer.isHidden)
         offer.sendActions(for: .touchUpInside)
         #expect(keyboard.field.text == text)
         #expect(board.changeCount == original)
+        #expect(board.data(forPasteboardType: "com.example.metadata") == metadata)
 
         let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in
             UIColor.systemTeal.setFill()
@@ -131,6 +134,65 @@ struct KeyboardControllerTests {
             }
             #expect(bytes == expected)
         }
+    }
+
+    @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let html = Data("<b>שלום</b>".utf8)
+        board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: html]])
+        let change = board.changeCount
+        let keyboard = try Keyboard(pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        keyboard.view.layoutIfNeeded()
+        let request = try #require(keyboard.pasteProviders.pending)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        let input = try #require(keyboard.view as? KeyboardInputView)
+        input.onTouchInside?(offer.convert(CGPoint(x: offer.bounds.midX, y: offer.bounds.midY), to: input))
+        #expect(keyboard.pasteProviders.pending == request)
+        offer.sendActions(for: .touchUpInside)
+        #expect(keyboard.notice?.contains("original format") == true)
+        #expect(keyboard.field.text.isEmpty)
+        #expect(board.changeCount == change)
+        #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
+
+        keyboard.allowsFullAccess = false
+        keyboard.textDidChange(nil)
+        #expect(offer.isHidden)
+        #expect(keyboard.pasteProviders.pending == nil)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        let renewed = try #require(keyboard.pasteProviders.pending)
+        #expect(renewed != request)
+        #expect(board.changeCount == change)
+    }
+
+    @Test func emptyPasteProvidersAllowOneNewRequestAndRejectStaleCompletions() throws {
+        var providers = PasteOfferProviders()
+        let initial = providers.begin()
+        let first = try #require(initial)
+        let overlapping = providers.begin()
+        #expect(overlapping == nil)
+        let empty = providers.finish(first, with: [])
+        #expect(empty)
+        let retry = providers.begin()
+        let second = try #require(retry)
+        #expect(second != first)
+        let original = NSItemProvider(item: Data("<b>שלום</b>".utf8) as NSData, typeIdentifier: UTType.html.identifier)
+        let stale = providers.finish(first, with: [original])
+        #expect(!stale)
+        #expect(providers.items.isEmpty)
+        #expect(providers.pending == second)
+        let accepted = providers.finish(second, with: [original])
+        #expect(accepted)
+        #expect(providers.items.first === original)
+        let redundant = providers.begin()
+        #expect(redundant == nil)
     }
 
     @Test func ordinaryClipboardOfferStaysHiddenWhileTheHostContainsText() throws {

@@ -6,6 +6,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 @testable import KeyboardStore
+@testable import KeyboardUI
 
 @MainActor
 struct ClipboardStoreTests {
@@ -18,14 +19,8 @@ struct ClipboardStoreTests {
         pasteboard.setItems([
             [
                 UTType.utf8PlainText.identifier: "@SentinelX",
-                UTType.rtf.identifier: Data("{\\rtf1 @SentinelX}".utf8),
-            ]
-        ])
-        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
-        pasteboard.setItems([
-            [
-                UTType.utf8PlainText.identifier: "@SentinelX",
-                "com.example.mention": Data([1, 2, 3]),
+                UTType.rtf.identifier: Data("{\\rtf1\\b @SentinelX}".utf8),
+                "com.example.metadata": Data([1, 2, 3]),
             ]
         ])
         #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText)
@@ -38,19 +33,27 @@ struct ClipboardStoreTests {
         #expect(ClipboardStore.pasteOffer(pasteboard) == nil)
     }
 
-    @Test func richTextWithUnknownMetadataStillPastesExactTextWithoutChangingBoard() {
+    @Test func plainTextWithMetadataOffersTheTextWithoutChangingBoard() async throws {
+        let store = ClipboardStore(folder: folder)
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
         pasteboard.setItems([
             [
                 UTType.utf8PlainText.identifier: text,
-                "com.example.mention": Data([1, 2, 3]),
+                UTType.json.identifier: Data("{}".utf8),
+                "com.example.metadata": Data([1, 2, 3]),
             ]
         ])
         let change = pasteboard.changeCount
-        #expect(ClipboardStore.pasteOffer(pasteboard)?.hasTextFallback == true)
+        let (offer, image) = await preview(store, change: change)
+        #expect(offer?.kind == .text)
+        #expect(offer?.text == text)
+        #expect(image == nil)
+        let row = PasteOffer(frame: .zero)
+        row.configure(try #require(offer), theme: .lightCurrent)
+        #expect(row.accessibilityLabel?.contains("שלום  @SentinelX") == true)
         #expect(ClipboardStore.textForPaste(pasteboard) == text)
         #expect(pasteboard.changeCount == change)
-        #expect(pasteboard.data(forPasteboardType: "com.example.mention") == Data([1, 2, 3]))
+        #expect(pasteboard.data(forPasteboardType: "com.example.metadata") == Data([1, 2, 3]))
     }
 
     @Test func imagePreviewWorksEvenWhenHistoryAlreadySawTheCopy() async throws {
