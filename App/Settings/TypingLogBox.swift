@@ -5,6 +5,13 @@ struct TypingLogBox: View {
     private let model = SettingsModel.shared
     @State private var saved: [SessionLogs.Saved] = []
     @State private var confirmsDelete = false
+    @State private var failed = false
+    @State private var status = SessionLogs.Status.unavailable
+
+    private func refresh() {
+        status = SessionLogs.status
+        saved = SessionLogs.saved()
+    }
 
     var body: some View {
         Box(
@@ -18,13 +25,19 @@ struct TypingLogBox: View {
             ToggleRow(
                 title: LabL10n.text("Keep a Typing Log"),
                 isOn: Binding {
-                    model.settings.sessionLog
+                    status.generation != nil
                 } set: { on in
-                    model.update { $0.sessionLog = on }
-                    guard !on else { return }
-                    SessionLogs.deleteAll()
-                    saved = []
-                })
+                    let success = SettingsStore.setSessionLog(on)
+                    refresh()
+                    if status != .unavailable { model.reload() }
+                    failed = !success
+                }
+            )
+            .disabled(status == .pendingDeletion || status == .unavailable)
+            if status == .unavailable {
+                RowText(title: LabL10n.text("Shared data unavailable")).row()
+                ActionRow(title: LabL10n.text("Try Again")) { refresh() }
+            }
             ForEach(saved) { session in
                 ShareLink(item: session.url) {
                     HStack {
@@ -37,19 +50,29 @@ struct TypingLogBox: View {
                     .row()
                 }
             }
-            if !saved.isEmpty {
+            if status == .pendingDeletion {
+                ActionRow(title: LabL10n.text("Try Again"), role: .destructive) { deleteLogs() }
+            } else if !saved.isEmpty || status == .unavailable {
                 ActionRow(title: LabL10n.text("Delete Typing Log"), role: .destructive) { confirmsDelete = true }
             }
         }
-        .onAppear { saved = SessionLogs.saved() }
+        .onAppear { refresh() }
+        .onChange(of: model.settings.sessionLog) { refresh() }
+        .alert(LabL10n.text("Shared data unavailable"), isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        }
         .confirmationDialog(
             "Delete every typing session on this \(ThisDevice.name)?", isPresented: $confirmsDelete,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) {
-                SessionLogs.deleteAll()
-                saved = []
-            }
+            Button("Delete", role: .destructive) { deleteLogs() }
         }
+    }
+
+    private func deleteLogs() {
+        let success = SettingsStore.deleteSessionLogs()
+        refresh()
+        if status != .unavailable { model.reload() }
+        failed = !success
     }
 }

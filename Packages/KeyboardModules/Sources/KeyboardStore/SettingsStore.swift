@@ -97,11 +97,16 @@ public enum SettingsStore {
 
     private static var group: UserDefaults { UserDefaults(suiteName: AppGroup.id) ?? .standard }
     private static var own: UserDefaults { .standard }
+    private static let localLogKey = "sessionLog.localOnly"
 
     public static func load(sharing: Bool = true) -> KeyboardSettings {
         var settings = KeyboardSettings.initial
         for (key, path) in toggles {
-            if let value = value(forKey: key, sharing: sharing) as? Bool { settings[keyPath: path] = value }
+            if path == \.sessionLog {
+                settings.sessionLog = sharing ? sessionLogStatus().generation != nil : own.bool(forKey: localLogKey)
+            } else if let value = value(forKey: key, sharing: sharing) as? Bool {
+                settings[keyPath: path] = value
+            }
         }
         settings.oneHanded = (value(forKey: oneHandedKey, sharing: sharing) as? String).flatMap(OneHanded.init) ?? .off
         let ids =
@@ -136,10 +141,10 @@ public enum SettingsStore {
         return settings
     }
 
-    /// Keeps every value of `settings`, for the app, which changes them one page at a time.
+    /// Typing log consent changes only through an explicit choice, never from a settings snapshot.
     public static func save(_ settings: KeyboardSettings) {
         defer { notify_post(changed) }
-        for (key, path) in toggles { set(settings[keyPath: path], forKey: key) }
+        for (key, path) in toggles where path != \.sessionLog { set(settings[keyPath: path], forKey: key) }
         set(settings.oneHanded)
         set(settings.languages.map(\.id), forKey: languagesKey)
         set(settings.snippetPrefix, forKey: snippetPrefixKey)
@@ -171,7 +176,51 @@ public enum SettingsStore {
         return token
     }
 
+    private static func sessionLogStatus() -> SessionLogs.Status {
+        guard let enabled = SessionLogs.legacyOptIn, let shared = UserDefaults(suiteName: AppGroup.id) else {
+            return SessionLogs.status
+        }
+        return SessionLogs.store.status(legacyOptIn: enabled) {
+            publishSessionLog(enabled, shared: shared)
+        }
+    }
+
+    private static func publishSessionLog(_ enabled: Bool, shared: UserDefaults) {
+        shared.set(enabled, forKey: "sessionLog")
+        own.set(enabled, forKey: "sessionLog")
+        own.set(enabled, forKey: "seen.sessionLog")
+        notify_post(changed)
+    }
+
+    @discardableResult public static func setSessionLog(_ enabled: Bool) -> Bool {
+        guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
+        if enabled {
+            switch sessionLogStatus() {
+            case .unavailable, .pendingDeletion: return false
+            case .off, .enabled: break
+            }
+        }
+        return SessionLogs.store.change(enabled) {
+            publishSessionLog(enabled, shared: shared)
+        }
+    }
+
+    public static func deleteSessionLogs() -> Bool {
+        guard let shared = UserDefaults(suiteName: AppGroup.id) else { return false }
+        return SessionLogs.store.deleteAll(
+            legacyOptIn: { SessionLogs.legacyOptIn },
+            publish: { publishSessionLog($0, shared: shared) })
+    }
+
     public static func set(_ value: Bool, for path: WritableKeyPath<KeyboardSettings, Bool>, sharing: Bool = true) {
+        if path == \.sessionLog {
+            if sharing {
+                setSessionLog(value)
+            } else {
+                own.set(value, forKey: localLogKey)
+            }
+            return
+        }
         guard let key = toggles.first(where: { $0.path == path })?.key else { return }
         set(value, forKey: key, sharing: sharing)
     }
@@ -233,6 +282,7 @@ public enum SettingsStore {
     }
 
     public static func reset(to settings: KeyboardSettings = .initial) {
+        setSessionLog(settings.sessionLog)
         save(settings)
         keepMicOn = Dictation.micDefault
         microphone = nil

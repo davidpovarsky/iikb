@@ -222,6 +222,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var typing: String?
     private var typingLog = TypingLog()
     private let sessionName = SessionLogs.name()
+    private var logGeneration: UUID?
     private let memoryStore = MemoryStore()
     private lazy var toolbarHeightConstraint = toolbarView.heightAnchor.constraint(equalToConstant: 0)
     private lazy var keyboardHeightConstraint = keyboardView.heightAnchor.constraint(equalToConstant: 0)
@@ -306,7 +307,8 @@ open class FullKeyboardViewController: UIInputViewController {
             }
         }
         KeyboardHealth.loaded()
-        if hasFullAccess, SettingsStore.load(sharing: true).sessionLog {
+        if hasFullAccess, let generation = SessionLogs.begin() {
+            logGeneration = generation
             engine.log = SessionLog(build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
         }
         let center = NotificationCenter.default
@@ -699,7 +701,12 @@ open class FullKeyboardViewController: UIInputViewController {
         let previousMode = engine.settings.hebrewPredictionMode
         engine.settings = SettingsStore.load(sharing: hasFullAccess)
         configureExtensions()
-        if !engine.settings.sessionLog { engine.log = nil }
+        if !hasFullAccess || !engine.settings.sessionLog
+            || (logGeneration != nil && logGeneration != SessionLogs.status.generation)
+        {
+            engine.log = nil
+            logGeneration = nil
+        }
         engine.region = .current
         let enabled = engine.settings.isEnabled(.snippets)
         engine.snippets = enabled ? SnippetStore.snippets(sharing: hasFullAccess) : []
@@ -864,6 +871,7 @@ open class FullKeyboardViewController: UIInputViewController {
         if hostField.isPrivate, engine.log != nil {
             keepLog()
             engine.log = nil
+            logGeneration = nil
         }
         if documentPanel != nil {
             // WARNING: iOS takes the field from a keyboard it's about to end (the iPad, back in an app), which isn't a move.
@@ -905,9 +913,9 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// When the keyboard goes away and when a message is sent, so what was learned outlives the keyboard being ended.
     private func keepLog() {
-        guard let log = engine.log else { return }
+        guard hasFullAccess, let log = engine.log, let generation = logGeneration else { return }
         let name = sessionName
-        MemoryStore.queue.async { SessionLogs.save(log, as: name) }
+        MemoryStore.queue.async { SessionLogs.save(log, as: name, generation: generation) }
     }
 
     private func saveMemory() {
