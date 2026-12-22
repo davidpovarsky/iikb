@@ -70,6 +70,43 @@ struct MemoryStoreTests {
         #expect(await refresh(keyboard) == TypingMemory(), "with no file at all, a keyboard starts fresh")
     }
 
+    @Test func aSharedResetInvalidatesStaleSavesAndSurvivesLosingFullAccess() async throws {
+        let suite = "niv.reset.\(UUID().uuidString)"
+        let own = try #require(UserDefaults(suiteName: suite + ".keyboard"))
+        let group = try #require(UserDefaults(suiteName: suite + ".group"))
+        defer {
+            own.removePersistentDomain(forName: suite + ".keyboard")
+            group.removePersistentDomain(forName: suite + ".group")
+        }
+        let key = "memoryResets"
+        own.set(7, forKey: key)
+        try write(words: ["their"], resets: 7)
+        let keyboard = MemoryStore(own: own, group: { group })
+        var old = try #require(await refresh(keyboard, sharing: true))
+        #expect(old.counts.keys.sorted() == ["their"])
+        #expect(group.object(forKey: key) == nil, "Reading a missing group token must not publish an old one")
+
+        group.set(8, forKey: key)
+        let offline = MemoryStore(own: own, group: { group })
+        #expect(await refresh(offline)?.counts.keys.sorted() == ["their"])
+        #expect(own.integer(forKey: key) == 7)
+        old.record("stale", after: nil)
+        keyboard.save(old, sharing: true)
+        #expect(try saved() == ["their"], "A pre-reset keyboard cannot overwrite memory with stale learning")
+        #expect(await refresh(keyboard, sharing: true) == TypingMemory())
+        #expect(own.integer(forKey: key) == 8)
+        #expect(await refresh(offline) == TypingMemory())
+        #expect(await refresh(MemoryStore(own: own, group: { nil }), sharing: true) == TypingMemory())
+
+        group.set(9, forKey: key)
+        #expect(await refresh(offline, sharing: true) == TypingMemory())
+        #expect(own.integer(forKey: key) == 9)
+        try write(words: ["restored"], resets: nil)
+        #expect(await refresh(keyboard, sharing: true)?.counts.keys.sorted() == ["restored"])
+        group.set(10, forKey: key)
+        #expect(await refresh(keyboard, sharing: true) == TypingMemory())
+    }
+
     @Test func aRestoredMemoryOutlastsAReset() async throws {
         SettingsStore.set(7, forKey: "memoryResets")
         defer { SettingsStore.set(0, forKey: "memoryResets") }
@@ -128,9 +165,9 @@ struct MemoryStoreTests {
         #expect(try saved() == ["their"], "nor can it save over it")
     }
 
-    private func refresh(_ keyboard: MemoryStore) async -> TypingMemory? {
+    private func refresh(_ keyboard: MemoryStore, sharing: Bool = false) async -> TypingMemory? {
         var memory: TypingMemory?
-        keyboard.refresh { memory = $0 }
+        keyboard.refresh(sharing: sharing) { memory = $0 }
         await withCheckedContinuation { done in MemoryStore.queue.async { Task { @MainActor in done.resume() } } }
         return memory
     }
