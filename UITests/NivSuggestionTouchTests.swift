@@ -1,8 +1,11 @@
+import UIKit
 import XCTest
 
 final class NivSuggestionTouchTests: XCTestCase {
     private var app: XCUIApplication!
-    private var field: XCUIElement { app.textViews.firstMatch }
+    private var field: XCUIElement {
+        app.textViews.matching(NSPredicate(format: "label == %@", "Try iikb")).firstMatch
+    }
     private var text: String { field.value as? String ?? "" }
     private func key(_ id: String) -> XCUIElement {
         app.keys.matching(identifier: "iikb." + id).firstMatch
@@ -21,9 +24,16 @@ final class NivSuggestionTouchTests: XCTestCase {
     private func start(hebrew: Bool) {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-iikbFocus", "YES"]
+        app.launchArguments = [
+            "-iikbTab", "home", "-iikbFocus", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
         app.launch()
+        if !field.isHittable {
+            let home = app.buttons.matching(NSPredicate(format: "label == %@", "Niv")).firstMatch
+            if home.isHittable { home.tap() }
+        }
         XCTAssertTrue(field.waitForExistence(timeout: 15))
+        XCTAssertTrue(field.isHittable, "The Niv home text field must be visible")
         field.tap()
         if !key("language").waitForExistence(timeout: 8) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.953)).press(forDuration: 1.2)
@@ -100,6 +110,8 @@ final class NivSuggestionTouchTests: XCTestCase {
     }
 
     func testHebrewNumericSuggestionsBottomEdge() {
+        // An empty field shows the Paste offer when a previous clipboard test leaves its fixture behind.
+        UIPasteboard.general.items = []
         start(hebrew: true)
         key("numbers").tap()
         XCTAssertTrue(key("1").waitForExistence(timeout: 8))
