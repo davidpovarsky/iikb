@@ -11,6 +11,35 @@ import UniformTypeIdentifiers
 /// menu, the panels and the emoji keyboard taking the keys' place and giving it back, and the menu's edits.
 @MainActor
 struct KeyboardControllerTests {
+    @Test func cloudResetReplacesVisibleLabelsAndPreservesThePasteOffer() throws {
+        let bar = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 390, height: 42))
+        let remote = Suggestion("המסמך", .candidate)
+        let local = Suggestion("הודעה", .candidate)
+        bar.update([remote], emoji: [], enabled: true, theme: .lightCurrent)
+        let slot = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.suggestion.0" })
+        #expect(slot.accessibilityLabel == remote.text)
+        var engine = TypingEngine()
+        engine.suggestions = [local]
+        engine.defersSuggestions = true
+        engine.suggestionsChanged()
+        FullKeyboardViewController.resetSuggestionBar(bar, for: engine, theme: .lightCurrent)
+        #expect(slot.accessibilityLabel == local.text)
+        var picks: [Suggestion] = []
+        bar.onSelect = { picks.append($0) }
+        #expect(slot.accessibilityActivate())
+        #expect(picks == [local])
+
+        bar.update(paste: Copied(text: "fixture"), theme: .lightCurrent)
+        let paste = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!paste.isHidden)
+        engine.suggestions = []
+        FullKeyboardViewController.resetSuggestionBar(bar, for: engine, theme: .lightCurrent)
+        #expect(!paste.isHidden)
+        #expect(slot.accessibilityLabel == nil)
+        #expect(!slot.accessibilityActivate())
+        #expect(picks == [local])
+    }
+
     /// Exercise the actual controller, bar and input proxy in a dedicated simulator.
     @Test func clipboardOfferRecoversTextInsertionAndShowsAnActualImage() async throws {
         let board = UIPasteboard.withUniqueName()

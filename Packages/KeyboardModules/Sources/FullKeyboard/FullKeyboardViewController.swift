@@ -698,7 +698,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func loadSettings() {
-        let previousMode = engine.settings.hebrewPredictionMode
+        let previous = engine.settings
         engine.settings = SettingsStore.load(sharing: hasFullAccess)
         configureExtensions()
         if !hasFullAccess || !engine.settings.sessionLog
@@ -718,9 +718,20 @@ open class FullKeyboardViewController: UIInputViewController {
         keyMic.stopAnimation = engine.settings.stopAnimation
         useLanguages()
         engine.suggestionsChanged()
-        if engine.settings.letters == .hebrew, engine.settings.hebrewPredictionMode != previousMode {
-            suggestionBar.update([], emoji: [], enabled: false, theme: theme)
-            if engine.showsSuggestions { suggestionBar.update([], emoji: [], enabled: true, theme: theme) }
+        let optedOut = previous.cloudHebrewPrediction && !engine.settings.cloudHebrewPrediction
+        if optedOut { cloudPredictionTask?.cancel() }
+        let changedMode =
+            engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode != previous.hebrewPredictionMode
+        if changedMode || (optedOut && cloudRankingMayBeVisible) {
+            cloudRankingMayBeVisible = false
+            Self.resetSuggestionBar(suggestionBar, for: engine, theme: theme)
+        }
+    }
+
+    static func resetSuggestionBar(_ bar: SuggestionBar, for engine: TypingEngine, theme: KeyboardTheme) {
+        bar.update([], emoji: [], enabled: false, theme: theme)
+        if engine.showsSuggestions {
+            bar.update(engine.suggestions, emoji: engine.emojiSuggestions, enabled: true, theme: theme)
         }
     }
 
@@ -1523,6 +1534,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var trackpadHeld = false
     private let appleHebrewTextChecker = AppleHebrewTextChecker()
     private var cloudPredictionTask: Task<Void, Never>?
+    private var cloudRankingMayBeVisible = false
     private var cloudSuppressed = false
 
     private func renderSuggestions() {
@@ -1575,6 +1587,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 !self.cloudSuppressed,
                 self.engine.applyCloud(words, to: plan)
             else { return }
+            self.cloudRankingMayBeVisible = true
             self.renderSuggestions()
         }
     }
