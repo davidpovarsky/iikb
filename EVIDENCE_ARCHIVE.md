@@ -28,3 +28,6 @@ are available at the commit above.
 
 <!-- hygiene-guard-v2-20261221 -->
 Guard upgraded on `2026-12-21`: `.github/workflows/evidence-hygiene-guard.yml` now enforces cleanliness on both `pull_request` and `push` (blocking new evidence/logs, `* (2).*` duplicates, and new top-level case collisions).
+
+<!-- hygiene-guard-v2-20261221 -->
+Guard upgraded on `2026-12-22`: `.github/workflows/evidence-hygiene-guard.yml` now enforces cleanliness on both `pull_request` and `push` (blocking new evidence/logs, `* (2).*` duplicates, and new top-level case collisions).

@@ -1,4 +1,4 @@
-# iikb · development/niv-product-v5-e7c1ae98 · f40b810096 · 1671 tracked paths (synced 2026-12-21)
+# iikb · upstream-sync/iikb-hebrew-20261222 · 3d4ef80ab3 · 1697 tracked paths (synced 2026-12-22)
 
 .claude/  (19)
   .claude/skills/  (19)
@@ -44,30 +44,33 @@ LICENSE
 PROGRESS.md
 Package.resolved
 Package.swift
-Packages/  (795)
-  Packages/KeyboardModules/  (782)
+Packages/  (809)
+  Packages/KeyboardModules/  (793)
     Packages/KeyboardModules/Examples/  (1)
-    Packages/KeyboardModules/Sources/  (285)
-    Packages/KeyboardModules/Tests/  (134)
+    Packages/KeyboardModules/Sources/  (289)
+    Packages/KeyboardModules/Tests/  (140)
     Packages/KeyboardModules/Tools/  (3)
     Packages/KeyboardModules/Vendor/  (358)
-  Packages/Voice/  (13)
-    Packages/Voice/Sources/  (12)
+  Packages/Voice/  (16)
+    Packages/Voice/Sources/  (15)
 README.md
 TestFlight/  (2)
-Tools/  (10)
+Tools/  (9)
   Tools/FieldBench/  (2)
-  Tools/VoiceBench/  (8)
+  Tools/VoiceBench/  (7)
     Tools/VoiceBench/Edit/  (1)
-    Tools/VoiceBench/Sources/  (5)
+    Tools/VoiceBench/Sources/  (4)
     Tools/VoiceBench/Text/  (1)
 UITests/  (37)
-android/  (130)
+UPSTREAM_FORK.md
+android/  (135)
   android/Sources/  (14)
     android/Sources/CJNI/  (2)
     android/Sources/KeyboardAndroid/  (12)
-  android/app/  (102)
-    android/app/src/  (100)
+  android/Tests/  (2)
+    android/Tests/KeyboardAndroidTests/  (2)
+  android/app/  (104)
+    android/app/src/  (102)
   android/download/  (2)
   android/gradle/  (3)
     android/gradle/wrapper/  (2)
@@ -83,13 +86,13 @@ bun.lock
 bunfig.toml
 ci_scripts/  (3)
 copy/  (3)
-docs/  (16)
+docs/  (17)
 extensions/  (2)
 mac/  (1)
 oxlint.config.ts
 package.json
 project.yml
-scripts/  (378)
+scripts/  (384)
   scripts/hanlin-hebrew/  (217)
     scripts/hanlin-hebrew/completion-expansion/  (6)
     scripts/hanlin-hebrew/context-development/  (27)
