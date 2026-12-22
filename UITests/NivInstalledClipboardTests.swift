@@ -769,7 +769,7 @@ final class NivInstalledClipboardTests: XCTestCase {
     }
 
     private func directClipboardReceipt(
-        for items: [[String: Data]], from card: XCUIElement, pasteboardGeneration: Int
+        for items: [[String: Data]], renderedHTML: String, from card: XCUIElement, pasteboardGeneration: Int
     ) throws -> ClipboardDropReceipt {
         let field = app.textViews.firstMatch
         let receiver = app.descendants(matching: .any).matching(identifier: "niv.qa.directClipboardDrop").firstMatch
@@ -818,7 +818,7 @@ final class NivInstalledClipboardTests: XCTestCase {
                 let format: NSAttributedString.DocumentType = type == UTType.rtf.identifier ? .rtf : .rtfd
                 let rich = try NSAttributedString(
                     data: loaded.data, options: [.documentType: format], documentAttributes: nil)
-                XCTAssertEqual(rich.string, fixture.renderedHTML)
+                XCTAssertEqual(rich.string, renderedHTML)
                 rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
                     XCTAssertNil(value, "Unexpected attachment in \(type) on item \(index)")
                 }
@@ -832,7 +832,8 @@ final class NivInstalledClipboardTests: XCTestCase {
     ) throws {
         let field = app.textViews.firstMatch
         let receipt = try directClipboardReceipt(
-            for: fixture.items, from: card, pasteboardGeneration: pasteboardGeneration)
+            for: fixture.items, renderedHTML: fixture.renderedHTML, from: card,
+            pasteboardGeneration: pasteboardGeneration)
         let rtfd = try XCTUnwrap(receipt.items[1].representations[UTType.flatRTFD.identifier]?.data)
         try verifyClipboardAttachment(rtfd, fixture: fixture)
         XCTAssertEqual(field.value as? String, "")
@@ -853,7 +854,8 @@ final class NivInstalledClipboardTests: XCTestCase {
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 8) && offer.isHittable, app.debugDescription)
         shot("installed-formatted-paste-offer")
-        _ = try directClipboardReceipt(for: [item], from: offer, pasteboardGeneration: generation)
+        _ = try directClipboardReceipt(
+            for: [item], renderedHTML: sample, from: offer, pasteboardGeneration: generation)
         XCTAssertEqual(app.textViews.firstMatch.value as? String, "")
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         for (type, bytes) in item {
