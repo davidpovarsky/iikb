@@ -1,4 +1,4 @@
-# iikb · upstream-sync/iikb-hebrew-20261222 · 3d4ef80ab3 · 1697 tracked paths (synced 2026-12-22)
+# iikb · upstream-sync/iikb-hebrew-fixes-20261222 · 9b4f473103 · 1697 tracked paths (synced 2026-12-22)
 
 .claude/  (19)
   .claude/skills/  (19)
