@@ -1,6 +1,7 @@
 import Foundation
 import KeyboardStore
 import Observation
+import Synchronization
 import UIKit
 import VoiceCapture
 import VoiceCore
@@ -96,6 +97,9 @@ struct Transcript: Codable, Identifiable, Hashable {
     @ObservationIgnored private var unread: [Data] = []
     @ObservationIgnored private var rewriting = false
     @ObservationIgnored private var takingMade = false
+    @ObservationIgnored private var handoffs: [UUID: URL] = [:]
+    @ObservationIgnored private var deletions = 0
+    @ObservationIgnored private var needsShare = false
 
     private struct Named: Decodable {
         var id: UUID
@@ -185,12 +189,12 @@ struct Transcript: Codable, Identifiable, Hashable {
     }
 
     /// out), and the sound is the only copy, to write again.
-    func add(
+    @discardableResult func add(
         _ text: String, heard: String, id: Transcript.ID, at date: Date, seconds: Double, typed: Bool, model: String,
         mic: String?, voiceProcessing: Bool? = nil, capture: Capture? = nil,
         unaimed: String? = nil, levels: (room: Float, speech: Float)? = nil, app: String? = nil,
-        clean: CleanModel.Cost? = nil, recovered: Bool = false, localeIdentifier: String? = nil
-    ) {
+        clean: CleanModel.Cost? = nil, recovered: Bool = false, localeIdentifier: String? = nil, publish: Bool = true
+    ) -> Bool {
         let transcript = Transcript(
             id: id, date: date, text: text, seconds: seconds, typed: typed, recovered: recovered ? true : nil,
             model: model, mic: mic, voiceProcessing: voiceProcessing,
@@ -200,8 +204,7 @@ struct Transcript: Codable, Identifiable, Hashable {
         )
         all.insert(transcript, at: all.firstIndex { $0.date < date } ?? all.endIndex)
         trim()
-        share()
-        guard let line = try? JSONEncoder().encode(transcript) else { return }
+        guard let line = try? JSONEncoder().encode(transcript) else { return false }
         do {
             let file = try FileHandle(forWritingTo: url)  // file: append-only log (transcripts.jsonl)
             defer { try? file.close() }
@@ -209,8 +212,10 @@ struct Transcript: Codable, Identifiable, Hashable {
             try file.write(contentsOf: line + [UInt8(ascii: "\n")])
             Backup.syncApp()
         } catch {
-            save()
+            return save(publish: publish)
         }
+        if publish { share() }
+        return true
     }
 
     /// What the keyboard left: the dictations it made itself, then what dictations became, which may be theirs.
@@ -232,31 +237,45 @@ struct Transcript: Codable, Identifiable, Hashable {
         while let next = Dictation.made.first(where: { !tried.contains($0.made.id) }) {
             let (file, made) = next
             tried.insert(made.id)
+            handoffs[made.id] = file
             let sound = Dictation.sound(of: made.id)
+            let stored: Bool
             if !all.contains(where: { $0.id == made.id }) {
                 let samples = (try? Recording.read(sound)) ?? []
                 if let written = made.written {
-                    add(
+                    stored = add(
                         written.text, heard: written.heard, id: made.id, at: made.date, seconds: made.seconds,
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
                         levels: Recording.levels(samples),
-                        app: made.app, localeIdentifier: made.localeIdentifier)
+                        app: made.app, localeIdentifier: made.localeIdentifier, publish: false)
                 } else if let written = try? await VoiceModel.shared.write(
                     samples, for: made.app,
                     localeIdentifier: made.localeIdentifier)
                 {
-                    add(
+                    stored = add(
                         written.text, heard: written.heard, id: made.id, at: made.date, seconds: made.seconds,
                         typed: made.typed, model: written.model, mic: made.mic, voiceProcessing: true,
                         levels: Recording.levels(samples),
-                        app: made.app, clean: written.clean, localeIdentifier: made.localeIdentifier)
+                        app: made.app, clean: written.clean, localeIdentifier: made.localeIdentifier, publish: false)
                 } else {
                     continue
                 }
+            } else {
+                stored = save(publish: false)
             }
+            guard stored else { continue }
             try? FileManager.default.createDirectory(at: recordings, withIntermediateDirectories: true)
             try? FileManager.default.moveItem(at: sound, to: recording(of: made.id))
-            _ = Dictation.take(file)
+            if made.written?.text.isEmpty == false {
+                guard all.contains(where: { $0.id == made.id && !$0.text.isEmpty }) else { continue }
+                let published = await withCheckedContinuation { continuation in
+                    share { continuation.resume(returning: $0) }
+                }
+                guard published, all.contains(where: { $0.id == made.id }) else { continue }
+            } else {
+                share()
+            }
+            if Dictation.take(file) { handoffs[made.id] = nil }
         }
     }
 
@@ -279,13 +298,48 @@ struct Transcript: Codable, Identifiable, Hashable {
             taken.append(file)
         }
         guard !taken.isEmpty else { return }
-        save()
+        guard save() else { return }
         for file in taken { _ = Dictation.take(file) }
     }
 
-    func delete(_ ids: Set<Transcript.ID>) {
+    func delete(_ ids: Set<Transcript.ID>, includingUnread: Bool = false) {
+        deletions += 1
+        Self.generation.withLock { $0 &+= 1 }
+        Self.sharing.async {
+            let removed = TranscriptFeed.remove(Set(ids.map(\.uuidString)))
+            DispatchQueue.main.async {
+                if removed {
+                    self.finishDeletion(ids, includingUnread: includingUnread)
+                    self.needsShare = true
+                }
+                self.deletions -= 1
+                if self.needsShare && self.deletions == 0 { self.share() }
+            }
+        }
+    }
+
+    private func finishDeletion(_ requested: Set<UUID>, includingUnread: Bool) {
+        guard load() else { return }
+        var ids = requested
+        for (file, made) in Dictation.made where ids.contains(made.id) {
+            handoffs[made.id] = file
+        }
+        for (id, file) in handoffs where ids.contains(id) {
+            if Dictation.take(file) {
+                handoffs[id] = nil
+            } else {
+                ids.remove(id)
+            }
+        }
+        let previous = all
+        let previousUnread = unread
+        if includingUnread { unread = [] }
         all.removeAll { ids.contains($0.id) }
-        save()
+        guard save(publish: false) else {
+            all = previous
+            unread = previousUnread
+            return
+        }
         for id in ids {
             let sound = recording(of: id)
             try? FileManager.default.removeItem(at: sound)
@@ -295,9 +349,8 @@ struct Transcript: Codable, Identifiable, Hashable {
 
     /// Every transcript, the lines this build can't read included.
     func deleteAll() {
-        load()
-        unread = []
-        delete(Set(all.map(\.id)))
+        guard load() else { return }
+        delete(Set(all.map(\.id)), includingUnread: true)
     }
 
     /// Puts a new writing of a transcript's recording in its place.
@@ -368,26 +421,43 @@ struct Transcript: Codable, Identifiable, Hashable {
     }
 
     /// Writes the file whole, only once it's read, or set aside when the iPhone is unlocked and it still can't be.
-    private func save() {
-        guard load() || setAside() else { return }
+    @discardableResult private func save(publish: Bool = true) -> Bool {
+        guard load() || setAside() else { return false }
         let encoder = JSONEncoder()
         let kept = unread.map { $0 + [UInt8(ascii: "\n")] }
-        let lines = kept + all.reversed().compactMap { try? encoder.encode($0) + [UInt8(ascii: "\n")] }
+        guard let encoded = try? all.reversed().map({ try encoder.encode($0) + [UInt8(ascii: "\n")] }) else {
+            return false
+        }
+        let lines = kept + encoded
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         // file: transcripts.jsonl rewritten whole, only once read or set aside
-        try? Data(lines.joined()).write(to: url, options: .atomic)
+        guard (try? Data(lines.joined()).write(to: url, options: .atomic)) != nil else { return false }
         Backup.syncApp()
-        share()
+        if publish { share() }
+        return true
     }
 
     /// The keyboard's copy, for its Transcripts panel, written in order off the main thread.
-    private func share() {
+    private func share(completion: (@Sendable (Bool) -> Void)? = nil) {
+        guard deletions == 0 else {
+            needsShare = true
+            completion?(false)
+            return
+        }
+        needsShare = false
         let entries = all.filter { !$0.text.isEmpty }.map {
             TranscriptFeed.Entry(id: $0.id.uuidString, date: $0.date.timeIntervalSince1970, text: $0.text)
         }
-        Self.sharing.async { TranscriptFeed.share(entries) }
+        let generation = Self.generation.withLock { $0 }
+        Self.sharing.async {
+            let current = Self.generation.withLock { $0 == generation }
+            if !current { DispatchQueue.main.async { self.needsShare = true } }
+            let published = current && TranscriptFeed.share(entries)
+            completion?(published)
+        }
     }
 
+    nonisolated private static let generation = Mutex(0)
     private static let sharing = DispatchQueue(label: "com.itorah.niv.transcripts", qos: .utility)
 
     /// Moves a file that can't be read though nothing locks it to `transcripts-unread-<seconds>.jsonl`, as `StoredFile`
