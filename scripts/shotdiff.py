@@ -51,13 +51,16 @@ def rows_on(image, scale, background):
 
 
 tag = sys.argv[1]
+pattern = glob.escape(tag)
+compared = 0
 worst = 0.0
-for reference in sorted(glob.glob(os.path.join(RAW, f'*{tag}-*system-dark.png')) +
-                    glob.glob(os.path.join(RAW, 'duo', f'{tag}-*-system-dark.png'))):
-    ours = reference.replace('-system-', '-iikb-')
+for reference in sorted(glob.glob(os.path.join(RAW, f'*-{pattern}-system-dark.png')) +
+                        glob.glob(os.path.join(RAW, 'duo', f'{pattern}-*-system-dark.png'))):
+    base = reference.removesuffix('-system-dark.png')
+    ours = base + '-iikb-dark.png'
     if not os.path.exists(ours):
         continue
-    name = os.path.basename(reference).replace('-system-dark.png', '')
+    name = os.path.basename(base)
     scale = next((v for k, v in SCALES.items() if name.startswith(k)), 3)
     system, iikb_ = rows(reference, scale), rows(ours, scale)
     if min(len(system), len(iikb_)) < 3:
@@ -70,4 +73,8 @@ for reference in sorted(glob.glob(os.path.join(RAW, f'*{tag}-*system-dark.png'))
         worst = max(worst, abs(top), abs(tall), *map(abs, edges))
         cells.append(f'{top:+5.2f}/{tall:+5.2f}' + (f' ↔{edges[0]:+.2f},{edges[1]:+.2f}' if any(edges) else ''))
     print(f'{name:40} ' + ' | '.join(cells))
+    compared += 1
+if not compared:
+    sys.exit(f'No comparisons for {tag!r}. Need matching system and iikb dark shots with at least three rows each.')
+print(f'Compared {compared} screenshot pair' + ('s' if compared != 1 else ''))
 print(f'worst {worst:.2f}pt (each row: top/height off Apple\'s, ↔ how much wider its keys reach on the left and right)')

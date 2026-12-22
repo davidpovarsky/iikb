@@ -12,7 +12,7 @@ nonisolated public enum SessionLogs {
         public var id: URL { url }
     }
 
-    nonisolated static var folder: URL? {
+    static var folder: URL? {
         AppGroup.library?.appending(path: "SessionLogs")
     }
 

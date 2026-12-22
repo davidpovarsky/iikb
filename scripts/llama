@@ -4,6 +4,7 @@
 # iPhone runs it, with ggml's own threads as Apple's builds have (no OpenMP), into ~/.local/share/iikb/llama/<tag>,
 # which it prints. A build that stopped partway leaves nothing there, so the next run builds again.
 set -e
+. "$(dirname "$0")/cpu-share"
 root=$(cd "$(dirname "$0")/.." && pwd)
 tag=$(grep -o 'llama.cpp/releases/download/b[0-9]*' "$root/Packages/Voice/Package.swift" | cut -d/ -f4)
 [ -n "$tag" ] || { echo "no llama.cpp release in Packages/Voice/Package.swift" >&2; exit 1; }

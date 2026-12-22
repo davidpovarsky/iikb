@@ -1,4 +1,5 @@
 import Foundation
+import notify
 
 /// A service whose chats the keyboard opens from the bar, to read them and write in them (docs/extensions.md).
 nonisolated public struct ChatAccount: Codable, Hashable, Sendable, Identifiable {
@@ -37,6 +38,7 @@ public enum ChatAccountStore {
     public static func save(_ accounts: [ChatAccount]) {
         guard let data = try? JSONEncoder().encode(accounts) else { return }
         SettingsStore.set(data, forKey: key)
+        notify_post(SettingsStore.changed)
     }
 
     /// Adds `added`, in place of one with the same name or address, since one address serves one list of chats.

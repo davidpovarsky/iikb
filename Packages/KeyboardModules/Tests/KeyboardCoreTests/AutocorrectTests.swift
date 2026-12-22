@@ -316,6 +316,166 @@ struct RealWordTests {
     }
 }
 
+struct ApostropheTests {
+    @Test(arguments: [
+        "I think we’re going to need a bigger table",
+        "We were going to need a bigger table",
+        "I know its name but I forgot the address",
+        "I know it’s going to take a few days",
+        "We talked about how we’ll see the kids this summer",
+        "We talked about how well the kids are doing",
+        "I know he’ll call as soon as he lands",
+        "Can you tell me what the hell happened",
+        "She said she’d call me after work",
+        "The tools are in the shed behind the garage",
+        "Please bring your id to the appointment",
+        "If you asked me I’d take the train",
+        "Let’s meet outside the main entrance after the show",
+        "The new update lets us save a copy on the phone",
+        "If you send me the address I’ll come over after dinner",
+        "The nurse said he was too ill to go back to school",
+        "I hope she’ll be able to join us for dinner",
+        "I found a tiny shell in the pocket of my shorts",
+    ])
+    func theWholeMessageSurvivesTheLastSpace(_ expected: String) {
+        var typist = SessionLogTests.Typist()
+        typist.type(expected.lowercased().filter { $0 != "’" } + " ")
+        #expect(typist.host.text == expected + " ")
+    }
+
+    @Test func familiarSpellingsCanOutweighTheDictionaryWithAPersonalNetwork() throws {
+        let personal = try #require(Network(bytes: SessionReplay.network.bytes, personal: true))
+        for network in [personal, SessionReplay.network] {
+            for familiar in [false, true] {
+                var typist = SessionLogTests.Typist()
+                let corrector = Corrector(source: SessionReplay.lexicon, network: network)
+                if familiar {
+                    corrector.record("wont", after: "i")
+                    corrector.record("wont", after: "we")
+                }
+                typist.engine.corrector = corrector
+                typist.engine.use(typist.grid)
+                typist.type("they wont be able to join us ")
+                let expected = network.personal && familiar ? "They wont" : "They won’t"
+                #expect(typist.host.text == expected + " be able to join us ")
+            }
+        }
+    }
+
+    @Test func identifiersNamesAndShortcutsAreNeverReinterpreted() {
+        var engine = TypingEngine()
+        let corrector = Corrector(source: SessionReplay.lexicon, network: SessionReplay.network)
+        engine.corrector = corrector
+        let document = TestDocument()
+        engine.documentChanged(document)
+        engine.perform(.character("I"), in: document)
+        engine.perform(.character("D"), in: document)
+        engine.type(" like to know. ", in: document)
+        corrector.names["well"] = "Well"
+        engine.type("well see. ", in: document)
+        corrector.names = [:]
+        corrector.setReplacements([("well", "Well")])
+        engine.type("well see.", in: document)
+        #expect(document.text == "ID like to know. Well see. Well see.")
+    }
+
+    @Test func reversingOnceLeavesTheWordAloneHereAndAllowsItElsewhere() throws {
+        var typist = SessionLogTests.Typist()
+        typist.type("ill ")
+        #expect(typist.host.text == "I’ll ")
+        typist.delete()
+        let undo = try #require(typist.engine.suggestions.first { $0.kind == .revert })
+        typist.pick(undo.text)
+        typist.type("be ")
+        #expect(typist.host.text == "Ill be ")
+        let corrector = try #require(typist.engine.corrector)
+        #expect(corrector.memory.count(of: "i'll") == 0)
+        #expect(corrector.memory.count(of: "ill") == 1)
+        #expect(corrector.memory.apostropheLogOdds(for: "ill") < 0)
+        #expect(corrector.correction(for: TypedWord("Ill", previous: ""), context: "") == nil)
+        #expect(corrector.correction(for: TypedWord("ill", previous: "maybe"), context: "Maybe ") == "I'll")
+    }
+
+    @Test func aFollowingWordDecidesAndUndoRestoresBothWordsInMemory() throws {
+        var typist = SessionLogTests.Typist()
+        typist.type("well ")
+        #expect(typist.host.text == "Well ")
+        typist.type("see ")
+        #expect(typist.host.text == "We’ll see ")
+        let corrector = try #require(typist.engine.corrector)
+        #expect(corrector.memory.apostropheLogOdds(for: "well") == 0)
+        #expect(corrector.memory.following["we'll"]?["see"] == 1)
+        #expect(corrector.memory.count(of: "well") == 0)
+        typist.delete()
+        let undo = try #require(typist.engine.suggestions.first { $0.kind == .revert })
+        #expect(undo.text == "Well see")
+        typist.pick(undo.text)
+        #expect(typist.host.text == "Well see ")
+        #expect(corrector.memory.counts == ["Well": 1, "see": 1])
+        #expect(corrector.memory.following["we'll"]?["see"] == nil)
+        #expect(corrector.memory.following["well"]?["see"] == 1)
+        #expect(corrector.memory.apps?["com.example.chat"]?.counts == corrector.memory.counts)
+        #expect(corrector.memory.apostropheLogOdds(for: "well") < 0)
+    }
+
+    @Test func theNextWordOnlyTakesBackAnApostropheTheKeyboardAdded() throws {
+        var typist = SessionLogTests.Typist()
+        typist.type("i know its ")
+        #expect(typist.host.text == "I know it’s ")
+        typist.type("name ")
+        #expect(typist.host.text == "I know its name ")
+        let corrector = try #require(typist.engine.corrector)
+        #expect(corrector.memory.following["know its"]?["name"] == 1)
+        typist.delete()
+        let undo = try #require(typist.engine.suggestions.first { $0.kind == .revert })
+        typist.pick(undo.text)
+        #expect(typist.host.text == "I know it’s name ")
+        #expect(corrector.memory.following["know its"]?["name"] == nil)
+        #expect(corrector.memory.following["know it's"]?["name"] == 1)
+        #expect(corrector.memory.apps?["com.example.chat"]?.count(of: "name", after: "it's").count == 1)
+        #expect(corrector.memory.total == 4)
+        #expect(corrector.memory.apostropheLogOdds(for: "its") > 0)
+        var picked = SessionLogTests.Typist()
+        picked.type("i know its")
+        let correction = try #require(picked.engine.suggestions.first { $0.kind == .correction })
+        picked.pick(correction.text)
+        picked.type("name ")
+        #expect(picked.host.text == "I know it’s name ")
+        let pickedCorrector = try #require(picked.engine.corrector)
+        #expect(pickedCorrector.memory.apostropheLogOdds(for: "its") > 0)
+    }
+
+    @Test func leavesTypedApostrophesAndTextOutsideAutocorrectionAlone() {
+        var engine = TypingEngine()
+        engine.corrector = Corrector(source: SessionReplay.lexicon, network: SessionReplay.network)
+        let document = TestDocument()
+        engine.documentChanged(document)
+        engine.type("i know it's name ", in: document)
+        #expect(document.text == "I know it’s name ")
+        let existing = TestDocument("Well ")
+        engine.documentChanged(existing)
+        engine.type("see ", in: existing)
+        #expect(existing.text == "Well see ")
+        engine.settings.autoCorrection = false
+        let off = TestDocument()
+        engine.documentChanged(off)
+        engine.type("well see ", in: off)
+        #expect(off.text == "Well see ")
+    }
+
+    @Test func aLiteralPickWinsOverTheFollowingWord() throws {
+        var typist = SessionLogTests.Typist()
+        typist.type("well")
+        let literal = try #require(typist.engine.suggestions.first { $0.kind == .literal })
+        typist.pick(literal.text)
+        typist.type("see ")
+        #expect(typist.host.text == "Well see ")
+        let corrector = try #require(typist.engine.corrector)
+        #expect(!corrector.memory.isKept("well"))
+        #expect(corrector.memory.apostropheLogOdds(for: "well") < 0)
+    }
+}
+
 struct MissedSpaceTests {
     let corrector = Corrector(
         source: Lexicon(

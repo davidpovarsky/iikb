@@ -33,6 +33,14 @@ public enum BottomKey: String, CaseIterable, Hashable, Sendable {
 }
 
 extension KeyboardSettings {
+    public var showsDictationButton: Bool { dictationButton && extensions.contains(.voice) }
+
+    public func isEnabled(_ panel: Panel) -> Bool {
+        panel.owner.map(extensions.contains) ?? true
+    }
+
+    public var enabledActions: [Panel] { actions.filter { Panel.tools.contains($0) && isEnabled($0) } }
+
     /// Whether the bar holds your actions at its left: where they're put there, or with Predictive Text off, in the
     /// suggestions' room.
     public var showsActions: Bool {
@@ -49,5 +57,16 @@ extension KeyboardSettings {
     public static func migratedMediaActions(_ legacy: [Panel]) -> [Panel] {
         var seen = Set<Panel>()
         return (legacy + [.photos, .files]).filter { Panel.tools.contains($0) && seen.insert($0).inserted }
+    }
+}
+
+extension KeyboardGeometry {
+    public var hasRoomForTools: Bool { width >= 375 }
+
+    public func barTools(_ settings: KeyboardSettings, inDocument: Bool = false) -> [Panel] {
+        let emoji: [Panel] = settings.emojiKey && context.device != .phone ? [.emoji] : []
+        let actions = inDocument ? [] : settings.toolbarActions.filter(settings.isEnabled)
+        // Photos and Files stay in the iPad's floating keyboard too, whose menu has no room to be the only way to them.
+        return (emoji + actions).uniqued.filter { hasRoomForTools || $0.isMedia }
     }
 }

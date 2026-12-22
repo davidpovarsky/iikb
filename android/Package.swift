@@ -14,5 +14,6 @@ let package = Package(
             // The static Swift runtime calls into libdispatch, which --static-swift-stdlib doesn't link by itself.
             linkerSettings: [.linkedLibrary("dispatch"), .linkedLibrary("BlocksRuntime")]
         ),
+        .testTarget(name: "KeyboardAndroidTests", dependencies: ["KeyboardAndroid"]),
     ]
 )

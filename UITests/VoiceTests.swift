@@ -28,10 +28,9 @@ final class VoiceTests: XCTestCase {
         XCTAssertTrue(
             wait(for: mic, label: "Stop Dictating", value: nil),
             "tapping the mic starts listening without opening the app")
-        Thread.sleep(forTimeInterval: 3)
         let time = app.staticTexts["iikb.time"]
         XCTAssertTrue(
-            wait { ["0:02", "0:03", "0:04"].contains(time.label) },
+            wait { time.exists && ["0:02", "0:03", "0:04"].contains(time.label) },
             "the time is what the app has recorded, \(time.label)")
         try shot("\(shots)-listening")
 
@@ -143,6 +142,8 @@ final class VoiceTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-iikbFocus", "YES", "-iikbMicKey", "NO"]
         app.launch()
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { numbers.exists && mic.frame.maxY < numbers.frame.minY }, "the mic returns to the bar")
     }
 
     /// Each stop animation, from the bar's mic and from the Record Key, for `scripts/stoptest` to film against

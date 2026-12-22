@@ -8,19 +8,23 @@ struct CustomKeysSettings: View {
 
     var body: some View {
         let here = KeysHere()
-        Box(
-            header: LabL10n.text("Top Row"),
-            footer: here.leadingButton
-                ? "Hidden gives the menu button’s room to the suggestions. To still reach your actions, show them in the bar or turn off Predictive Text."
-                : nil
-        ) {
-            if here.leadingButton {
-                MenuRow(
-                    title: LabL10n.text("Leading Button"), selection: model.binding(\.leadingButton),
-                    choices: LeadingButton.allCases
-                ) { $0.title }
+        if here.leadingButton || model.settings.extensions.contains(.voice) {
+            Box(
+                header: LabL10n.text("Top Row"),
+                footer: here.leadingButton
+                    ? "Hidden gives the menu button’s room to the suggestions. To still reach your actions, show them in the bar or turn off Predictive Text."
+                    : nil
+            ) {
+                if here.leadingButton {
+                    MenuRow(
+                        title: LabL10n.text("Leading Button"), selection: model.binding(\.leadingButton),
+                        choices: LeadingButton.allCases
+                    ) { $0.title }
+                }
+                if model.settings.extensions.contains(.voice) {
+                    ToggleRow(title: LabL10n.text("Dictation Button"), isOn: model.binding(\.dictationButton))
+                }
             }
-            ToggleRow(title: LabL10n.text("Dictation Button"), isOn: model.binding(\.dictationButton))
         }
         ActionSettings()
         BottomRowSettings(here: here)
@@ -51,6 +55,7 @@ private struct ActionSettings: View {
                     }
                 }
                 .tint(.blue)
+                .disabled(!model.settings.isEnabled(panel))
             }
         }
     }
@@ -109,7 +114,7 @@ private struct BottomRowSettings: View {
                     isOn: model.binding(\.emojiKey))
             }
         }
-        if here.recordKey && settings.dictationButton {
+        if here.recordKey && settings.showsDictationButton {
             Box {
                 ToggleRow(
                     title: LabL10n.text("Record Key"),

@@ -1,10 +1,12 @@
 #!/bin/sh
-# Times a Parakeet loading and writing on the iPhone the Mac reaches, in the installed iikb (scripts/phone's build):
-# scripts/voiceprobe <ultra|v3|unified|unified-fp16|clean> <clip.wav> [ane|cpu|gpu]. iikb plays silence while it runs, so
+# Times a voice model loading and writing on the iPhone the Mac reaches, in the installed iikb (scripts/phone's build):
+# scripts/voiceprobe <model-id|unified|unified-fp16|clean> <clip.wav> [ane|cpu|gpu]. iikb plays silence while it runs, so
 # a locked screen or another app in front doesn't suspend it. Prints Documents/probe.log once the run is done. clean
 # deletes what a Unified probe downloaded.
 set -e
-[ -n "$2" ] || { echo "usage: scripts/voiceprobe <ultra|v3|unified|unified-fp16|clean> <clip.wav> [ane|cpu|gpu]" >&2; exit 1; }
+[ -n "$2" ] || { echo "usage: scripts/voiceprobe <model-id|unified|unified-fp16|clean> <clip.wav> [ane|cpu|gpu]" >&2; exit 1; }
+case "$1" in ''|*[!a-zA-Z0-9._-]*) echo "Invalid model ID" >&2; exit 1 ;; esac
+case "${3:-ane}" in ane|cpu|gpu) ;; *) echo "Expected ane, cpu or gpu" >&2; exit 1 ;; esac
 scp -q "$2" mac:/tmp/iikb-probe.wav
 ssh mac sh -s "$1" "${3:-ane}" <<'MAC'
 set -e
@@ -18,6 +20,7 @@ container="--device $phone --domain-type appDataContainer --domain-identifier co
 xcrun devicectl device copy to $container --source /tmp/iikb-probe.wav --destination Documents/probe.wav >/dev/null
 xcrun devicectl device copy to $container --source /dev/null --destination Documents/probe.log >/dev/null
 xcrun devicectl device process launch --terminate-existing --device "$phone" com.shahidy.iikb -- -iikbVoiceProbe "$1" -iikbVoiceProbeUnits "$2" >/dev/null
-until xcrun devicectl device copy from $container --source Documents/probe.log --destination /tmp/iikb-probe.log >/dev/null 2>&1 && grep -q "done ·" /tmp/iikb-probe.log; do sleep 15; done
+until xcrun devicectl device copy from $container --source Documents/probe.log --destination /tmp/iikb-probe.log >/dev/null 2>&1 && grep -Eq '^\[probe [^]]+\] done ·' /tmp/iikb-probe.log; do sleep 15; done
 cat /tmp/iikb-probe.log
+if grep -Eq '^\[probe [^]]+\] (failed:|no Parakeet named )' /tmp/iikb-probe.log; then exit 1; fi
 MAC

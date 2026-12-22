@@ -91,8 +91,12 @@ public struct KeyGrid: Sendable {
                 let span = (item.width.span ?? fillSpan) * pitch
                 if case .key(let key) = item {
                     keys.append(
-                        (key, Rect(x: x + metrics.keyGap / 2, y: y, width: max(0, span - metrics.keyGap),
-                            height: height)))
+                        (
+                            key,
+                            Rect(
+                                x: x + metrics.keyGap / 2, y: y, width: max(0, span - metrics.keyGap),
+                                height: height)
+                        ))
                     touching.append(!apart)
                     apart = false
                 } else {

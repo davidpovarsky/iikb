@@ -12,4 +12,4 @@ Type "pizza" in any text field with iikb up; or tap the emoji key between 123 an
 
 ## Tests
 
-`EmojiTests` and `PanelTests` (`scripts/coretest`) pin the bar's matches, the pages, the search's ranking, skin tones, Apple's measured geometry, and what the keys do while a panel is open. `KeyboardControllerTests` (KeyboardUITests) puts the emoji keyboard in the keys' place from its key and brings the letters back with ABC, and `lettingGoWhereAHoldAtTheRightEdgeBeganPicksTheOneHeld` pins the skin tones' hold. `AppleEmojiShots` (`scripts/appleemoji`) shoots Apple's own.
+`EmojiTests` and `PanelTests` (`scripts/coretest`) pin the bar's matches, the pages, the search's ranking, skin tones, Apple's measured geometry, and what the keys do while a panel is open. `KeyboardControllerTests` (KeyboardUITests) puts the emoji keyboard in the keys' place from its key and brings the letters back with ABC, and `lettingGoWhereAHoldAtTheRightEdgeBeganPicksTheOneHeld` pins the skin tones' hold. `AppleEmojiShots` (`scripts/ci scripts/appleemoji`) shoots Apple's own.

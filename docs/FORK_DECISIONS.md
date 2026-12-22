@@ -1,0 +1,55 @@
+# Fork decisions
+
+Where Niv, the Hebrew line of this fork, deliberately differs from upstream iikb, and why. Read this before changing or
+reverting one of them, and before the next upstream merge. "Reason not recorded" means the behavior was kept as it was
+found and nobody wrote down why.
+
+## Merge of upstream `4c1e41cf` into the Hebrew line (2026-12-22)
+
+Upstream's structure (extensions that run in the keyboard, one document panel at a time, speech models as values, the
+following word deciding an apostrophe) was taken as the base, and Niv's behavior put back on it.
+
+### Typing
+
+- **A bar ranked off the main thread is taken only by the corrector state it was copied from.** `Corrector.adopt` checks
+  the source, the Hebrew style and the generation at the time of the copy, not the copy's generation when it finishes:
+  ranking the word after an elision ("l'") follows the context again on the copy and gives it a new generation, so
+  comparing that one refused every such bar and left it stale. Its rankings are kept only when the generation is still
+  the same. Guard: `ForkMergeTests.aBarRankedApartAfterAnElisionIsTakenWithTwoLanguages`.
+- **Undo takes a word out of the Hebrew style it was typed in.** Modern and sacred Hebrew keep separate histories, and
+  each counted word remembers its own. Without it, undoing after a style switch removes a count from the wrong history.
+  Guard: `ForkMergeTests.undoingAWordAfterAStyleSwitchTakesItOutOfTheStyleItWasTypedIn`.
+- **Upstream's apostrophes from the following word ("were" to "we're") replace the fork's older rule, except where the
+  languages that have the contraction are clearly not the ones being written.** Otherwise German's "hell" becomes
+  "he'll" in a German sentence when English is on too. Guard: `ForkMergeTests.anEnglishContractionIsNotWrittenIntoGerman`.
+- **The iPad's microphone key follows the Voice extension as well as its own switch**, as the iPhone's does, since the
+  key opens that extension.
+
+### Dictation
+
+- **Every language but English is written by Apple's recognizer, whichever model is picked.** Niv offers Parakeet for
+  English only and routes Hebrew to Apple. Upstream's new Whisper Small follows the same rule until someone measures its
+  Hebrew. `SpeechModel.writes` is the one place that decides. Guard: `LocalDictationTests`.
+- **The keyboard's loaded model follows the picked one, not the language of one dictation.** A Hebrew dictation through
+  Apple would otherwise unload Parakeet, which then loads again for the next English one.
+- **Apple's recognizer is asked for the dictation's own locale.** Upstream only ever asks for English.
+
+### Keyboard
+
+- **A field is private until its traits have been read.** The media shelf, the clipboard and the cloud prediction must
+  not act on a password field in the moment before UIKit reports it.
+- **Photos and Files keep their buttons beside the suggestions when the bar is too narrow for other actions**, the
+  iPad's floating keyboard included. Upstream drops every action there. The fork's media settings promise that they stay
+  visible. A panel over the document still hides them. Guard: `CustomKeysTests`.
+- **A copied item is offered at once in a new field.** Upstream empties the bar on leaving a field and shows it again when
+  the next words are ranked, which hid Niv's paste offer until the Hebrew models had answered. Guard:
+  `KeyboardControllerTests.explicitlyCopiedMediaStaysDraggableWithoutCapturingTransientClipboard`.
+- **Clipboard clips, transcripts, snippets and chats can be dragged into the app** on the panels upstream now owns; each
+  asks its surface `allowsContentDrag`, so a private field or a missing Full Access still stops it.
+- **The menu's order includes Photos and Files**, which upstream does not have.
+
+### App
+
+- **Rows that open another page use `chevron.forward`**, which turns around in Hebrew. `chevron.right` does not.
+- **Visible text says Niv where the fork already said so.** The upstream name stays in text the fork has not changed.
+- **Upstream's new texts have Hebrew strings** in the two `he.lproj/Localizable.strings` files.

@@ -75,12 +75,6 @@ public nonisolated struct Transcriber: Sendable {
     /// The keyboard's Parakeet wasn't loaded: its encoder ran on the CPU, so it was let go.
     public struct OffNeuralEngine: Error {}
 
-    /// The picked Parakeet from where the app downloaded it, with Silero; it fails until it's downloaded.
-    public static func load(_ model: SpeechModel, in process: Process = .app) async throws -> Transcriber {
-        guard let version = model.version else { throw CocoaError(.featureUnsupported) }
-        return try await load(version, from: version.folder, in: process)
-    }
-
     /// The Parakeet in `folder`, with Silero. iOS sometimes kills its Neural Engine compiler for memory while it compiles
     /// the encoder, and Core ML then runs the encoder on the CPU, ten times slower, until it's loaded again: so the app
     /// loads it again, up to three times, and a keyboard lets it go and throws `OffNeuralEngine`.
@@ -114,18 +108,6 @@ public nonisolated struct Transcriber: Sendable {
     static func onNeuralEngine(neuralBefore: Int, neuralAfter: Int) -> Bool? {
         guard neuralAfter > 0 else { return nil }
         return neuralAfter - neuralBefore >= 100 * 1_048_576
-    }
-
-    /// Whether the app has finished downloading this Parakeet: FluidAudio downloads into its folder file by file, so a
-    /// folder there may still be half a download, which loading would finish from Hugging Face.
-    public static func isDownloaded(_ model: SpeechModel) -> Bool {
-        guard let version = model.version else { return false }
-        return isDownloaded(model, in: version.folder)
-    }
-
-    static func isDownloaded(_ model: SpeechModel, in folder: URL) -> Bool {
-        guard let version = model.version else { return false }
-        return AsrModels.modelsExist(at: folder, version: version)
     }
 
     /// The recording leveled (`Recording.leveled`), a tap with next to nothing said padded up to the shortest sound

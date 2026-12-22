@@ -24,7 +24,7 @@ struct ArchitectureTests {
         ]
         let timers = [
             "key repeat", "long-press", "source answer", "Keep Mic On", "stop waits for quiet", "probe",
-            "a stalled dictation", "a lost touch-up", "a hang watchdog", "a stage scene settling",
+            "a stalled dictation", "a lost touch-up", "a hang watchdog",
         ]
         let sources = ["App", "Keyboard", "web/Sources", "Packages/KeyboardModules/Sources", "Packages/Voice/Sources"]
             .flatMap(Self.files).filter { $0.pathExtension == "swift" }
@@ -213,15 +213,18 @@ struct ArchitectureTests {
         }
     }
 
-    @Test func fullKeyboardViewControllerDoesNotKnowVoiceOrDictation() throws {
+    @Test func fullKeyboardViewControllerRoutesVoiceAndChatsThroughExtensions() throws {
         let file = Self.root.appending(
             path: "Packages/KeyboardModules/Sources/FullKeyboard/FullKeyboardViewController.swift")
         let lines = try Self.lines(of: file)
         for (number, line) in lines.enumerated() {
             let code = line.split(separator: "//", maxSplits: 1).first ?? ""
-            for forbidden in ["voice.", "Dictation."] where code.contains(forbidden) {
+            for forbidden in [
+                "voice.", "Dictation.", ".chats", "Chats(", "ChatPanel", "ChatShelf", "ChatPhotos", "ChatSeen",
+                "KeptChat", "observePhotos", "onChat",
+            ] where code.contains(forbidden) {
                 Issue.record(
-                    "\(Self.relative(file)):\(number + 1) references `\(forbidden)`. FullKeyboardViewController must stay decoupled from VoiceExtension and Dictation; route voice input through `InputControl`, lifecycle and drafts through `KeyboardExtension`/`KeyboardMoment`, and keyboard-wide signals through `KeyboardSignal`."
+                    "\(Self.relative(file)):\(number + 1) references `\(forbidden)`. Route input through `InputControl`, panel documents through `DocumentPanel`, and lifecycle events through `KeyboardMoment`."
                 )
             }
         }
@@ -250,7 +253,10 @@ struct ArchitectureTests {
         else { return [] }
         var files: [URL] = []
         for case let url as URL in walk {
-            if skipped.contains(url.lastPathComponent) {
+            if skipped.contains(url.lastPathComponent)
+                || url.lastPathComponent == "worktrees"
+                    && url.deletingLastPathComponent().lastPathComponent == ".claude"
+            {
                 walk.skipDescendants()
                 continue
             }

@@ -2,6 +2,7 @@
 # The bar on your own typing it never learned from (BarBenchTests): your record's lines as scripts/personal reads them,
 # the last 10% scored, over the shipped network and your own. scripts/barbench [record.jsonl [en.network]]
 set -euo pipefail
+. "$(dirname "$0")/cpu-share"
 root=$(cd "$(dirname "$0")/.." && pwd)
 data=${IIKB_DATA:-$HOME/.local/share/iikb}
 record=${1:-$data/record.jsonl}

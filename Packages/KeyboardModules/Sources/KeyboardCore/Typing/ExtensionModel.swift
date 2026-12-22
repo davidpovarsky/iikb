@@ -116,8 +116,14 @@ public struct VoiceInput: Equatable, Sendable {
         if appStartRequested { return .start }
         return nil
     }
+    private var destination: String?
 
     public init() {}
+
+    public mutating func move(to field: String?) -> Bool {
+        defer { destination = field }
+        return destination != nil && destination != field
+    }
 
     public var status: InputStatus {
         let phase: InputStatus.Phase =

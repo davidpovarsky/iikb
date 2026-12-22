@@ -21,6 +21,12 @@ nonisolated public struct Download: Sendable {
         public var resumeData: Data?
     }
 
+    public func matches(_ file: URL) throws -> Bool {
+        let data = try Data(contentsOf: file, options: .alwaysMapped)  // file: downloaded weights or language data
+        guard data.count == size else { return false }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == sha256
+    }
+
     /// Downloads it to `place`, going on from `resumeData` when there's some, and saying how much has come, from 0 to 1.
     /// Cancelling the task it runs in stops it as a broken-off download, with what came to go on from.
     public func fetch(
@@ -32,10 +38,7 @@ nonisolated public struct Download: Sendable {
             if let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
                 throw Failure(reason: "The download didn’t finish.")
             }
-            // file: a download, checked before it's put in place
-            let data = try Data(contentsOf: file, options: .alwaysMapped)
-            let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            guard data.count == size, digest == sha256 else {
+            guard try matches(file) else {
                 throw Failure(reason: "The download came through damaged.")
             }
             try FileManager.default.createDirectory(

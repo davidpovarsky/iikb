@@ -57,6 +57,16 @@ struct LanguageFilesTests {
         #expect(spelling.candidates(for: "א").isEmpty)
     }
 
+    @Test func aCachedFileMustStillMatchTheSizeAndDigest() throws {
+        let download = try list("ein")
+        defer { try? FileManager.default.removeItem(at: download.url) }
+        #expect(try download.matches(download.url))
+        try Data("ei".utf8).write(to: download.url)
+        #expect(try !download.matches(download.url))
+        try Data("aus".utf8).write(to: download.url)
+        #expect(try !download.matches(download.url))
+    }
+
     @Test func aListFromAnOlderManifestIsOutOfDateUntilTheNewOneIsIn() async throws {
         let old = try list("ein")
         let new = try list("zwei")

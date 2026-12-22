@@ -562,3 +562,15 @@
 "No Links Yet" = "עדיין אין קישורים";
 "iikb keeps the sound of each dictation on this %@, so it can be sent or written again with %@." = "Niv שומרת את ההקלטה של כל הכתבה ב־%@ הזה, כדי שאפשר יהיה לשתף אותה או לתמלל אותה שוב באמצעות %@.";
 "Automatic uses the %@ or a wired headset, never Bluetooth, so music on AirPods keeps its full quality. A pick is used whenever it’s connected; a Bluetooth one may put its device on a call while the mic is on." = "האפשרות האוטומטית משתמשת ב־%@ או באוזניות חוטיות, ואינה משתמשת ב־Bluetooth, כדי לשמור על איכות המוזיקה ב־AirPods. המיקרופון שנבחר ישמש בכל פעם שהוא מחובר; מיקרופון Bluetooth עשוי להעביר את המכשיר למצב שיחה כשהמיקרופון פעיל.";
+"With Chats and Full Access on, you can open these chats from the keyboard menu. Messages and photos you send there go to %@." = "כשהשיחות והגישה המלאה מופעלות, אפשר לפתוח את השיחות האלה מתפריט המקלדת. ההודעות והתמונות שתשלח בהן יועברו אל %@.";
+"this service" = "השירות הזה";
+"On the Keyboard" = "במקלדת";
+"Dictate and open recent transcripts on the keyboard." = "הכתבה ופתיחת תמלולים אחרונים מתוך המקלדת.";
+"Read and reply to chats from the keyboard menu." = "קריאת שיחות ומענה להן מתפריט המקלדת.";
+"Your Chat Accounts" = "חשבונות השיחה שלך";
+"Add Chat Account" = "הוסף חשבון שיחה";
+"Add a service you run to open its chats on the keyboard. With Full Access, Niv gets your chats from that service and sends it only the messages and photos you share there." = "הוסף שירות שלך כדי לפתוח את השיחות שלו במקלדת. עם גישה מלאה, ניב מקבלת מהשירות את השיחות שלך ושולחת אליו רק את ההודעות והתמונות שתשתף בהן.";
+"Niv sends the token with each request so the service can tell it’s you." = "ניב שולחת את אסימון הגישה בכל בקשה, כדי שהשירות יוכל לזהות אותך.";
+"English dictation. Runs in the app. Downloads once, about 190 MB." = "הכתבה באנגלית. פועל בתוך היישום. הורדה חד־פעמית, כ־190 מ״ב.";
+"Edit Chat Account" = "ערוך חשבון שיחה";
+"Delete Chat Account" = "מחק חשבון שיחה";

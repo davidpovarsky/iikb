@@ -21,7 +21,7 @@ Behavior is tested in process, never through the real extension: in `KeyboardCor
 
 `scripts/ci scripts/verify` takes main's last commit, builds once, fills the app with shots/demo's made-up transcripts, and runs KeyboardUI's package tests, then the UI tests it names (`ExtensionTests`, `FirstTapTests`, `HomeTests`, the Settings app's and the app's pages, and `UpdateTests` against a newer build on a served install link) on one iPhone Duo simulator. The other UI tests are tools their scripts run on demand (scripts/AGENTS.md), the screenshot tests among them. Each test gets 5 minutes. A UI test brings iikb's keys up with `launchWithIikb()` (UITests/IikbKeys.swift), since the simulator now and then shows Apple's keyboard, or none, after a launch. It ends with `== done, passed` and exits 0, or `== done, failed`.
 
-For one change, the row that applies:
+Choose the relevant check. Put environment variables inside the command sent to the Mac, as in `scripts/ci 'PAGES=home scripts/sim duoapp v1'`.
 
 | Change touches | Run | Passes when |
 | --- | --- | --- |
@@ -35,7 +35,8 @@ For one change, the row that applies:
 | voice typing (the bar's mic, `Dictation`, `Listener`'s signals) | `scripts/ci scripts/voicetest`, on demand | `VoiceTests … passed` for light and dark, and `shots/raw/voice/` shows the mic idle, listening, the typed text and the mic gone. |
 | the keyboard's own dictation (`LocalDictation`, the app's microphone off) | `scripts/ci scripts/keyboardvoicetest` | `KeyboardDictationTests … passed` for light and dark, the keyboard's voice log shows it hearing sound, and `shots/raw/keyboardvoice/` shows the mic starting and recording. What it writes is checked only by `KeyboardDictationTests` in `scripts/coretest` and on the iPhone. |
 | where keys sit against Apple's | `scripts/ci 'ONLY=iPhone scripts/sim all <tag>'` (add `-iikbOrientation landscape` after the tag for landscape) and `scripts/ci 'scripts/sim duo <tag>'`, then `uv run --with pillow --with numpy --with scipy scripts/shotdiff.py <tag>` | every row's top and height, and its outer keys' edges, within a point of Apple's, as near as the pixels tell, except what docs/design.md moves on purpose: the open Duo's keys, and the last row 4 shorter upright on iPhones under 415 wide. |
-| the web demo | sync `web/` to the Mac and run `scripts/web` there | it builds `web/dist`; open `web/dist/index.html` through a local server and type. |
+| Website and interactive hero | `bun run check`, `scripts/site`, then `bun run site` for local interaction | Static output in `web/dist/`. Try live typing as well as playback. |
+| KeyboardCore on WebAssembly | `scripts/web` | Output in `web/.build/demo/`. The website uses its own JavaScript keyboard. |
 
 The feature map in `features/` lists each feature, how a user reaches it, and the test that drives it.
 

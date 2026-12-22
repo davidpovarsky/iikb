@@ -84,6 +84,16 @@ public enum SettingsStore {
     private static let microphoneKey = "microphone"
     private static let voiceModelKey = "voiceModel"
     private static let enabledExtensionsKey = "enabledExtensions"
+    private static let voiceSessionKey = "voiceSession"
+
+    public static var voiceSession: String? { value(forKey: voiceSessionKey, sharing: true) as? String }
+
+    public static var voiceEnabled: Bool { isEnabled(.voice) }
+
+    public static func isEnabled(_ id: ExtensionID) -> Bool {
+        let ids = value(forKey: enabledExtensionsKey, sharing: true) as? [String]
+        return ids?.contains(id.rawValue) ?? KeyboardSettings.initial.extensions.contains(id)
+    }
 
     private static var group: UserDefaults { UserDefaults(suiteName: AppGroup.id) ?? .standard }
     private static var own: UserDefaults { .standard }
@@ -142,6 +152,9 @@ public enum SettingsStore {
             set(words.rawValue, forKey: textModeKey)
         } else {
             forget(textModeKey, sharing: true)
+        }
+        if !settings.extensions.contains(.voice), voiceEnabled {
+            set(UUID().uuidString, forKey: voiceSessionKey)
         }
         set(settings.extensions.map(\.rawValue).sorted(), forKey: enabledExtensionsKey)
     }
@@ -203,7 +216,10 @@ public enum SettingsStore {
     /// does the keyboard when it writes a dictation down itself.
     public static var voiceModel: String? {
         get { value(forKey: voiceModelKey, sharing: true) as? String }
-        set { set(newValue ?? "", forKey: voiceModelKey) }
+        set {
+            set(newValue ?? "", forKey: voiceModelKey)
+            notify_post(changed)
+        }
     }
 
     /// The keyboard itself can switch its two built-in languages without Full Access.

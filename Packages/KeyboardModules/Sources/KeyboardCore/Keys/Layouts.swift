@@ -93,10 +93,10 @@ public struct LayoutContext: Hashable, Sendable {
             isOpen: Duo.isOpen(short: min(screen.width, screen.height)), oneHanded: settings.oneHanded,
             isSplit: settings.split,
             showsEmoji: settings.emojiKey, showsGlobeKey: settings.globeKey != .hidden,
-            globeIsSpacer: settings.globeKey == .spacer, showsMicKey: settings.micKey && settings.dictationButton,
+            globeIsSpacer: settings.globeKey == .spacer, showsMicKey: settings.micKey && settings.showsDictationButton,
             showsNumberRow: settings.numberRow, leadingButton: settings.leadingButton
         )
-        if device != .phone { showsMicKey = settings.dictationButton }
+        if device != .phone { showsMicKey = settings.showsDictationButton }
         order = settings.aroundSpace
         showsPeriodKey = settings.periodKey && device == .phone
         snippetPrefix = settings.snippetKey && device == .phone ? settings.snippetPrefix : ""

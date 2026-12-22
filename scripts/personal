@@ -1,6 +1,7 @@
 #!/bin/sh
 # Fine-tunes the shipped next-word network on your own typing (scripts/personal.py): scripts/personal record.jsonl [en.network [out]]
 set -e
+. "$(dirname "$0")/cpu-share"
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 exec nice -n 19 uv run --no-project --with numpy --with torch python3 scripts/personal.py "$@"

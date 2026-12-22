@@ -132,14 +132,14 @@ extension TypingEngine {
             self.fill?.problem = problem
             return
         }
-        close()
+        closeFill()
         finish(fill.goal, values: fill.values, in: document)
     }
 
     /// Back on a fill: nothing goes in, and a keyword that opened it stays as typed, with its delimiter after it.
     mutating func cancelFill(in document: some TextDocument) {
         guard let fill else { return }
-        close()
+        closeFill()
         if case .type(_, _, let keyword, let trailing) = fill.goal, !keyword.isEmpty, !trailing.isEmpty {
             write(trailing, in: document)
         }
@@ -153,7 +153,7 @@ extension TypingEngine {
         return keyword == settings.snippetPrefix ? "" : keyword
     }
 
-    private mutating func close() {
+    mutating func closeFill() {
         fill = nil
         query = ""
         if opened == nil { layer = Self.initialLayer(for: traits.kind) }

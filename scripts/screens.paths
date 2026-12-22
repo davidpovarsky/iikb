@@ -7,6 +7,7 @@ scripts/parity
 scripts/sim
 scripts/clock.c
 scripts/screens.py
+scripts/collect-screens.py
 scripts/screens.paths
 shots/demo
 .github/actions/mac

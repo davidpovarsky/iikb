@@ -32,6 +32,7 @@ runs:
     # GitHub's release downloads, FluidAudio's binaries among them, time out now and then.
     - shell: bash
       run: |
+        rm -f build/uitest/{*.log,*.ips,verify/*.log}
         xcodegen generate -q
         for try in 1 2 3; do
           xcodebuild -resolvePackageDependencies -project iikb.xcodeproj -scheme iikb -derivedDataPath build/uitest -quiet && break

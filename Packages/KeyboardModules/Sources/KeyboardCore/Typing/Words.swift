@@ -1,5 +1,9 @@
 enum Words {
     static let apostrophes: Set<Character> = ["'", "’", "‘"]
+    static let ambiguousContractions = [
+        "id": "i'd", "ill": "i'll", "hell": "he'll", "shell": "she'll", "shed": "she'd", "wed": "we'd",
+        "lets": "let's", "well": "we'll", "were": "we're", "its": "it's",
+    ]
     static let openers: Set<Character> = ["(", "[", "{", "\"", "“", "'", "‘", "„", "‚", "«", "‹", "¿", "¡"]
     static let attachment: Character = "\u{FFFC}"
 

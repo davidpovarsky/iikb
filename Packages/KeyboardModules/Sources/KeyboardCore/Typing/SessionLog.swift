@@ -147,7 +147,7 @@ extension TypingEngine {
     }
 
     mutating func begins(_ input: SessionLog.Input) -> Bool {
-        guard log?.isOpen == false, log?.isFull == false else { return false }
+        guard !traits.isPrivate, log?.isOpen == false, log?.isFull == false else { return false }
         let changed = corrector.map { ObjectIdentifier($0) != log?.seen.corrector || $0.version != log?.seen.version }
         let (setup, words) = (setup, changed == true ? words : nil)
         log?.begin(input, setup: setup, words: words)

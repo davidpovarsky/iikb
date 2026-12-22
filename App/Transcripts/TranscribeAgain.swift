@@ -1,6 +1,7 @@
 import KeyboardStore
 import SwiftUI
 import VoiceCapture
+import VoiceCore
 import VoiceModels
 
 /// What's done with a transcript, right under its text: its words copied or shared, and, when iikb kept its sound, that
@@ -68,9 +69,10 @@ struct RecordingSection: View {
 
     var body: some View {
         let kept = Transcripts.shared.hasRecording(transcript.id)
-        if kept || transcript.mic != nil {
+        let canRewrite = kept && VoiceModel.shared.model.accepts(.saved)
+        if canRewrite || transcript.mic != nil || transcript.voiceProcessing != nil || transcript.capture != nil {
             Box(
-                footer: kept
+                footer: canRewrite
                     ? String(
                         format: LabL10n.text(
                             "iikb keeps the sound of each dictation on this %@, so it can be sent or written again with %@."
@@ -84,7 +86,7 @@ struct RecordingSection: View {
                 if let capture = transcript.capture.flatMap(Capture.init) {
                     Fact(title: LabL10n.text("Heard As"), value: capture.title)
                 }
-                if kept {
+                if canRewrite {
                     ActionRow(
                         title: writing
                             ? VoiceModel.shared.state == .ready

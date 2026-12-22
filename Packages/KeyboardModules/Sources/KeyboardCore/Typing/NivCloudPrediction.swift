@@ -2,7 +2,7 @@
 public struct NivCloudPlan: Sendable {
     public let context: String
     public let prefix: String
-    let revision: Int
+    let revision: SuggestionRevision
     let baseline: [Suggestion]
     let ranked: [String]
 }
@@ -106,7 +106,7 @@ extension TypingEngine {
             && settings.predictiveText && settings.letters == .hebrew && layer == .letters
             && traits.kind == .text && traits.content == .other && traits.allowsCorrection && !traits.isPrivate
             && panel == nil
-            && text.selected.isEmpty && !suggestionsAreStale && revision == plan.revision
+            && text.selected.isEmpty && !suggestionsAreStale && revision === plan.revision
             && suggestions == plan.baseline
     }
 

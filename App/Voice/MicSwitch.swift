@@ -5,8 +5,10 @@ import SwiftUI
 /// or in Settings, since iOS moves a bar button to the Duo's side bar on some screens and not others.
 struct MicSwitchItem: ToolbarContent {
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) { MicSwitch().endsWithCards() }
-            .sharedBackgroundVisibility(.hidden)
+        if SettingsModel.shared.settings.extensions.contains(.voice) {
+            ToolbarItem(placement: .topBarTrailing) { MicSwitch().endsWithCards() }
+                .sharedBackgroundVisibility(.hidden)
+        }
     }
 }
 
