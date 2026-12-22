@@ -1,14 +1,14 @@
 # Niv · מקלדת וקול
 
 <!-- code-atlas-live-sync-20261221 -->
-## קטלוג חי לענף הנוכחי (`upstream-sync/iikb-hebrew-fixes-20261222`)
+## קטלוג חי לענף הנוכחי (`upstream-sync/iikb-hebrew-complete-20261223`)
 
-- **מאגר:** `davidpovarsky/iikb` · **ענף:** `upstream-sync/iikb-hebrew-fixes-20261222` · **בסיס מסונכרן:** `6330a8e9f0b4` · **תאריך סנכרון:** `2026-12-22`
-- **סה״כ נתיבים במעקב (אחרי ניקיון):** `1,697` · **תיקיות קוד:** `145`
+- **מאגר:** `davidpovarsky/iikb` · **ענף:** `upstream-sync/iikb-hebrew-complete-20261223` · **בסיס מסונכרן:** `3a1c52e822c1` · **תאריך סנכרון:** `2026-12-22`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `1,700` · **תיקיות קוד:** `145`
 - **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
 - **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
 
-### עץ ברמה העליונה (upstream-sync/iikb-hebrew-fixes-20261222)
+### עץ ברמה העליונה (upstream-sync/iikb-hebrew-complete-20261223)
 
 ```text
   .claude/  (19)
@@ -31,7 +31,7 @@
   PROGRESS.md
   Package.resolved
   Package.swift
-  Packages/  (809)
+  Packages/  (812)
   README.md
   TestFlight/  (2)
   Tools/  (9)
@@ -59,13 +59,13 @@
   xtool.yml
 ```
 
-### התפלגות נתיבים (upstream-sync/iikb-hebrew-fixes-20261222)
+### התפלגות נתיבים (upstream-sync/iikb-hebrew-complete-20261223)
 
 | סוג משוער | כמות | דוגמאות |
 |---|---:|---|
 | מימוש | 642 | `App/AppBackup.swift` · `App/AppDelegate.swift` |
 | משאבים ונכסים | 500 | `.git-blame-ignore-revs` · `.gitignore` |
-| בדיקות | 193 | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` · `Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift` |
+| בדיקות | 196 | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` · `Packages/KeyboardModules/Tests/KeyboardCoreTests/ArchitectureTests.swift` |
 | תיעוד | 107 | `.claude/skills/verify/SKILL.md` · `.claude/skills/verify/features/README.md` |
 | שירותים וליבה | 96 | `Packages/KeyboardModules/Sources/FullKeyboard/NivCloudClient.swift` · `Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift` |
 | מסכים וממשק | 84 | `App/Design/Components.swift` · `App/Dictionary/VocabularyView.swift` |

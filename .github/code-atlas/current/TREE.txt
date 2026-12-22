@@ -1,4 +1,4 @@
-# iikb · upstream-sync/iikb-hebrew-fixes-20261222 · 6330a8e9f0 · 1697 tracked paths (synced 2026-12-22)
+# iikb · upstream-sync/iikb-hebrew-complete-20261223 · 3a1c52e822 · 1700 tracked paths (synced 2026-12-22)
 
 .claude/  (19)
   .claude/skills/  (19)
@@ -44,11 +44,11 @@ LICENSE
 PROGRESS.md
 Package.resolved
 Package.swift
-Packages/  (809)
-  Packages/KeyboardModules/  (793)
+Packages/  (812)
+  Packages/KeyboardModules/  (796)
     Packages/KeyboardModules/Examples/  (1)
     Packages/KeyboardModules/Sources/  (289)
-    Packages/KeyboardModules/Tests/  (140)
+    Packages/KeyboardModules/Tests/  (143)
     Packages/KeyboardModules/Tools/  (3)
     Packages/KeyboardModules/Vendor/  (358)
   Packages/Voice/  (16)
