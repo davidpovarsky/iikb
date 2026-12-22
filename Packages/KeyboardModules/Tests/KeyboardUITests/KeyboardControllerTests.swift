@@ -172,6 +172,38 @@ struct KeyboardControllerTests {
         #expect(board.changeCount == change)
     }
 
+    @Test func switchingTheHebrewModeEmptiesTheBarAndKeepsTheFormattedOffer() throws {
+        let previous = SettingsStore.load()
+        defer { SettingsStore.save(previous) }
+        var settings = KeyboardSettings.initial
+        settings.languages = [.hebrew]
+        settings.hebrewPredictionMode = .modern
+        SettingsStore.save(settings)
+
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let html = Data("<b>שלום</b>".utf8)
+        board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: html]])
+        let typed = try Keyboard("אמר ", fullAccess: true, pasteboard: board)
+        let shown = { (keyboard: Keyboard) in
+            Keyboard.all(UIControl.self, in: keyboard.bar)
+                .filter { $0.accessibilityIdentifier?.hasPrefix("iikb.suggestion.") == true }
+                .compactMap(\.accessibilityLabel)
+        }
+        typed.bar.update([Suggestion("מחשבון", .candidate)], emoji: [], enabled: true, theme: .lightCurrent)
+        try #require(shown(typed) == ["מחשבון"])
+        typed.bar.onPrediction(.sacred)
+        #expect(shown(typed).isEmpty, "a word of the old mode is not offered while the new one ranks")
+
+        let empty = try Keyboard(fullAccess: true, pasteboard: board)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: empty.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        try #require(!offer.isHidden)
+        empty.bar.onPrediction(.modern)
+        #expect(!offer.isHidden, "the offer does not wait for the new mode's words")
+        #expect(shown(empty).isEmpty)
+    }
+
     @Test func emptyPasteProvidersAllowOneNewRequestAndRejectStaleCompletions() throws {
         var providers = PasteOfferProviders()
         let initial = providers.begin()

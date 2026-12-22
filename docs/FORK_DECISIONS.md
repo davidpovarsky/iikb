@@ -4,6 +4,24 @@ Where Niv, the Hebrew line of this fork, deliberately differs from upstream iikb
 reverting one of them, and before the next upstream merge. "Reason not recorded" means the behavior was kept as it was
 found and nobody wrote down why.
 
+## Two Hebrew fixes on top of that merge (2026-12-22)
+
+`fix/niv-formatted-offer-recovery` (`8db5d77d`) and then `fix/niv-mode-switch-1220` (`45cae3d3`) were merged at the
+owner's request. The reasons below are from their commits and code.
+
+- **A formatted paste offer is shown before its representations are loaded, and touching it asks again if none came.**
+  It used to wait for all of them, and an empty answer hid it for good. Images and files still wait. An answer to an
+  older request is dropped. Guards: `KeyboardControllerTests.formattedOfferIsVisibleBeforeDragPreparationCompletes`,
+  `KeyboardControllerTests.emptyPasteProvidersAllowOneNewRequestAndRejectStaleCompletions`.
+- **Only RTF, RTFD, HTML and web archives count as formatted.** Plain text that carries metadata of an unknown type is
+  offered as text and pastes with a tap. Before, any unknown type sent it to the system's Paste menu. Guard:
+  `ClipboardStoreTests.plainTextWithMetadataOffersTheTextWithoutChangingBoard`.
+- **Switching between the Hebrew modes drops the old mode's suggestions at once, in the engine and in the bar.** Both
+  are needed: upstream leaves a stale bar on screen until the next ranking is done, and refuses taps on it meanwhile.
+  The bar is turned off and on again because only turning it off cancels a held suggestion, while the paste offer needs
+  it on. Guards: `HebrewDomainTests.deferredModeSwitchDropsOldOffersAndKeepsHistory` (engine),
+  `KeyboardControllerTests.switchingTheHebrewModeEmptiesTheBarAndKeepsTheFormattedOffer` (bar).
+
 ## Merge of upstream `4c1e41cf` into the Hebrew line (2026-12-22)
 
 Upstream's structure (extensions that run in the keyboard, one document panel at a time, speech models as values, the
