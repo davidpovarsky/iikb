@@ -183,9 +183,12 @@ extension Corrector {
             }
         }
         let score = scorer(predict)
-        let completion = singleContexts.isEmpty ? score : scorer { word in
-            model.completionLogProbability(word, after: previous, earlier: earlier, skipping: singleContexts)
-        }
+        let completion =
+            singleContexts.isEmpty
+            ? score
+            : scorer { word in
+                model.completionLogProbability(word, after: previous, earlier: earlier, skipping: singleContexts)
+            }
         return (
             candidates, score,
             [

@@ -81,7 +81,8 @@ extension Corrector {
         let prefix = CorpusContextIndex.normalized(input)
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let ranking = prepared ?? hebrewScoring(previous: previous, earlier: earlier, context: context)
-        let score = manualCompletion && !prefix.isEmpty && hebrewPredictionMode == .modern
+        let score =
+            manualCompletion && !prefix.isEmpty && hebrewPredictionMode == .modern
             ? ranking.completionScore : ranking.score
         var pool = HebrewFusionPool()
         func collect(_ words: [String], from source: HebrewFusionSource, validated: Bool = true) {
