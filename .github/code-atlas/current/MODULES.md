@@ -1,6 +1,6 @@
-# iikb · מפת תיקיות מימוש חיה (upstream-sync/iikb-hebrew-fixes-20261222)
+# davidpovarsky/iikb · מפת תיקיות מימוש חיה (fix/niv-floating-hebrew-type-20261223)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-hebrew-fixes-20261222` · גרסה `6330a8e9f0` · סונכרן `2026-12-22`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `fix/niv-floating-hebrew-type-20261223` · גרסה `f06234ab5f` · סונכרן `2026-12-23`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|
@@ -11,7 +11,7 @@
 | `Packages/KeyboardModules/Sources/FullKeyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift` |
 | `UITests` | 37 | בדיקות | `UITests/AppShots.swift` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
-| `Packages/KeyboardModules/Tests/KeyboardUITests` | 34 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardUITests` | 36 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction` | 29 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardStore` | 28 | שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils` | 26 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/binary_dictionary_bigrams_iterator.h` |
