@@ -99,8 +99,11 @@ struct PanelTextDragTests {
         let text = "שלום English"
         board.setItems([[UTType.utf8PlainText.identifier: text, UTType.html.identifier: Data(html.utf8)]])
         let store = ClipboardStore(folder: folder)
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            store.catchUp(board) { _, _ in done.resume() }
+        // iOS can fail to hand over a type once; the store leaves that copy for the keyboard's next look, so look again.
+        for _ in 0..<3 where store.history.items.isEmpty {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                store.catchUp(board) { _, _ in done.resume() }
+            }
         }
         let content = try #require(store.history.items.first?.content)
         #expect(await store.plainText(content) == (isPlain ? text : nil))
