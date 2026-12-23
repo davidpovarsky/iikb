@@ -123,6 +123,7 @@ extension TypingEngine {
         let pinned = plan.prefix.isEmpty ? [] : [Suggestion(plan.prefix, .literal)]
         let result = pinned + ranked.map { Suggestion($0, .candidate) }
         guard result != suggestions else { return false }
+        // Kept so that turning the cloud off can put the local ranking back at once.
         let local = localBeforeCloud ?? plan.baseline
         suggestions = result
         localBeforeCloud = local

@@ -4,57 +4,17 @@ Where Niv, the Hebrew line of this fork, deliberately differs from upstream iikb
 reverting one of them, and before the next upstream merge. "Reason not recorded" means the behavior was kept as it was
 found and nobody wrote down why.
 
-## Missing fixes gathered from every recent branch (2026-12-23)
+## Fixes gathered from every recent branch: what was rejected (2026-12-23)
 
-At the owner's request all branches, pull requests and local copies since 2026-12-08 were compared with the Hebrew line
-at `f3584cab`. What was missing is merged here. The reasons below are from the commits and code.
+The fixes that went in carry their reasons in the code and commits. These alternatives were looked at and left out:
 
-From GitHub: pull requests 17, 20, 21 and 22, and two later commits for 20 that were only on
-`sync/gcp-preserve-20261221/niv-upstream04-picker-20261220`.
-
-- **The typing log's privacy text is looked up before the device name goes in.** The other way round the key never
-  matches, and Hebrew users see the text in English.
-
-From a local candidate on the Mac (`4ab3d51f`, and `19949f12` beside it) that never reached GitHub:
-
-- **What may be saved in the typing log is decided by a generation token under a file lock.** A session still being
-  saved could return after it was deleted or the log was turned off. An older opt-in could also bring deleted sessions
-  back. Consent therefore changes only through `SettingsStore.setSessionLog`, never by saving a settings snapshot.
-  Guard: `SessionLogsTests`.
-- **A dictation stays listed until its saving is acknowledged, and a deleted one stays deleted.** Guard:
-  `TranscriptFeedTests`.
-- **A keyboard with Full Access also reads the shared reset token.** Otherwise it saves its old memory over a reset made
-  in the app. Guard: `MemoryStoreTests.aSharedResetInvalidatesStaleSavesAndSurvivesLosingFullAccess`.
-- **Turning cloud prediction off removes its suggestions at once.** They used to stay until the next key. Guards:
-  `NivCloudPredictionTests.optOutRetiresOnlyCloudRankingsBeforeDeferredLocalRefresh`,
-  `KeyboardControllerTests.cloudResetReplacesVisibleLabelsAndPreservesThePasteOffer`.
-- **One earlier use of a word pair no longer lifts a rare completion above a much more common word in modern Hebrew.**
-  This holds for completions the user picks, not for automatic edits or the cloud's plan. Guard:
-  `ModernPrefixObservationTests`.
-- **`he-context-v3` is also searched with an apostrophe where the text has a geresh.** It holds older keys written that
-  way, which were never found. Only its loader does this. Guard: `LegacyGereshTests`.
-- **Punctuation inside a closing quote or bracket ends the sentence for predictions**, except after an abbreviation.
-  Guard: `NewlinePredictionContextTests`.
-- **Spanish dictation keeps the decimal separator, and web addresses dictated into a URL field keep their case and
-  escapes.** Guard: `DictationReadingTests`.
-- **The keyboard's file shelf skips files that are missing or incomplete.** The app still lists them, so they can be
-  removed. Guard: `MediaShelfTests.missingOrTruncatedFileStaysRemovableButIsNotOfferedForDrag`.
-- **Entering a private field ends the dictation being followed**, and a kept one is not resumed there. Guards:
-  `DictationDraftTests.becomingPrivateFinishesOnlyThePublicDraftOnce`,
-  `DictationDraftTests.aPrivateFieldCannotResumeADraft`.
-
-Left out:
-
-- **Pull request 19, the diagnostics and shortcut actions (`niv-hq-7b89`), the iPad window actions
-  (`niv-window-actions-20261221`), the template library intent (`bfa3d113`) and hiding the optional tabs (`c00f7df2`)**
-  are features. The owner decides on them.
-- **The new dictation handoff (`c9026baf`, `4ab3d51f`)** stops following a dictation when the keyboard comes back to the
-  same field, which upstream does on purpose. It also conflicts with upstream's rewritten voice extension. The owner
-  decides.
-- **The cold context probability (`6fa4f620`), morphology, conversation, HebDB, cold signals and candidate stages** are
-  experiments. The first gained one hit in 70, and its own notes leave held-out acceptance open.
-- **`niv-cloud-opt-in-20261210`, `niv-host-quality-1a06208c` and `niv-settings-back-navigation`** are superseded by later
-  versions already in the line. The rest of the old branches lack only a repository hygiene commit.
+- **A new dictation handoff (`c9026baf`, `4ab3d51f`, only on the Mac)** keeps only what a dictation had become
+  when the keyboard closed. It no longer follows the dictation when the keyboard comes back to the same field, which
+  upstream does on purpose, and it conflicts with upstream's rewritten voice extension. Open for the owner.
+- **Reporting the public part of a dictation when its field turns private (`169dc807`).** Upstream drops it instead, and
+  its test `PrivateFieldTests.becomingPrivateDropsLiveAndResumedDrafts` says so.
+- **KenLM's own probability for cold next words (`6fa4f620`).** It gained one hit in 70, and its notes leave held-out
+  acceptance open.
 
 ## Two Hebrew fixes on top of that merge (2026-12-22)
 

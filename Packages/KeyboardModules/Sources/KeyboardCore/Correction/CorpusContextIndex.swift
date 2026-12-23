@@ -83,6 +83,8 @@ public struct CorpusContextIndex: Sendable {
         return record(lo)
     }
 
+    /// `he-context-v3` keeps some older keys with an apostrophe for the final geresh, while lookups are normalized to the
+    /// geresh; without this those words get no context.
     private func legacyRow(for key: String) -> Range<Int>? {
         guard acceptsLegacyGeresh, key.unicodeScalars.contains("׳"),
             let separator = key.firstIndex(of: "|"),

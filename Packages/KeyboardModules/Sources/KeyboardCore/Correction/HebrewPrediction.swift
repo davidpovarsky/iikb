@@ -141,6 +141,7 @@ extension Corrector {
             history.predictions(after: $0, minimumCount: includeSingleObservations ? 1 : 2)
         }
         var personal: [String: Double] = [:]
+        // Contexts seen once: a single use must not lift a rare completion over a far more common word.
         var singleContexts: Set<String> = []
         for key in personalKeys {
             let counts = history.followingCounts(after: key)

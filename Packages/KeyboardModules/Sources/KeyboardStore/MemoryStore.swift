@@ -32,6 +32,7 @@ public final class MemoryStore {
     private let own: UserDefaults
     private let group: () -> UserDefaults?
 
+    /// The app raises the shared token on a reset. Reading only the keyboard's own would let it save old words over it.
     private func resetToken(sharing: Bool) -> Int? {
         let local = own.object(forKey: Self.resetsKey) as? Int
         guard sharing, let shared = group()?.object(forKey: Self.resetsKey) as? Int else { return local }
