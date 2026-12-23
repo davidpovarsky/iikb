@@ -77,6 +77,10 @@ following word deciding an apostrophe) was taken as the base, and Niv's behavior
 - **Clipboard clips, transcripts, snippets and chats can be dragged into the app** on the panels upstream now owns; each
   asks its surface `allowsContentDrag`, so a private field or a missing Full Access still stops it.
 - **The menu's order includes Photos and Files**, which upstream does not have.
+- **Hebrew keys draw in the system font, SF Hebrew, at Apple's own sizes: 22 upright, 20 on a sideways iPhone, 27 on a
+  sideways iPad.** The earlier 25 on the iPad (31 sideways), matched to photos, is ruled out: SF Compact has no Hebrew, so
+  those letters drew in Arial Hebrew, enlarged until they were as tall as Apple's but never the same shape. Raycast's
+  themes still take their share of the size. Guards: `HebrewAppleTypeTests`, `HebrewPadGlyphMetricsTests`.
 
 ### App
 

@@ -26,6 +26,8 @@ public struct LayoutContext: Hashable, Sendable {
     public var showsMicKey: Bool
     /// Wider than tall.
     public var isLandscape: Bool
+    /// Narrower than any iPhone's own screen: an iPad's floating keyboard, whose pitch is 31.
+    public var isNarrow = false
     /// The iPhone Duo open, on its inner screen, whose keys are half again as wide as folded, on its cover.
     public var isOpen: Bool
     public var oneHanded: OneHanded
@@ -97,6 +99,7 @@ public struct LayoutContext: Hashable, Sendable {
             showsNumberRow: settings.numberRow, leadingButton: settings.leadingButton
         )
         if device != .phone { showsMicKey = settings.showsDictationButton }
+        isNarrow = device == .phone && min(screen.width, screen.height) < 375
         order = settings.aroundSpace
         showsPeriodKey = settings.periodKey && device == .phone
         snippetPrefix = settings.snippetKey && device == .phone ? settings.snippetPrefix : ""
@@ -321,7 +324,8 @@ public enum Layouts {
                         if case .key(let key) = $0 { return key.action == .space }
                         return false
                     }) ?? min(1, local.rows[row].count)
-                let width: Double = context.device == .phone ? 1.05 : 1.3
+                // Floating, 1.05 leaves 27pt, too narrow for `ABC`; as wide as the layer key, both words draw at one size.
+                let width: Double = context.device != .phone ? 1.3 : context.isNarrow ? 1.25 : 1.05
                 local.rows[row].insert(.key(Key(.switchLanguage, width: .pitch(width))), at: index)
             }
         }

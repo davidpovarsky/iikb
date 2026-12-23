@@ -19,8 +19,14 @@ public struct KeyboardMetrics: Hashable, Sendable {
     public var cornerRadius: Double
     public var roundness = KeyRoundness.standard
     public var letterSize: Double
+    /// Hebrew letters' share of `letterSize`. Apple sets them apart from Latin ones, at 22 upright on every device, 20 on
+    /// a sideways iPhone and 27 on a sideways iPad, in SF Hebrew (`KeyboardFont.letter(_:for:)`).
     public var hebrewLetterScale: Double = 1
+    /// `letterOffset` for Hebrew letters, whose font has its own line height.
+    public var hebrewLetterOffset: Double = 0
     public var labelSize: Double
+    /// The largest a word on a key is drawn, whatever the theme's share of `labelSize`; nil has no limit.
+    public var wordSizeLimit: Double?
     public var secondarySize: Double
     public var symbolSize: Double
     /// How far below the key's middle a lone character sits; an iPad's sit a little low, as Apple's do.
@@ -52,9 +58,15 @@ public struct KeyboardMetrics: Hashable, Sendable {
     public var toolbar = Toolbar.phone
 
     public func letterSize(for glyph: String) -> Double {
-        let isHebrewLetter = glyph.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
-        return isHebrewLetter ? letterSize * hebrewLetterScale : letterSize
+        Self.isHebrew(glyph) ? letterSize * hebrewLetterScale : letterSize
     }
+
+    /// Hebrew script, its `׳` and `״` included, which Apple draws as it does the letters.
+    public static func isHebrew(_ glyph: String) -> Bool {
+        glyph.unicodeScalars.contains { (0x0590...0x05FF).contains($0.value) }
+    }
+
+    public func wordSize(_ size: Double) -> Double { min(size, wordSizeLimit ?? size) }
 
     public var grid: GridMetrics {
         GridMetrics(
@@ -98,6 +110,15 @@ extension KeyboardMetrics {
             case (.largePad, _): largePad(landscape: landscape)
             }
         if device == .phone { metrics.numberRowHeight = (metrics.keyHeight * 0.8).rounded() }
+        switch device {
+        case .phone:
+            let sideways = landscape && Duo.Screen(width: width, height: height) == nil
+            metrics.hebrewLetterScale = sideways ? 1 : 22.0 / 23
+            metrics.hebrewLetterOffset = sideways ? 0.5 : 0
+        case .compactPad, .pad, .largePad:
+            metrics.hebrewLetterScale = landscape ? 27 / metrics.letterSize : 1
+            metrics.hebrewLetterOffset = landscape ? 0.5 : 0.67
+        }
         return metrics
     }
 
@@ -115,12 +136,15 @@ extension KeyboardMetrics {
         if context.device == .pad || context.device == .compactPad,
             context.letters == .hebrew, context.layer == .letters
         {
-            let scale = metrics.letterSize / 22
-            metrics.hebrewLetterScale = 25.0 / 22.0
-            metrics.secondarySize += scale
-            metrics.secondaryCapTop -= 0.5 * scale
-            metrics.letterBaselineInset += 1.5 * scale
+            // Apple's Hebrew keys, measured on iOS 27.2: their letters sit 2 higher than its Latin ones, under larger hints.
+            let compact = context.device == .compactPad
+            metrics.secondarySize *= 13.5 / 12.5
+            metrics.secondaryCapTop = context.isLandscape ? (compact ? 13.5 : 12) : (compact ? 9 : 9.5)
+            metrics.letterBaselineInset = context.isLandscape ? (compact ? 14 : 13.5) : 9.5
         }
+        // Apple's 18pt is for its 73pt floating `123`; ours share the row with the language key at 33pt, which `ABC`
+        // overflows at 18. A limit rather than a smaller label size, or the other themes would shrink twice.
+        if context.isNarrow { metrics.wordSizeLimit = 14 }
         metrics.roundness = context.keyRoundness
         let layout = Layouts.layout(for: context)
         metrics.columns += layout.extraColumns
