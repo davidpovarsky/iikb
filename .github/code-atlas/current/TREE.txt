@@ -1,4 +1,4 @@
-# iikb · integration-prep/niv-b31-20261223 · 73acf017c4 · 1704 tracked paths (synced 2026-12-23)
+# iikb · integration-prep/niv-b31-20261223 · 57175893d3 · 1704 tracked paths (synced 2026-12-23)
 
 .claude/  (19)
   .claude/skills/  (19)

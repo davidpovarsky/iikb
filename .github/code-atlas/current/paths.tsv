@@ -111,7 +111,7 @@ App/he.lproj/InfoPlist.strings	469	משאבים ונכסים
 App/he.lproj/Localizable.strings	47780	משאבים ונכסים
 App/iikb.entitlements	297	בנייה וכלים
 CLAUDE.md	2927	תיעוד
-CODE_ATLAS.md	16306	תיעוד
+CODE_ATLAS.md	16266	תיעוד
 Config/Signing.xcconfig	138	בנייה וכלים
 Config/xtool/Controls-Info.plist	429	בנייה וכלים
 Config/xtool/Keyboard-Info.plist	971	בנייה וכלים
@@ -121,7 +121,7 @@ Controls/Metadata.appintents/extract.actionsdata	1593	משאבים ונכסים
 Controls/Metadata.appintents/version.json	53	משאבים ונכסים
 Controls/MicControl.swift	2462	מימוש
 Controls/he.lproj/InfoPlist.strings	442	משאבים ונכסים
-EVIDENCE_ARCHIVE.md	2365	תיעוד
+EVIDENCE_ARCHIVE.md	2626	תיעוד
 HEBREW-LAB.md	1700	תיעוד
 Keyboard/Keyboard.entitlements	297	בנייה וכלים
 Keyboard/KeyboardViewController.swift	87	מסכים וממשק
@@ -390,7 +390,7 @@ Packages/KeyboardModules/Sources/KeyboardUI/HostLayout.swift	1729	מסכים ו�
 Packages/KeyboardModules/Sources/KeyboardUI/HostText.swift	940	מסכים וממשק
 Packages/KeyboardModules/Sources/KeyboardUI/ImageBubble.swift	10877	מסכים וממשק
 Packages/KeyboardModules/Sources/KeyboardUI/KeyHaptics.swift	4756	מסכים וממשק
-Packages/KeyboardModules/Sources/KeyboardUI/KeyView.swift	16981	מסכים וממשק
+Packages/KeyboardModules/Sources/KeyboardUI/KeyView.swift	17234	מסכים וממשק
 Packages/KeyboardModules/Sources/KeyboardUI/KeyboardFont.swift	1209	מסכים וממשק
 Packages/KeyboardModules/Sources/KeyboardUI/KeyboardInputView.swift	873	מסכים וממשק
 Packages/KeyboardModules/Sources/KeyboardUI/KeyboardL10n.swift	820	מסכים וממשק
@@ -532,7 +532,7 @@ Packages/KeyboardModules/Tests/KeyboardUITests/DictationRequestTests.swift	2635	
 Packages/KeyboardModules/Tests/KeyboardUITests/EnglishEmojiTests.swift	836	בדיקות
 Packages/KeyboardModules/Tests/KeyboardUITests/EnglishLexiconTests.swift	1510	בדיקות
 Packages/KeyboardModules/Tests/KeyboardUITests/Evaluation.swift	36026	בדיקות
-Packages/KeyboardModules/Tests/KeyboardUITests/FloatingKeyLabelTests.swift	2615	בדיקות
+Packages/KeyboardModules/Tests/KeyboardUITests/FloatingKeyLabelTests.swift	4188	בדיקות
 Packages/KeyboardModules/Tests/KeyboardUITests/GifPanelTests.swift	7069	בדיקות
 Packages/KeyboardModules/Tests/KeyboardUITests/GifTests.swift	1144	בדיקות
 Packages/KeyboardModules/Tests/KeyboardUITests/HebrewAppleTypeTests.swift	6859	בדיקות
