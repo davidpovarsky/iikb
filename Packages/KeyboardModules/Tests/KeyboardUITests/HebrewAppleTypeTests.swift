@@ -98,4 +98,18 @@ struct HebrewAppleTypeTests {
                 abs(key.height - ink.maxY - baseline) <= 0.5, "\(device) \(screen.width): \(key.height - ink.maxY) up")
         }
     }
+
+    /// The popup over a pressed key, whose letter Apple draws at 38 on an iPhone.
+    @Test func thePopupHasApplesSize() throws {
+        let metrics = KeyboardMetrics.for(.phone, width: 402, height: 874, style: .ios27)
+        let callout = CalloutView()
+        for (letter, size) in [("ל", 38), ("a", 23 * 1.55)] {
+            callout.show(
+                letter, over: CGRect(x: 100, y: 100, width: 33.33, height: 43),
+                in: CGRect(x: 0, y: 0, width: 402, height: 300), metrics: metrics,
+                theme: .named(.apple, appearance: .automatic, dark: false, style: .ios27))
+            let label = try #require(callout.subviews.compactMap { $0 as? UILabel }.first)
+            #expect(abs(label.font.pointSize - size) < 0.01, "\(letter)")
+        }
+    }
 }

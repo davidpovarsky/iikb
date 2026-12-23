@@ -42,7 +42,9 @@ final class CalloutView: UIView {
         shape.shadowColor = theme.shadow.ui.cgColor
         label.text = text
         label.textColor = theme.bubbleLabel.ui
-        label.font = .systemFont(ofSize: metrics.letterSize(for: text) * 1.55, weight: .regular)
+        // Apple's Hebrew popup is 38 over a 22pt key, a larger share than its Latin one's.
+        let share = KeyboardMetrics.isHebrew(text) ? 38.0 / 22 : 1.55
+        label.font = .systemFont(ofSize: metrics.letterSize(for: text) * share, weight: .regular)
         label.frame = local(bubble).offsetBy(dx: 0, dy: -metrics.keyHeight * 0.06)
         isHidden = false
     }
