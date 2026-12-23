@@ -362,9 +362,9 @@ Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	4
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	5	predictions
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	8	CandidateSource
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	4	CorpusContextIndex
-Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	119	Evidence
-Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	125	evidence
-Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	146	predictions
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	121	Evidence
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	127	evidence
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	148	predictions
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	1	Corrector
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	124	snapshot
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	158	adopt
@@ -737,8 +737,8 @@ Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Words.swift	33
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Words.swift	69	PendingWord
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	1	TypingEngine
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	109	LastSpace
-Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	559	character
-Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	848	TypingEngine
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	558	character
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	847	TypingEngine
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	3	TypingTally
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	43	TypingHour
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	67	TypingLog

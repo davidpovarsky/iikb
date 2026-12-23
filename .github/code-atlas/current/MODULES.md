@@ -1,6 +1,6 @@
 # iikb · מפת תיקיות מימוש חיה (upstream-sync/iikb-hebrew-complete-20261223)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-hebrew-complete-20261223` · גרסה `3a1c52e822` · סונכרן `2026-12-22`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-hebrew-complete-20261223` · גרסה `f09c4f21c3` · סונכרן `2026-12-23`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|

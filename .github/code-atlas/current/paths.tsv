@@ -76,7 +76,7 @@ App/Settings/LanguageSettings.swift	5044	מימוש
 App/Settings/NivCloudPredictionSettings.swift	1809	מימוש
 App/Settings/SettingsPage.swift	9575	מימוש
 App/Settings/SettingsPages.swift	25638	מימוש
-App/Settings/TypingLogBox.swift	3219	מימוש
+App/Settings/TypingLogBox.swift	3318	מימוש
 App/Settings/VoiceSettingsPages.swift	12884	מימוש
 App/Settings/changelog.tsv	2154	משאבים ונכסים
 App/Snippets/QuicklinksPage.swift	6344	מימוש
@@ -111,7 +111,7 @@ App/he.lproj/InfoPlist.strings	469	משאבים ונכסים
 App/he.lproj/Localizable.strings	47780	משאבים ונכסים
 App/iikb.entitlements	297	בנייה וכלים
 CLAUDE.md	2927	תיעוד
-CODE_ATLAS.md	16294	תיעוד
+CODE_ATLAS.md	16306	תיעוד
 Config/Signing.xcconfig	138	בנייה וכלים
 Config/xtool/Controls-Info.plist	429	בנייה וכלים
 Config/xtool/Keyboard-Info.plist	971	בנייה וכלים
@@ -181,12 +181,12 @@ Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift	4632	מימו
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/AppWords.swift	2174	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Bytes.swift	1295	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/CandidateSource.swift	347	מימוש
-Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	6385	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/CorpusContextIndex.swift	6565	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Corrector.swift	67479	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/Decoder.swift	13200	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewExtraEngines.swift	4548	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewNativeSupplement.swift	2723	מימוש
-Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift	22802	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewPrediction.swift	22907	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewUnifiedFusion.swift	14749	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/HebrewValidityIndex.swift	5445	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Correction/KeyMap.swift	2625	מימוש
@@ -256,7 +256,7 @@ Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardEvent.swift	3167	מ
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/KeyboardSettings.swift	12869	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/LineDocument.swift	2576	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/Lines.swift	3840	מימוש
-Packages/KeyboardModules/Sources/KeyboardCore/Typing/NivCloudPrediction.swift	6700	מימוש
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/NivCloudPrediction.swift	6786	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/Panel.swift	2148	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/SaidMarks.swift	5975	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/Sentences.swift	2994	מימוש
@@ -275,7 +275,7 @@ Packages/KeyboardModules/Sources/KeyboardCore/Typing/TrackpadDrag.swift	1530	מ�
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Swipe.swift	6744	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Tools.swift	3472	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine+Words.swift	32873	שירותים וליבה
-Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	44502	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingEngine.swift	44445	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/TypingTally.swift	3973	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/Vocabulary.swift	20933	מימוש
 Packages/KeyboardModules/Sources/KeyboardCore/Typing/Words.swift	6604	מימוש
@@ -305,7 +305,7 @@ Packages/KeyboardModules/Sources/KeyboardStore/LanguageFiles.swift	17719	שיר�
 Packages/KeyboardModules/Sources/KeyboardStore/LatinIMESuggestions.swift	6617	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardStore/LinkIcons.swift	6371	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardStore/MediaShelf.swift	5599	שירותים וליבה
-Packages/KeyboardModules/Sources/KeyboardStore/MemoryStore.swift	8630	שירותים וליבה
+Packages/KeyboardModules/Sources/KeyboardStore/MemoryStore.swift	8751	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardStore/NativeHebrewEngines.swift	3463	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardStore/NivCloudAccess.swift	4876	שירותים וליבה
 Packages/KeyboardModules/Sources/KeyboardStore/PersonalNetwork.swift	2196	שירותים וליבה
@@ -430,7 +430,7 @@ Packages/KeyboardModules/Tests/KeyboardCoreTests/BarBenchTests.swift	5280	בדי
 Packages/KeyboardModules/Tests/KeyboardCoreTests/BarLayoutTests.swift	15068	בדיקות
 Packages/KeyboardModules/Tests/KeyboardCoreTests/ClipboardHistoryTests.swift	8653	בדיקות
 Packages/KeyboardModules/Tests/KeyboardCoreTests/CustomKeysTests.swift	11685	בדיקות
-Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationDraftTests.swift	23026	בדיקות
+Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationDraftTests.swift	21264	בדיקות
 Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationFixesTests.swift	7874	בדיקות
 Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationLanguageTests.swift	15130	בדיקות
 Packages/KeyboardModules/Tests/KeyboardCoreTests/DictationReadingTests.swift	8960	בדיקות
@@ -1205,7 +1205,7 @@ ci_scripts/ci_post_xcodebuild.sh	1286	מימוש
 copy/MESSAGING.md	3122	תיעוד
 copy/facts.json	1434	משאבים ונכסים
 copy/facts.ts	6577	מימוש
-docs/FORK_DECISIONS.md	9580	תיעוד
+docs/FORK_DECISIONS.md	6533	תיעוד
 docs/apple-and-iikb.png	134706	משאבים ונכסים
 docs/backup.md	11122	תיעוד
 docs/build-a-keyboard.md	9054	תיעוד
