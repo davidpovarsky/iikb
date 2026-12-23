@@ -46,7 +46,7 @@ struct HanlinLanguageSwitchTests {
                 let geometry = KeyboardGeometry(context, screen: screen, style: .ios27)
                 let key = geometry.layout.keys.first { $0.action == .switchLanguage }
                 #expect(key?.width == .pitch(floats ? 1.25 : 1.05), "\(width)")
-                #expect(geometry.metrics.wordSizeLimit == (floats ? 15 : nil), "\(width)")
+                #expect(geometry.metrics.wordSizeLimit == (floats ? 14 : nil), "\(width)")
                 #expect(geometry.metrics.labelSize == (width > height ? 15.5 : 18), "\(width)")
             }
         }

@@ -144,7 +144,7 @@ extension KeyboardMetrics {
         }
         // Apple's 18pt is for its 73pt floating `123`; ours share the row with the language key at 33pt, which `ABC`
         // overflows at 18. A limit rather than a smaller label size, or the other themes would shrink twice.
-        if context.isNarrow { metrics.wordSizeLimit = 15 }
+        if context.isNarrow { metrics.wordSizeLimit = 14 }
         metrics.roundness = context.keyRoundness
         let layout = Layouts.layout(for: context)
         metrics.columns += layout.extraColumns
