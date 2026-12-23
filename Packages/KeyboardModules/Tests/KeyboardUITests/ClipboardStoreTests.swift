@@ -56,6 +56,101 @@ struct ClipboardStoreTests {
         #expect(pasteboard.data(forPasteboardType: "com.example.metadata") == Data([1, 2, 3]))
     }
 
+    /// What an app adds to ordinary words is no formatting; the words' own weight, links and images are.
+    @Test(arguments: [
+        (
+            UTType.html, "<meta charset='utf-8'><span dir='rtl' style='color:#222;font-weight:400'>שלום English</span>",
+            true
+        ),
+        (UTType.html, "<p>שלום <b>English</b></p>", false),
+        (UTType.rtf, "{\\rtf1\\ansi{\\fonttbl\\f0 Arial-BoldMT;}\\f0\\b0\\fs34 \\u1513 ? English}", true),
+        (UTType.rtf, "{\\rtf1\\ansi \\b English}", false),
+    ])
+    func markupWithoutFormattingIsPlainText(_ type: UTType, _ markup: String, _ isPlain: Bool) async throws {
+        let store = ClipboardStore(folder: folder)
+        let data = Data(markup.utf8)
+        pasteboard.setItems([
+            [UTType.utf8PlainText.identifier: "שלום English", type.identifier: data, "com.example.private": Data([1])]
+        ])
+        let change = pasteboard.changeCount
+        #expect(ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText, "the types alone can't tell")
+        #expect(await readsAsPlainText(store) == isPlain)
+        #expect(pasteboard.changeCount == change)
+        // The history still holds every byte, and a tap on it types only what is plain.
+        await keep(store)
+        let content = try #require(store.history.items.first?.content)
+        #expect(await store.plainText(content) == (isPlain ? "שלום English" : nil))
+        let provider = try #require(await store.itemProviders(content).first)
+        #expect(try await providerData(provider, type: type.identifier) == data)
+    }
+
+    /// A real writer's output, and the packed kinds Safari and Notes add.
+    @Test func attributedTextIsPlainUntilItIsStyledOrHoldsAnImage() async throws {
+        let store = ClipboardStore(folder: folder)
+        let words = "שלום עולם, ordinary words"
+        let font = UIFont.preferredFont(forTextStyle: .body)
+        let plain = NSAttributedString(string: words, attributes: [.font: font, .foregroundColor: UIColor.label])
+        let bold = NSMutableAttributedString(attributedString: plain)
+        bold.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17), range: NSRange(location: 0, length: 4))
+        let image = NSMutableAttributedString(attributedString: plain)
+        let attachment = NSTextAttachment()
+        attachment.image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image {
+            $0.fill(.init(x: 0, y: 0, width: 8, height: 8))
+        }
+        image.append(NSAttributedString(attachment: attachment))
+        let kinds: [(NSAttributedString.DocumentType, UTType)] = [(.rtf, .rtf), (.rtfd, .flatRTFD), (.html, .html)]
+        for (kind, type) in kinds {
+            for (text, isPlain) in [(plain, true), (bold, false)] {
+                let data = try text.data(
+                    from: NSRange(location: 0, length: text.length), documentAttributes: [.documentType: kind])
+                pasteboard.setItems([[UTType.utf8PlainText.identifier: words, type.identifier: data]])
+                #expect(await readsAsPlainText(store) == isPlain, "\(type.identifier)")
+            }
+        }
+        let packed = try image.data(
+            from: NSRange(location: 0, length: image.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: words, UTType.flatRTFD.identifier: packed]])
+        #expect(await !readsAsPlainText(store))
+        for (markup, isPlain) in [("<p>\(words)</p>", true), ("<h1>\(words)</h1>", false)] {
+            // Without all of these UIKit reads no text from the archive.
+            let page: [String: Any] = [
+                "WebResourceData": Data(markup.utf8), "WebResourceMIMEType": "text/html",
+                "WebResourceTextEncodingName": "UTF-8", "WebResourceURL": "https://example.com/",
+                "WebResourceFrameName": "",
+            ]
+            let archive = try PropertyListSerialization.data(
+                fromPropertyList: ["WebMainResource": page], format: .binary,
+                options: 0)
+            pasteboard.setItems([[UTType.utf8PlainText.identifier: words, UTType.webArchive.identifier: archive]])
+            #expect(await readsAsPlainText(store) == isPlain)
+        }
+    }
+
+    @Test func markupThatCantBeReadOrIsPrivateIsNeverPlainText() async {
+        let store = ClipboardStore(folder: folder)
+        let html = "<p>" + String(repeating: "a", count: ClipboardMarkup.maximumBytes) + "</p>"
+        pasteboard.setItems([
+            [UTType.utf8PlainText.identifier: "a", UTType.html.identifier: Data(html.utf8)]
+        ])
+        #expect(await !readsAsPlainText(store))
+        pasteboard.setItems([
+            [
+                UTType.utf8PlainText.identifier: "hunter2", UTType.html.identifier: Data("<p>hunter2</p>".utf8),
+                "org.nspasteboard.ConcealedType": Data(),
+            ]
+        ])
+        #expect(await !readsAsPlainText(store))
+    }
+
+    private func readsAsPlainText(_ store: ClipboardStore) async -> Bool {
+        await withCheckedContinuation { done in
+            store.itemProviders(pasteboard, change: pasteboard.changeCount) { _, isPlainText in
+                done.resume(returning: isPlainText)
+            }
+        }
+    }
+
     @Test func imagePreviewWorksEvenWhenHistoryAlreadySawTheCopy() async throws {
         let store = ClipboardStore(folder: folder)
         let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in

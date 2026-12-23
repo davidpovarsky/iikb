@@ -75,21 +75,11 @@ public final class ClipboardStore {
         if pasteboard.numberOfItems > 1 {
             return .init(text: nil, kind: .other, hasTextFallback: pasteboard.hasStrings)
         }
-        if pasteboard.hasImages || types.contains(where: { $0.conforms(to: .image) }) {
-            return .init(text: nil, kind: .image)
-        }
-        if types.contains(where: {
-            $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
-                || $0.conforms(to: .audiovisualContent) || $0.conforms(to: .spreadsheet)
-                || $0.conforms(to: .presentation)
-        }) {
-            return .init(text: nil, kind: .file)
-        }
-        if types.contains(where: {
-            $0.conforms(to: .rtf) || $0.conforms(to: .rtfd) || $0.conforms(to: .flatRTFD)
-                || $0.conforms(to: .html) || $0.conforms(to: .webArchive)
-        }) {
+        switch pasteboard.hasImages ? .image : kind(of: types) {
+        case .formattedText:
             return .init(text: nil, kind: .formattedText, hasTextFallback: pasteboard.hasStrings || pasteboard.hasURLs)
+        case let kind?: return .init(text: nil, kind: kind)
+        case nil: break
         }
         if pasteboard.hasStrings {
             return .init(text: nil, kind: .text)
@@ -98,6 +88,24 @@ public final class ClipboardStore {
             return .init(text: nil, kind: .link)
         }
         return identifiers.isEmpty ? nil : .init(text: nil, kind: .other)
+    }
+
+    /// What a copy's types say it is beyond its text, or nil when they say nothing.
+    nonisolated fileprivate static func kind(of types: [UTType]) -> Copied.Kind? {
+        if types.contains(where: { $0.conforms(to: .image) }) { return .image }
+        if types.contains(where: {
+            $0.conforms(to: .fileURL) || $0.conforms(to: .pdf) || $0.conforms(to: .archive)
+                || $0.conforms(to: .audiovisualContent) || $0.conforms(to: .spreadsheet)
+                || $0.conforms(to: .presentation)
+        }) {
+            return .file
+        }
+        return types.contains(where: isRich) ? .formattedText : nil
+    }
+
+    nonisolated fileprivate static func isRich(_ type: UTType) -> Bool {
+        type.conforms(to: .rtf) || type.conforms(to: .rtfd) || type.conforms(to: .flatRTFD)
+            || type.conforms(to: .html) || type.conforms(to: .webArchive)
     }
 
     /// The text action never alters the clipboard or silently inserts a media URL.
@@ -290,13 +298,46 @@ public final class ClipboardStore {
         _ pasteboard: UIPasteboard = .general, change: Int,
         then done: @escaping @MainActor ([NSItemProvider]) -> Void
     ) {
+        itemProviders(pasteboard, change: change) { providers, _ in done(providers) }
+    }
+
+    /// `isPlainText`: the HTML or RTF beside the text holds no formatting, only the source app's fonts and wrappers. Told
+    /// from the bytes a drag needs anyway, so the clipboard isn't read again for it.
+    public func itemProviders(
+        _ pasteboard: UIPasteboard = .general, change: Int,
+        then done: @escaping @MainActor (_ providers: [NSItemProvider], _ isPlainText: Bool) -> Void
+    ) {
         queue.async {
-            let payload = (try? ClipboardRepresentations.capture(pasteboard, change: change))?.prepared()
+            var captured: ClipboardRepresentations?
+            do {
+                captured = try ClipboardRepresentations.capture(pasteboard, change: change)
+            } catch ClipboardRepresentations.CaptureError.unavailable,
+                ClipboardRepresentations.CaptureError.exceedsLimit
+            {
+                // Nothing can be dragged then, so an ordinary text would have no way out of the offer at all.
+                let isPlainText = ClipboardRepresentations.isPlainText(pasteboard, change: change)
+                return DispatchQueue.main.async {
+                    done([], isPlainText && pasteboard.changeCount == change && Self.pasteOffer(pasteboard) != nil)
+                }
+            } catch {}
+            let payload = captured?.prepared()
+            let isPlainText = captured?.isPlainText == true
             DispatchQueue.main.async {
                 guard pasteboard.changeCount == change, Self.pasteOffer(pasteboard) != nil else {
-                    return done([])
+                    return done([], false)
                 }
-                done(payload?.itemProviders() ?? [])
+                done(payload?.itemProviders() ?? [], isPlainText)
+            }
+        }
+    }
+
+    /// The text a tap on a kept copy types, or nil when it holds more than text and has to go back on the clipboard whole.
+    public func plainText(_ content: ClipboardHistory.Item.Content) async -> String? {
+        await withCheckedContinuation { done in
+            queue.async { [disk] in
+                guard case .representations = content else { return done.resume(returning: disk.text(content)) }
+                let payload = disk.representations(content)
+                done.resume(returning: payload?.isPlainText == true ? payload?.text : nil)
             }
         }
     }
@@ -490,6 +531,73 @@ nonisolated private struct ClipboardRepresentations: Codable, Sendable {
             guard types <= Self.maximumTypes, bytes <= ClipboardStore.maximumRepresentationBytes else { return false }
         }
         return true
+    }
+
+    /// Whether the text alone says all of it. Markup nobody could read counts as formatted, except beside HTML that was
+    /// read: a browser writes the same words into every other type.
+    var isPlainText: Bool {
+        guard items.count == 1, let item = items.first, item.file == nil,
+            let text, !text.isEmpty, !text.contains("\u{FFFC}")
+        else { return false }
+        let known = item.representations.compactMap { value in UTType(value.type).map { ($0, value.data) } }
+        guard let kind = ClipboardStore.kind(of: known.map(\.0)) else { return true }
+        guard kind == .formattedText else { return false }
+        let html = known.filter { $0.0.conforms(to: .html) }.map { Self.isPlain(html: $0.1) }
+        let rtf = known.filter { $0.0.conforms(to: .rtf) }.map { Self.isPlain(rtf: $0.1) }
+        guard !(html + rtf).contains(false) else { return false }
+        if html.contains(true) { return true }
+        return (html + rtf).allSatisfy { $0 == true }
+            && known.allSatisfy { type, data in
+                if type.conforms(to: .webArchive) { return Self.isPlain(archive: data) }
+                if type.conforms(to: .rtfd) || type.conforms(to: .flatRTFD) { return Self.isPlain(rtfd: data) }
+                return true
+            }
+    }
+
+    /// The same for a copy that couldn't be kept whole, from its text and markup alone.
+    static func isPlainText(_ pasteboard: UIPasteboard, change: Int) -> Bool {
+        guard pasteboard.changeCount == change, pasteboard.numberOfItems == 1,
+            ClipboardStore.pasteOffer(pasteboard)?.kind == .formattedText, let text = pasteboard.string
+        else { return false }
+        var values: [Representation] = []
+        for type in pasteboard.types where UTType(type).map(ClipboardStore.isRich) == true {
+            guard pasteboard.changeCount == change else { return false }
+            // An empty one can't be read, and one over the limit isn't, so neither is held in memory.
+            let data = pasteboard.data(forPasteboardType: type) ?? Data()
+            values.append(Representation(type: type, data: data.count <= ClipboardMarkup.maximumBytes ? data : Data()))
+        }
+        return pasteboard.changeCount == change
+            && Self(version: 1, items: [Item(representations: values)], text: text).isPlainText
+    }
+
+    private static func isPlain(html data: Data) -> Bool? {
+        guard data.count <= ClipboardMarkup.maximumBytes else { return nil }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            return String(data: data, encoding: .utf16).flatMap { ClipboardMarkup.isPlain(html: Array($0.utf8)) }
+        }
+        return ClipboardMarkup.isPlain(html: Array(data))
+    }
+
+    private static func isPlain(rtf data: Data) -> Bool? {
+        guard data.count <= ClipboardMarkup.maximumBytes else { return nil }
+        return ClipboardMarkup.isPlain(rtf: Array(data))
+    }
+
+    private static func isPlain(archive data: Data) -> Bool {
+        guard data.count <= ClipboardMarkup.maximumBytes,
+            let archive = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+            let page = archive["WebMainResource"] as? [String: Any], let html = page["WebResourceData"] as? Data
+        else { return false }
+        return isPlain(html: html) == true
+    }
+
+    /// Any file beside the words is an image or another attachment.
+    private static func isPlain(rtfd data: Data) -> Bool {
+        guard data.count <= ClipboardMarkup.maximumBytes, let folder = FileWrapper(serializedRepresentation: data),
+            folder.isDirectory, let files = folder.fileWrappers, files.count == 1,
+            let words = files.values.first?.regularFileContents
+        else { return false }
+        return isPlain(rtf: words) == true
     }
 
     static func capture(_ pasteboard: UIPasteboard, change: Int) throws -> Self {

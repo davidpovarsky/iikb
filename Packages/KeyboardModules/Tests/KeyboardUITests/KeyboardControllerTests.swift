@@ -165,6 +165,66 @@ struct KeyboardControllerTests {
         }
     }
 
+    /// Browsers copy ordinary words with their page's fonts around them, and those must paste with a tap.
+    @Test(arguments: [false, true])
+    func markupWithoutFormattingPastesWithATap(_ tapsWhileItIsRead: Bool) async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let text = "שלום  ordinary\nEnglish "
+        let html = Data(
+            "<meta charset='utf-8'><span style='font-family:Arial;font-weight:400'>שלום ordinary<br>English</span>".utf8
+        )
+        board.setItems([[UTType.utf8PlainText.identifier: text, UTType.html.identifier: html]])
+        let change = board.changeCount
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        try #require(keyboard.pasteProviders.pending != nil)
+        if tapsWhileItIsRead { offer.sendActions(for: .touchUpInside) }
+        #expect(keyboard.field.text.isEmpty)
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.pasteProviders.pending != nil && ContinuousClock.now < deadline { await Frame.next() }
+        if !tapsWhileItIsRead {
+            #expect(!offer.isHidden)
+            #expect(offer.accessibilityLabel?.contains("Drag") == false)
+            #expect(keyboard.bar.onPasteDrag().isEmpty)
+            offer.sendActions(for: .touchUpInside)
+        }
+        #expect(keyboard.field.text == text)
+        #expect(keyboard.notice == nil)
+        #expect(board.changeCount == change)
+        #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
+    }
+
+    @Test func aTapBeforeTheMarkupIsReadNeverPastesAfterTypingOrInAnotherField() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([
+            [UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data("<p>שלום</p>".utf8)]
+        ])
+        for types in [true, false] {
+            let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+            keyboard.staysWithItsHost()
+            let offer = try #require(
+                Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+            try #require(keyboard.pasteProviders.pending != nil)
+            offer.sendActions(for: .touchUpInside)
+            if types {
+                keyboard.field.insertText("a")
+            } else {
+                keyboard.field.documentIdentifier = UUID()
+            }
+            keyboard.textDidChange(nil)
+            let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+            while keyboard.pasteProviders.pending != nil && ContinuousClock.now < deadline { await Frame.next() }
+            #expect(keyboard.pasteProviders.pending == nil)
+            #expect(keyboard.field.text == (types ? "a" : ""))
+        }
+    }
+
     @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
@@ -929,6 +989,13 @@ private final class Keyboard: FullKeyboardViewController {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Another test says its host left, which every keyboard in the process hears, and leaving drops a waiting tap.
+    func staysWithItsHost() {
+        for name in [Notification.Name.NSExtensionHostDidEnterBackground, .NSExtensionHostDidBecomeActive] {
+            NotificationCenter.default.removeObserver(self, name: name, object: nil)
+        }
+    }
 
     var keys: KeyboardView { Self.find(KeyboardView.self, in: view)! }
     var menu: MenuView { Self.find(MenuView.self, in: view)! }

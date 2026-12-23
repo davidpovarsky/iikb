@@ -341,14 +341,25 @@ final class ClipboardPanel: UIView, PanelContent, UICollectionViewDataSource, UI
                 else { return }
                 onPaste(text)
             }
-        case .image, .representations:
+        case .image: restore(item)
+        case .representations:
+            // Browsers copy ordinary text with markup around it, and a tap types text.
             let request = search
-            store.restore(item.content) { [weak self] copied in
-                guard let self, request == search, fullAccess() else { return }
-                if copied { return onRestored() }
-                notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
-                changed()
+            Task {
+                let text = await store.plainText(item.content)
+                guard request == search, window != nil, fullAccess() else { return }
+                if let text { onPaste(text) } else { restore(item) }
             }
+        }
+    }
+
+    private func restore(_ item: ClipboardHistory.Item) {
+        let request = search
+        store.restore(item.content) { [weak self] copied in
+            guard let self, request == search, fullAccess() else { return }
+            if copied { return onRestored() }
+            notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
+            changed()
         }
     }
 
