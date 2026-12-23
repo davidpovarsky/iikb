@@ -26,6 +26,8 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         title.lineBreakMode = .byTruncatingTail
         subtitle.font = .systemFont(ofSize: 13)
         subtitle.textAlignment = .center
+        subtitle.adjustsFontSizeToFitWidth = true
+        subtitle.minimumScaleFactor = 0.7
         subtitle.text = KeyboardL10n.text("Paste")
         image.contentMode = .scaleAspectFit
         image.clipsToBounds = true
@@ -63,7 +65,10 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         image.tintColor = theme.label.ui
         image.isHidden = image.image == nil
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
-        subtitle.text = KeyboardL10n.text(rich ? "Drag or Paste in App" : "Paste")
+        // Formatted text goes in as text with a tap and as it was copied with a drag, and the offer says both.
+        let tapsAsText = copied.kind == .formattedText && copied.hasTextFallback
+        subtitle.text = KeyboardL10n.text(
+            tapsAsText ? "Paste as Text · Drag Keeps Formatting" : rich ? "Drag or Paste in App" : "Paste")
         subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui
@@ -74,7 +79,10 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
             imageOnly
             ? KeyboardL10n.text("Image")
             : [subtitle.text, title.text.map { String($0.prefix(100)) }].compactMap { $0 }.joined(separator: " ")
-        accessibilityHint = rich ? KeyboardL10n.text("Drag to a supported app or use its Paste menu.") : nil
+        accessibilityHint =
+            tapsAsText
+            ? KeyboardL10n.text("Tap to insert plain text. Use the app’s Paste menu to keep formatting.")
+            : rich ? KeyboardL10n.text("Drag to a supported app or use its Paste menu.") : nil
         setNeedsLayout()
     }
 

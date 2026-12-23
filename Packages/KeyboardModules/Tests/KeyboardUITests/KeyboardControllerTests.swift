@@ -116,7 +116,7 @@ struct KeyboardControllerTests {
         }
     }
 
-    @Test func richClipboardOffersPreserveAllRepresentationsInsteadOfPastingFallbackText() async throws {
+    @Test func aRichOfferTypesItsTextWithATapAndDragsEveryRepresentation() async throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום formatted text"
@@ -139,16 +139,16 @@ struct KeyboardControllerTests {
         let offer = try #require(
             Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
         #expect(!offer.isHidden)
-        #expect(offer.accessibilityLabel?.contains("Paste as Text") != true)
+        #expect(offer.accessibilityLabel?.contains("Paste as Text · Drag Keeps Formatting") == true)
+        let provider = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
         offer.sendActions(for: .touchUpInside)
-        #expect(keyboard.field.text.isEmpty)
-        #expect(keyboard.notice?.contains("original format") == true)
+        #expect(keyboard.field.text == text)
+        #expect(keyboard.notice == nil)
         #expect(board.changeCount == generation)
         #expect(board.string == text)
         #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
         #expect(board.data(forPasteboardType: "com.example.mention") == custom)
 
-        let provider = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
         board.string = "a later copy must not change the drag already handed to the recipient"
         #expect(keyboard.bar.onPasteDrag().isEmpty)
         for (type, expected) in [(UTType.html.identifier, html), ("com.example.mention", custom)] {
@@ -183,7 +183,7 @@ struct KeyboardControllerTests {
         #expect(!offer.isHidden)
         try #require(keyboard.pasteProviders.pending != nil)
         if tapsWhileItIsRead { offer.sendActions(for: .touchUpInside) }
-        #expect(keyboard.field.text.isEmpty)
+        #expect(keyboard.field.text == (tapsWhileItIsRead ? text : ""))
         // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
         let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         while keyboard.pasteProviders.pending != nil && ContinuousClock.now < deadline { await Frame.next() }
@@ -199,29 +199,20 @@ struct KeyboardControllerTests {
         #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
     }
 
-    @Test func aTapBeforeTheMarkupIsReadNeverPastesAfterTypingOrInAnotherField() async throws {
+    @Test func aTapBeforeTheMarkupIsReadPastesOnce() async throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
-        board.setItems([
-            [UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data("<p>שלום</p>".utf8)]
-        ])
-        for types in [true, false] {
+        for html in ["<p>שלום</p>", "<b>שלום</b>"] {
+            board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data(html.utf8)]])
             let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
             keyboard.staysWithItsHost()
             let offer = try #require(
                 Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
             try #require(keyboard.pasteProviders.pending != nil)
             offer.sendActions(for: .touchUpInside)
-            if types {
-                keyboard.field.insertText("a")
-            } else {
-                keyboard.field.documentIdentifier = UUID()
-            }
-            keyboard.textDidChange(nil)
-            let deadline = ContinuousClock.now.advanced(by: .seconds(60))
-            while keyboard.pasteProviders.pending != nil && ContinuousClock.now < deadline { await Frame.next() }
-            #expect(keyboard.pasteProviders.pending == nil)
-            #expect(keyboard.field.text == (types ? "a" : ""))
+            #expect(keyboard.field.text == "שלום")
+            for _ in 0..<30 { await Frame.next() }
+            #expect(keyboard.field.text == "שלום")
         }
     }
 
@@ -243,8 +234,6 @@ struct KeyboardControllerTests {
         let input = try #require(keyboard.view as? KeyboardInputView)
         input.onTouchInside?(offer.convert(CGPoint(x: offer.bounds.midX, y: offer.bounds.midY), to: input))
         #expect(keyboard.pasteProviders.pending == request)
-        offer.sendActions(for: .touchUpInside)
-        #expect(keyboard.notice?.contains("original format") == true)
         #expect(keyboard.field.text.isEmpty)
         #expect(board.changeCount == change)
         #expect(board.data(forPasteboardType: UTType.html.identifier) == html)

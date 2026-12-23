@@ -100,3 +100,13 @@ Rejected:
 - UIKit's HTML reader: it needs WebKit and the main thread. Markup over 512 KB or unreadable stays formatted instead.
 - Typing the plain text on a tap on any formatted offer: it would drop formatting silently, which
   `richClipboardOffersPreserveAllRepresentationsInsteadOfPastingFallbackText` forbids. Only the owner should change that.
+
+## A tap on formatted text types its words (2026-12-23)
+
+At the owner's request, after text copied from a chat with one bold phrase could not be pasted with a tap. This replaces
+the last rejected point of "Ordinary text with markup around it pastes with a tap". A keyboard can only type text, so the
+tap leaves the formatting out, and the offer says so; dragging it, or the app's own Paste, still keeps every
+representation. Copied images, files and several items at once are unchanged. Guards:
+`KeyboardControllerTests.aRichOfferTypesItsTextWithATapAndDragsEveryRepresentation`, `aTapBeforeTheMarkupIsReadPastesOnce`.
+
+Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordinary copied text with nothing to tap.

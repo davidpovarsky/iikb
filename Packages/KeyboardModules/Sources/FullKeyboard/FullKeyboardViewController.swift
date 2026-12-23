@@ -44,8 +44,6 @@ open class FullKeyboardViewController: UIInputViewController {
     private var explicitMedia: (change: Int, offer: Copied)?
     /// The copy whose HTML or RTF turned out to hold no formatting, so it's offered as text.
     private var plainTextChange: Int?
-    /// A tap on an offer whose markup is still being read, answered if it turns out to be text.
-    private var awaitedPaste: (change: Int, field: String)?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
     /// What the app told you about a dictation, or why copy or paste couldn't, until you tap it or a key.
@@ -1355,7 +1353,6 @@ open class FullKeyboardViewController: UIInputViewController {
             offeredClipboardChange = nil
             explicitMedia = nil
             plainTextChange = nil
-            awaitedPaste = nil
             return
         }
         let board = clipboardBoard
@@ -1365,7 +1362,6 @@ open class FullKeyboardViewController: UIInputViewController {
         pasteThumbnail = nil
         pasteProviders = PasteOfferProviders()
         explicitMedia = nil
-        awaitedPaste = nil
         engine.copied = clipboardOffer(board)
         guard engine.copied != nil else { return }
         preparePasteItemProviders(change: change)
@@ -1402,16 +1398,9 @@ open class FullKeyboardViewController: UIInputViewController {
             else { return }
             // Kept even when typing took the offer away, for the menu's Paste.
             if isPlainText { self.plainTextChange = change }
-            let awaited = self.awaitedPaste
-            self.awaitedPaste = nil
             guard self.engine.copied != nil else { return }
             if isPlainText, self.engine.copied?.kind == .formattedText {
                 self.engine.copied?.kind = .text
-                if let awaited, awaited.change == change, awaited.field == self.field,
-                    self.pasteOffer != nil
-                {
-                    return self.pasteText(from: board)
-                }
             }
             self.render()
         }
@@ -1483,10 +1472,9 @@ open class FullKeyboardViewController: UIInputViewController {
                 notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
                 return render()
             }
-            guard !offer.kind.requiresSystemPaste, offer.hasTextFallback else {
-                if offer.kind == .formattedText, pasteOffer != nil, pasteProviders.pending != nil, let field {
-                    awaitedPaste = (board.changeCount, field)
-                }
+            // A keyboard can only type text, so a tap types formatted text's words. One bold phrase in a text copied
+            // from a chat once left nothing to tap. Dragging the offer still hands over the formatting.
+            guard !offer.kind.requiresSystemPaste || offer.kind == .formattedText, offer.hasTextFallback else {
                 notice = KeyboardL10n.text("Use the app’s Paste menu or ⌘V to keep the original format.")
                 return render()
             }

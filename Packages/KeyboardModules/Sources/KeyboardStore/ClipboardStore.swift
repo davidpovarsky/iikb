@@ -111,7 +111,9 @@ public final class ClipboardStore {
     /// The text action never alters the clipboard or silently inserts a media URL.
     public static func textForPaste(_ pasteboard: UIPasteboard = .general) -> String? {
         guard let offer = pasteOffer(pasteboard), offer.hasTextFallback else { return nil }
-        return pasteboard.string ?? pasteboard.url?.absoluteString
+        // Formatted text with a picture in it has U+FFFC where the picture was, which would type as a box.
+        let text = pasteboard.string?.replacing("\u{FFFC}", with: "") ?? pasteboard.url?.absoluteString
+        return text?.isEmpty == true ? nil : text
     }
 
     /// The encoded image belongs to this clipboard generation, not to its originating process.
