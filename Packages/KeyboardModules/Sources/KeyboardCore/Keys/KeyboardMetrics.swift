@@ -21,6 +21,8 @@ public struct KeyboardMetrics: Hashable, Sendable {
     public var letterSize: Double
     public var hebrewLetterScale: Double = 1
     public var labelSize: Double
+    /// The largest a word on a key is drawn, whatever the theme's share of `labelSize`; nil has no limit.
+    public var wordSizeLimit: Double?
     public var secondarySize: Double
     public var symbolSize: Double
     /// How far below the key's middle a lone character sits; an iPad's sit a little low, as Apple's do.
@@ -55,6 +57,8 @@ public struct KeyboardMetrics: Hashable, Sendable {
         let isHebrewLetter = glyph.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
         return isHebrewLetter ? letterSize * hebrewLetterScale : letterSize
     }
+
+    public func wordSize(_ size: Double) -> Double { min(size, wordSizeLimit ?? size) }
 
     public var grid: GridMetrics {
         GridMetrics(
@@ -121,6 +125,9 @@ extension KeyboardMetrics {
             metrics.secondaryCapTop -= 0.5 * scale
             metrics.letterBaselineInset += 1.5 * scale
         }
+        // Apple's 18pt is for its 73pt floating `123`; ours share the row with the language key at 33pt, which `ABC`
+        // overflows at 18. A limit rather than a smaller label size, or the other themes would shrink twice.
+        if context.isNarrow { metrics.wordSizeLimit = 15 }
         metrics.roundness = context.keyRoundness
         let layout = Layouts.layout(for: context)
         metrics.columns += layout.extraColumns

@@ -31,4 +31,24 @@ struct HanlinLanguageSwitchTests {
             }
         }
     }
+
+    /// An iPad's floating keyboard is 320 wide, where the iPhone's language key is too narrow for `ABC`.
+    @Test func onlyTheFloatingKeyboardWidensTheLanguageKeyAndLimitsItsWords() {
+        for language in [Language.english, .hebrew] {
+            for (width, height, floats) in [
+                (320.0, 1180.0, true), (375, 812, false), (402, 874, false), (440, 956, false), (874, 402, false),
+            ] {
+                var settings = KeyboardSettings()
+                settings.languages = [language]
+                let screen = Size(width: width, height: height)
+                var context = LayoutContext(device: .phone, layer: .letters, screen: screen, settings: settings)
+                context.showsLanguageSwitch = true
+                let geometry = KeyboardGeometry(context, screen: screen, style: .ios27)
+                let key = geometry.layout.keys.first { $0.action == .switchLanguage }
+                #expect(key?.width == .pitch(floats ? 1.25 : 1.05), "\(width)")
+                #expect(geometry.metrics.wordSizeLimit == (floats ? 15 : nil), "\(width)")
+                #expect(geometry.metrics.labelSize == (width > height ? 15.5 : 18), "\(width)")
+            }
+        }
+    }
 }

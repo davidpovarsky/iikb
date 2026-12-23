@@ -96,11 +96,11 @@ final class KeyView: UIView {
             icon.image = nil
         case .text(let text):
             label.text = text
-            label.font = .systemFont(ofSize: metrics.labelSize * labelScale, weight: .regular)
+            label.font = .systemFont(ofSize: metrics.wordSize(metrics.labelSize * labelScale), weight: .regular)
             icon.image = nil
         case .smallText(let text):
             label.text = text
-            label.font = .systemFont(ofSize: metrics.labelSize * 0.75 * labelScale, weight: .regular)
+            label.font = .systemFont(ofSize: metrics.wordSize(metrics.labelSize * 0.75 * labelScale), weight: .regular)
             icon.image = nil
         case .symbol(let name):
             label.text = nil
