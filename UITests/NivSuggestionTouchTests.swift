@@ -36,7 +36,11 @@ final class NivSuggestionTouchTests: XCTestCase {
         XCTAssertTrue(field.isHittable, "The Niv home text field must be visible")
         field.tap()
         if !key("language").waitForExistence(timeout: 8) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.953)).press(forDuration: 1.2)
+            // By name: a fixed spot misses the globe on an iPhone 17 and hits `123` on an iPhone Duo.
+            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Next keyboard"))
+                .firstMatch
+            XCTAssertTrue(globe.waitForExistence(timeout: 10), app.debugDescription)
+            globe.press(forDuration: 1.2)
             let choice = app.descendants(matching: .any).matching(
                 NSPredicate(format: "label CONTAINS[c] %@", "Niv Keyboard")
             ).firstMatch
