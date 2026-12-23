@@ -45,7 +45,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The copy whose HTML or RTF turned out to hold no formatting, so it's offered as text.
     private var plainTextChange: Int?
     /// A tap on an offer whose markup is still being read, answered if it turns out to be text.
-    private var awaitedPaste: (change: Int, field: UUID)?
+    private var awaitedPaste: (change: Int, field: String)?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
     /// What the app told you about a dictation, or why copy or paste couldn't, until you tap it or a key.
@@ -1388,7 +1388,7 @@ open class FullKeyboardViewController: UIInputViewController {
             guard self.engine.copied != nil else { return }
             if isPlainText, self.engine.copied?.kind == .formattedText {
                 self.engine.copied?.kind = .text
-                if let awaited, awaited.change == change, awaited.field == self.textDocumentProxy.documentIdentifier,
+                if let awaited, awaited.change == change, awaited.field == self.field,
                     self.pasteOffer != nil
                 {
                     return self.pasteText(from: board)
@@ -1465,8 +1465,8 @@ open class FullKeyboardViewController: UIInputViewController {
                 return render()
             }
             guard !offer.kind.requiresSystemPaste, offer.hasTextFallback else {
-                if offer.kind == .formattedText, pasteOffer != nil, pasteProviders.pending != nil {
-                    awaitedPaste = (board.changeCount, textDocumentProxy.documentIdentifier)
+                if offer.kind == .formattedText, pasteOffer != nil, pasteProviders.pending != nil, let field {
+                    awaitedPaste = (board.changeCount, field)
                 }
                 notice = KeyboardL10n.text("Use the app’s Paste menu or ⌘V to keep the original format.")
                 return render()
