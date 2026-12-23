@@ -4,7 +4,8 @@ import UIKit
 /// A setting's choices folded into the picked one: its name on a platter in a capsule of the bar's glass. A tap opens it
 /// leftward, over what's beside it, into every choice with the platter still under the picked one; picking slides the
 /// platter to the new one and folds it back around it. Holding it offers going back to the default, where there's one
-/// to go back to. VoiceOver adjusts it up and down the choices. The bar's writing style (`SuggestionBar`).
+/// to go back to. VoiceOver adjusts it up and down the choices. The bar's writing style, and its Hebrew prediction mode,
+/// which a button opens (`SuggestionBar`).
 public final class StylePicker: UIView, UIContextMenuInteractionDelegate {
     /// A choice was picked, by its index.
     public var onPick: (Int) -> Void = { _ in }
@@ -69,6 +70,8 @@ public final class StylePicker: UIView, UIContextMenuInteractionDelegate {
                 label.text = name
                 label.font = Self.font
                 label.textAlignment = .center
+                label.adjustsFontSizeToFitWidth = true
+                label.minimumScaleFactor = 0.6
                 track.contentView.addSubview(label)
                 return label
             }
@@ -89,6 +92,12 @@ public final class StylePicker: UIView, UIContextMenuInteractionDelegate {
         }
     }
 
+    public func open() {
+        guard !isOpen else { return }
+        isOpen = true
+        onOpen(true)
+    }
+
     /// Folds it, as typing or dictating does.
     public func fold() {
         guard isOpen else { return }
@@ -104,10 +113,7 @@ public final class StylePicker: UIView, UIContextMenuInteractionDelegate {
     }
 
     @objc private func tap(_ tap: UITapGestureRecognizer) {
-        guard isOpen else {
-            isOpen = true
-            return onOpen(true)
-        }
+        guard isOpen else { return open() }
         let x = tap.location(in: track.contentView).x
         let index = labels.firstIndex { x < $0.frame.maxX } ?? labels.count - 1
         guard index != picked else { return fold() }
@@ -144,7 +150,10 @@ public final class StylePicker: UIView, UIContextMenuInteractionDelegate {
         guard labels.indices.contains(picked) else { return }
         var x = Self.inset
         let row = bounds.height - 2 * Self.inset
+        // Open in less room than the choices need, they share it out, so the last one isn't cut off.
+        let fit = isOpen ? min((bounds.width - x * 2) / max(openWidth - x * 2, 1), 1) : 1
         let places = widths.map { width in
+            let width = width * fit
             defer { x += width }
             return CGRect(x: x, y: Self.inset, width: width, height: row)
         }

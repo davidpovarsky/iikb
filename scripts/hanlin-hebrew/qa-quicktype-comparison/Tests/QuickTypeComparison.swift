@@ -42,11 +42,12 @@ final class QuickTypeComparison: XCTestCase {
             let mode = app.descendants(matching: .any).matching(identifier: "iikb.hebrewPrediction").firstMatch
             XCTAssertTrue(mode.waitForExistence(timeout: 8), app.debugDescription)
             mode.tap()
-            let mixed = app.buttons.matching(identifier: "niv.mode.prediction.mixed").firstMatch
+            // The combined mode is the middle one of the three.
+            let mixed = app.descendants(matching: .any).matching(identifier: "niv.mode.choices").firstMatch
             XCTAssertTrue(mixed.waitForExistence(timeout: 8), app.debugDescription)
             mixed.tap()
             print("MODE|niv|\(mode.value ?? "")")
-            XCTAssertFalse(app.buttons.matching(identifier: "niv.mode.prediction.mixed").firstMatch.exists)
+            XCTAssertTrue(mixed.waitForNonExistence(timeout: 4))
         }
         func capture(_ sample: Sample, _ stage: String) {
             Thread.sleep(forTimeInterval: 0.25)
