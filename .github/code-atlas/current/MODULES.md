@@ -1,12 +1,12 @@
-# iikb · מפת תיקיות מימוש חיה (upstream-sync/iikb-hebrew-fixes-20261222)
+# iikb · מפת תיקיות מימוש חיה (fix/niv-plain-text-offer-20261223)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-hebrew-fixes-20261222` · גרסה `6330a8e9f0` · סונכרן `2026-12-22`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `fix/niv-plain-text-offer-20261223` · גרסה `1b22a92b9a` · סונכרן `2026-12-23`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|
-| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 91 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 92 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardUI` | 44 | מסכים וממשק | `Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift` |
-| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 40 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift` |
+| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 41 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/ClipboardMarkup.swift` |
 | `scripts` | 40 | בדיקות · מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
 | `Packages/KeyboardModules/Sources/FullKeyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift` |
 | `UITests` | 37 | בדיקות | `UITests/AppShots.swift` |
