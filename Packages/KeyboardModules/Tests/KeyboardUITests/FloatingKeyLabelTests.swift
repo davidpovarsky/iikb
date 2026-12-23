@@ -66,8 +66,9 @@ struct FloatingKeyLabelTests {
                     view.configure(KeyFace(cell.key, trailing: false, context: faces), metrics: geometry.metrics)
                     view.layoutIfNeeded()
                     let label = try #require(view.subviews.compactMap { $0 as? UILabel }.first { $0.text != nil })
-                    #expect(label.frame.minX >= 2, "\(label.text ?? "") on \(theme) \(width)")
-                    #expect(label.frame.maxX <= view.bounds.width - 2, "\(label.text ?? "") on \(theme) \(width)")
+                    // Exactly 2 on the narrowest iPhone, which centering brings to 1.9999999999999982.
+                    #expect(label.frame.minX >= 1.99, "\(label.text ?? "") on \(theme) \(width)")
+                    #expect(label.frame.maxX <= view.bounds.width - 1.99, "\(label.text ?? "") on \(theme) \(width)")
                 }
             }
         }
