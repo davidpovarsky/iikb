@@ -3,7 +3,7 @@
 <!-- code-atlas-live-sync-20261221 -->
 ## קטלוג חי לענף הנוכחי (`fix/niv-floating-hebrew-type-20261223`)
 
-- **מאגר:** `davidpovarsky/davidpovarsky/iikb` · **ענף:** `fix/niv-floating-hebrew-type-20261223` · **בסיס מסונכרן:** `f06234ab5f51` · **תאריך סנכרון:** `2026-12-23`
+- **מאגר:** `davidpovarsky/iikb` · **ענף:** `fix/niv-floating-hebrew-type-20261223` · **בסיס מסונכרן:** `f06234ab5f51` · **תאריך סנכרון:** `2026-12-23`
 - **סה״כ נתיבים במעקב (אחרי ניקיון):** `1,699` · **תיקיות קוד:** `145`
 - **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
 - **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
