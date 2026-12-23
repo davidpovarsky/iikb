@@ -122,7 +122,6 @@ public struct TypingEngine {
         }
         let logged = begins(.traits(traits))
         defer { if logged { ends() } }
-        if traits.isPrivate { finishDraft(sent: false) }
         if traits.kind != self.traits.kind { layer = Self.initialLayer(for: traits.kind) }
         self.traits = traits
         if text.isKnown { refreshShift() }

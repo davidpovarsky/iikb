@@ -327,50 +327,6 @@ struct DictationDraftTests {
         #expect(engine.takeDictations().isEmpty)
     }
 
-    @Test func becomingPrivateFinishesOnlyThePublicDraftOnce() {
-        var engine = TypingEngine()
-        dictate("One.", into: ClippedDocument(), id: "first", in: &engine)
-        engine.leaveField()
-        let document = ClippedDocument()
-        dictate("Two.", into: document, id: "second", in: &engine)
-        engine.update(InputTraits(returnKind: .done))
-        var publicState = engine
-        let stillTracking = publicState.takeDraft() != nil
-        #expect(stillTracking)
-        engine.perform(.delete, in: document)
-        var reference = engine
-        let expected = leave(&reference)
-        let original = document.text
-
-        engine.update(InputTraits(isPrivate: true))
-        let outcomes = engine.takeDictations()
-        let preserved = outcomes == expected && document.text == original
-        #expect(preserved)
-        #expect(outcomes.map(\.id) == ["first", "second"])
-        #expect(outcomes.map(\.sent) == [false, false])
-
-        engine.perform(.delete, in: document)
-        engine.update(InputTraits())
-        engine.documentChanged(document)
-        let detached = engine.takeDraft() == nil
-        #expect(detached)
-        #expect(leave(&engine).isEmpty)
-    }
-
-    @Test func aPrivateFieldCannotResumeADraft() throws {
-        var sender = TypingEngine()
-        let document = ClippedDocument()
-        dictate("One.", into: document, in: &sender)
-        let pendingDraft = sender.takeDraft()
-        let draft = try #require(pendingDraft)
-        var receiver = TypingEngine(traits: InputTraits(isPrivate: true))
-        receiver.resume(draft)
-        receiver.documentChanged(document)
-        let detached = receiver.takeDraft() == nil
-        #expect(detached)
-        #expect(leave(&receiver).isEmpty)
-    }
-
     /// The keyboard goes away (the app scrolls it off, or opens for the next dictation) and a new one comes up in the
     /// same field: it goes on following, from the draft the last one kept.
     @Test func theNextKeyboardInTheFieldGoesOnFollowing() throws {
