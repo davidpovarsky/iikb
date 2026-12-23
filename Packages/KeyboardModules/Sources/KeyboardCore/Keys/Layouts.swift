@@ -324,7 +324,7 @@ public enum Layouts {
                         if case .key(let key) = $0 { return key.action == .space }
                         return false
                     }) ?? min(1, local.rows[row].count)
-                // Floating, 1.05 leaves 27pt, too narrow for `ABC`; as wide as `123` beside it, both draw at one size.
+                // Floating, 1.05 leaves 27pt, too narrow for `ABC`; as wide as the layer key, both words draw at one size.
                 let width: Double = context.device != .phone ? 1.3 : context.isNarrow ? 1.25 : 1.05
                 local.rows[row].insert(.key(Key(.switchLanguage, width: .pitch(width))), at: index)
             }

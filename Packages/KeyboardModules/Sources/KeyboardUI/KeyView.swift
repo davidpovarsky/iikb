@@ -32,8 +32,9 @@ final class KeyView: UIView {
             else { return }
             let text = isFlicked ? secondary : primary
             label.text = text
-            if let metrics, metrics.hebrewLetterScale != 1, shown.secondaryIsDimmed {
-                label.font = KeyboardFont.letter(metrics.letterSize(for: text) * (theme.keyShape?.letterScale ?? 1))
+            if let metrics, shown.secondaryIsDimmed {
+                label.font = KeyboardFont.letter(
+                    metrics.letterSize(for: text) * (theme.keyShape?.letterScale ?? 1), for: text)
             }
             secondaryLabel.isHidden = isFlicked
             setNeedsLayout()
@@ -92,11 +93,16 @@ final class KeyView: UIView {
         switch shown.content {
         case .letter(let text):
             label.text = text
-            label.font = KeyboardFont.letter(metrics.letterSize(for: text) * (shape?.letterScale ?? 1))
+            label.font = KeyboardFont.letter(metrics.letterSize(for: text) * (shape?.letterScale ?? 1), for: text)
             icon.image = nil
         case .text(let text):
             label.text = text
-            label.font = .systemFont(ofSize: metrics.wordSize(metrics.labelSize * labelScale), weight: .regular)
+            // An iPhone's key back to the Hebrew letters is Apple's one word at 14, upright and sideways, beside 18pt words.
+            let isHebrewBack =
+                shape == nil && !metrics.wordsAsGlyphs && key.action == .layer(.letters)
+                && KeyboardMetrics.isHebrew(text)
+            label.font = .systemFont(
+                ofSize: metrics.wordSize(isHebrewBack ? 14 : metrics.labelSize * labelScale), weight: .regular)
             icon.image = nil
         case .smallText(let text):
             label.text = text
@@ -135,8 +141,11 @@ final class KeyView: UIView {
         layoutPaint(radius: metrics.cornerRadius)
         let numberRow = metrics.numberRowHeight > 0 && bounds.height < metrics.keyHeight - 0.5
         if isLetter, shown.secondary == nil, let size = metrics.numberRowLetterSize {
-            let scaled = (numberRow ? size : metrics.letterSize) * (theme.keyShape?.letterScale ?? 1)
-            if label.font.map({ Double($0.pointSize) }) != scaled { label.font = KeyboardFont.letter(scaled) }
+            let text = label.text ?? ""
+            let scaled = (numberRow ? size : metrics.letterSize(for: text)) * (theme.keyShape?.letterScale ?? 1)
+            if label.font.map({ Double($0.pointSize) }) != scaled {
+                label.font = KeyboardFont.letter(scaled, for: text)
+            }
         }
         label.sizeToFit()
         icon.sizeToFit()
@@ -146,7 +155,8 @@ final class KeyView: UIView {
         case .center:
             let offset =
                 isLetter
-                ? ((numberRow ? metrics.numberRowLetterOffset : nil) ?? metrics.letterOffset)
+                ? ((numberRow ? metrics.numberRowLetterOffset : nil)
+                    ?? (KeyboardMetrics.isHebrew(label.text ?? "") ? metrics.hebrewLetterOffset : metrics.letterOffset))
                 : -(theme.keyShape?.labelLift ?? 0)
             label.center = CGPoint(x: bounds.midX, y: bounds.midY + offset)
             icon.center = CGPoint(x: bounds.midX, y: bounds.midY)

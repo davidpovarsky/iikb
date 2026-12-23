@@ -29,10 +29,10 @@ struct HebrewPadGlyphRenderingTests {
             let labels = view.subviews.compactMap { $0 as? UILabel }
             let primary = try #require(labels.first { $0.text == "ק" })
             let hint = try #require(labels.first { $0.text == "3" })
-            #expect(abs(primary.font.pointSize - 25) < 0.01)
+            #expect(abs(primary.font.pointSize - 22) < 0.01)
             #expect(abs(hint.font.pointSize - 13.5) < 0.01)
-            #expect(abs(primary.frame.minY + primary.font.ascender - 46) <= 1)
-            #expect(abs(hint.frame.minY + hint.font.ascender - hint.font.capHeight - 10) <= 1)
+            #expect(abs(primary.frame.minY + primary.font.ascender - 45.5) <= 0.5)
+            #expect(abs(hint.frame.minY + hint.font.ascender - hint.font.capHeight - 9.5) <= 0.5)
             #expect(abs(primary.frame.midX - 27.5) <= 1)
             #expect(abs(hint.frame.midX - 27.5) <= 1)
             view.isFlicked = true
@@ -44,7 +44,7 @@ struct HebrewPadGlyphRenderingTests {
             view.layoutIfNeeded()
             #expect(primary.text == "ק")
             #expect(!hint.isHidden)
-            #expect(abs(primary.font.pointSize - 25) < 0.01)
+            #expect(abs(primary.font.pointSize - 22) < 0.01)
         }
     }
 
