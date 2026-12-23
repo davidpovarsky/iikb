@@ -1,17 +1,17 @@
-# iikb · מפת תיקיות מימוש חיה (upstream-sync/iikb-hebrew-complete-20261223)
+# iikb · מפת תיקיות מימוש חיה (integration-prep/niv-b31-20261223)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `upstream-sync/iikb-hebrew-complete-20261223` · גרסה `f09c4f21c3` · סונכרן `2026-12-23`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `integration-prep/niv-b31-20261223` · גרסה `73acf017c4` · סונכרן `2026-12-23`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|
-| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 93 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 94 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardUI` | 44 | מסכים וממשק | `Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift` |
-| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 40 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift` |
+| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 41 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/ClipboardMarkup.swift` |
 | `scripts` | 40 | בדיקות · מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
 | `Packages/KeyboardModules/Sources/FullKeyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardUITests` | 37 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
 | `UITests` | 37 | בדיקות | `UITests/AppShots.swift` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
-| `Packages/KeyboardModules/Tests/KeyboardUITests` | 35 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction` | 29 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardStore` | 28 | שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils` | 26 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/binary_dictionary_bigrams_iterator.h` |
