@@ -216,6 +216,25 @@ struct KeyboardControllerTests {
         }
     }
 
+    /// iOS makes the other forms of copied HTML when they're read, and every read of the clipboard waits for that.
+    @Test func theWordsAreReadBeforeTheFormsADragNeeds() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([
+            [UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data("<b>שלום</b>".utf8)]
+        ])
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.offeredText == nil && ContinuousClock.now < deadline {
+            try #require(keyboard.pasteProviders.pending != nil, "the drag was ready before the words")
+            await Frame.next()
+        }
+        #expect(keyboard.offeredText?.text == "שלום")
+        board.string = "later"
+        keyboard.textDidChange(nil)
+        #expect(keyboard.offeredText?.text != "שלום", "a new copy never pastes the old one's words")
+    }
+
     @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }

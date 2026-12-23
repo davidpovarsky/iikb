@@ -40,6 +40,8 @@ open class FullKeyboardViewController: UIInputViewController {
     var clipboardBoard: UIPasteboard { .general }
     private var offeredClipboardChange: Int?
     private var pasteThumbnail: UIImage?
+    /// The offered copy's words, read before anything asks iOS for its other forms (`refreshPasteOffer`).
+    private(set) var offeredText: (change: Int, text: String)?
     private(set) var pasteProviders = PasteOfferProviders()
     private var explicitMedia: (change: Int, offer: Copied)?
     /// The copy whose HTML or RTF turned out to hold no formatting, so it's offered as text.
@@ -557,6 +559,7 @@ open class FullKeyboardViewController: UIInputViewController {
         if hasFullAccess { sources.reload() }
         syncWithDocument()
         if hasFullAccess, !hostField.isPrivate {
+            refreshPasteOffer()  // Before the history, which asks for every form of the copy.
             clipboard.catchUp(clipboardBoard) { [weak self] _, kept in
                 guard let self, isShown else { return }
                 if kept != nil {
@@ -1209,7 +1212,10 @@ open class FullKeyboardViewController: UIInputViewController {
             return closePanel()
         }
         menuOpen.toggle()
-        if menuOpen, isShown, hasFullAccess, !hostField.isPrivate { clipboard.catchUp(clipboardBoard) }
+        if menuOpen, isShown, hasFullAccess, !hostField.isPrivate {
+            refreshPasteOffer()
+            clipboard.catchUp(clipboardBoard)
+        }
         render()
     }
 
@@ -1349,6 +1355,7 @@ open class FullKeyboardViewController: UIInputViewController {
             clipboardDragVisible = false
             engine.copied = nil
             pasteThumbnail = nil
+            offeredText = nil
             pasteProviders = PasteOfferProviders()
             offeredClipboardChange = nil
             explicitMedia = nil
@@ -1360,12 +1367,19 @@ open class FullKeyboardViewController: UIInputViewController {
         guard offeredClipboardChange != change else { return }
         offeredClipboardChange = change
         pasteThumbnail = nil
+        offeredText = nil
         pasteProviders = PasteOfferProviders()
         explicitMedia = nil
         engine.copied = clipboardOffer(board)
         guard engine.copied != nil else { return }
-        preparePasteItemProviders(change: change)
+        // First on the store's queue: iOS makes RTFD of copied HTML when it's asked for it, and meanwhile every read of
+        // the clipboard waits, on the main thread too. It took 36 seconds in a simulator, which a tap would have waited.
+        clipboard.textForPaste(board, change: change) { [weak self] text in
+            guard let self, self.offeredClipboardChange == change else { return }
+            self.offeredText = (change, text)
+        }
         let generation = pasteProviders.generation
+        defer { preparePasteItemProviders(change: change) }
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail, _ in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.pasteProviders.generation == generation,
@@ -1490,7 +1504,8 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func pasteText(from board: UIPasteboard) {
-        guard let text = ClipboardStore.textForPaste(board) else {
+        let held = offeredText?.change == board.changeCount ? offeredText?.text : nil
+        guard let text = held ?? ClipboardStore.textForPaste(board) else {
             KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
             notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
             return render()

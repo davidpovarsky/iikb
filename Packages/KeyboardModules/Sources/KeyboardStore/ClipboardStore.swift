@@ -109,12 +109,27 @@ public final class ClipboardStore {
     }
 
     /// The text action never alters the clipboard or silently inserts a media URL.
-    public static func textForPaste(_ pasteboard: UIPasteboard = .general) -> String? {
+    nonisolated public static func textForPaste(_ pasteboard: UIPasteboard = .general) -> String? {
         guard let offer = pasteOffer(pasteboard), offer.hasTextFallback else { return nil }
         // Formatted text with a picture in it has U+FFFC where the picture was, which would type as a box.
         let text = pasteboard.string?.replacing("\u{FFFC}", with: "") ?? pasteboard.url?.absoluteString
         return text?.isEmpty == true ? nil : text
     }
+
+    /// The same off the main thread, for a tap that comes later.
+    public func textForPaste(
+        _ pasteboard: UIPasteboard = .general, change: Int, then done: @escaping @MainActor (String) -> Void
+    ) {
+        queue.async {
+            guard pasteboard.changeCount == change, let text = Self.textForPaste(pasteboard),
+                text.utf8.count <= Self.maximumHeldText, pasteboard.changeCount == change
+            else { return }
+            DispatchQueue.main.async { done(text) }
+        }
+    }
+
+    /// A longer text is read again when it's tapped, so the keyboard's little memory doesn't hold it.
+    nonisolated private static let maximumHeldText = 1024 * 1024
 
     /// The encoded image belongs to this clipboard generation, not to its originating process.
     nonisolated public struct ImagePayload: Sendable {
