@@ -47,4 +47,29 @@ struct FloatingKeyLabelTests {
             }
         }
     }
+
+    /// The language key of every upright iPhone width, whose `ABC` at 18 touched both of its edges.
+    @Test func theLanguageKeyFitsItsWordOnEveryIPhone() throws {
+        for width in [375.0, 393, 402, 440] {
+            for theme in [ThemeName.apple, .standard] {
+                for language in [Language.hebrew, .english] {
+                    let geometry = geometry(width, language, .letters)
+                    var faces = KeyFaceContext(
+                        device: .phone, layer: .letters, kind: .text, shift: .off, returnKind: .default,
+                        returnEnabled: true)
+                    faces.language = language
+                    let cell = try #require(
+                        geometry.grid.rows.joined().first { $0.key.action == .switchLanguage })
+                    let view = KeyView(key: cell.key)
+                    view.frame = CGRect(x: 0, y: 0, width: cell.frame.width, height: cell.frame.height)
+                    view.theme = .named(theme, appearance: .automatic, dark: false, style: .ios27)
+                    view.configure(KeyFace(cell.key, trailing: false, context: faces), metrics: geometry.metrics)
+                    view.layoutIfNeeded()
+                    let label = try #require(view.subviews.compactMap { $0 as? UILabel }.first { $0.text != nil })
+                    #expect(label.frame.minX >= 2, "\(label.text ?? "") on \(theme) \(width)")
+                    #expect(label.frame.maxX <= view.bounds.width - 2, "\(label.text ?? "") on \(theme) \(width)")
+                }
+            }
+        }
+    }
 }

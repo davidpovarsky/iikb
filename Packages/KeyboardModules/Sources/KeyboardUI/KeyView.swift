@@ -101,8 +101,11 @@ final class KeyView: UIView {
             let isHebrewBack =
                 shape == nil && !metrics.wordsAsGlyphs && key.action == .layer(.letters)
                 && KeyboardMetrics.isHebrew(text)
+            // On an iPhone's language key, a letter key's width, `ABC` at 18 is as wide as the key.
+            let isPhoneLanguage = !metrics.wordsAsGlyphs && key.action == .switchLanguage
+            let size = metrics.labelSize * labelScale
             label.font = .systemFont(
-                ofSize: metrics.wordSize(isHebrewBack ? 14 : metrics.labelSize * labelScale), weight: .regular)
+                ofSize: metrics.wordSize(isHebrewBack ? 14 : isPhoneLanguage ? min(size, 14) : size), weight: .regular)
             icon.image = nil
         case .smallText(let text):
             label.text = text
