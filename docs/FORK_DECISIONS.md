@@ -71,3 +71,16 @@ following word deciding an apostrophe) was taken as the base, and Niv's behavior
 - **Rows that open another page use `chevron.forward`**, which turns around in Hebrew. `chevron.right` does not.
 - **Visible text says Niv where the fork already said so.** The upstream name stays in text the fork has not changed.
 - **Upstream's new texts have Hebrew strings** in the two `he.lproj/Localizable.strings` files.
+
+## Ordinary text with markup around it pastes with a tap (2026-12-23)
+
+At the owner's request. This narrows the 2026-12-22 rule on what counts as formatted: HTML, RTF, RTFD and web archives now
+count only when they hold formatting (`ClipboardMarkup`), since browsers put HTML around every word they copy. A list of
+one item and a table of one cell are plain, because that is how a browser copies a few words from inside one.
+
+Rejected:
+
+- Deciding by the types alone: plain and bold text from Safari have the same ones.
+- UIKit's HTML reader: it needs WebKit and the main thread. Markup over 512 KB or unreadable stays formatted instead.
+- Typing the plain text on a tap on any formatted offer: it would drop formatting silently, which
+  `richClipboardOffersPreserveAllRepresentationsInsteadOfPastingFallbackText` forbids. Only the owner should change that.
