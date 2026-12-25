@@ -124,5 +124,5 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   app's own preparation holds the main thread, where a SwiftUI animation would stand still. The movement starts at
   `willEnterForeground`, because some apps begin that work before `didActivate`.
 - **If undone:** nothing else changes; the launch screen is as it was.
-- **Where:** `App/AppOpening.swift` (the same file in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
+- **Where:** `App/AppOpening.swift` (the same code in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
   `AppDelegate`.
