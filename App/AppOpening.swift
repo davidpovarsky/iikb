@@ -61,11 +61,7 @@
 
         func connect(_ session: UISceneSession, _ options: UIScene.ConnectionOptions) -> UISceneConfiguration {
             sceneConnects(options)
-            let configuration = UISceneConfiguration(name: session.configuration.name, sessionRole: session.role)
-            if configuration.delegateClass == nil, session.role == .windowApplication {
-                configuration.delegateClass = AppOpeningSceneDelegate.self
-            }
-            return configuration
+            return UISceneConfiguration(name: session.configuration.name, sessionRole: session.role)
         }
 
         func sceneConnects(_ options: UIScene.ConnectionOptions) {
@@ -165,12 +161,6 @@
             window?.isHidden = true
             window?.windowScene = nil
             window = nil
-        }
-    }
-
-    final class AppOpeningSceneDelegate: NSObject, UIWindowSceneDelegate {
-        func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-            AppOpening.shared.sceneConnects(options)
         }
     }
 
