@@ -150,10 +150,12 @@
             // The movement reaches the render server before the app's own work takes this thread.
             CATransaction.flush()
             let shown = extent == .colourOnly ? 0 : lead + (still ? Timing.reducedMotion : art.seconds) + Timing.hold
+            // timer: the opening
             DispatchQueue.main.asyncAfter(deadline: .now() + shown) { [weak self] in
                 self?.shownLongEnough = true
                 self?.leaveIfReady()
             }
+            // timer: the opening
             DispatchQueue.main.asyncAfter(deadline: .now() + Timing.limit) { [weak self] in self?.leave() }
         }
 
