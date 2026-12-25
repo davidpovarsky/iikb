@@ -25,6 +25,8 @@ struct ArchitectureTests {
         let timers = [
             "key repeat", "long-press", "source answer", "Keep Mic On", "stop waits for quiet", "probe",
             "a stalled dictation", "a lost touch-up", "a hang watchdog",
+            // The app's one-second drawing after installing ends by itself, and leaves after 6 s whatever happens.
+            "the opening",
         ]
         let sources = ["App", "Keyboard", "web/Sources", "Packages/KeyboardModules/Sources", "Packages/Voice/Sources"]
             .flatMap(Self.files).filter { $0.pathExtension == "swift" }
