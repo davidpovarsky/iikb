@@ -45,35 +45,69 @@ struct ModeToolbarTests {
         #expect(more.accessibilityLabel == originalLabel)
     }
 
-    @Test func predictionMenuRemainsDismissible() throws {
-        let bar = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 744, height: 36))
+    private func hebrewBar(width: CGFloat = 744) -> SuggestionBar {
+        let bar = SuggestionBar(frame: CGRect(x: 0, y: 0, width: width, height: 36))
+        bar.semanticContentAttribute = .forceRightToLeft
         bar.toolbar = Toolbar(top: 0, bar: 36, results: 46, field: 34, slot: 154.5)
-        bar.keys = (0..<12).map { (minX: 8 + Double($0) * 60, maxX: 64 + Double($0) * 60) }
+        let pitch = (Double(width) - 16) / 12
+        bar.keys = (0..<12).map { (minX: 8 + Double($0) * pitch, maxX: 8 + Double($0 + 1) * pitch - 4) }
         bar.update(more: true)
         bar.update(prediction: .mixed, theme: .lightCurrent)
-        bar.update([], emoji: [], enabled: false, theme: .lightCurrent)
+        bar.update([], emoji: [], enabled: true, theme: .lightCurrent)
         bar.layoutIfNeeded()
-        let prediction = try #require(
-            bar.subviews.first { $0.accessibilityIdentifier == "iikb.hebrewPrediction" } as? UIButton)
+        return bar
+    }
+
+    private func part<Part: UIView>(_ id: String, of bar: SuggestionBar) throws -> Part {
+        try #require(bar.subviews.first { $0.accessibilityIdentifier == id } as? Part)
+    }
+
+    @Test func predictionMenuRemainsDismissible() throws {
+        let bar = hebrewBar()
+        let prediction: UIButton = try part("iikb.hebrewPrediction", of: bar)
+        let choices: StylePicker = try part("niv.mode.choices", of: bar)
         #expect(!prediction.isHidden)
-        var modes: [HebrewPredictionMode] = []
-        bar.onPrediction = { modes.append($0) }
+        #expect(choices.alpha == 0)
         prediction.sendActions(for: .touchUpInside)
         bar.layoutIfNeeded()
-        #expect(bar.hasOpenModeMenu)
-        let choices = try #require(
-            bar.subviews.first { $0.accessibilityIdentifier == "niv.mode.choices" } as? UIStackView)
-        #expect(choices.arrangedSubviews.count == 3)
-        #expect(choices.arrangedSubviews.filter { $0.accessibilityTraits.contains(.selected) }.count == 1)
+        #expect(bar.hasOpenModeMenu && choices.alpha == 1)
+        #expect(choices.accessibilityValue == KeyboardL10n.text(HebrewPredictionMode.mixed.title))
         bar.dismissModeMenus(unlessInside: CGPoint(x: choices.frame.midX, y: choices.frame.midY))
         #expect(bar.hasOpenModeMenu)
         bar.dismissModeMenus(unlessInside: CGPoint(x: 5, y: 110))
-        #expect(!bar.hasOpenModeMenu && choices.isHidden)
+        bar.layoutIfNeeded()
+        #expect(!bar.hasOpenModeMenu && choices.alpha == 0)
+        var modes: [HebrewPredictionMode] = []
+        bar.onPrediction = { modes.append($0) }
+        // Right to left, the first mode is the rightmost, so stepping back from the middle is the last one.
+        choices.accessibilityDecrement()
+        choices.accessibilityIncrement()
+        choices.accessibilityIncrement()
+        #expect(modes == [.sacred, .mixed, .modern])
+    }
+
+    /// The modes once opened over Cut, Copy and Paste, which showed through them.
+    @Test(arguments: [500, 744, 1194])
+    func predictionModesTakeThePlaceOfTheMenusEdits(_ width: Int) throws {
+        let bar = hebrewBar(width: CGFloat(width))
+        bar.update(edits: .init(cut: true, copy: true, paste: true), theme: .lightCurrent)
+        bar.layoutIfNeeded()
+        let edits: [UIView] = try ["cut", "copy", "paste"].map { try part("iikb.edit.\($0)", of: bar) }
+        let prediction: UIButton = try part("iikb.hebrewPrediction", of: bar)
+        let choices: StylePicker = try part("niv.mode.choices", of: bar)
+        #expect(edits.allSatisfy { $0.alpha == 1 })
         prediction.sendActions(for: .touchUpInside)
-        let sacred = try #require(
-            choices.arrangedSubviews.first { $0.accessibilityIdentifier == "niv.mode.prediction.sacred" } as? UIButton)
-        sacred.sendActions(for: .touchUpInside)
-        #expect(modes == [.sacred])
+        bar.layoutIfNeeded()
+        #expect(choices.alpha == 1)
+        #expect(choices.frame.minX >= prediction.frame.maxX && choices.frame.maxX <= bar.bounds.maxX)
+        #expect(edits.allSatisfy { $0.alpha == 0 && !$0.isUserInteractionEnabled })
+        prediction.sendActions(for: .touchUpInside)
+        bar.layoutIfNeeded()
+        #expect(choices.alpha == 0)
+        #expect(edits.allSatisfy { $0.alpha == 1 && $0.isUserInteractionEnabled })
+        // Leaving the menu folds the modes too.
+        prediction.sendActions(for: .touchUpInside)
+        bar.update(edits: nil, theme: .lightCurrent)
         #expect(!bar.hasOpenModeMenu)
     }
 }

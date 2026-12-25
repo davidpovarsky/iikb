@@ -89,7 +89,7 @@ fun Menu(state: Overlay.State) {
         ) {
             for (shelf in shelves) {
                 Platter(shelf.title, shelf.glyph, shelf.hue, row, {
-                    if (shelf == Shelf.CHATS) actions.openChat("") else actions.open(shelf.panel)
+                    if (shelf == Shelf.CHATS) actions.openChat() else actions.open(shelf.panel)
                 }) {
                     when (shelf) {
                         Shelf.CLIPBOARD -> ClipShelf(row)

@@ -1,0 +1,15 @@
+if [ "$(uname)" = Linux ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
+  python3 - "$$" <<'PY'
+import os, sys
+from pathlib import Path
+
+def siblings(cpu):
+    path = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list")
+    return path.read_text().strip() if path.exists() else str(cpu)
+
+allowed = os.sched_getaffinity(0)
+limit = max(1, (os.cpu_count() or len(allowed)) // 2)
+if len(allowed) > limit:
+    os.sched_setaffinity(int(sys.argv[1]), sorted(allowed, key=lambda cpu: (siblings(cpu), cpu))[:limit])
+PY
+fi

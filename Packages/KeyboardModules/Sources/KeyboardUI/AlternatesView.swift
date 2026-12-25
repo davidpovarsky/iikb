@@ -41,8 +41,13 @@ final class AlternatesView: UIView {
         theme: KeyboardTheme
     ) {
         let words = options.contains { $0.count > 1 }
-        let font = words ? UIFont.systemFont(ofSize: metrics.labelSize) : KeyboardFont.letter(metrics.letterSize)
-        let texts = options.map { NSAttributedString(string: $0, attributes: [.font: font]) }
+        let texts = options.map {
+            let font =
+                words
+                ? UIFont.systemFont(ofSize: metrics.labelSize)
+                : KeyboardFont.letter(metrics.letterSize(for: $0), for: $0)
+            return NSAttributedString(string: $0, attributes: [.font: font])
+        }
         let widest = words ? (texts.map { ceil($0.size().width) }.max() ?? 0) + 16 : 0
         let fits = (area.width - 14 - padding * 2) / CGFloat(max(options.count, 1))
         let cell = CGSize(width: min(max(key.width + 4, widest), fits), height: key.height * 1.57)

@@ -3,6 +3,7 @@
 # language's id (es fr de pt it sv), its downloadable build/languages/<id>.lexicon and <id>.LICENSE from
 # scripts/language.py's counts, the downloads cached in build/languages/<id>/ as counts; scripts/languages publishes them.
 set -e
+. "$(dirname "$0")/cpu-share"
 cd "$(dirname "$0")/.."
 if [ -z "$1" ]; then
   mkdir -p build/lexicon

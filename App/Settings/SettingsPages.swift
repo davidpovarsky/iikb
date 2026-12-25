@@ -1,6 +1,60 @@
 import KeyboardCore
 import KeyboardStore
 import SwiftUI
+import VoiceModels
+
+struct ExtensionsPage: View {
+    @Environment(\.arrangement) private var arrangement
+    private static let switches: [(id: ExtensionID, detail: String)] = [
+        (.voice, "Dictate and open recent transcripts on the keyboard."),
+        (.chats, "Read and reply to chats from the keyboard menu."),
+    ]
+
+    static var summary: String {
+        let enabled = SettingsModel.shared.settings.extensions
+        let titles = switches.filter { enabled.contains($0.id) }.map { LabL10n.text($0.id.title) }
+        return titles.isEmpty ? "Off" : titles.joined(separator: ", ")
+    }
+
+    var body: some View {
+        Box(header: "On the Keyboard") {
+            ForEach(Self.switches, id: \.id) { item in
+                ToggleRow(
+                    title: item.id.title, detail: item.detail,
+                    isOn: SettingsModel.shared.binding(\.extensions[enabled: item.id]))
+                if item.id == .voice && SettingsModel.shared.settings.extensions.contains(.voice) {
+                    Button {
+                        if arrangement == .side {
+                            Router.shared.settingsPath = [.voice]
+                        } else {
+                            Router.shared.settingsPath.append(.voice)
+                        }
+                    } label: {
+                        HStack {
+                            Text(LabL10n.text("Voice Model"))
+                            Spacer(minLength: 8)
+                            Text(VoiceModel.shared.model.title).foregroundStyle(Color.appSecondary)
+                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.appSecondary)
+                        }
+                        .row()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        ServicesPage<ChatAccount>()
+    }
+}
+
+extension Set<ExtensionID> {
+    fileprivate subscript(enabled id: ExtensionID) -> Bool {
+        get { contains(id) }
+        set {
+            if newValue { insert(id) } else { remove(id) }
+        }
+    }
+}
 
 /// What Sources and Extensions share: a service you run, with a name, an address and an optional token, added in
 /// Settings or from its link.
@@ -28,9 +82,9 @@ extension Source: Service {
 }
 
 extension ChatAccount: Service {
-    static let noun = "Extension"
+    static let noun = "Chat Account"
     static let about =
-        "An extension is a service you run whose chats open from the keyboard’s menu. With Full Access on, Niv gets its chats from it and sends it what you write and the photos you attach there, nothing else you type."
+        "Add a service you run to open its chats on the keyboard. With Full Access, Niv gets your chats from that service and sends it only the messages and photos you share there."
     static var saved: [ChatAccount] { SettingsModel.shared.chatAccounts }
     static func save(_ service: ChatAccount, replacing old: ChatAccount?) {
         SettingsModel.shared.save(service, replacing: old)
@@ -109,7 +163,7 @@ private struct ServiceForm<Item: Service>: View {
             Column {
                 Box(
                     footer: problem
-                        ?? "Niv sends the token with each request, so the \(Item.noun.lowercased()) can tell it’s you."
+                        ?? "Niv sends the token with each request so the service can tell it’s you."
                 ) {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)

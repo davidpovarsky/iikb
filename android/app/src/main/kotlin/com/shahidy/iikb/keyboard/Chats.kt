@@ -33,7 +33,10 @@ import java.util.concurrent.Future
  * Compose state.
  */
 class Chats(private val context: Context) {
+    data class Key(val service: Service, val id: String)
+
     data class Chat(val service: Service, val id: String, val name: String, val line: String?, val pinned: Boolean) {
+        val key get() = Key(service, id)
         fun holds(message: Unsent) = message.service == service.url && message.chat == id
     }
 
@@ -66,6 +69,8 @@ class Chats(private val context: Context) {
         private set
     var open by mutableStateOf<Chat?>(null)
         private set
+    private var requested: Key? = null
+    val target get() = open?.key ?: requested
     /** The open chat as its extension last gave it, then what you sent that the extension doesn't have yet. */
     val messages: List<Message>
         get() {
@@ -92,7 +97,7 @@ class Chats(private val context: Context) {
     var changed: () -> Unit = {}
 
     /** Each chat's last answer, by its extension and id, so switching back to a chat shows it at once. */
-    private val seen = mutableMapOf<String, List<Message>>()
+    private val seen = mutableMapOf<Key, List<Message>>()
     private val work = Executors.newCachedThreadPool()
     private val main = Handler(Looper.getMainLooper())
     private var listing: Future<*>? = null
@@ -119,9 +124,15 @@ class Chats(private val context: Context) {
     /** The photos the messages still to send hold, which mustn't be cleared away. */
     val held get() = unsent.flatMap { it.photos.orEmpty() }.map { it.name }.toSet()
 
-    /** Every extension's chats, kept on show until the new list comes; then, `opening`, `kept` open again, or the first. */
-    fun start(kept: String? = null, opening: Boolean = true) {
+    /** With no particular chat requested, open the first one. */
+    fun start(kept: Key? = null, opening: Boolean = true) {
         stop()
+        if (opening) {
+            requested = kept
+            open = null
+            loaded = false
+        }
+        list = list.filter { it.service in services }
         if (list.isEmpty()) listed = false
         val started = generation
         val services = services
@@ -134,7 +145,10 @@ class Chats(private val context: Context) {
                 listed = true
                 problem = if (unreachable.isEmpty()) null else "Can’t reach ${unreachable.joinToString(", ")}."
                 deliver()
-                if (opening) pick(list.firstOrNull { it.id == kept } ?: list.firstOrNull())
+                if (opening) {
+                    pick(list.firstOrNull { kept == null || it.key == kept })
+                    if (kept != null && open == null && problem == null) problem = "This chat isn’t available."
+                }
                 changed()
             }
         }
@@ -145,7 +159,7 @@ class Chats(private val context: Context) {
         generation++
         dropped = false
         if (chat != open) {
-            val last = chat?.let { seen[key(it)] }
+            val last = chat?.let { seen[it.key] }
             said = last ?: emptyList()
             loaded = last != null
         }
@@ -172,13 +186,10 @@ class Chats(private val context: Context) {
         network = null
     }
 
-    /** Keeps `text` and `photos` for the open chat, shown as pending, and sends them. False with no chat open to keep them for. */
-    fun send(text: String, photos: List<ChatPhotos.Photo>): Boolean {
-        val chat = open ?: return false
+    fun send(chat: Chat, text: String, photos: List<ChatPhotos.Photo>) {
         keep(unsent + Unsent(chat.service.url, chat.id, UUID.randomUUID().toString(), text, photos.ifEmpty { null }))
         deliver()
         again()
-        return true
     }
 
     /** Yours on its way, its photos read from the keyboard's own copies. */
@@ -254,7 +265,7 @@ class Chats(private val context: Context) {
                 }
                 if (read.version != version || problem != null) {
                     said = read.messages
-                    seen[key(chat)] = read.messages
+                    seen[chat.key] = read.messages
                     answers++
                     loaded = true
                     problem = null
@@ -265,8 +276,6 @@ class Chats(private val context: Context) {
             }
         }
     }
-
-    private fun key(chat: Chat) = chat.service.url + "\n" + chat.id
 
     /** Where the open chat's extension serves `file`: its address, or one under the extension's. */
     fun url(file: Message.File): String? {

@@ -44,7 +44,11 @@ final class ChatPhotos: NSObject {
 
     /// What was attached before the keyboard last went away (`KeptChat`).
     func restore(_ photos: [UnsentPhoto]) {
+        reading?.cancel()
+        reading = nil
+        picked = []
         attached = photos
+        shown?.refresh()
         changed()
     }
 
@@ -58,9 +62,7 @@ final class ChatPhotos: NSObject {
 
     /// Takes what was sent off the box and out of the grid.
     func clear() {
-        (attached, picked) = ([], [])
-        shown?.refresh()
-        changed()
+        restore([])
     }
 
     /// Lets the grid go, the photos staying attached; a new one starts with nothing ticked.
@@ -75,6 +77,7 @@ final class ChatPhotos: NSObject {
         guard room > 0 else { return }
         read {
             for item in items.prefix(room) {
+                guard !Task.isCancelled else { return }
                 guard let photo = await Self.ready(item) else { continue }
                 self.attach(photo)
             }
@@ -93,7 +96,7 @@ final class ChatPhotos: NSObject {
         shown?.refresh()
         read {
             let photo = await Self.ready(asset)
-            guard let index = self.picked.firstIndex(where: { $0.asset == id }) else { return }
+            guard !Task.isCancelled, let index = self.picked.firstIndex(where: { $0.asset == id }) else { return }
             guard let photo else {
                 self.picked.remove(at: index)
                 return self.shown?.refresh() ?? ()
@@ -104,7 +107,7 @@ final class ChatPhotos: NSObject {
     }
 
     private func attach(_ photo: UnsentPhoto) {
-        guard attached.count < Self.most else { return }
+        guard !Task.isCancelled, attached.count < Self.most else { return }
         attached.append(photo)
         changed()
     }
@@ -113,7 +116,12 @@ final class ChatPhotos: NSObject {
     private func read(_ work: @escaping () async -> Void) {
         let earlier = reading
         reading = Task {
-            await earlier?.value
+            await withTaskCancellationHandler {
+                await earlier?.value
+            } onCancel: {
+                earlier?.cancel()
+            }
+            guard !Task.isCancelled else { return }
             await work()
         }
     }
@@ -230,7 +238,7 @@ final class PhotoGrid: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     func show(theme: KeyboardTheme) {
         self.theme = theme
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        guard status == .notDetermined, Dictation.photosAllowed else { return fill(status) }
+        guard status == .notDetermined, KeyboardSignal.photosAllowed else { return fill(status) }
         // A keyboard keeps the status it read first for as long as it runs. iOS has answered iikb since, so asking
         // reads that answer without a question.
         Task { fill(await PHPhotoLibrary.requestAuthorization(for: .readWrite)) }

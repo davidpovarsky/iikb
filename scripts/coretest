@@ -2,6 +2,7 @@
 # Runs here, on Linux, with no Mac: KeyboardCore's tests, in a package of KeyboardCore alone, since KeyboardUI needs
 # UIKit. Release, so the stress test takes seconds. Arguments go to swift test (--filter TouchModelTests).
 set -euo pipefail
+. "$(dirname "$0")/cpu-share"
 root=$(cd "$(dirname "$0")/.." && pwd)
 pkg=$root/build/core
 mkdir -p "$pkg"

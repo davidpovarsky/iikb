@@ -6,6 +6,14 @@ import UIKit
 
 @MainActor
 struct HebrewPadGlyphRenderingTests {
+    @Test func keyFrameRoundingPreservesCoordinatesWithoutADisplayScale() {
+        let frame = CGRect(x: 6.25, y: 8, width: 54.375, height: 55.5)
+        for scale in [CGFloat.zero, -1, .nan, .infinity] {
+            #expect(frame.rounded(scale: scale) == frame)
+        }
+        #expect(frame.rounded(scale: 2) == CGRect(x: 6.5, y: 8, width: 54, height: 55.5))
+    }
+
     @Test func hebrewLettersAndFlickHintsUseCalibratedFontsAndBaselines() throws {
         let screen = Size(width: 820, height: 1180)
         var context = LayoutContext(device: .pad, layer: .letters)
@@ -21,10 +29,10 @@ struct HebrewPadGlyphRenderingTests {
             let labels = view.subviews.compactMap { $0 as? UILabel }
             let primary = try #require(labels.first { $0.text == "ק" })
             let hint = try #require(labels.first { $0.text == "3" })
-            #expect(abs(primary.font.pointSize - 25) < 0.01)
+            #expect(abs(primary.font.pointSize - 22) < 0.01)
             #expect(abs(hint.font.pointSize - 13.5) < 0.01)
-            #expect(abs(primary.frame.minY + primary.font.ascender - 46) <= 1)
-            #expect(abs(hint.frame.minY + hint.font.ascender - hint.font.capHeight - 10) <= 1)
+            #expect(abs(primary.frame.minY + primary.font.ascender - 45.5) <= 0.5)
+            #expect(abs(hint.frame.minY + hint.font.ascender - hint.font.capHeight - 9.5) <= 0.5)
             #expect(abs(primary.frame.midX - 27.5) <= 1)
             #expect(abs(hint.frame.midX - 27.5) <= 1)
             view.isFlicked = true
@@ -36,7 +44,7 @@ struct HebrewPadGlyphRenderingTests {
             view.layoutIfNeeded()
             #expect(primary.text == "ק")
             #expect(!hint.isHidden)
-            #expect(abs(primary.font.pointSize - 25) < 0.01)
+            #expect(abs(primary.font.pointSize - 22) < 0.01)
         }
     }
 

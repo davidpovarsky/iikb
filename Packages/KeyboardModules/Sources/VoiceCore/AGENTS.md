@@ -1,12 +1,11 @@
 # VoiceCore
 
-What voice typing does in both the app and the keyboard, so the two write a dictation down the same way: the `Transcriber` (a Parakeet with Silero's voice-activity model, and `Transcriber.load`, which loads one from the App Group's FluidAudio folder: in the app again when its encoder lands on the CPU, in a keyboard one window at a time and never on the CPU, throwing `OffNeuralEngine`; `Transcriber.isDownloaded` says the app finished downloading one, since FluidAudio downloads into its folder), Apple's model (`AppleSpeech`, with Vocabulary as hints; only the app downloads its assets), the model you pick (`SpeechModel`, kept in `SettingsStore` so the keyboard reads it), and your Writing Style with your Vocabulary on what a model heard (`DictationWriting.typed`, `plain`). On KeyboardCore, KeyboardEnglish, KeyboardStore and FluidAudio.
+`SpeechModel` defines app and keyboard providers. VoiceModels manages the app’s selection. FullKeyboard’s `LocalDictation` runs the keyboard’s provider. Both Parakeet choices use v3 in the keyboard.
 
-It sits in the keyboard's package, not Voice's, because Voice is on KeyboardStore: FullKeyboard can import it only from here. The app's side (downloading, getting a model ready and letting it go, Clean's language model, the microphone) stays in VoiceModels and VoiceCapture (VoiceModels/AGENTS.md, VoiceCapture/AGENTS.md); the keyboard's (recording through a web view, writing down with the microphone off) is FullKeyboard's `LocalDictation` (FullKeyboard/AGENTS.md).
-
-- The Parakeets' files and Silero's live in the App Group's `Library/Application Support/FluidAudio`, which the app downloads into; the keyboard only reads the Parakeets, and fetches Silero's 2 MB itself only when the app hasn't yet. The backup skips it.
-- Core ML compiles a Parakeet for the Neural Engine per process and install, in that process's own caches, so the keyboard compiles v3 too after an install of a new build (17 to 37 s on the Duo for the app), loading it ahead of a dictation (FullKeyboard/AGENTS.md), and `AsrModelVersion.folder` empties the keyboard's old compiles as it does the app's.
-- A Parakeet hears KeyboardStore's `Recording` leveled (`Recording.leveled`). The `Recording` is KeyboardStore's, not this module's, so the app's microphone (VoiceCapture) keeps it without seeing any model.
-- `Tools/VoiceBench` builds `Parakeet.swift` and `SpeechModel.swift` from here and `Recording.swift` from KeyboardStore through symlinks, with its own `AppGroup` and `SettingsStore`, so the bench runs the app's own path.
+- The app downloads Parakeet and Apple speech assets. Check `Transcriber.isDownloaded` before loading in the keyboard. FluidAudio creates the folder before the download finishes. Either process can fetch Silero.
+- Keep models in the App Group. Core ML caches compiles separately per process. Old installs accumulate gigabytes, so `AsrModelVersion.folder` clears stale compiles before loading.
+- The keyboard can fit one window at a time and cannot afford the CPU encoder’s 425 MB. Propagate `OffNeuralEngine` as unavailable.
+- Silero misses quiet speech in loud rooms. Silence alone cannot veto Parakeet. Keep the length and confidence checks in `Transcriber.write`.
+- `Tools/VoiceBench` links `Parakeet.swift` and KeyboardStore’s `Recording.swift` with its own `AppGroup`.
 
 Niv freezes the active keyboard language on the recording. Hebrew and other non-English layouts use the supported Apple on-device speech module with an explicit locale; the existing English Parakeet preference is not changed. The app prepares assets before audio format negotiation, while the keyboard only checks readiness. Non-English text keeps the recognizer output rather than passing through the English styling rules.

@@ -33,11 +33,14 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private let gridLayout = UICollectionViewFlowLayout()
     private lazy var files = UICollectionView(frame: .zero, collectionViewLayout: gridLayout)
     private var photos: PhotoGrid?
+    /// Kept here, not in the controller, which leaves what a panel shows to the panel (ArchitectureTests).
+    private var photosObserver: Int32?
 
     init(shelf: MediaShelf = MediaShelf()) {
         self.shelf = shelf
         super.init(frame: .zero)
         isHidden = true
+        photosObserver = KeyboardSignal.observePhotos { [weak self] in self?.refreshPhotos() }
         accessibilityIdentifier = "niv.media.panel"
         files.accessibilityIdentifier = "niv.media.files.grid"
         files.backgroundColor = .clear
@@ -78,6 +81,10 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         status.accessibilityIdentifier = "niv.media.status"
         status.isHidden = true
         addSubview(status)
+    }
+
+    isolated deinit {
+        if let photosObserver { KeyboardSignal.stopObserving(photosObserver) }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -153,7 +160,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
                 let current = generation
                 let shelf = shelf
                 loadTask = Task { [weak self] in
-                    let loaded = await Task.detached(priority: .userInitiated) { shelf.entries() }.value
+                    let loaded = await Task.detached(priority: .userInitiated) { shelf.availableEntries() }.value
                     guard let self, !Task.isCancelled, generation == current, mode == .files, fullAccess() else {
                         return
                     }
@@ -167,7 +174,7 @@ final class MediaPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         setNeedsLayout()
     }
 
-    func refreshPhotos() {
+    private func refreshPhotos() {
         guard mode == .photos, fullAccess() else { return }
         photos?.show(theme: theme)
     }

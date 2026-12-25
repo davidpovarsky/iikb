@@ -50,7 +50,17 @@ enum SpokenAddress {
     static func digits(_ said: String, point: Bool = false, _ spoken: SpokenForms = .english) -> String? {
         var digits = ""
         var pointed = !point
-        for piece in pieces(said, spoken, zeros: spoken.zeros.union(["o"])) {
+        let spanishDecimal = point && spoken.marks.contains { $0.name == "coma" && $0.mark == "," }
+        let parts = pieces(said, spoken, zeros: spoken.zeros.union(["o"]))
+        for (index, piece) in parts.enumerated() {
+            if spanishDecimal, !pointed, index > 0, index + 1 < parts.count,
+                case .number = parts[index - 1], case .number = parts[index + 1],
+                piece == .word("coma") || piece == .symbol("punto")
+            {
+                digits += "."
+                pointed = true
+                continue
+            }
             switch piece {
             case .number(let number): digits += number
             case .word("plus") where digits.isEmpty: digits = "+"
@@ -58,6 +68,16 @@ enum SpokenAddress {
                 digits += "."
                 pointed = true
             case .word(let word):
+                if spanishDecimal, !pointed,
+                    let match = word.wholeMatch(of: /(\+?)([0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+),([0-9]+)/),
+                    parts.count == 1 || !match.2.contains("."),
+                    match.3.count != 3 || match.2.count > 3 || match.2 == "0"
+                {
+                    if digits.isEmpty { digits += match.1 }
+                    digits += "\(match.2.filter { $0 != "." }).\(match.3)"
+                    pointed = true
+                    continue
+                }
                 for character in word {
                     if character.isNumber {
                         digits.append(character)

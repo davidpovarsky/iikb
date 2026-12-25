@@ -26,12 +26,12 @@ final class ChatPhotoTests: XCTestCase {
     func testSeveralPhotosGoWithACaptionAfterOneIsTakenOff() throws {
         try openChat()
         let grid = try openPhotos()
-        checkChatOverKeys("with your photos up")
+        checkChatOverKeys("with your photos up", keysUp: false)
         try shot("grid")
         for index in 0..<3 { cell(index).tap() }
         XCTAssertTrue(element("iikb.chat.photo.2").waitForExistence(timeout: 15), "three photos sit in the box")
         XCTAssertTrue(cell(2).isSelected, "a picked photo is marked in the grid")
-        checkChatOverKeys("with three photos picked")
+        checkChatOverKeys("with three photos picked", keysUp: false)
         try shot("three")
         element("iikb.chat.photo.1.remove").tap()
         XCTAssertTrue(wait { !self.element("iikb.chat.photo.2").exists }, "the ✕ takes a photo off the box")
@@ -40,7 +40,7 @@ final class ChatPhotoTests: XCTestCase {
         tapBox()
         XCTAssertTrue(key("space").waitForExistence(timeout: 5), "tapping the box over its photos brings the keys up")
         XCTAssertFalse(grid.isHittable, "and puts the photos away")
-        checkChatOverKeys("typing under two photos")
+        checkChatOverKeys("typing under two photos", keysUp: true)
         type("the view")
         try shot("caption")
         element("iikb.chat.send").tap()
@@ -79,7 +79,7 @@ final class ChatPhotoTests: XCTestCase {
         let field = element("iikb.chat.field")
         field.tap()
         XCTAssertTrue(key("space").waitForExistence(timeout: 5), "tapping the box brings the keys up")
-        checkChatOverKeys("with the keys up")
+        checkChatOverKeys("with the keys up", keysUp: true)
         if pinned {
             element("iikb.panel.back").tap()
             XCTAssertTrue(wait { !self.iikbKeys.exists }, "Back beside the box puts the keys away")
@@ -91,7 +91,7 @@ final class ChatPhotoTests: XCTestCase {
         XCTAssertTrue(paste.waitForExistence(timeout: 5), "the box's menu offers Paste with a photo copied")
         paste.tap()
         XCTAssertTrue(element("iikb.chat.photo.0").waitForExistence(timeout: 15), "the pasted photo sits in the box")
-        checkChatOverKeys("with a photo pasted")
+        checkChatOverKeys("with a photo pasted", keysUp: true)
         try shot("pasted")
         element("iikb.chat.send").tap()
         XCTAssertTrue(label("Got it: 1 photo").waitForExistence(timeout: 20), "and goes")
@@ -242,14 +242,15 @@ final class ChatPhotoTests: XCTestCase {
 
     /// Opens the stand-in's first chat from the menu, in iikb's own field or a page's box in Safari.
     private func openChat(inSafari: Bool = false) throws {
-        var link = URLComponents(string: "iikb://extension")!
+        var link = URLComponents(string: "niv://extension")!
         link.queryItems = [
             URLQueryItem(name: "name", value: "hex"), URLQueryItem(name: "url", value: environment["IIKB_EXTENSION"]),
         ]
         let linked = XCUIApplication()
         linked.open(link.url!)
         let add = linked.alerts.buttons["Add"]
-        if add.waitForExistence(timeout: 10) { add.tap() }
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "Niv asks to add the chat extension")
+        add.tap()
         linked.terminate()
         let landscape = environment["IIKB_ORIENTATION"] == "landscape"
         if inSafari {
@@ -287,7 +288,8 @@ final class ChatPhotoTests: XCTestCase {
                 "-iikbFocus", "YES", "-iikbOrientation",
                 landscape ? "landscape" : environment["IIKB_LAUNCH"] ?? "portrait",
             ]
-            app.launchWithIikb()
+            app.launch()
+            activateNiv()
         }
         if landscape { XCUIDevice.shared.orientation = .landscapeLeft }
         XCTAssertTrue(element("iikb.more").waitForExistence(timeout: 20), "iikb's menu button shows")
@@ -296,6 +298,50 @@ final class ChatPhotoTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "the menu has a Chats shelf with the chats as cards")
         card.tap()
         XCTAssertTrue(element("iikb.chat.attach").waitForExistence(timeout: 10), "the box has a paperclip beside it")
+    }
+
+    private func activateNiv() {
+        let language = app.keys.matching(identifier: "iikb.language").firstMatch
+        func active() -> Bool {
+            iikbKeys.exists && iikbKeys.isHittable && language.exists && language.isHittable
+        }
+
+        let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Next keyboard'"))
+            .firstMatch
+        var hasNiv = wait(15, active)
+        for _ in 0..<3 {
+            if hasNiv || globe.exists { break }
+            app.terminate()
+            app.launch()
+            hasNiv = wait(15, active)
+        }
+        if !hasNiv {
+            XCTAssertTrue(globe.waitForExistence(timeout: 8) && globe.isHittable, "Keyboard picker is available")
+            globe.press(forDuration: 1)
+            let name = "Niv Keyboard — Niv"
+            let title = NSPredicate(format: "label == %@", name)
+            let matches = app.descendants(matching: .any).matching(title)
+            _ = matches.firstMatch.waitForExistence(timeout: 5)
+            let rowTypes: [XCUIElement.ElementType] = [.button, .cell, .menuItem, .key]
+            let parents = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "elementType IN %@", rowTypes.map { $0.rawValue }))
+                .containing(.staticText, identifier: name)
+            var rows: [XCUIElement] = []
+            for element in matches.allElementsBoundByIndex + parents.allElementsBoundByIndex {
+                let frame = element.frame
+                guard rowTypes.contains(element.elementType), element.isHittable, !frame.isEmpty else { continue }
+                guard element.label == name || element.staticTexts.matching(title).count == 1 else { continue }
+                if !rows.contains(where: { $0.frame == frame && $0.label == element.label }) {
+                    rows.append(element)
+                }
+            }
+            guard rows.count == 1, let choice = rows.first, choice.isHittable else {
+                return XCTFail("Expected one actionable \(name) row, found \(rows.count)")
+            }
+            choice.tap()
+            XCTAssertTrue(choice.waitForNonExistence(timeout: 8), "Keyboard picker closed")
+        }
+        XCTAssertTrue(wait(8, active), "Niv space and language keys are both hittable")
     }
 
     /// A tap on the box's middle, where your thumb goes, over its photos when it has some.
@@ -307,15 +353,23 @@ final class ChatPhotoTests: XCTestCase {
     /// over a line's room for its words, as the box has with nothing attached. Where iOS leaves the chat over the keys
     /// too little room for that (`pinned`), it's the box alone, Back beside it and More in the bar, its photos small
     /// beside its words; over your photos it still has its tabs, the photos giving it room.
-    private func checkChatOverKeys(_ moment: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func checkChatOverKeys(
+        _ moment: String, keysUp: Bool, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        if keysUp {
+            XCTAssertTrue(iikbKeys.waitForExistence(timeout: 5), "\(moment): Niv keys are up", file: file, line: line)
+        }
         let box = element("iikb.chat.field").frame
-        let alone = pinned && iikbKeys.exists
+        let alone = pinned && keysUp
         let more = (chat: element("iikb.chat.more").isHittable, bar: element("iikb.more").isHittable)
         if alone {
             XCTAssertTrue(more.bar && !more.chat, "\(moment): one More, in the bar", file: file, line: line)
             XCTAssertTrue(
                 element("iikb.panel.back").isHittable, "\(moment): Back sits beside the box", file: file, line: line)
         } else {
+            XCTAssertFalse(
+                element("iikb.panel.back").isHittable, "\(moment): no Back beside the box with tabs", file: file,
+                line: line)
             XCTAssertTrue(more.chat && !more.bar, "\(moment): one More, atop the chat", file: file, line: line)
             XCTAssertLessThanOrEqual(
                 element("iikb.chats").frame.maxY, box.minY, "\(moment): the tabs sit over the box", file: file,

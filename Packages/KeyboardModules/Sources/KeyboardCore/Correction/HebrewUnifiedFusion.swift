@@ -73,10 +73,7 @@ extension Corrector {
     func hebrewPrefixEvidence(
         prefix input: String, previous: String?, earlier: String?, context: String,
         includeSingleObservations: Bool = false,
-        prepared: (
-            candidates: [String], score: (String) -> Double,
-            sources: [(HebrewFusionSource, [String])]
-        )? = nil
+        prepared: HebrewScoring? = nil, manualCompletion: Bool = false
     )
         -> [HebrewFusionEvidence]
     {
@@ -84,6 +81,9 @@ extension Corrector {
         let prefix = CorpusContextIndex.normalized(input)
         let history = memory.hebrewHistory(hebrewPredictionMode)
         let ranking = prepared ?? hebrewScoring(previous: previous, earlier: earlier, context: context)
+        let score =
+            manualCompletion && !prefix.isEmpty && hebrewPredictionMode == .modern
+            ? ranking.completionScore : ranking.score
         var pool = HebrewFusionPool()
         func collect(_ words: [String], from source: HebrewFusionSource, validated: Bool = true) {
             for (rank, raw) in words.enumerated() {
@@ -134,7 +134,7 @@ extension Corrector {
         }
         return pool.values.values.map { entry in
             var item = entry
-            item.score = ranking.score(item.word)
+            item.score = score(item.word)
             return item
         }.filter { $0.score.isFinite }.sorted(by: HebrewFusionPool.ordered)
     }
@@ -155,24 +155,24 @@ extension Corrector {
         guard rankingAvailable, lexicon != nil else {
             return HebrewFusionResult(suggestions: [literal], ranked: [])
         }
+        let isKnown = source.isWord(prefix)
+        let replacement = replacements[word.text.lowercased()]
+        let name = names[word.text.lowercased()]
+        let canEdit =
+            correcting && guessing && !memory.isKept(prefix) && replacement == nil
+            && name == nil && prefix == word.text && (3...47).contains(prefix.count)
         let prepared = hebrewScoring(previous: previous, earlier: preceding.earlier, context: text)
         let exact = hebrewPrefixEvidence(
             prefix: prefix, previous: previous,
-            earlier: preceding.earlier, context: text, prepared: prepared)
+            earlier: preceding.earlier, context: text, prepared: prepared, manualCompletion: !applying && !canEdit)
         let contextScore = prepared.score
         let exactScores = Dictionary(uniqueKeysWithValues: exact.map { ($0.word, $0.score) })
         // Short text with several attested completions is normally a partial word,
         // not a misspelling. Keep that intent separate from source priority.
         let shortPrefixIntent = prefix.count <= 3 && exact.filter(\.validated).count >= 2
-        let isKnown = source.isWord(prefix)
         let protected = isKnown || hebrewValidity?.contains(prefix) == true || memory.isKept(prefix)
-        let replacement = replacements[word.text.lowercased()]
-        let name = names[word.text.lowercased()]
         var pool = HebrewFusionPool()
         for entry in exact.prefix(48) { pool.include(entry) }
-        let canEdit =
-            correcting && guessing && !memory.isKept(prefix) && replacement == nil
-            && name == nil && prefix == word.text && (3...47).contains(prefix.count)
         func collect(_ words: [String], from provider: HebrewFusionSource) {
             for (rank, raw) in words.prefix(24).enumerated() {
                 let candidate = CorpusContextIndex.normalized(raw)

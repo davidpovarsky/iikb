@@ -15,9 +15,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #if STAGE
             if Stage.requested != nil { return true }
         #endif
+        AppOpening.shared.install(.niv)
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         Dictation.photosAllowed = photos == .authorized || photos == .limited
-        VoiceModel.shared.prepareEnabledLanguages()
+        if SettingsStore.voiceEnabled { VoiceModel.shared.prepareEnabledLanguages() }
         LanguageDownloads.shared.reload()
         CleanModel.shared.prepare()
         Task {
@@ -169,6 +170,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        AppOpening.shared.sceneConnects(options)
         let window = UIWindow(windowScene: scene)
         #if STAGE
             if let (_, stage) = Stage.requested {
@@ -281,6 +283,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return Router.shared.show(.settings, settings: .appearance)
         }
         if contexts.contains(where: { $0.url == AppLink.mic }) {
+            guard SettingsStore.voiceEnabled else { return Router.shared.show(.settings, settings: .extensions) }
             Router.shared.show(.home)
             Task { try? await Listener.shared.turnMicOn() }
             return
@@ -290,6 +293,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         guard let request = contexts.lazy.compactMap({ Dictation.Request($0.url) }).first else { return }
+        guard SettingsStore.voiceEnabled else { return Router.shared.show(.settings, settings: .extensions) }
         let fromSelf = request.host == Bundle.main.bundleIdentifier
         Task { await listen(thenOpen: fromSelf ? nil : request.host, localeIdentifier: request.localeIdentifier) }
     }
@@ -333,8 +337,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private func offer(_ added: ChatAccount) {
         let alert = UIAlertController(
             title: "Add “\(added.name)”?",
-            message:
-                "With Allow Full Access on, its chats open from the keyboard’s menu, and what you write and the photos you attach in them go to \(added.url.host() ?? "it").",
+            message: String(
+                format: LabL10n.text(
+                    "With Chats and Full Access on, you can open these chats from the keyboard menu. Messages and photos you send there go to %@."
+                ), added.url.host() ?? LabL10n.text("this service")),
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: LabL10n.text("Cancel"), style: .cancel))

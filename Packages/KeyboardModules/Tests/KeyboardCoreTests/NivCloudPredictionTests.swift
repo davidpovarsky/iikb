@@ -83,6 +83,57 @@ struct NivCloudPredictionTests {
         #expect(!applied4)
     }
 
+    @Test func optOutRetiresOnlyCloudRankingsBeforeDeferredLocalRefresh() throws {
+        var e = try engine()
+        let document = TestDocument()
+        e.defersSuggestions = true
+        e.type("שלום, שלח ה", in: document)
+        var initial = try #require(e.suggestionJob())
+        initial.run()
+        e.finish(initial)
+        let plan = try #require(initial.cloudPlan)
+        let local = e.suggestions
+        let learned = e.corrector?.memory.total
+        var control = e
+        control.settings.cloudHebrewPrediction = false
+        #expect(!local.isEmpty)
+        #expect(control.suggestions == local)
+
+        let applied = e.applyCloud(["המסמך", "הקובץ"], to: plan)
+        #expect(applied)
+        #expect(e.suggestions != local)
+        e.settings.cloudHebrewPrediction = false
+        #expect(e.suggestionsAreStale)
+        #expect(e.suggestions == local)
+        let delayed = e.applyCloud(["המסמך"], to: plan)
+        #expect(!delayed)
+        var job = try #require(e.suggestionJob())
+        job.run()
+        #expect(job.cloudPlan == nil)
+        e.finish(job)
+        #expect(e.suggestions == local)
+        #expect(document.text == "שלום, שלח ה")
+        #expect(e.corrector?.memory.total == learned)
+
+        e.settings.cloudHebrewPrediction = true
+        #expect(!e.canApplyCloud(plan))
+        e.settings.cloudHebrewPrediction = false
+        #expect(e.suggestions == local)
+    }
+
+    @Test func optOutDoesNotRestoreLocalSuggestionsForAnEarlierWord() throws {
+        var e = try engine()
+        let document = TestDocument()
+        e.type("שלום, שלח ה", in: document)
+        let plan = try #require(e.makeCloudPlan())
+        let applied = e.applyCloud(["המסמך", "הקובץ"], to: plan)
+        #expect(applied)
+        e.defersSuggestions = true
+        e.type("מ", in: document)
+        e.settings.cloudHebrewPrediction = false
+        #expect(e.suggestions.isEmpty)
+    }
+
     @Test func privateAndOtherModesNeverMakePlan() throws {
         for mode in [HebrewPredictionMode.mixed, .sacred] {
             var e = try engine(mode: mode)

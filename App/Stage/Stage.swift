@@ -64,7 +64,7 @@
             ("quicklinks", Stage(steps: [.panel(.quicklinks)])),
             ("text-styles", Stage(text: "Dinner for four was 21 ", steps: [.panel(.textStyles)])),
             ("change-case", Stage(text: "Dinner for four was 21 ", steps: [.panel(.changeCase)])),
-            ("panel-chat-shelf", Stage(chats: true, steps: [.more])),
+            ("panel-chat-shelf", Stage(chats: true, steps: [.more, .shelf(.chats)])),
             ("panel-chat", Stage(chats: true, steps: [.panel(.chats)])),
             ("panel-chat-keys", Stage(chats: true, steps: [.panel(.chats), .raiseKeys])),
             ("panel-chat-typing", Stage(chats: true, steps: [.panel(.chats), .raiseKeys, .type("ok")])),
@@ -72,6 +72,14 @@
             ("dictation-writing", Stage(mic: .init(writing: [6.4]))),
             ("dictation-waiting", Stage(mic: .init(writing: [6.4, 3.1, 9.8], waiting: "Model loading…"))),
             ("dictation-record-key", Stage(settings: { $0.micKey = true })),
+            (
+                "extensions-off",
+                Stage(settings: {
+                    $0.micKey = true
+                    $0.actionsInBar = true
+                    $0.extensions.subtract([.voice, .chats])
+                })
+            ),
             (
                 "dictation-record-key-listening",
                 Stage(settings: { $0.micKey = true }, mic: .init(listening: true), steps: Stage.voice)

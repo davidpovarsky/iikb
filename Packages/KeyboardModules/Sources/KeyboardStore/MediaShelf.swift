@@ -37,6 +37,16 @@ nonisolated public struct MediaShelf: Sendable {
         }.sorted { $0.added > $1.added }
     }
 
+    public func availableEntries() -> [Entry] {
+        guard let folder else { return [] }
+        return entries().filter { entry in
+            let file = folder.appending(path: entry.id.uuidString).appending(path: "payload")
+            guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            else { return false }
+            return values.isRegularFile == true && values.isSymbolicLink != true && values.fileSize == entry.bytes
+        }
+    }
+
     @discardableResult public func add(_ source: URL) throws -> Entry {
         guard let folder else { throw Failure.unavailable }
         guard entries().count < Self.maximumFiles else { throw Failure.full }

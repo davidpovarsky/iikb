@@ -4,6 +4,21 @@ import Testing
 
 /// The keyboard, the app's preview and Your Taps lay out from one `KeyboardGeometry`, on every screen iikb knows.
 struct GeometryTests {
+    @Test func compactPadRetainsFiniteKeyFramesWhenTheWindowCollapses() {
+        var context = LayoutContext(device: .compactPad, layer: .letters)
+        context.letters = .hebrew
+        context.languages = [.hebrew]
+        for screen in [Size(width: 744, height: 1133), Size(width: 1133, height: 744)] {
+            let regular = KeyboardGeometry(context, screen: screen, style: .ios27).grid
+            let collapsed = KeyboardGeometry(context, screen: screen, window: 0, style: .ios27).grid
+            #expect(!regular.rows.isEmpty)
+            #expect(collapsed.rows.map { $0.map(\.key) } == regular.rows.map { $0.map(\.key) })
+            for row in collapsed.rows {
+                #expect(row.allSatisfy { $0.frame.x.isFinite && $0.frame.width == 0 })
+            }
+        }
+    }
+
     private static let phones = [
         Size(width: 402, height: 874), Size(width: 874, height: 402), Size(width: 440, height: 956),
     ]

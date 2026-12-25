@@ -79,18 +79,25 @@ public func configure(env: Env, _: jclass, handle: jlong, settings: jbyteArray?)
 @_cdecl("Java_com_shahidy_iikb_keyboard_Native_traits")
 public func traits(
     env: Env, _: jclass, handle: jlong, names: jbyteArray?, smartPunctuation: jboolean, requiresText: jboolean,
-    autocorrection: jboolean
+    autocorrection: jboolean, isPrivate: jboolean
 ) {
-    let names = (env.string(names) ?? "").split(separator: " ").map(String.init) + ["", "", "", ""]
     let traits = InputTraits(
-        kind: InputKind(rawValue: names[0]) ?? .text,
-        content: InputContent(rawValue: names[1]) ?? .other,
-        returnKind: ReturnKind(name: names[2]),
-        autocapitalization: Autocapitalization(name: names[3]),
-        smartPunctuation: smartPunctuation != 0,
-        returnRequiresText: requiresText != 0,
-        autocorrection: autocorrection != 0)
+        android: env.string(names) ?? "", smartPunctuation: smartPunctuation != 0, requiresText: requiresText != 0,
+        autocorrection: autocorrection != 0, isPrivate: isPrivate != 0)
     with(env, handle) { $0.engine.update(traits) }
+}
+
+extension InputTraits {
+    init(android: String, smartPunctuation: Bool, requiresText: Bool, autocorrection: Bool, isPrivate: Bool) {
+        let names = android.split(separator: " ").map(String.init) + ["", "", "", ""]
+        self.init(
+            kind: InputKind(rawValue: names[0]) ?? .text,
+            content: InputContent(rawValue: names[1]) ?? .other,
+            returnKind: ReturnKind(name: names[2]),
+            autocapitalization: Autocapitalization(name: names[3]),
+            smartPunctuation: smartPunctuation, returnRequiresText: requiresText,
+            autocorrection: autocorrection, isPrivate: isPrivate)
+    }
 }
 
 @_cdecl("Java_com_shahidy_iikb_keyboard_Native_frame")

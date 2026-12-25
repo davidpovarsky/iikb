@@ -3,8 +3,32 @@ import KeyboardCore
 import KeyboardEnglish
 import KeyboardStore
 import KeyboardUI
-import OSLog
 import UIKit
+
+@MainActor
+struct PasteOfferProviders {
+    let generation = UUID()
+    private(set) var items: [NSItemProvider]
+    private(set) var pending: UUID?
+
+    init(_ items: [NSItemProvider] = []) {
+        self.items = items
+    }
+
+    mutating func begin() -> UUID? {
+        guard pending == nil, items.isEmpty else { return nil }
+        let request = UUID()
+        pending = request
+        return request
+    }
+
+    mutating func finish(_ request: UUID, with providers: [NSItemProvider]) -> Bool {
+        guard pending == request else { return false }
+        pending = nil
+        items = providers
+        return true
+    }
+}
 
 open class FullKeyboardViewController: UIInputViewController {
     open var hapticsEnabled: Bool { hasFullAccess && engine.settings.haptics != .off }
@@ -16,8 +40,12 @@ open class FullKeyboardViewController: UIInputViewController {
     var clipboardBoard: UIPasteboard { .general }
     private var offeredClipboardChange: Int?
     private var pasteThumbnail: UIImage?
-    private var pasteItemProviders: [NSItemProvider] = []
+    /// The offered copy's words, read before anything asks iOS for its other forms (`refreshPasteOffer`).
+    private(set) var offeredText: (change: Int, text: String)?
+    private(set) var pasteProviders = PasteOfferProviders()
     private var explicitMedia: (change: Int, offer: Copied)?
+    /// The copy whose HTML or RTF turned out to hold no formatting, so it's offered as text.
+    private var plainTextChange: Int?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
     /// What the app told you about a dictation, or why copy or paste couldn't, until you tap it or a key.
@@ -47,7 +75,7 @@ open class FullKeyboardViewController: UIInputViewController {
             self.explicitMedia = (count, offer)
             self.offeredClipboardChange = count
             self.pasteThumbnail = thumbnail
-            self.pasteItemProviders = [provider]
+            self.pasteProviders = PasteOfferProviders([provider])
             self.engine.copied = offer
             self.closeMedia()
             self.notice =
@@ -66,18 +94,17 @@ open class FullKeyboardViewController: UIInputViewController {
     private var compactKeysAvailable: Bool { traitCollection.userInterfaceIdiom == .pad && view.bounds.width >= 500 }
     private var compactKeys: Bool {
         hardwarePresentation == .suggestions
-            && !panelOpen && !menuOpen && !picking && mediaMode == nil
+            && !panelOpen && !menuOpen && mediaMode == nil
     }
     /// A newer build is on the install link (`InstallLink`), as last read when the keyboard appeared.
     private var updateOffered = false
     private let suggestionBar = SuggestionBar()
-    /// The keyboard's in-process features, built on it through `KeyboardSurface`, told of its life in this order.
-    private lazy var extensions: [KeyboardExtension] = [VoiceExtension(surface: self)]
+    private var extensions: [(id: ExtensionID, feature: KeyboardExtension)] = []
     /// The record button in the bottom row, where Settings › Layout › Record Key puts it in the globe's place.
     private let keyMic = MicButton()
     /// The active extension input control (such as voice), when enabled in settings.
     private var input: InputControl? {
-        extensions.first(where: { engine.settings.extensions.contains(type(of: $0).id) && $0.input != nil })?.input
+        extensions.first(where: { $0.feature.input != nil })?.feature.input
     }
     /// Whether the keys' layout has the Record Key. While the keys are out of sight (a chat with the keys down, the
     /// menu, a panel in their place) the mic is the bar's, so there's always the one mic to tap.
@@ -139,109 +166,40 @@ open class FullKeyboardViewController: UIInputViewController {
         panel.length = { [unowned self] in engine.settings.clipboardLength }
         return panel
     }()
-    /// Your quicklinks, read with the settings.
-    private var quicklinks: [Quicklink] = []
-    private lazy var snippetsPanel: SnippetsPanel = {
-        let panel = SnippetsPanel(.snippets)
-        panel.items = { [unowned self] in engine.snippets.map { SnippetsPanel.Item($0) } }
-        panel.fullAccess = { [unowned self] in hasFullAccess }
-        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-        panel.onPick = { [unowned self] id in
-            guard let snippet = engine.snippets.first(where: { $0.id == id }) else { return }
-            insert(.snippet(snippet))
-        }
-        panel.onEdit = { [unowned self] in open(AppLink.snippets($0)) }
-        panel.onCreate = { [unowned self] in
-            guard hasFullAccess else { return .fullAccess }
-            feedback(.other)
-            handle(.createSnippet)
-            return engine.fill == nil ? .empty : nil
-        }
-        panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        return panel
-    }()
-    private lazy var quicklinksPanel: SnippetsPanel = {
-        let panel = SnippetsPanel(.quicklinks)
-        panel.items = { [unowned self] in quicklinks.map { SnippetsPanel.Item($0) } }
-        panel.fullAccess = { [unowned self] in hasFullAccess }
-        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-        panel.onPick = { [unowned self] id in
-            guard let link = quicklinks.first(where: { $0.id == id }) else { return }
-            insert(.quicklink(link, opening: false))
-        }
-        panel.onOpen = { [unowned self] id in
-            guard let link = quicklinks.first(where: { $0.id == id }) else { return }
-            feedback(.other)
-            handle(.quicklink(link, opening: true))
-        }
-        panel.onEdit = { [unowned self] in open(AppLink.quicklinks($0)) }
-        panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        return panel
-    }()
-    private lazy var formPanel: FormPanel = {
-        let panel = FormPanel()
-        panel.fill = { [unowned self] in engine.fill }
-        panel.focuses = { [unowned self] in hasFullAccess }
-        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-        panel.onField = { [unowned self] in
-            feedback(.other)
-            handle(.field($0))
-        }
-        panel.onNext = { [unowned self] in
-            feedback(.other)
-            guard let fill = engine.fill else { return }
-            handle(fill.isLast ? .submit : .field(fill.at + 1))
-        }
-        return panel
-    }()
+    private(set) var quicklinks: [Quicklink] = []
     private lazy var textStylesPanel = rewritePanel(.textStyles, placeholder: KeyboardL10n.text("Search styles"))
     private lazy var changeCasePanel = rewritePanel(.changeCase, placeholder: KeyboardL10n.text("Search cases"))
-    /// The built-in panels this keyboard owns before merging extension-contributed panels. GIFs need a KLIPY key.
-    private lazy var builtInPanels: [Panel: PanelContent] = [
-        .emoji: emojiPanel, .gif: gifPanel, .clipboard: clipboardPanel,
-        .snippets: snippetsPanel, .quicklinks: quicklinksPanel, .form: formPanel,
-        .textStyles: textStylesPanel, .changeCase: changeCasePanel,
-    ].compactMapValues { $0 }
-    /// All panels currently available, combining built-in panels and enabled extensions' contributed panels.
-    private var panels: [Panel: PanelContent] {
-        var all = builtInPanels
-        for ext in extensions where engine.settings.extensions.contains(type(of: ext).id) {
-            for (panel, content) in ext.panels {
-                if let transcripts = content as? TranscriptsPanel {
-                    transcripts.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-                }
-                all[panel] = content
-            }
-        }
-        return all
+
+    private func feature(for panel: Panel) -> KeyboardExtension? {
+        guard let owner = panel.owner else { return nil }
+        return extensions.first { $0.id == owner }?.feature
     }
-    private lazy var hostDocument = ProxyDocument { [unowned self] in textDocumentProxy }
-    /// The chats panel's message line while it's open, which the keys type into in place of the app's field.
-    private var line: LineDocument?
-    private var document: any TextDocument { line ?? hostDocument }
-    /// What you'd begun in each chat you switched away from, by chat id.
-    private var drafts: [String: String] = [:]
-    private let chats = Chats()
-    private let seen = ChatSeen()
-    private lazy var chatShelf: ChatShelf = {
-        let shelf = ChatShelf(chats: chats)
-        shelf.fullAccess = { [unowned self] in hasFullAccess }
-        shelf.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        shelf.onPick = { [unowned self] chat in
-            feedback(.other)
-            openChat(at: chat.id)
+
+    private func content(for panel: Panel) -> PanelContent? {
+        guard engine.settings.isEnabled(panel) else { return nil }
+        return switch panel {
+        case .emoji: emojiPanel
+        case .gif: gifPanel
+        case .clipboard: clipboardPanel
+        case .textStyles: textStylesPanel
+        case .changeCase: changeCasePanel
+        default: feature(for: panel)?.panels[panel]
         }
-        return shelf
-    }()
+    }
+
+    private lazy var hostDocument = ProxyDocument { [unowned self] in textDocumentProxy }
+    private var documentPanel: DocumentPanel?
+    private var document: any TextDocument { documentPanel?.document ?? hostDocument }
+    private var replacement: UIView?
+    private var grown: Bool { documentPanel?.room == .grown }
     /// A panel fills the keys' place until you tap its field, which brings the keys up with the panel above them
     /// (docs/design.md, "Panels"): the emoji keyboard's search, a menu panel's.
-    private var keysUp = false
+    private(set) var keysUp = false
     /// Where the open panel sits, so moving it lays the view out again even when no height changes, as when a panel opens
     /// from the menu in the keys' place.
-    private var placed: (chat: Bool, inPlace: Bool)?
-    private var panelOpen: Bool { line != nil || engine.panel != nil }
-    /// A chat grows the keyboard, to all of the screen but this much left for the app (docs/extensions.md),
-    /// and a chat keeps that height while you read, dictate and type. On the Duo it clears the clock, battery and
+    private var placed: (grown: Bool, inPlace: Bool)?
+    private var panelOpen: Bool { documentPanel != nil || engine.panel != nil }
+    /// A grown panel leaves this much for the app. On the Duo it clears the clock, battery and
     /// Wi-Fi iOS stacks at the screen's top right, which reach 167 down (measured on the phone, Nov 8).
     private var roomForApp: Double { Duo.isDuo(short: min(screenSize.width, screenSize.height)) ? 172 : 140 }
     /// What iOS keeps under the keyboard, below the bar and the keys. The keyboard can't see it: its window is exactly
@@ -256,76 +214,10 @@ open class FullKeyboardViewController: UIInputViewController {
     /// A form needs the keys to fill it in, so it always sits above them.
     private var panelInKeysPlace: Bool { panelOpen && !keysUp && engine.panel != .form }
     /// The emoji keyboard in the keys' place, its search field over it in the bar's.
-    private var emojiKeyboard: Bool { panelInKeysPlace && line == nil && engine.panel == .emoji }
-    /// The photos attached to the open chat's next message, and the grid they're picked in.
-    private let photos = ChatPhotos()
-    /// The photo grid is up in the keys' place, the chat over it as with the keys up.
-    private var picking = false
+    private var emojiKeyboard: Bool { panelInKeysPlace && documentPanel == nil && engine.panel == .emoji }
     /// The keys are up under a chat left too little room for its tabs over its box, which then has the room alone,
     /// Back beside it and More in the bar, as where iOS gives a keyboard 321 points whatever it asks (docs/design.md).
     private var boxAlone = false
-    private lazy var chatPanel: ChatPanel = {
-        let panel = ChatPanel(chats: chats)
-        panel.fullAccess = { [unowned self] in hasFullAccess }
-        panel.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-        panel.onTurnOn = { [unowned self] in open(AppLink.settings) }
-        panel.onSend = { [unowned self] in
-            guard let line else { return }
-            feedback(.separator)
-            engine.finishWord(in: line)
-            send(line.take())
-        }
-        panel.onFocus = { [unowned self] in raiseKeys() }
-        panel.onAttach = { [unowned self] in pickPhotos() }
-        panel.onRemove = { [unowned self] in photos.remove(at: $0) }
-        panel.onPastePhotos = { [unowned self] in photos.paste($0) }
-        panel.onPick = { [unowned self] in suggestionBar.onChat($0) }
-        panel.onMore = { [unowned self] in suggestionBar.onMore() }
-        panel.onOpen = { [unowned self] in open($0) }
-        panel.onReplace = { [unowned self] range, text in
-            guard let line else { return }
-            line.select(range)
-            line.insert(text)
-            engine.documentChanged(line)
-            render()
-        }
-        panel.onBrowse = { [unowned self] in
-            (keysUp, picking) = (false, false)
-            render()
-        }
-        panel.onSelect = { [unowned self] range in
-            guard let line else { return }
-            line.select(range)
-            engine.documentChanged(line)
-            render()
-        }
-        return panel
-    }()
-    /// The chat open in a field, its line and the drafts begun in other chats, so the next keyboard in that field opens
-    /// it again as you left it: dictating into a chat can open iikb and come back. It's on disk, since iOS ends the
-    /// keyboard's process while it's away, as it does at its memory limit (177 MB on the Duo, Nov 9).
-    private struct KeptChat: Codable {
-        var field: String
-        var chat: String?
-        var text: String
-        var keysUp: Bool
-        var drafts: [String: String]
-        var photos: [UnsentPhoto]?
-        var picking: Bool?
-        /// The process ID of the app iikb was opened from to ask iOS for the photos, until they're allowed: back in it,
-        /// the chat opens again even in a field iOS names anew, as Safari's and Contacts' are on coming back, and it
-        /// waits through the fields of other apps, iikb's own included. The process, not the app's name: a keyboard iOS
-        /// has just started holds its host's process ID from the start, but the name can come only later or, in iikb's
-        /// own app, never. 0 where the keyboard can't tell (the App Store build), so the chat waits for its own field.
-        var askedFrom: Int32?
-
-        func opens(in field: String, of process: Int32) -> Bool {
-            field == self.field || (process > 0 && process == askedFrom)
-        }
-    }
-    private static let keptChat = StoredFile<KeptChat>(
-        URL.applicationSupportDirectory.appending(path: "chat-kept.json"))
-    private static let log = Logger(subsystem: "com.itorah.niv", category: "chats")
     private var engine = TypingEngine()
     /// The apps you've typed in, as the memory last handed over said: kept when the memory is let go off screen, since
     /// whether opening iikb can bring you back is decided from it (`KeyboardHost.returns`).
@@ -334,6 +226,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var typing: String?
     private var typingLog = TypingLog()
     private let sessionName = SessionLogs.name()
+    private var logGeneration: UUID?
     private let memoryStore = MemoryStore()
     private lazy var toolbarHeightConstraint = toolbarView.heightAnchor.constraint(equalToConstant: 0)
     private lazy var keyboardHeightConstraint = keyboardView.heightAnchor.constraint(equalToConstant: 0)
@@ -350,8 +243,6 @@ open class FullKeyboardViewController: UIInputViewController {
     private let fieldLines = FieldLines()
     /// The field's measured layout, where there is one, for the trackpad's moves up and down.
     private var measuredField: MeasuredField?
-    /// The open chat's `KeptChat.askedFrom`.
-    private var askedFrom: Int32?
     /// The field the keyboard is typing in (`documentIdentifier`), so dictations end with the field they were typed in,
     /// and the next keyboard in the same field goes on following them.
     private var field: String?
@@ -360,9 +251,37 @@ open class FullKeyboardViewController: UIInputViewController {
     /// come, often after the app went to the background and iOS tore the proxy down, and reading it then crashes
     /// (EXC_BAD_ACCESS in `_UITextDocumentInterface`, builds 966 to 1059, 10 and 11 November).
     private var hostField = HostField()
-    private struct HostField {
-        var isPrivate = true
+    struct HostField {
+        /// Private until a field is read, and again while the keyboard is away, so nothing offers or keeps the clipboard,
+        /// or lets content be dragged, for a field the keyboard hasn't seen.
+        private var known = false
+        var traits = InputTraits()
+        var isPrivate: Bool { !known || traits.isPrivate }
         var selected = ""
+        private var protected: Set<String> = []
+        private var awaitingID = false
+
+        mutating func read(_ proxy: UITextDocumentProxy, id: String?) {
+            let previous = traits.isPrivate
+            known = true
+            traits = InputTraits(proxy)
+            selected = proxy.selectedText ?? ""
+            if let id {
+                if traits.isPrivate || awaitingID { protected.insert(id) }
+                awaitingID = false
+                traits.isPrivate = protected.contains(id)
+            } else {
+                awaitingID = awaitingID || traits.isPrivate
+                traits.isPrivate = previous || awaitingID
+            }
+        }
+
+        /// The keyboard is off screen: private till read again. Which fields were private is kept, so one that shows its
+        /// password still counts as one when the keyboard comes back to it.
+        mutating func leave() {
+            known = false
+            selected = ""
+        }
     }
 
     override open func loadView() {
@@ -377,7 +296,6 @@ open class FullKeyboardViewController: UIInputViewController {
         observers = []
         pasteboardObservers.forEach { NotificationCenter.default.removeObserver($0) }
         if isViewLoaded { KeyboardHealth.closed(self) }
-        chats.stop()
         viewIfLoaded?.subviews.forEach { $0.removeFromSuperview() }
     }
 
@@ -393,7 +311,8 @@ open class FullKeyboardViewController: UIInputViewController {
             }
         }
         KeyboardHealth.loaded()
-        if hasFullAccess, SettingsStore.load(sharing: true).sessionLog {
+        if hasFullAccess, let generation = SessionLogs.begin() {
+            logGeneration = generation
             engine.log = SessionLog(build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
         }
         let center = NotificationCenter.default
@@ -438,10 +357,7 @@ open class FullKeyboardViewController: UIInputViewController {
             menuView.bottomAnchor.constraint(equalTo: keyboardView.bottomAnchor),
         ])
         menuView.isHidden = true
-        menuView.onOpen = { [unowned self] in
-            menuOpen = false
-            open($0)
-        }
+        menuView.onOpen = { [unowned self] in open($0) }
         menuView.onSettings = { [unowned self] in
             feedback(.other)
             menuOpen = false
@@ -461,12 +377,6 @@ open class FullKeyboardViewController: UIInputViewController {
         suggestionBar.onUpdate = { [unowned self] in
             feedback(.other)
             if let page = InstallLink.page { open(page) }
-        }
-        for ext in extensions {
-            ext.input?.onLevel = { [weak self] level, recorded in
-                self?.suggestionBar.hear(level, recorded: recorded)
-                self?.keyMic.hear(level)
-            }
         }
         suggestionBar.onMic = { [unowned self] in
             feedback(.other)
@@ -495,31 +405,14 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         suggestionBar.onPasteDrag = { [weak self] in self?.pasteDragItems() ?? [] }
         suggestionBar.onStyle = { [unowned self] in pickStyle($0.map { DictationStyle.allCases[$0] }) }
-        suggestionBar.onChat = { [unowned self] index in
-            guard chats.list.indices.contains(index) else { return }
-            feedback(.other)
-            switchChat(to: chats.list[index])
-        }
         panelView.onClose = { [unowned self] in back() }
         panelView.onField = { [unowned self] in raiseKeys() }
-        panelView.onClear = { [unowned self] in
-            guard let line else { return handle(.panel(engine.panel)) }
-            line.clear()
-            engine.documentChanged(line)
-            render()
-        }
+        panelView.onClear = { [unowned self] in handle(.panel(engine.panel)) }
         suggestionBar.onNotice = { [unowned self] in
             if notice != nil { notice = nil } else { sources.dismissHint() }
             render()
         }
         sources.onHint = { [unowned self] in render() }
-        chats.changed = { [weak self] in self?.render() }
-        photos.canDragContent = { [weak self] in self?.allowsContentDrag == true }
-        photos.changed = { [weak self] in
-            guard let self else { return }
-            keepChat()
-            render()
-        }
         suggestionBar.onCancel = { [unowned self] in
             feedback(.other)
             input?.cancel()
@@ -579,26 +472,23 @@ open class FullKeyboardViewController: UIInputViewController {
         keyboardView.micKey = keyMic
         keyboardView.advance = { [unowned self] step in HostText.width(of: engine.character(crossedBy: step)) }
         keyboardView.lineHeight = { [unowned self] in
-            line == nil ? fieldLines.lineHeight ?? measuredField?.lineHeight : nil
+            documentPanel == nil ? fieldLines.lineHeight ?? measuredField?.lineHeight : nil
         }
         keyboardView.onTrackpad = { [unowned self] held in
             trackpadHeld = held
             if !held { return renderSuggestions() }
-            if line == nil {
+            if documentPanel == nil {
                 fieldLines.check(app: hostApp, process: KeyboardHost.process(of: self), before: engine.text.before)
             }
         }
         fieldLines.apply = { [weak self] offset in
-            guard let self else { return }
+            guard let self, documentPanel == nil else { return }
             if engine.handle(.cursor(offset: offset), in: document) { render() }
         }
         keyboardView.globeTarget = { [unowned self] control in
             control.addTarget(self, action: #selector(globeTouch(_:with:)), for: .allTouchEvents)
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.render() }
-        if hasFullAccess { sources.reload() }
-        if hasFullAccess { chats.reload() }
-        syncWithDocument()
     }
 
     @objc private func globeTouch(_ control: UIControl, with event: UIEvent) {
@@ -619,21 +509,20 @@ open class FullKeyboardViewController: UIInputViewController {
         super.viewDidLayoutSubviews()
         let width = view.bounds.width
         let room = toolbarView.bounds.height
-        let bar = line == nil ? 0 : toolbar.height
         suggestionBar.frame = CGRect(x: 0, y: max(room - toolbar.height, 0), width: width, height: toolbar.height)
         panelView.frame =
             emojiKeyboard
             ? view.bounds
             : panelInKeysPlace
                 ? keyboardView.frame
-                : line != nil
+                : grown
                     ? CGRect(x: 0, y: 0, width: width, height: max(room - toolbar.height, 0))
                     : CGRect(
-                        x: 0, y: max(room - bar - toolbar.panelHeight, 0), width: width, height: toolbar.panelHeight)
+                        x: 0, y: max(room - toolbar.panelHeight, 0), width: width, height: toolbar.panelHeight)
         mediaPanel.frame = keyboardView.frame
-        if picking {
+        if let replacement {
             let keys = keyboardView.frame
-            photos.shown?.frame = CGRect(
+            replacement.frame = CGRect(
                 x: keys.minX, y: keys.minY, width: keys.width, height: view.bounds.maxY - keys.minY)
         }
         TouchTrace.shared.layout(view)
@@ -657,7 +546,7 @@ open class FullKeyboardViewController: UIInputViewController {
         updateHost()
         keyboard = .random(in: 1 ... .max)
         KeyboardAccessReport.publish(fullAccess: hasFullAccess)
-        memoryStore.refresh { [weak self] memory in
+        memoryStore.refresh(sharing: hasFullAccess) { [weak self] memory in
             self?.apps = memory.apps.map { Array($0.keys) } ?? []
             self?.engine.corrector?.changeMemory { $0 = memory }
             self?.engine.suggestionsChanged()
@@ -667,8 +556,10 @@ open class FullKeyboardViewController: UIInputViewController {
         engine.emojiHistory.app = hostApp
         loadSettings()
         clicks.refresh()
+        if hasFullAccess { sources.reload() }
         syncWithDocument()
         if hasFullAccess, !hostField.isPrivate {
+            refreshPasteOffer()  // Before the history, which asks for every form of the copy.
             clipboard.catchUp(clipboardBoard) { [weak self] _, kept in
                 guard let self, isShown else { return }
                 if kept != nil {
@@ -687,21 +578,49 @@ open class FullKeyboardViewController: UIInputViewController {
                         self.observers.forEach(KeyboardSignal.stopObserving)
                         self.observers = []
                         self.notify(.superseded)
-                    },
-                    KeyboardSignal.observePhotos { [weak self] in self?.photosAnswered() },
+                    }
                 ]
             }
         }
         if hasFullAccess { KeyboardSignal.sendAppeared(from: keyboard) }
         notify(.appeared(field: field))
-        if hasFullAccess { sources.reload() }
-        if hasFullAccess { chats.reload() }
         if hasFullAccess { readInstallLink() }
         syncWithDocument()
     }
 
+    private func configureExtensions() {
+        let enabled = ExtensionRegistration.all.filter { $0.enabled(on: self) }
+        let previous = extensions
+        for (id, ext) in previous where !enabled.contains(where: { $0.id == id }) {
+            if let documentPanel, ext.panels.values.contains(where: { $0 === documentPanel }) {
+                leaveDocument(keeping: false)
+                engine.update(hostField.traits)
+                input?.destinationChanged()
+            }
+            ext.keyboard(.disabled)
+        }
+        extensions = enabled.map { registration in
+            if let current = previous.first(where: { $0.id == registration.id }) { return current }
+            let ext = registration.make(self)
+            ext.input?.onLevel = { [weak self] level, recorded in
+                self?.suggestionBar.hear(level, recorded: recorded)
+                self?.keyMic.hear(level)
+            }
+            return (registration.id, ext)
+        }
+        if let panel = engine.panel, content(for: panel) == nil {
+            closePanels(in: document)
+            keysUp = false
+        }
+        guard let field else { return }
+        for (id, ext) in extensions where !previous.contains(where: { $0.id == id }) {
+            ext.keyboard(.fieldChanged(field, outcomes: [], resume: { [weak self] in self?.engine.resume($0) }))
+            ext.keyboard(.appeared(field: field))
+        }
+    }
+
     private func notify(_ moment: KeyboardMoment) {
-        extensions.forEach { $0.keyboard(moment) }
+        extensions.forEach { $0.feature.keyboard(moment) }
     }
 
     private func readInstallLink() {
@@ -727,7 +646,9 @@ open class FullKeyboardViewController: UIInputViewController {
         updateHost()
         KeyboardHealth.appeared(self, in: hostApp)
         syncWithDocument()
-        fieldLines.check(app: hostApp, process: KeyboardHost.process(of: self), before: engine.text.before)
+        if documentPanel == nil {
+            fieldLines.check(app: hostApp, process: KeyboardHost.process(of: self), before: engine.text.before)
+        }
         firstFrame.next { [weak self] in self?.drewFirstFrame() }
         stopSystemGesturesDelayingTouches()
         TouchTrace.shared.watch(view.window)
@@ -751,7 +672,7 @@ open class FullKeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         cloudPredictionTask?.cancel()
         appeared = false
-        hostField = HostField()
+        hostField.leave()
         refreshPasteOffer()
         hardwareCanDismiss = false
         hardwareDismissalRequested = false
@@ -759,15 +680,13 @@ open class FullKeyboardViewController: UIInputViewController {
         closeMedia()
         clearStuckInput()
         KeyboardHealth.hidden(self)
-        keepChat()
-        chats.keep()
-        leaveChat()
         engine.endSession()
+        leaveDocument(keeping: true)
         notify(.gone(field: field, draft: engine.takeDraft(), outcomes: engine.takeDictations()))
         field = nil
         closePanels(in: document)
         menuOpen = false
-        menuView.isHidden = true
+        menuView.close()
         keysUp = false
         haptics.stop()
         firstFrame.cancel()
@@ -784,11 +703,19 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func loadSettings() {
+        let previous = engine.settings
         engine.settings = SettingsStore.load(sharing: hasFullAccess)
-        if !engine.settings.sessionLog { engine.log = nil }
+        configureExtensions()
+        if !hasFullAccess || !engine.settings.sessionLog
+            || (logGeneration != nil && logGeneration != SessionLogs.status.generation)
+        {
+            engine.log = nil
+            logGeneration = nil
+        }
         engine.region = .current
-        engine.snippets = SnippetStore.snippets(sharing: hasFullAccess)
-        quicklinks = SnippetStore.quicklinks(sharing: hasFullAccess)
+        let enabled = engine.settings.isEnabled(.snippets)
+        engine.snippets = enabled ? SnippetStore.snippets(sharing: hasFullAccess) : []
+        quicklinks = enabled ? SnippetStore.quicklinks(sharing: hasFullAccess) : []
         engine.emojiHistory.skinTone = engine.settings.skinTone
         haptics.strength = Float(engine.settings.haptics.strength)
         keyboardView.characterPreview = engine.settings.characterPreview
@@ -796,6 +723,21 @@ open class FullKeyboardViewController: UIInputViewController {
         keyMic.stopAnimation = engine.settings.stopAnimation
         useLanguages()
         engine.suggestionsChanged()
+        let optedOut = previous.cloudHebrewPrediction && !engine.settings.cloudHebrewPrediction
+        if optedOut { cloudPredictionTask?.cancel() }
+        let changedMode =
+            engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode != previous.hebrewPredictionMode
+        if changedMode || (optedOut && cloudRankingMayBeVisible) {
+            cloudRankingMayBeVisible = false
+            Self.resetSuggestionBar(suggestionBar, for: engine, theme: theme)
+        }
+    }
+
+    static func resetSuggestionBar(_ bar: SuggestionBar, for engine: TypingEngine, theme: KeyboardTheme) {
+        bar.update([], emoji: [], enabled: false, theme: theme)
+        if engine.showsSuggestions {
+            bar.update(engine.suggestions, emoji: engine.emojiSuggestions, enabled: true, theme: theme)
+        }
     }
 
     /// Corrects in the languages picked in the app, each with its downloaded words, leaving out one whose words aren't
@@ -899,12 +841,9 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     /// The app kept new settings while the keyboard is up, as beside it on the open iPhone Duo.
-    private func settingsChanged() {
+    func settingsChanged() {
         cloudPredictionTask?.cancel()
         loadSettings()
-        snippetsPanel.reset()
-        quicklinksPanel.reset()
-        if hasFullAccess { chats.reload() }
         if hapticsEnabled { haptics.start() }
         notify(.settingsChanged)
         render()
@@ -924,7 +863,7 @@ open class FullKeyboardViewController: UIInputViewController {
         syncWithDocument()
     }
 
-    private func updateHost() {
+    func updateHost() {
         let app = KeyboardHost.app(of: self)
         guard app != hostApp else { return }
         engine.changeApp(app)
@@ -935,10 +874,11 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func syncWithDocument() {
+        guard appeared else { return }
         let proxy = textDocumentProxy
-        hostField = HostField(
-            isPrivate: proxy.isPrivate, selected: proxy.selectedText ?? "")
-        if hostField.isPrivate || proxy.field != field {
+        let next = proxy.field
+        hostField.read(proxy, id: next)
+        if hostField.isPrivate || next != field {
             cloudPredictionTask?.cancel()
             if hostField.isPrivate { refreshPasteOffer() }
             cloudSuppressed = hostField.isPrivate
@@ -947,39 +887,23 @@ open class FullKeyboardViewController: UIInputViewController {
         if hostField.isPrivate, engine.log != nil {
             keepLog()
             engine.log = nil
+            logGeneration = nil
         }
-        if line != nil {
+        if documentPanel != nil {
             // WARNING: iOS takes the field from a keyboard it's about to end (the iPad, back in an app), which isn't a move.
-            guard let now = textDocumentProxy.field, now != field else { return render() }
-            return closeChat()
+            guard let next, next != field else { return render() }
+            leaveDocument(keeping: false)
         }
-        engine.update(InputTraits(textDocumentProxy))
-        if textDocumentProxy.field != field {
-            field = textDocumentProxy.field
-            engine.leaveField()
+        let changed = next != field
+        if changed { leaveField() }
+        engine.update(hostField.traits)
+        if changed {
+            field = next
             notify(
                 .fieldChanged(
                     field, outcomes: engine.takeDictations(),
                     resume: { [weak self] in self?.engine.resume($0) }))
-            if let field, let kept = Self.keptChat.read().value {
-                let process = KeyboardHost.process(of: self)
-                let opens = kept.opens(in: field, of: process)
-                let waits = !opens && kept.askedFrom != nil
-                if !waits { Self.keptChat.remove() }
-                Self.log.notice(
-                    "kept chat \(opens ? "opens" : waits ? "waits" : "goes", privacy: .public) in process \(process) of \(self.hostApp ?? "an unnamed app", privacy: .public), asked from \(kept.askedFrom.map { "\($0)" } ?? "none", privacy: .public)"
-                )
-                if hasFullAccess, opens {
-                    // Kept until the photos are allowed, since the keyboard can come back to the app before iikb has
-                    // even opened, as on the iPad, and the return after iOS answers still has to find the chat.
-                    askedFrom = KeyboardSignal.photosAllowed ? nil : kept.askedFrom
-                    drafts = kept.drafts
-                    photos.restore(kept.photos ?? [])
-                    openChat(kept.text, at: kept.chat, keysUp: kept.keysUp)
-                    if kept.picking == true { showPhotos() }
-                    return
-                }
-            }
+            if documentPanel != nil { return }
         }
         let known = engine.text.before.count
         let report = engine.documentChanged(document)
@@ -996,11 +920,18 @@ open class FullKeyboardViewController: UIInputViewController {
         render()
     }
 
+    private func leaveField() {
+        deleteRepeat = nil
+        keyboardView.cancelTouches()
+        engine.leaveField()
+        suggestionBar.update([], emoji: [], enabled: false, theme: theme)
+    }
+
     /// When the keyboard goes away and when a message is sent, so what was learned outlives the keyboard being ended.
     private func keepLog() {
-        guard let log = engine.log else { return }
+        guard hasFullAccess, let log = engine.log, let generation = logGeneration else { return }
         let name = sessionName
-        MemoryStore.queue.async { SessionLogs.save(log, as: name) }
+        MemoryStore.queue.async { SessionLogs.save(log, as: name, generation: generation) }
     }
 
     private func saveMemory() {
@@ -1048,7 +979,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// What a source sees: the field's text as the keyboard knows it, with Full Access, outside password and code fields.
     private func tellSources(_ author: FieldUpdate.Author) {
-        guard hasFullAccess, line == nil, !hostField.isPrivate, let field else { return }
+        guard hasFullAccess, documentPanel == nil, !hostField.isPrivate, engine.text.isKnown, let field else { return }
         sources.observe(
             FieldUpdate(
                 field: field, before: engine.text.before, after: engine.text.after ?? "", by: author,
@@ -1058,7 +989,7 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private var hint: String? {
-        guard hasFullAccess, let field else { return nil }
+        guard hasFullAccess, documentPanel == nil, !hostField.isPrivate, let field else { return nil }
         return sources.hint(for: field, app: hostApp)
     }
 
@@ -1074,7 +1005,7 @@ open class FullKeyboardViewController: UIInputViewController {
             return
         }
         if hardwarePresentation != .hidden { hardwareDismissalRequested = false }
-        if hostField.isPrivate || view.bounds.width < 300 || line != nil || engine.panel != nil
+        if hostField.isPrivate || view.bounds.width < 300 || documentPanel != nil || engine.panel != nil
             || (mediaMode.map { !engine.settings.actions.contains($0.panel) } ?? false)
         {
             closeMedia()
@@ -1092,23 +1023,23 @@ open class FullKeyboardViewController: UIInputViewController {
         let (context, layout, height) = (keys.context, keys.layout, keys.height)
         layoutContext = context
         var metrics = keys.metrics
-        let emoji = line == nil && engine.panel == .emoji
+        let emoji = documentPanel == nil && engine.panel == .emoji
         let wanted =
             emoji
             ? metrics.toolbar.emoji : metrics.toolbar.showing(engine.panel, compact: engine.settings.compactPanels)
         let inPlace = panelInKeysPlace
-        let overKeys = PanelView.height(over: MessageField.withPhotos, toolbar: wanted)
+        let overKeys = PanelView.height(over: documentPanel?.minimumFieldHeight ?? 0, toolbar: wanted)
         let tall = max(height + wanted.height + overKeys, Double(screenSize.height) - roomForApp - beneath)
         let ask =
-            line != nil
+            grown
             ? (keysUp ? tall - height : wanted.height)
             : inPlace ? (emoji ? wanted.emojiStrip : wanted.height) : panelOpen ? wanted.panelHeight : wanted.height
-        let keysHeight = compactKeys ? 0 : line != nil && !keysUp ? tall - ask : height
+        let keysHeight = compactKeys ? 0 : grown && !keysUp ? tall - ask : height
         let room = view.bounds.height
         let aboveBar = Double(room) - wanted.height
-        let least = picking && room > 0 ? min(height, max(aboveBar - overKeys, 0)) : height
+        let least = replacement != nil && room > 0 ? min(height, max(aboveBar - overKeys, 0)) : height
         boxAlone =
-            line != nil && keysUp && !picking && !compactKeys && room > 0
+            grown && keysUp && replacement == nil && !compactKeys && room > 0
             && aboveBar - height < PanelView.height(over: MessageField.oneLine, toolbar: wanted)
         metrics.toolbar = wanted
         if ask == toolbarHeightConstraint.constant, keysHeight == keyboardHeightConstraint.constant, room > 0 {
@@ -1129,7 +1060,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 layout: layout, signature: context.signature, metrics: metrics, faces: engine.faces(on: device),
                 theme: theme)
         }
-        renderToolbar(metrics, context: context)
+        renderToolbar(metrics, keys: keys)
         renderMenu(context, metrics: metrics)
         refreshClipboardDragVisibility()
         renderSuggestions()
@@ -1142,7 +1073,8 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     /// The bar, or the open panel in its place, across the keys block.
-    private func renderToolbar(_ metrics: KeyboardMetrics, context: LayoutContext) {
+    private func renderToolbar(_ metrics: KeyboardMetrics, keys: KeyboardGeometry) {
+        let context = keys.context
         let width = view.bounds.width
         let block = (
             minX: CGFloat(metrics.margin.leading + metrics.sideInset),
@@ -1152,52 +1084,48 @@ open class FullKeyboardViewController: UIInputViewController {
             toolbar = metrics.toolbar
             view.setNeedsLayout()
         }
-        // 375 is the narrowest iPhone; only the iPad's floating keyboard is narrower.
-        let narrow = width < 375
-        let tools = narrow ? barTools(context).filter { $0.isMedia } : barTools(context)
-        let panel = line != nil ? chatPanel : engine.panel.flatMap { panels[$0] }
+        let tools = keys.barTools(engine.settings, inDocument: documentPanel != nil).filter {
+            $0.isMedia ? !hostField.isPrivate && width >= 300 : content(for: $0) != nil
+        }
+        let panel: PanelContent? = documentPanel ?? engine.panel.flatMap { content(for: $0) }
         let inPlace = panelInKeysPlace
         panelView.focuses = hasFullAccess
         panelView.open(panel)
         panelView.isHidden = panel == nil
         panelView.inKeysPlace = inPlace
-        panelView.fieldFirst = picking && !photos.attached.isEmpty || boxAlone
-        if placed.map({ $0 != (line != nil, inPlace) }) ?? true {
-            placed = (line != nil, inPlace)
+        panelView.fieldFirst = documentPanel?.fieldFirst == true || boxAlone
+        if placed.map({ $0 != (grown, inPlace) }) ?? true {
+            placed = (grown, inPlace)
             view.setNeedsLayout()
         }
-        let emoji = line == nil && engine.panel == .emoji
+        let emoji = documentPanel == nil && engine.panel == .emoji
         panelView.fieldOnTop = emoji
         emojiPanel.browsing = inPlace
-        panelView.showsBack = line == nil || boxAlone
-        panelView.bottomInset = line == nil ? PanelView.inset : CGFloat(metrics.bottomInset)
+        panelView.showsBack = documentPanel == nil || boxAlone
+        panelView.bottomInset = grown ? CGFloat(metrics.bottomInset) : PanelView.inset
         suggestionBar.isHidden = engine.panel != nil && (!inPlace || emoji)
         panelView.block = block
         suggestionBar.toolbar = toolbar
         suggestionBar.maximumSlotWidth = metrics.toolbar.slot
         suggestionBar.update(tools: tools, open: mediaMode?.panel ?? engine.panel, theme: theme)
         suggestionBar.update(split: !compactKeys && context.allowsSplit ? context.isSplit : nil)
-        let fresh = line != nil ? seen.update(chats) : []
-        chatPanel.fresh = fresh
-        chatPanel.tabsRow = (suggestionBar.chatRow.minX - block.minX, suggestionBar.chatRow.maxX - block.minX)
-        chatPanel.moreFrame = suggestionBar.chatMore.offsetBy(dx: -block.minX, dy: 0)
-        suggestionBar.update(
-            chats: line != nil && !keysUp ? chats.list.map(\.name) : nil,
-            open: chats.list.firstIndex { $0 == chats.open }, fresh: fresh, theme: theme)
-        let returnsToKeyboard = menuShown || inPlace || mediaMode != nil || picking
+        documentPanel?.alone = boxAlone
+        documentPanel?.updateBar(suggestionBar, origin: block.minX, keysUp: keysUp, theme: theme)
+        let returnsToKeyboard = menuShown || inPlace || mediaMode != nil || replacement != nil
         hasMore = context.showsMoreButton || returnsToKeyboard
-        let leading = hasMore || line != nil
+        let leading = hasMore || documentPanel != nil
         suggestionBar.update(
-            more: (line == nil || !keysUp || boxAlone) && leading, on: returnsToKeyboard,
+            more: (documentPanel == nil || !keysUp || boxAlone) && leading, on: returnsToKeyboard,
             returnsToKeyboard: returnsToKeyboard)
         suggestionBar.update(
-            prediction: compactKeysAvailable && line == nil && engine.settings.letters == .hebrew
+            prediction: compactKeysAvailable && documentPanel == nil && engine.settings.letters == .hebrew
                 ? engine.settings.hebrewPredictionMode : nil, theme: theme)
-        suggestionBar.update(offered: updateOffered && !narrow)
+        suggestionBar.update(offered: updateOffered && keys.hasRoomForTools)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
         let paste = pasteOffer
         let imagePending = paste?.kind == .image && pasteThumbnail == nil
-        let representationPending = paste?.kind.requiresSystemPaste == true && pasteItemProviders.isEmpty
+        let representationPending =
+            paste?.kind.requiresSystemPaste == true && paste?.kind != .formattedText && pasteProviders.items.isEmpty
         suggestionBar.update(
             paste: !isShown || hostField.isPrivate || menuShown || mediaMode != nil || imagePending
                 || representationPending ? nil : paste,
@@ -1214,33 +1142,16 @@ open class FullKeyboardViewController: UIInputViewController {
             shown.toolbar.results = PanelView.results(
                 inKeysPlace: keyboardView.bounds.height, field: metrics.toolbar.field)
         }
-        if let line {
-            chatPanel.photos = photos.attached.map(\.url)
-            chatPanel.show(line, typing: keysUp, picking: picking, alone: boxAlone)
-            panelView.show(query: line.text, caret: line.caret, theme: theme, metrics: shown)
-        } else if panel != nil {
-            panelView.show(query: engine.query, theme: theme, metrics: shown)
-        }
+        if panel != nil { panelView.show(query: engine.query, theme: theme, metrics: shown) }
     }
 
     /// The one mic: the Record Key while it's on screen, the bar's otherwise, and none without the dictation button,
     /// where a dictation started in the app still shows in the bar.
     private func placeMic() {
         let keysShown = !compactKeys && !panelInKeysPlace && !menuShown && mediaMode == nil
-        let showsInput = input != nil && engine.settings.dictationButton
+        let showsInput = input != nil && engine.settings.showsDictationButton
         suggestionBar.micInBar = showsInput && !(keyed && keysShown)
         keyMic.isHidden = !(keyed && showsInput && keysShown)
-    }
-
-    /// The bar's tools: on iPad the emoji's, where the emoji key is on, then your actions where the bar shows them
-    /// (`KeyboardSettings.showsActions`), outside a chat, whose tabs take that room.
-    private func barTools(_ context: LayoutContext) -> [Panel] {
-        let emoji: [Panel] = engine.settings.emojiKey && context.device != .phone ? [.emoji] : []
-        let actions = line == nil ? engine.settings.toolbarActions.filter { !emoji.contains($0) } : []
-        return (emoji + actions).filter {
-            if $0.isMedia { return line == nil && !hostField.isPrivate && view.bounds.width >= 300 }
-            return panels[$0] != nil
-        }
     }
 
     /// Whether the open panel's Back returns to the menu: not for one opened from a key, nor from the bar without a
@@ -1256,31 +1167,27 @@ open class FullKeyboardViewController: UIInputViewController {
     /// More button offers.
     private func renderMenu(_ context: LayoutContext, metrics: KeyboardMetrics) {
         let open = menuShown
-        keyboardView.isHidden = compactKeys || open || panelInKeysPlace || picking || mediaMode != nil
+        keyboardView.isHidden =
+            compactKeys || open || panelInKeysPlace || replacement != nil || mediaMode != nil
         mediaPanel.show(mediaMode, theme: theme)
-        photos.shown?.isHidden = !picking
-        if open != !menuView.isHidden {
-            menuView.isHidden = !open
-            if open {
-                let chats: [(Panel, PanelResults)] = hasChats ? [(.chats, chatShelf)] : []
-                let kept: [Panel] = [.snippets] + (quicklinks.isEmpty ? [] : [.quicklinks])
-                let media: [(Panel, PanelResults)] =
-                    hostField.isPrivate
-                    ? []
-                    : [Panel.photos, .files].compactMap { (panel: Panel) -> (Panel, PanelResults)? in
-                        guard engine.settings.actions.contains(panel), let shelf = mediaShortcuts[panel] else {
-                            return nil
-                        }
-                        return (panel, shelf)
-                    }
-                menuView.open(
-                    ([Panel.clipboard, .transcripts, .gif] + kept).compactMap { panel in
-                        panels[panel].map { (panel, $0) }
-                    } + media + chats + [(.textStyles, textStylesPanel), (.changeCase, changeCasePanel)])
+        guard open else {
+            if !menuView.isHidden {
+                menuView.close()
+                notify(.menuClosed)
             }
+            return
         }
-        guard open else { return }
         let width = view.bounds.width
+        let shelves = MenuView.order.compactMap { panel in
+            let shelf: PanelResults? =
+                if panel.isMedia {
+                    !hostField.isPrivate && engine.settings.actions.contains(panel) ? mediaShortcuts[panel] : nil
+                } else if let feature = feature(for: panel) { feature.shelf(for: panel, width: width) } else {
+                    content(for: panel)
+                }
+            return shelf.map { (panel, $0) }
+        }
+        menuView.open(shelves)
         let block = (
             minX: CGFloat(metrics.margin.leading + metrics.sideInset),
             maxX: width - CGFloat(metrics.margin.trailing + metrics.sideInset)
@@ -1289,11 +1196,6 @@ open class FullKeyboardViewController: UIInputViewController {
         let dark = traitCollection.userInterfaceStyle == .dark
         menuView.show(
             look: engine.settings, dark: dark, theme: theme, predictionInToolbar: compactKeysAvailable)
-    }
-
-    /// Chats' shelf, with Full Access and an extension added, where the keyboard is an iPhone's width or more.
-    private var hasChats: Bool {
-        hasFullAccess && !chats.services.isEmpty && view.bounds.width >= 375
     }
 
     /// More opens the menu, and closes it, a chat, or a panel out in the keys' place, giving the keys back.
@@ -1305,14 +1207,15 @@ open class FullKeyboardViewController: UIInputViewController {
             closeMedia()
             return render()
         }
-        if panelInKeysPlace || line != nil {
+        if panelInKeysPlace || documentPanel != nil {
             menuOpen = false
             return closePanel()
         }
         menuOpen.toggle()
-        if menuOpen, isShown, hasFullAccess, !hostField.isPrivate { clipboard.catchUp(clipboardBoard) }
-        if menuOpen, hasChats { chats.start(opening: false) }
-        if !menuOpen, line == nil { chats.stop() }
+        if menuOpen, isShown, hasFullAccess, !hostField.isPrivate {
+            refreshPasteOffer()
+            clipboard.catchUp(clipboardBoard)
+        }
         render()
     }
 
@@ -1323,7 +1226,8 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 
     private func toggleMedia(_ mode: MediaToolbarMode) {
-        guard line == nil, !hostField.isPrivate, view.bounds.width >= 300, engine.settings.actions.contains(mode.panel)
+        guard documentPanel == nil, !hostField.isPrivate, view.bounds.width >= 300,
+            engine.settings.actions.contains(mode.panel)
         else { return }
         feedback(.other)
         notice = nil
@@ -1334,7 +1238,6 @@ open class FullKeyboardViewController: UIInputViewController {
             menuOpen = false
             closePanels(in: document)
             keysUp = false
-            chats.stop()
             mediaMode = mode
         }
         render()
@@ -1346,76 +1249,37 @@ open class FullKeyboardViewController: UIInputViewController {
     private func back() {
         if engine.panel == .form { return handle(.panel(nil)) }
         if keysUp { return lowerKeys() }
-        let fromMenu = line != nil || backToMenu
+        let fromMenu = documentPanel != nil || backToMenu
         closePanel()
         if fromMenu {
             menuOpen = true
-            if hasChats { chats.start(opening: false) }
             render()
         }
     }
 
     private func closePanel() {
-        keysUp = false
-        if line != nil { closeChat() } else { handle(.panel(nil)) }
+        if documentPanel != nil {
+            leaveDocument(keeping: false)
+            syncWithDocument()
+            input?.destinationChanged()
+        } else {
+            keysUp = false
+            handle(.panel(nil))
+        }
     }
 
     /// The keys go back down, giving their place to the panel: the emoji keyboard's pages show again, its search emptied.
     private func lowerKeys() {
-        (keysUp, picking) = (false, false)
-        if engine.panel == .emoji, line == nil { return handle(.panel(.emoji)) }
+        keysUp = false
+        if engine.panel == .emoji, documentPanel == nil { return handle(.panel(.emoji)) }
         render()
     }
 
     /// A tap on the field of a panel in the keys' place: the keys come up to type into it.
     private func raiseKeys() {
-        guard !keysUp || picking else { return }
+        guard !keysUp || replacement != nil else { return }
         feedback(.other)
-        (keysUp, picking) = (true, false)
-        render()
-    }
-
-    /// iOS answered iikb's ask for access to the photos: the grid shows what it now may.
-    private func photosAnswered() {
-        if picking { photos.shown?.show(theme: theme) }
-        mediaPanel.refreshPhotos()
-    }
-
-    /// Opens iikb to ask iOS for access to the photos, which the keyboard shares, and back to the app you're in, where
-    /// the chat opens again as you left it; only from an app iikb can bring you back to.
-    private func allowPhotos() {
-        updateHost()
-        guard KeyboardHost.returns(to: hostApp, apps: apps) else {
-            notice = "Opening iikb would close this. Turn on photos from Chats in another app."
-            return render()
-        }
-        askedFrom = KeyboardHost.process(of: self)
-        keepChat()
-        open(AppLink.Photos(back: hostApp).url)
-    }
-
-    /// The paperclip: your photos come up in the keys' place, or go back down to the chat.
-    private func pickPhotos() {
-        feedback(.other)
-        if picking {
-            (keysUp, picking) = (false, false)
-            return render()
-        }
-        showPhotos()
-    }
-
-    /// Your photos in the keys' place, read again so a photo just taken, or access just given, shows.
-    private func showPhotos() {
-        if photos.shown == nil {
-            let grid = photos.grid
-            grid.onAllow = { [unowned self] in allowPhotos() }
-            view.addSubview(grid)
-        }
-        photos.grid.show(theme: theme)
-        (keysUp, picking) = (true, true)
-        keepChat()
-        render()
-        view.setNeedsLayout()
+        setKeys(up: true, replacement: nil)
     }
 
     /// Something picked in a panel or the menu's shelves is typed, and the menu gives the keys back.
@@ -1458,10 +1322,21 @@ open class FullKeyboardViewController: UIInputViewController {
     private func show(_ panel: Panel, backToMenu: Bool) {
         if let mode = MediaToolbarMode(panel: panel) { return toggleMedia(mode) }
         closeMedia()
+        guard let content = content(for: panel), documentPanel == nil else { return }
+        menuOpen = false
         keysUp = false
         self.backToMenu = backToMenu
-        if panel == .chats { return openChat() }
-        handle(.panel(panel))
+        guard let panel = content as? DocumentPanel, let document = panel.document else {
+            return handle(.panel(panel))
+        }
+        closePanels(in: hostDocument)
+        leaveField()
+        documentPanel = panel
+        engine.update(InputTraits())
+        engine.documentChanged(document)
+        panel.onOpen()
+        input?.destinationChanged()
+        render()
     }
 
     private var pasteOffer: Copied? {
@@ -1480,9 +1355,11 @@ open class FullKeyboardViewController: UIInputViewController {
             clipboardDragVisible = false
             engine.copied = nil
             pasteThumbnail = nil
-            pasteItemProviders = []
+            offeredText = nil
+            pasteProviders = PasteOfferProviders()
             offeredClipboardChange = nil
             explicitMedia = nil
+            plainTextChange = nil
             return
         }
         let board = clipboardBoard
@@ -1490,32 +1367,55 @@ open class FullKeyboardViewController: UIInputViewController {
         guard offeredClipboardChange != change else { return }
         offeredClipboardChange = change
         pasteThumbnail = nil
-        pasteItemProviders = []
+        offeredText = nil
+        pasteProviders = PasteOfferProviders()
         explicitMedia = nil
-        engine.copied = ClipboardStore.pasteOffer(board)
+        engine.copied = clipboardOffer(board)
         guard engine.copied != nil else { return }
-        preparePasteItemProviders(change: change)
+        // First on the store's queue: iOS makes RTFD of copied HTML when it's asked for it, and meanwhile every read of
+        // the clipboard waits, on the main thread too. It took 36 seconds in a simulator, which a tap would have waited.
+        clipboard.textForPaste(board, change: change) { [weak self] text in
+            guard let self, self.offeredClipboardChange == change else { return }
+            self.offeredText = (change, text)
+        }
+        let generation = pasteProviders.generation
+        defer { preparePasteItemProviders(change: change) }
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail, _ in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
+                self.pasteProviders.generation == generation,
                 self.offeredClipboardChange == change, board.changeCount == change,
-                self.engine.copied != nil, let offer
+                self.engine.copied != nil, var offer
             else { return }
+            // The preview reads only the types, which can't tell formatting from an app's wrappers.
+            if offer.kind == .formattedText, self.plainTextChange == change { offer.kind = .text }
             self.engine.copied = offer
             self.pasteThumbnail = thumbnail
             self.render()
         }
     }
 
+    /// The clipboard's offer, as text once its markup was read and found to hold no formatting.
+    private func clipboardOffer(_ board: UIPasteboard) -> Copied? {
+        var offer = ClipboardStore.pasteOffer(board)
+        if offer?.kind == .formattedText, plainTextChange == board.changeCount { offer?.kind = .text }
+        return offer
+    }
+
     /// Freeze all original representations before a drag starts, independently of the source app's lifetime.
     private func preparePasteItemProviders(change: Int) {
-        guard engine.copied?.kind.requiresSystemPaste == true else { return }
+        guard engine.copied?.kind.requiresSystemPaste == true, let request = pasteProviders.begin() else { return }
         let board = clipboardBoard
-        clipboard.itemProviders(board, change: change) { [weak self] providers in
+        clipboard.itemProviders(board, change: change) { [weak self] providers, isPlainText in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.offeredClipboardChange == change, board.changeCount == change,
-                self.engine.copied != nil
+                self.pasteProviders.finish(request, with: isPlainText ? [] : providers)
             else { return }
-            self.pasteItemProviders = providers
+            // Kept even when typing took the offer away, for the menu's Paste.
+            if isPlainText { self.plainTextChange = change }
+            guard self.engine.copied != nil else { return }
+            if isPlainText, self.engine.copied?.kind == .formattedText {
+                self.engine.copied?.kind = .text
+            }
             self.render()
         }
     }
@@ -1523,9 +1423,12 @@ open class FullKeyboardViewController: UIInputViewController {
     // Cross-process pasteboard notifications are not guaranteed while the keyboard
     // remains visible. Revalidate metadata at the user's touch, before drag recognition.
     private func preparePasteOfferForTouch() {
-        guard isShown, hasFullAccess, !hostField.isPrivate,
-            offeredClipboardChange != clipboardBoard.changeCount
-        else { return }
+        guard isShown, hasFullAccess, !hostField.isPrivate else { return }
+        let change = clipboardBoard.changeCount
+        if offeredClipboardChange == change {
+            if pasteOffer?.kind == .formattedText { preparePasteItemProviders(change: change) }
+            return
+        }
         refreshPasteOffer()
         // Avoid invalidating hit testing mid-touch. For a new image the preview callback
         // replaces the existing thumbnail atomically when its matching bytes are ready.
@@ -1544,7 +1447,7 @@ open class FullKeyboardViewController: UIInputViewController {
             preparePasteOfferForTouch()
             return []
         }
-        return pasteItemProviders.map { UIDragItem(itemProvider: $0) }
+        return pasteProviders.items.map { UIDragItem(itemProvider: $0) }
     }
 
     /// What the menu's edits can do now. Without Full Access a keyboard can't reach the clipboard, so every edit is offered and
@@ -1578,26 +1481,18 @@ open class FullKeyboardViewController: UIInputViewController {
             let board = clipboardBoard
             guard
                 let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
-                    ?? ClipboardStore.pasteOffer(board)
+                    ?? clipboardOffer(board)
             else {
                 notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
                 return render()
             }
-            guard !offer.kind.requiresSystemPaste, offer.hasTextFallback else {
+            // A keyboard can only type text, so a tap types formatted text's words. One bold phrase in a text copied
+            // from a chat once left nothing to tap. Dragging the offer still hands over the formatting.
+            guard !offer.kind.requiresSystemPaste || offer.kind == .formattedText, offer.hasTextFallback else {
                 notice = KeyboardL10n.text("Use the app’s Paste menu or ⌘V to keep the original format.")
                 return render()
             }
-            guard let text = ClipboardStore.textForPaste(board) else {
-                KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
-                notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
-                return render()
-            }
-            notice = nil
-            engine.copied = nil
-            pasteThumbnail = nil
-            pasteItemProviders = []
-            KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
-            return handle(.paste(text))
+            return pasteText(from: board)
         }
         let text = selection
         if !text.isEmpty {
@@ -1608,7 +1503,22 @@ open class FullKeyboardViewController: UIInputViewController {
         render()
     }
 
-    private var theme: KeyboardTheme {
+    private func pasteText(from board: UIPasteboard) {
+        let held = offeredText?.change == board.changeCount ? offeredText?.text : nil
+        guard let text = held ?? ClipboardStore.textForPaste(board) else {
+            KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
+            notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
+            return render()
+        }
+        notice = nil
+        engine.copied = nil
+        pasteThumbnail = nil
+        pasteProviders = PasteOfferProviders()
+        KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: true)
+        handle(.paste(text))
+    }
+
+    var theme: KeyboardTheme {
         KeyboardTheme.current(
             for: traitCollection, settings: engine.settings)
     }
@@ -1618,7 +1528,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// answer that finishes then draws nothing. It saves work, not crashes: those notifications don't always come
     /// (`hostField`).
     private var isShown: Bool { appeared && !hostAway }
-    private var allowsContentDrag: Bool { isShown && hasFullAccess && !hostField.isPrivate }
+    var allowsContentDrag: Bool { isShown && hasFullAccess && !hostField.isPrivate }
 
     /// A menu shelf and the full panel share one history cache. Release it when either leaves the screen.
     private func refreshClipboardDragVisibility() {
@@ -1633,7 +1543,7 @@ open class FullKeyboardViewController: UIInputViewController {
         cloudPredictionTask?.cancel()
         suggestionBar.dismissModeMenus()
         hostAway = true
-        hostField = HostField()
+        hostField.leave()
         refreshPasteOffer()
         closeMedia()
         clearStuckInput()
@@ -1663,6 +1573,7 @@ open class FullKeyboardViewController: UIInputViewController {
     private var trackpadHeld = false
     private let appleHebrewTextChecker = AppleHebrewTextChecker()
     private var cloudPredictionTask: Task<Void, Never>?
+    private var cloudRankingMayBeVisible = false
     private var cloudSuppressed = false
 
     private func renderSuggestions() {
@@ -1670,7 +1581,7 @@ open class FullKeyboardViewController: UIInputViewController {
         let style = engine.settings.dictationStyle(in: hostApp)
         let own = hostApp.map { engine.settings.appDictationStyles[$0] != nil } ?? false
         suggestionBar.update(
-            styles: hasFullAccess && hostApp != nil
+            styles: input != nil && hasFullAccess && hostApp != nil
                 ? DictationStyle.allCases.map { KeyboardL10n.text($0.title) } : nil,
             picked: DictationStyle.allCases.firstIndex(of: style) ?? 0,
             reset: own
@@ -1680,6 +1591,11 @@ open class FullKeyboardViewController: UIInputViewController {
         guard engine.suggestionsAreStale else {
             return suggestionBar.update(
                 engine.suggestions, emoji: engine.emojiSuggestions, enabled: engine.showsSuggestions, theme: theme)
+        }
+        // `leaveField` turns the bar off until the new field's words are ranked. What's copied needs no ranking and must
+        // not wait for it, which is slowest while the Hebrew models load.
+        if pasteOffer != nil {
+            suggestionBar.update([], emoji: [], enabled: engine.showsSuggestions, theme: theme)
         }
         cloudPredictionTask?.cancel()
         guard !ranking, var job = engine.suggestionJob() else { return }
@@ -1699,22 +1615,23 @@ open class FullKeyboardViewController: UIInputViewController {
         ranking = false
         engine.finish(job)
         renderSuggestions()
-        guard isShown, hasFullAccess, line == nil, !hostField.isPrivate, !trackpadHeld, !cloudSuppressed,
+        guard isShown, hasFullAccess, documentPanel == nil, !hostField.isPrivate, !trackpadHeld, !cloudSuppressed,
             let plan = job.cloudPlan, engine.canApplyCloud(plan), let field, let code = NivCloudAccess.load()
         else { return }
         cloudPredictionTask?.cancel()
         cloudPredictionTask = Task { [weak self] in
             let words = await NivCloudClient.predict(plan, code: code)
             guard !Task.isCancelled, let self, self.field == field, self.isShown,
-                self.hasFullAccess, self.line == nil, !self.hostField.isPrivate, !self.trackpadHeld,
+                self.hasFullAccess, self.documentPanel == nil, !self.hostField.isPrivate, !self.trackpadHeld,
                 !self.cloudSuppressed,
                 self.engine.applyCloud(words, to: plan)
             else { return }
+            self.cloudRankingMayBeVisible = true
             self.renderSuggestions()
         }
     }
 
-    private func handle(_ event: KeyboardEvent) {
+    func handle(_ event: KeyboardEvent) {
         switch event {
         case .paste, .dictated, .snippet, .quicklink, .rewrite:
             cloudSuppressed = true
@@ -1747,9 +1664,9 @@ open class FullKeyboardViewController: UIInputViewController {
             input?.tap()
             return
         case .trigger(let key)
-        where key.action == .return && keysUp && line == nil && engine.panel != nil && engine.panel != .form:
+        where key.action == .return && keysUp && documentPanel == nil && engine.panel != nil && engine.panel != .form:
             return lowerKeys()
-        case .trigger(let key) where key.action == .emoji && line == nil:
+        case .trigger(let key) where key.action == .emoji && documentPanel == nil:
             if keysUp, engine.panel == .emoji { return lowerKeys() }
             keysUp = false
         case .type:
@@ -1765,13 +1682,13 @@ open class FullKeyboardViewController: UIInputViewController {
             menuOpen = false
         case .nextKeyboard:
             advanceToNextInputMode()
-        case .cursorLines(let count) where line == nil && fieldLines.lineHeight != nil:
+        case .cursorLines(let count) where documentPanel == nil && fieldLines.lineHeight != nil:
             return fieldLines.move(count, process: KeyboardHost.process(of: self), before: engine.text.before)
         default:
             break
         }
         if engine.handle(event, in: document) {
-            if line != nil, engine.fill != nil { engine.handle(.panel(nil), in: document) }
+            if documentPanel != nil, engine.fill != nil { engine.handle(.panel(nil), in: document) }
             render()
         }
         switch engine.takeFinished() {
@@ -1785,98 +1702,21 @@ open class FullKeyboardViewController: UIInputViewController {
         }
     }
 
-    /// A snippet or quicklink picked in its panel or shelf is typed, once any arguments are filled in, and the menu
-    /// gives the keys back.
-    private func insert(_ event: KeyboardEvent) {
-        feedback(.input)
-        menuOpen = false
-        handle(event)
-    }
-
     /// Closes a form, then the panel it came from.
     private func closePanels(in document: some TextDocument) {
         if engine.fill != nil { engine.handle(.panel(nil), in: document) }
         engine.handle(.panel(nil), in: document)
     }
 
-    /// The chats panel opens with its line in place of the app's field, which the keys type into as into a message box,
-    /// return starting a new line and the box's ↑ sending.
-    private func openChat(_ text: String = "", at chat: String? = nil, keysUp: Bool = false) {
-        guard line == nil else { return }
-        menuOpen = false
-        self.keysUp = keysUp
-        closePanels(in: hostDocument)
-        engine.leaveField()
-        let line = LineDocument(text)
-        self.line = line
-        engine.update(InputTraits())
-        engine.documentChanged(line)
-        chats.reload()
-        chats.start(at: chat)
-        keepChat()
-        render()
-    }
-
-    /// Notes the open chat where the next keyboard finds it, as it opens, as it switches and as the keyboard goes away,
-    /// so even a keyboard iOS ends while it's up comes back to it.
-    private func keepChat() {
-        guard let line, let field else { return }
-        Self.keptChat.save(
-            KeptChat(
-                field: field, chat: chats.open?.id, text: line.text, keysUp: keysUp && !picking, drafts: drafts,
-                photos: photos.attached, picking: picking, askedFrom: askedFrom))
-    }
-
-    /// Another chat from its pill, the line you'd begun kept with the chat you left and the one you'd begun in this chat
-    /// put back.
-    private func switchChat(to chat: Chats.Chat) {
-        guard let line, chat != chats.open else { return }
-        if let open = chats.open { drafts[open.id] = line.text.isEmpty ? nil : line.text }
-        line.clear()
-        line.insert(drafts.removeValue(forKey: chat.id) ?? "")
-        chats.pick(chat)
-        engine.documentChanged(line)
-        keepChat()
-        render()
-    }
-
-    /// Back to the app's field, as the keyboard found it.
-    private func closeChat() {
-        guard line != nil else { return }
-        photos.clear()
-        leaveChat()
-        // After the photos, since clearing them keeps the chat again (`photos.changed`).
-        Self.keptChat.remove()
-        syncWithDocument()
-    }
-
-    private func leaveChat() {
-        guard line != nil else { return }
-        photos.dropGrid()
-        picking = false
-        chats.stop()
-        engine.leaveField()
-        line = nil
+    private func leaveDocument(keeping: Bool) {
+        guard let panel = documentPanel else { return }
+        panel.close(keeping: keeping, bar: suggestionBar, theme: theme)
+        replacement?.removeFromSuperview()
+        replacement = nil
+        documentPanel = nil
         keysUp = false
-        askedFrom = nil
-    }
-
-    /// What the box's ↑ took from the line goes to the open chat with the photos attached, which keeps them until its
-    /// extension has them, and the chat comes back down to read when it sent photos or was its box alone, which shows
-    /// no messages. With no chat open to keep it, the text comes back to the line.
-    private func send(_ text: String) {
-        engine.documentChanged(document)
-        render()
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || !photos.attached.isEmpty else { return }
-        if chats.send(text, photos: photos.attached) {
-            if !photos.attached.isEmpty || boxAlone { (keysUp, picking) = (false, false) }
-            return photos.clear()
-        }
-        guard let line, !text.isEmpty else { return }
-        line.insert(text)
-        engine.documentChanged(line)
-        render()
+        leaveField()
+        panelView.open(nil)
     }
 
     /// Opens a link from the keyboard. Apps can't be opened from a keyboard through public API, so this goes through
@@ -1934,7 +1774,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
     }
 
-    private func feedback(_ haptic: KeyHaptics.Kind) {
+    func feedback(_ haptic: KeyHaptics.Kind) {
         if engine.settings.sound { clicks.play(haptic) }
         if hapticsEnabled { haptics.play(haptic) }
     }
@@ -1949,13 +1789,48 @@ open class FullKeyboardViewController: UIInputViewController {
     }
 }
 
+extension FullKeyboardViewController: SnippetsSurface {
+    var snippets: [Snippet] { engine.snippets }
+    var fill: Fill? { engine.fill }
+}
+
 extension FullKeyboardViewController: KeyboardSurface {
     var fullAccess: Bool { hasFullAccess }
 
     var settings: KeyboardSettings { engine.settings }
 
     var host: HostApp {
-        HostApp(bundleID: hostApp, canReturn: KeyboardHost.returns(to: hostApp, apps: apps))
+        HostApp(
+            bundleID: hostApp, process: KeyboardHost.process(of: self),
+            canReturn: KeyboardHost.returns(to: hostApp, apps: apps))
+    }
+
+    var fieldID: String? { field }
+    var destinationID: String? {
+        guard let field, let documentPanel else { return field }
+        return documentPanel.documentID.map { field + "/" + $0 }
+    }
+
+    func setKeys(up: Bool, replacement: UIView?) {
+        keysUp = up
+        self.replacement?.removeFromSuperview()
+        self.replacement = replacement
+        if let replacement { attach(replacement) }
+        view.setNeedsLayout()
+        render()
+    }
+
+    func finishWord() {
+        guard let document = documentPanel?.document else { return }
+        engine.finishWord(in: document)
+    }
+
+    func documentChanged(switched: Bool) {
+        guard let document = documentPanel?.document else { return }
+        if switched { leaveField() }
+        engine.documentChanged(document)
+        if switched { input?.destinationChanged() }
+        render()
     }
 
     func write(_ write: Write) {
@@ -1999,6 +1874,7 @@ extension FullKeyboardViewController: KeyboardSurface {
         case more
         /// The open menu scrolled to its end, where Theme and Stop Animation are.
         case menuEnd
+        case shelf(Panel)
         /// A panel opened from the menu, or a chat from its shelf.
         case panel(Panel)
         /// A tap on the open panel's field, which brings the keys up.
@@ -2008,6 +1884,21 @@ extension FullKeyboardViewController: KeyboardSurface {
     }
 
     extension FullKeyboardViewController {
+        public var stageWaitingFor: String? {
+            guard isShown else { return "keyboard appearance" }
+            guard !keyboardView.bounds.isEmpty, engine.corrector?.grid.width == keyboardView.bounds.width else {
+                return "key layout"
+            }
+            guard clipboard.loaded else { return "clipboard" }
+            guard engine.emojiCatalog != nil else { return "emoji" }
+            guard !ranking && !engine.suggestionsAreStale else { return "suggestions" }
+            return nil
+        }
+
+        public func stageReady(_ id: ExtensionID) -> Bool {
+            extensions.first { $0.id == id }?.feature.stageReady == true
+        }
+
         public func stage(_ step: StageStep) {
             switch step {
             case .press(let action, let taps):
@@ -2025,6 +1916,9 @@ extension FullKeyboardViewController: KeyboardSurface {
             case .menuEnd:
                 view.layoutIfNeeded()
                 menuView.scrollToEnd()
+            case .shelf(let panel):
+                view.layoutIfNeeded()
+                menuView.scrollToShelf(panel)
             case .panel(let panel):
                 show(panel, backToMenu: true)
             case .raiseKeys:

@@ -60,7 +60,7 @@ class Overlay(
         /** A held GIF moved: it lifts out of the keyboard to drop into the app's field as the GIF itself. */
         fun dragGif(gif: Gif, search: String)
         /** A chat picked on the menu's shelf: it opens, with its line in place of the app's field. */
-        fun openChat(id: String)
+        fun openChat(key: Chats.Key? = null)
         /** A chat's tab tapped, or picked from the tabs' menu, by its place in the list. */
         fun chat(index: Int)
         /** The chat's own More, beside its tabs: it closes the chat. */

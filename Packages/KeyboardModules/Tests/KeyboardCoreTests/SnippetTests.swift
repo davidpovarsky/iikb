@@ -100,6 +100,23 @@ struct SnippetTests {
         #expect(document.text == "console.log(x) ")
     }
 
+    @Test func aFormCannotSubmitIntoTheNextField() {
+        for sameApp in [true, false] {
+            var engine = engine(.afterDelimiter)
+            engine.changeApp("first")
+            let first = TestDocument()
+            engine.type("!hi ana", in: first)
+            #expect(engine.query == "ana")
+            if sameApp { engine.leaveField() } else { engine.changeApp("second") }
+            let second = TestDocument("Elsewhere")
+            engine.documentChanged(second)
+            #expect(engine.fill == nil && engine.query.isEmpty)
+            engine.submit(in: second)
+            #expect(second.text == "Elsewhere")
+            #expect(first.text == "!hi")
+        }
+    }
+
     @Test func argumentsAreAskedForBeforeTheSnippetGoesIn() {
         var engine = engine(.afterDelimiter)
         let document = TestDocument("so ")

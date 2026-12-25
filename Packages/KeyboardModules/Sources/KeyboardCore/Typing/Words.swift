@@ -1,5 +1,9 @@
 enum Words {
     static let apostrophes: Set<Character> = ["'", "’", "‘"]
+    static let ambiguousContractions = [
+        "id": "i'd", "ill": "i'll", "hell": "he'll", "shell": "she'll", "shed": "she'd", "wed": "we'd",
+        "lets": "let's", "well": "we'll", "were": "we're", "its": "it's",
+    ]
     static let openers: Set<Character> = ["(", "[", "{", "\"", "“", "'", "‘", "„", "‚", "«", "‹", "¿", "¡"]
     static let attachment: Character = "\u{FFFC}"
 
@@ -107,8 +111,13 @@ enum Words {
         if last.isNewline { return "" }
         guard last == " " else { return nil }
         let trimmed = head.dropLast { $0 == " " }
-        guard let character = trimmed.last else { return "" }
-        if TypingEngine.sentenceEnders.contains(character) || character.isNewline { return "" }
+        guard let character = trimmed.last, !character.isNewline else { return "" }
+        let unclosed = trimmed.dropLast(while: TypingEngine.closers.contains)
+        if let ending = unclosed.last, TypingEngine.sentenceEnders.contains(ending) {
+            if ending != "." || unclosed.endIndex == trimmed.endIndex { return "" }
+            let tail = Array(unclosed.suffix(5))
+            if !closesAbbreviation(tail, at: tail.count - 1) { return "" }
+        }
         let previous = current(in: String(trimmed))
         return previous.isEmpty ? nil : plain(previous.lowercased())
     }

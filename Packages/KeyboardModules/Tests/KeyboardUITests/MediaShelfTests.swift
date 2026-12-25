@@ -53,9 +53,44 @@ struct MediaShelfTests {
         #expect(try shelf.data(second) == Data("second".utf8))
     }
 
+    @Test(arguments: [false, true])
+    func missingOrTruncatedFileStaysRemovableButIsNotOfferedForDrag(truncated: Bool) throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let folder = root.appending(path: "shelf")
+        let shelf = MediaShelf(folder: folder)
+        let file = root.appending(path: "file.txt")
+        let bytes = Data("example".utf8)
+        try bytes.write(to: file)
+        let first = try shelf.add(file)
+        let damaged = try shelf.add(file)
+        let last = try shelf.add(file)
+        let inventory = shelf.entries()
+        #expect(inventory.count == 3)
+        #expect(shelf.availableEntries() == inventory)
+
+        let payload = folder.appending(path: damaged.id.uuidString).appending(path: "payload")
+        if truncated {
+            try Data([1]).write(to: payload)
+        } else {
+            try FileManager.default.removeItem(at: payload)
+        }
+        #expect(throws: (any Error).self) { try shelf.data(damaged) }
+        let remaining = inventory.filter { $0 != damaged }
+        #expect(shelf.availableEntries() == remaining)
+        #expect(shelf.entries() == inventory)
+        #expect(try shelf.data(first) == bytes)
+        #expect(try shelf.data(last) == bytes)
+        try shelf.remove(damaged)
+        #expect(shelf.entries() == remaining)
+        #expect(shelf.availableEntries() == remaining)
+    }
+
     @Test func unavailableAppGroupDoesNotSilentlySaveElsewhere() throws {
         let shelf = MediaShelf(folder: nil)
         #expect(shelf.entries().isEmpty)
+        #expect(shelf.availableEntries().isEmpty)
         #expect(throws: MediaShelf.Failure.self) { try shelf.add(URL.temporaryDirectory) }
     }
 }

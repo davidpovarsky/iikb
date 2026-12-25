@@ -813,7 +813,7 @@ fun ChatShelf() {
         val row = rememberLazyListState()
         LazyRow(Modifier.fillMaxSize(), state = row, horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
             items(chats.list, key = { it.service.name + "/" + it.id }) { chat ->
-                Pressable(Modifier.size(card, height), CARD_RADIUS, onClick = { actions.openChat(chat.id) }) {
+                Pressable(Modifier.size(card, height), CARD_RADIUS, onClick = { actions.openChat(chat.key) }) {
                     val inner = height - 16.dp
                     val latest = chat.line?.let { markdown(it).text }?.takeIf { inner >= 30.dp }
                     val name = @Composable { modifier: Modifier ->

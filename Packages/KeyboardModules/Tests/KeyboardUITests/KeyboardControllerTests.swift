@@ -4,18 +4,49 @@ import UniformTypeIdentifiers
 
 @testable import FullKeyboard
 @testable import KeyboardCore
+@testable import KeyboardStore
 @testable import KeyboardUI
 
 /// The whole keyboard in this process, as iOS shows it in an app but over a field of the test's own (`Field`): the
 /// menu, the panels and the emoji keyboard taking the keys' place and giving it back, and the menu's edits.
 @MainActor
 struct KeyboardControllerTests {
+    @Test func cloudResetReplacesVisibleLabelsAndPreservesThePasteOffer() throws {
+        let bar = SuggestionBar(frame: CGRect(x: 0, y: 0, width: 390, height: 42))
+        let remote = Suggestion("המסמך", .candidate)
+        let local = Suggestion("הודעה", .candidate)
+        bar.update([remote], emoji: [], enabled: true, theme: .lightCurrent)
+        let slot = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.suggestion.0" })
+        #expect(slot.accessibilityLabel == remote.text)
+        var engine = TypingEngine()
+        engine.suggestions = [local]
+        engine.defersSuggestions = true
+        engine.suggestionsChanged()
+        FullKeyboardViewController.resetSuggestionBar(bar, for: engine, theme: .lightCurrent)
+        #expect(slot.accessibilityLabel == local.text)
+        var picks: [Suggestion] = []
+        bar.onSelect = { picks.append($0) }
+        #expect(slot.accessibilityActivate())
+        #expect(picks == [local])
+
+        bar.update(paste: Copied(text: "fixture"), theme: .lightCurrent)
+        let paste = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!paste.isHidden)
+        engine.suggestions = []
+        FullKeyboardViewController.resetSuggestionBar(bar, for: engine, theme: .lightCurrent)
+        #expect(!paste.isHidden)
+        #expect(slot.accessibilityLabel == nil)
+        #expect(!slot.accessibilityActivate())
+        #expect(picks == [local])
+    }
+
     /// Exercise the actual controller, bar and input proxy in a dedicated simulator.
     @Test func clipboardOfferRecoversTextInsertionAndShowsAnActualImage() async throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום  @SentinelX @SentinelX\nEnglish\t🙂 "
-        board.setItems([[UTType.utf8PlainText.identifier: text]])
+        let metadata = Data([1, 2, 3])
+        board.setItems([[UTType.utf8PlainText.identifier: text, "com.example.metadata": metadata]])
         let keyboard = try Keyboard(pasteboard: board)
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
@@ -24,9 +55,11 @@ struct KeyboardControllerTests {
             Keyboard.all(UIControl.self, in: keyboard.bar).first {
                 $0.accessibilityIdentifier == "iikb.paste"
             })
+        #expect(!offer.isHidden)
         offer.sendActions(for: .touchUpInside)
         #expect(keyboard.field.text == text)
         #expect(board.changeCount == original)
+        #expect(board.data(forPasteboardType: "com.example.metadata") == metadata)
 
         let png = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 200)).pngData { context in
             UIColor.systemTeal.setFill()
@@ -40,7 +73,8 @@ struct KeyboardControllerTests {
             Keyboard.all(UIControl.self, in: imageKeyboard.bar).first {
                 $0.accessibilityIdentifier == "iikb.paste"
             })
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         var image: UIImageView?
         while ContinuousClock.now < deadline {
             image = Keyboard.all(UIImageView.self, in: imageOffer).first {
@@ -82,7 +116,7 @@ struct KeyboardControllerTests {
         }
     }
 
-    @Test func richClipboardOffersPreserveAllRepresentationsInsteadOfPastingFallbackText() async throws {
+    @Test func aRichOfferTypesItsTextWithATapAndDragsEveryRepresentation() async throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
         let text = "שלום formatted text"
@@ -99,21 +133,22 @@ struct KeyboardControllerTests {
         keyboard.allowsFullAccess = true
         keyboard.textDidChange(nil)
         let generation = board.changeCount
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         while keyboard.bar.onPasteDrag().isEmpty && ContinuousClock.now < deadline { await Frame.next() }
         let offer = try #require(
             Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
         #expect(!offer.isHidden)
-        #expect(offer.accessibilityLabel?.contains("Paste as Text") != true)
+        #expect(offer.accessibilityLabel?.contains("Paste as Text · Drag Keeps Formatting") == true)
+        let provider = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
         offer.sendActions(for: .touchUpInside)
-        #expect(keyboard.field.text.isEmpty)
-        #expect(keyboard.notice?.contains("original format") == true)
+        #expect(keyboard.field.text == text)
+        #expect(keyboard.notice == nil)
         #expect(board.changeCount == generation)
         #expect(board.string == text)
         #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
         #expect(board.data(forPasteboardType: "com.example.mention") == custom)
 
-        let provider = try #require(keyboard.bar.onPasteDrag().first?.itemProvider)
         board.string = "a later copy must not change the drag already handed to the recipient"
         #expect(keyboard.bar.onPasteDrag().isEmpty)
         for (type, expected) in [(UTType.html.identifier, html), ("com.example.mention", custom)] {
@@ -128,6 +163,165 @@ struct KeyboardControllerTests {
             }
             #expect(bytes == expected)
         }
+    }
+
+    /// Browsers copy ordinary words with their page's fonts around them, and those must paste with a tap.
+    @Test(arguments: [false, true])
+    func markupWithoutFormattingPastesWithATap(_ tapsWhileItIsRead: Bool) async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let text = "שלום  ordinary\nEnglish "
+        let html = Data(
+            "<meta charset='utf-8'><span style='font-family:Arial;font-weight:400'>שלום ordinary<br>English</span>".utf8
+        )
+        board.setItems([[UTType.utf8PlainText.identifier: text, UTType.html.identifier: html]])
+        let change = board.changeCount
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        try #require(keyboard.pasteProviders.pending != nil)
+        if tapsWhileItIsRead { offer.sendActions(for: .touchUpInside) }
+        #expect(keyboard.field.text == (tapsWhileItIsRead ? text : ""))
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.pasteProviders.pending != nil && ContinuousClock.now < deadline { await Frame.next() }
+        if !tapsWhileItIsRead {
+            #expect(!offer.isHidden)
+            #expect(offer.accessibilityLabel?.contains("Drag") == false)
+            #expect(keyboard.bar.onPasteDrag().isEmpty)
+            offer.sendActions(for: .touchUpInside)
+        }
+        #expect(keyboard.field.text == text)
+        #expect(keyboard.notice == nil)
+        #expect(board.changeCount == change)
+        #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
+    }
+
+    @Test func aTapBeforeTheMarkupIsReadPastesOnce() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        for html in ["<p>שלום</p>", "<b>שלום</b>"] {
+            board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data(html.utf8)]])
+            let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+            keyboard.staysWithItsHost()
+            let offer = try #require(
+                Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+            try #require(keyboard.pasteProviders.pending != nil)
+            offer.sendActions(for: .touchUpInside)
+            #expect(keyboard.field.text == "שלום")
+            for _ in 0..<30 { await Frame.next() }
+            #expect(keyboard.field.text == "שלום")
+        }
+    }
+
+    /// iOS makes the other forms of copied HTML when they're read, and every read of the clipboard waits for that.
+    @Test func theWordsAreReadBeforeTheFormsADragNeeds() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([
+            [UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data("<b>שלום</b>".utf8)]
+        ])
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.offeredText == nil && ContinuousClock.now < deadline {
+            try #require(keyboard.pasteProviders.pending != nil, "the drag was ready before the words")
+            await Frame.next()
+        }
+        #expect(keyboard.offeredText?.text == "שלום")
+        board.string = "later"
+        keyboard.textDidChange(nil)
+        #expect(keyboard.offeredText?.text != "שלום", "a new copy never pastes the old one's words")
+    }
+
+    @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let html = Data("<b>שלום</b>".utf8)
+        board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: html]])
+        let change = board.changeCount
+        let keyboard = try Keyboard(pasteboard: board)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        keyboard.view.layoutIfNeeded()
+        let request = try #require(keyboard.pasteProviders.pending)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: keyboard.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        #expect(!offer.isHidden)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        let input = try #require(keyboard.view as? KeyboardInputView)
+        input.onTouchInside?(offer.convert(CGPoint(x: offer.bounds.midX, y: offer.bounds.midY), to: input))
+        #expect(keyboard.pasteProviders.pending == request)
+        #expect(keyboard.field.text.isEmpty)
+        #expect(board.changeCount == change)
+        #expect(board.data(forPasteboardType: UTType.html.identifier) == html)
+
+        keyboard.allowsFullAccess = false
+        keyboard.textDidChange(nil)
+        #expect(offer.isHidden)
+        #expect(keyboard.pasteProviders.pending == nil)
+        #expect(keyboard.bar.onPasteDrag().isEmpty)
+        keyboard.allowsFullAccess = true
+        keyboard.textDidChange(nil)
+        let renewed = try #require(keyboard.pasteProviders.pending)
+        #expect(renewed != request)
+        #expect(board.changeCount == change)
+    }
+
+    @Test func switchingTheHebrewModeEmptiesTheBarAndKeepsTheFormattedOffer() throws {
+        let previous = SettingsStore.load()
+        defer { SettingsStore.save(previous) }
+        var settings = KeyboardSettings.initial
+        settings.languages = [.hebrew]
+        settings.hebrewPredictionMode = .modern
+        SettingsStore.save(settings)
+
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let html = Data("<b>שלום</b>".utf8)
+        board.setItems([[UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: html]])
+        let typed = try Keyboard("אמר ", fullAccess: true, pasteboard: board)
+        let shown = { (keyboard: Keyboard) in
+            Keyboard.all(UIControl.self, in: keyboard.bar)
+                .filter { $0.accessibilityIdentifier?.hasPrefix("iikb.suggestion.") == true }
+                .compactMap(\.accessibilityLabel)
+        }
+        typed.bar.update([Suggestion("מחשבון", .candidate)], emoji: [], enabled: true, theme: .lightCurrent)
+        try #require(shown(typed) == ["מחשבון"])
+        typed.bar.onPrediction(.sacred)
+        #expect(shown(typed).isEmpty, "a word of the old mode is not offered while the new one ranks")
+
+        let empty = try Keyboard(fullAccess: true, pasteboard: board)
+        let offer = try #require(
+            Keyboard.all(UIControl.self, in: empty.bar).first { $0.accessibilityIdentifier == "iikb.paste" })
+        try #require(!offer.isHidden)
+        empty.bar.onPrediction(.modern)
+        #expect(!offer.isHidden, "the offer does not wait for the new mode's words")
+        #expect(shown(empty).isEmpty)
+    }
+
+    @Test func emptyPasteProvidersAllowOneNewRequestAndRejectStaleCompletions() throws {
+        var providers = PasteOfferProviders()
+        let initial = providers.begin()
+        let first = try #require(initial)
+        let overlapping = providers.begin()
+        #expect(overlapping == nil)
+        let empty = providers.finish(first, with: [])
+        #expect(empty)
+        let retry = providers.begin()
+        let second = try #require(retry)
+        #expect(second != first)
+        let original = NSItemProvider(item: Data("<b>שלום</b>".utf8) as NSData, typeIdentifier: UTType.html.identifier)
+        let stale = providers.finish(first, with: [original])
+        #expect(!stale)
+        #expect(providers.items.isEmpty)
+        #expect(providers.pending == second)
+        let accepted = providers.finish(second, with: [original])
+        #expect(accepted)
+        #expect(providers.items.first === original)
+        let redundant = providers.begin()
+        #expect(redundant == nil)
     }
 
     @Test func ordinaryClipboardOfferStaysHiddenWhileTheHostContainsText() throws {
@@ -283,6 +477,38 @@ struct KeyboardControllerTests {
         #expect(keyboard.field.text == "hello")
     }
 
+    @Test func aTemporaryCodeHintProtectsTheFieldWithoutChangingItsTypingRules() {
+        let proxy = Field("")
+        var host = FullKeyboardViewController.HostField()
+        proxy.textContentType = .oneTimeCode
+        host.read(proxy, id: "first")
+        #expect(host.isPrivate)
+        #expect(host.traits.allowsCorrection)
+        proxy.textContentType = nil
+        proxy.insertText("134679")
+        host.read(proxy, id: "first")
+        #expect(host.isPrivate)
+        host.read(proxy, id: nil)
+        #expect(host.isPrivate)
+        host.read(Field(""), id: "second")
+        #expect(!host.isPrivate)
+        host.read(proxy, id: "first")
+        #expect(host.isPrivate)
+    }
+
+    @Test func secureInputBeforeAnIdentifierArrivesStaysPrivate() {
+        let proxy = Field("")
+        var host = FullKeyboardViewController.HostField()
+        proxy.isSecureTextEntry = true
+        host.read(proxy, id: nil)
+        #expect(host.isPrivate)
+        proxy.isSecureTextEntry = false
+        host.read(proxy, id: "first")
+        #expect(host.isPrivate)
+        host.read(Field(""), id: "second")
+        #expect(!host.isPrivate)
+    }
+
     @Test func theMenuTakesTheKeysPlaceAndMoreGivesThemBack() throws {
         let keyboard = try Keyboard()
         keyboard.bar.onMore()
@@ -310,10 +536,138 @@ struct KeyboardControllerTests {
             !keyboard.keys.isHidden && keyboard.panel.isHidden, "More from a panel closes it and gives the keys back")
     }
 
+    @Test func turningOffVoiceHidesItsMicAndShelvesAndIgnoresOldActions() throws {
+        let previous = SettingsStore.load()
+        defer { SettingsStore.save(previous) }
+        var settings = KeyboardSettings.initial
+        SettingsStore.save(settings)
+        let oldSession = SettingsStore.voiceSession
+        settings.extensions.remove(.voice)
+        SettingsStore.save(settings)
+        let session = SettingsStore.voiceSession
+        #expect(session != nil && session != oldSession)
+        let keyboard = try Keyboard()
+        #expect(!keyboard.bar.micInBar)
+        keyboard.bar.onMic()
+        #expect(keyboard.notice == nil)
+        keyboard.bar.onTool(.transcripts)
+        #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+        keyboard.bar.onMore()
+        #expect(Keyboard.find(TranscriptsPanel.self, in: keyboard.menu) == nil)
+        keyboard.menu.onOpen(.clipboard)
+        #expect(keyboard.panelInKeysPlace)
+        keyboard.beginAppearanceTransition(false, animated: false)
+        keyboard.endAppearanceTransition()
+        settings.extensions.insert(.voice)
+        SettingsStore.save(settings)
+        #expect(SettingsStore.voiceSession == session)
+        keyboard.beginAppearanceTransition(true, animated: false)
+        keyboard.endAppearanceTransition()
+        keyboard.view.layoutIfNeeded()
+        #expect(keyboard.bar.micInBar)
+        keyboard.bar.onTool(.transcripts)
+        #expect(keyboard.panelInKeysPlace)
+    }
+
     @Test func anActionInTheBarOpensItsPanel() throws {
         let keyboard = try Keyboard()
         keyboard.bar.onTool(.clipboard)
         #expect(keyboard.panelInKeysPlace)
+    }
+
+    @Test func disablingClipboardClosesItsPanelAndRejectsStaleActions() throws {
+        let previous = SettingsStore.load()
+        defer { SettingsStore.save(previous) }
+        var settings = KeyboardSettings.initial
+        settings.actionsInBar = true
+        settings.actions = [.clipboard, .gif]
+        SettingsStore.save(settings)
+        let keyboard = try Keyboard()
+        func shows(_ panel: Panel) -> Bool {
+            keyboard.bar.subviews.contains { $0.accessibilityIdentifier == "iikb.tool.\(panel)" }
+        }
+        #expect(shows(.clipboard))
+        #expect(shows(.gif) == (Klipy.shared != nil))
+        keyboard.bar.onTool(.clipboard)
+        #expect(keyboard.panelInKeysPlace)
+
+        settings.extensions.subtract([.clipboard, .gifs])
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(keyboard.panel.isHidden && !keyboard.keys.isHidden)
+        #expect(!shows(.clipboard) && !shows(.gif))
+        keyboard.bar.onTool(.clipboard)
+        #expect(keyboard.panel.isHidden)
+        keyboard.bar.onMore()
+        #expect(Keyboard.find(ClipboardPanel.self, in: keyboard.menu) == nil)
+        #expect(Keyboard.find(GifPanel.self, in: keyboard.menu) == nil)
+        keyboard.menu.onOpen(.clipboard)
+        #expect(!keyboard.menu.isHidden && keyboard.panel.isHidden)
+
+        settings.extensions.insert(.clipboard)
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(shows(.clipboard))
+        #expect(!keyboard.menu.isHidden && Keyboard.find(ClipboardPanel.self, in: keyboard.menu) != nil)
+        keyboard.menu.onOpen(.clipboard)
+        #expect(keyboard.panelInKeysPlace)
+    }
+
+    @Test func snippetsAndQuicklinksShareTheMenuAndFillWithoutFullAccess() throws {
+        let previous = SettingsStore.load()
+        let snippets = SnippetStore.snippets()
+        let links = SnippetStore.quicklinks()
+        defer {
+            SnippetStore.save(snippets)
+            SnippetStore.save(links)
+            SettingsStore.save(previous)
+        }
+        var settings = KeyboardSettings.initial
+        SettingsStore.save(settings)
+        let greeting = Snippet(name: "Hello", text: "Hello {argument}!")
+        let link = Quicklink(name: "Docs", link: "https://example.invalid")
+        SnippetStore.save([greeting])
+        SnippetStore.save([Quicklink]())
+        let keyboard = try Keyboard()
+        keyboard.bar.onMore()
+        let shelf = try #require(Keyboard.find(SnippetsPanel.self, in: keyboard.menu))
+        #expect(Keyboard.all(SnippetsPanel.self, in: keyboard.menu).count == 1)
+        #expect(shelf.items().map(\.id) == [greeting.id])
+        #expect(shelf.onCreate?() == .fullAccess)
+        shelf.onPick(greeting.id)
+        let form = try #require(Keyboard.find(FormPanel.self, in: keyboard.panel))
+        #expect(keyboard.menu.isHidden && !keyboard.keys.isHidden && keyboard.field.text.isEmpty)
+        keyboard.keys.onEvent(.type(Key(.character("a")), Tap(x: 0, y: 0, key: "a")))
+        form.onNext()
+        #expect(keyboard.field.text == "Hello a!" && keyboard.panel.isHidden)
+
+        keyboard.bar.onMore()
+        SnippetStore.save([link])
+        keyboard.settingsChanged()
+        let rows = Keyboard.all(SnippetsPanel.self, in: keyboard.menu)
+        #expect(rows.count == 2)
+        let quicklinks = try #require(rows.first { $0.items().first?.id == link.id })
+        quicklinks.onPick(link.id)
+        #expect(keyboard.field.text == "Hello a!https://example.invalid" && keyboard.menu.isHidden)
+
+        keyboard.bar.onTool(.snippets)
+        #expect(Keyboard.find(SnippetsPanel.self, in: keyboard.panel) === shelf)
+        shelf.onPick(greeting.id)
+        #expect(Keyboard.find(FormPanel.self, in: keyboard.panel) === form)
+        settings.extensions.remove(.snippets)
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(keyboard.panel.isHidden && !keyboard.keys.isHidden)
+        keyboard.bar.onTool(.quicklinks)
+        #expect(keyboard.panel.isHidden)
+        keyboard.bar.onMore()
+        #expect(Keyboard.find(SnippetsPanel.self, in: keyboard.menu) == nil)
+        settings.extensions.insert(.snippets)
+        SettingsStore.save(settings)
+        keyboard.settingsChanged()
+        #expect(Keyboard.all(SnippetsPanel.self, in: keyboard.menu).count == 2)
+        shelf.onPick(greeting.id)
+        #expect(keyboard.panel.isHidden && !keyboard.menu.isHidden)
     }
 
     @Test func actionsMakeRoomWhenSuggestionsFinishRanking() throws {
@@ -329,6 +683,187 @@ struct KeyboardControllerTests {
         bar.layoutIfNeeded()
         let word = try #require(bar.subviews.first { $0.accessibilityIdentifier == "iikb.suggestion.0" })
         #expect(!word.isHidden && tool.frame.maxX <= word.frame.minX && word.frame.minX < expanded)
+    }
+
+    @Test func onlyTheChatServiceGetsItsTokenWhenLoadingAttachments() throws {
+        let service = ChatAccount(name: "Notes", url: URL(string: "https://example.invalid/chats")!, token: "test")
+        func authorization(_ address: String) throws -> String? {
+            let url = try #require(URL(string: address))
+            return Chats.attachment(url, for: service)?.value(forHTTPHeaderField: "Authorization")
+        }
+        #expect(try authorization("https://example.invalid/photos/a") == "Bearer test")
+        #expect(try authorization("https://media.example.invalid/photos/a") == nil)
+        #expect(try authorization("https://example.invalid:8080/photos/a") == nil)
+        #expect(try authorization("http://example.invalid/photos/a") == nil)
+    }
+
+    @Test func aChatsShelfCardOpensItsOwnDocumentAndOnlySendHandsItOver() throws {
+        try withChats { account in
+            let keyboard = try Keyboard("Host field", fullAccess: true)
+            let host = try #require(keyboard.destinationID)
+            keyboard.bar.onMore()
+            let shelf = try #require(Keyboard.find(ChatShelf.self, in: keyboard.menu))
+            let card = try #require(Keyboard.all(UIControl.self, in: shelf).first { $0.accessibilityLabel == "Two" })
+            card.sendActions(for: .touchUpInside)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: keyboard.panel))
+            let second = try #require(keyboard.destinationID)
+            #expect(second != host)
+            let box = try #require(Keyboard.find(MessageField.self, in: keyboard.panel))
+            #expect(keyboard.panelInKeysPlace && panel.room == .grown && !keyboard.panel.showsBack)
+
+            keyboard.write(.dictated("hello"))
+            keyboard.changed()
+            #expect(panel.line.text == "hello" && keyboard.panelInKeysPlace)
+            box.onTap()
+            #expect(!keyboard.keys.isHidden)
+            keyboard.keys.onEvent(.trigger(Key(.return)))
+            box.onReplace(6..<6, "there")
+            #expect(panel.line.text == "hello\nthere")
+            #expect(!UnsentStore.load().contains { $0.service == account.id })
+            box.onSelect(6..<11)
+            keyboard.write(.text("again"))
+            keyboard.changed()
+            panel.onPick(0)
+            #expect(keyboard.destinationID != second && keyboard.destinationID != host)
+            #expect(panel.line.text.isEmpty)
+            panel.onBrowse()
+            #expect(keyboard.panelInKeysPlace)
+            keyboard.bar.onChat(1)
+            #expect(keyboard.destinationID == second)
+            #expect(panel.line.text == "hello\nagain")
+
+            box.onSend()
+            let message = try #require(UnsentStore.load().first { $0.service == account.id })
+            #expect(message.chat == "two" && message.text == "hello\nagain")
+            #expect(panel.line.text.isEmpty)
+            keyboard.bar.onMore()
+            #expect(keyboard.destinationID == host)
+            #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+            keyboard.write(.text("!"))
+            #expect(keyboard.field.text == "Host field!")
+        }
+    }
+
+    @Test func aChatNeedsARealDestinationAndLosesItEvenWhileTheHostIsAway() throws {
+        try withChats { account in
+            let keyboard = try Keyboard("Host", fullAccess: true)
+            let host = try #require(keyboard.fieldID)
+            keyboard.bar.onMore()
+            keyboard.menu.onOpen(.chats)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: keyboard.panel))
+            #expect(keyboard.destinationID == nil)
+            panel.onPick(0)
+            #expect(keyboard.destinationID == host + "/" + account.id + "one")
+            NotificationCenter.default.post(name: .NSExtensionHostDidEnterBackground, object: nil)
+            var settings = SettingsStore.load()
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            NotificationCenter.default.post(name: .NSExtensionHostDidBecomeActive, object: nil)
+            #expect(keyboard.panel.isHidden && keyboard.destinationID == host)
+            #expect(keyboard.field.text == "Host")
+        }
+    }
+
+    @Test func chatsReturnWithTheKeysInTheSameFieldAndLeaveOnARealFieldChange() throws {
+        try withChats { _ in
+            let first = try Keyboard("Host", fullAccess: true)
+            first.bar.onMore()
+            first.menu.onOpen(.chats)
+            let box = try #require(Keyboard.find(MessageField.self, in: first.panel))
+            box.onTap()
+            first.write(.text("Draft"))
+            first.beginAppearanceTransition(false, animated: false)
+            first.endAppearanceTransition()
+
+            let denied = try Keyboard("Host", fieldID: first.field.documentIdentifier)
+            #expect(denied.panel.isHidden)
+            let next = try Keyboard("Host", fullAccess: true, fieldID: first.field.documentIdentifier)
+            let panel = try #require(Keyboard.find(ChatPanel.self, in: next.panel))
+            #expect(panel.line.text == "Draft" && !next.keys.isHidden)
+            next.textDidChange(nil)
+            #expect(!next.panel.isHidden)
+            next.field.documentIdentifier = UUID()
+            next.textDidChange(nil)
+            #expect(next.panel.isHidden && !next.keys.isHidden)
+            next.write(.text("!"))
+            #expect(next.field.text == "Host!")
+        }
+    }
+
+    @Test func chatsNeedFullAccessAndDisablingThemRemovesAnOpenShelfOrPanel() throws {
+        try withChats { _ in
+            let denied = try Keyboard()
+            denied.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: denied.menu) == nil)
+            denied.show(.chats)
+            #expect(denied.panel.isHidden)
+
+            let keyboard = try Keyboard("Host", fullAccess: true)
+            keyboard.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) != nil)
+            var settings = SettingsStore.load()
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(!keyboard.menu.isHidden && Keyboard.find(ChatShelf.self, in: keyboard.menu) == nil)
+            keyboard.show(.chats)
+            #expect(keyboard.panel.isHidden)
+
+            settings.extensions.insert(.chats)
+            settings.extensions.remove(.voice)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) != nil)
+            #expect(Keyboard.find(TranscriptsPanel.self, in: keyboard.menu) == nil && !keyboard.bar.micInBar)
+            keyboard.menu.onOpen(.chats)
+            let box = try #require(Keyboard.find(MessageField.self, in: keyboard.panel))
+            box.onAttach()
+            #expect(Keyboard.find(PhotoGrid.self, in: keyboard.view) != nil)
+            settings.extensions.remove(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            #expect(Keyboard.find(PhotoGrid.self, in: keyboard.view) == nil)
+            #expect(!keyboard.keys.isHidden && keyboard.panel.isHidden)
+            keyboard.write(.text("!"))
+            #expect(keyboard.field.text == "Host!")
+
+            settings.extensions.insert(.chats)
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            keyboard.show(.chats)
+            #expect(!keyboard.panel.isHidden)
+            keyboard.allowsFullAccess = false
+            keyboard.settingsChanged()
+            #expect(keyboard.panel.isHidden && !keyboard.keys.isHidden)
+
+            keyboard.allowsFullAccess = true
+            ChatAccountStore.save([])
+            SettingsStore.save(settings)
+            keyboard.settingsChanged()
+            keyboard.bar.onMore()
+            #expect(Keyboard.find(ChatShelf.self, in: keyboard.menu) == nil)
+        }
+    }
+
+    private func withChats(_ run: (ChatAccount) throws -> Void) throws {
+        let accounts = ChatAccountStore.load()
+        let settings = SettingsStore.load()
+        let shown = Chats.shown.read().value
+        let account = ChatAccount(name: "Notes", url: URL(string: "https://example.invalid/\(UUID())")!)
+        defer {
+            for message in UnsentStore.load() where message.service == account.id { UnsentStore.remove(message) }
+            if let shown { Chats.shown.save(shown) } else { Chats.shown.remove() }
+            ChatAccountStore.save(accounts)
+            SettingsStore.save(settings)
+        }
+        SettingsStore.save(.initial)
+        ChatAccountStore.save([account])
+        let list = ["One", "Two"].map {
+            Chats.Shown.Listed(service: account.id, id: $0.lowercased(), name: $0, line: nil, pinned: false)
+        }
+        try #require(Chats.shown.save(Chats.Shown(list: list, seen: [:])))
+        try run(account)
     }
 
     @Test func theEmojiKeyPutsTheEmojiKeyboardInTheKeysPlaceAndABCBringsThemBack() throws {
@@ -385,19 +920,24 @@ struct KeyboardControllerTests {
     @Test func aFreedKeyboardLeavesNothingForItsRequestsToReach() async throws {
         weak var freed: Keyboard?
         weak var clipboard: UIView?
+        weak var snippets: UIView?
         weak var gifs: UIView?
         do {
             let keyboard = try Keyboard()
             keyboard.allowsFullAccess = true
+            keyboard.bar.onTool(.snippets)
+            snippets = Keyboard.find(SnippetsPanel.self, in: keyboard.view)
             keyboard.bar.onTool(.clipboard)
             clipboard = Keyboard.find(ClipboardPanel.self, in: keyboard.view)
             keyboard.bar.onTool(.gif)
-            gifs = try #require(Keyboard.find(GifPanel.self, in: keyboard.view), "the GIF panel needs the KLIPY key")
+            gifs = Keyboard.find(GifPanel.self, in: keyboard.view)
+            try #require(gifs != nil, "the GIF panel needs the KLIPY key")
+            try #require(clipboard != nil && snippets != nil)
             freed = keyboard
         }
-        #expect(clipboard != nil)
-        for _ in 0..<600 where freed != nil || clipboard != nil || gifs != nil { await Frame.next() }
-        #expect(freed == nil && clipboard == nil && gifs == nil, "a freed keyboard's panels go with it")
+        for _ in 0..<600 where freed != nil || clipboard != nil || snippets != nil || gifs != nil { await Frame.next() }
+        #expect(
+            freed == nil && clipboard == nil && snippets == nil && gifs == nil, "a freed keyboard's panels go with it")
     }
 }
 
@@ -438,9 +978,14 @@ private final class Keyboard: FullKeyboardViewController {
     }
     override var hasFullAccess: Bool { allowsFullAccess }
 
-    init(_ text: String = "", pasteboard: UIPasteboard = .withUniqueName()) throws {
+    init(
+        _ text: String = "", fullAccess: Bool = false, fieldID: UUID = UUID(),
+        pasteboard: UIPasteboard = .withUniqueName()
+    ) throws {
         testPasteboard = pasteboard
         field = Field(text)
+        field.documentIdentifier = fieldID
+        allowsFullAccess = fullAccess
         super.init(nibName: nil, bundle: nil)
         loadViewIfNeeded()
         view.frame = CGRect(x: 0, y: 0, width: 402, height: 340)
@@ -452,6 +997,13 @@ private final class Keyboard: FullKeyboardViewController {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Another test says its host left, which every keyboard in the process hears, and leaving drops a waiting tap.
+    func staysWithItsHost() {
+        for name in [Notification.Name.NSExtensionHostDidEnterBackground, .NSExtensionHostDidBecomeActive] {
+            NotificationCenter.default.removeObserver(self, name: name, object: nil)
+        }
+    }
 
     var keys: KeyboardView { Self.find(KeyboardView.self, in: view)! }
     var menu: MenuView { Self.find(MenuView.self, in: view)! }
@@ -495,6 +1047,7 @@ private final class Field: NSObject, UITextDocumentProxy {
     var documentInputMode: UITextInputMode? { nil }
     var documentIdentifier = UUID()
     var textContentType: UITextContentType!
+    var isSecureTextEntry = false
     var hasText: Bool { !text.isEmpty }
 
     func insertText(_ inserted: String) {

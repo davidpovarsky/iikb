@@ -18,14 +18,15 @@ struct LocalDictationTests {
         #expect(LocalDictation.automaticMicrophone(of: [builtIn, bluetooth, car]) == nil)
     }
 
-    @Test func parakeetIsNeverUsedForHebrewRegardlessOfPreference() {
-        for model in SpeechModel.allCases {
+    @MainActor @Test func parakeetIsNeverUsedForHebrewRegardlessOfPreference() {
+        for model in SpeechModel.all {
             #expect(model.usesApple(for: "he_IL"))
             #expect(model.usesApple(for: "he-IL"))
         }
         #expect(!SpeechModel.v3.usesApple(for: "en_US"))
         #expect(!SpeechModel.ultra.usesApple(for: "en_GB"))
         #expect(SpeechModel.apple.usesApple(for: "en_US"))
+        #expect(SpeechModel.writes("he_IL") == .apple)
     }
 
     @Test func recoveryLocaleIsStoredWithoutChangingTheWav() throws {

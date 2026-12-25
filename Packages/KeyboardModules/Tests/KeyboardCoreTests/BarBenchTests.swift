@@ -10,11 +10,23 @@ import Testing
 /// so only the counts print; BAR_HITS names files that get each check's hit or miss, to compare two builds word by word.
 struct BarBenchTests {
     private static let environment = ProcessInfo.processInfo.environment
-    private static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "Sources/KeyboardEnglish/Resources")
+    private static func keyboard(_ corrector: Corrector) -> TypingEngine {
+        var engine = TypingEngine()
+        engine.corrector = corrector
+        engine.emojiCatalog = SessionReplay.catalog
+        engine.settings.autoCorrection = false
+        engine.defersSuggestions = true
+        return engine
+    }
 
-    private static func bytes(_ path: String) -> [UInt8] { [UInt8](FileManager.default.contents(atPath: path)!) }
+    @Test(arguments: [("my dog ", 2), ("i love ", 2), ("thank you ", 3)])
+    func onlyVisibleWordsCountAsHits(prefix: String, count: Int) {
+        var engine = Self.keyboard(Corrector(source: SessionReplay.lexicon, network: SessionReplay.network))
+        engine.documentChanged(TestDocument(prefix))
+        let visible = Self.bar(&engine)
+        #expect(engine.suggestions.count >= 3)
+        #expect(visible.count == count)
+    }
 
     private struct Score {
         var words = 0
@@ -32,21 +44,19 @@ struct BarBenchTests {
 
     @Test(.enabled(if: environment["BAR_LINES"] != nil), arguments: ["shipped", "personal"])
     func heldOut(_ condition: String) throws {
-        if condition == "personal", Self.environment["BAR_NETWORK"] == nil { return }
-        let lexicon = Lexicon(bytes: Bytes(Self.bytes(Self.resources.appending(path: "en.lexicon").path)))!
-        let personal = condition == "personal"
-        let network = Network(
-            bytes: Self.bytes(
-                personal ? Self.environment["BAR_NETWORK"]! : Self.resources.appending(path: "en.network").path),
-            personal: personal)!
+        let network: Network
+        if condition == "personal" {
+            guard let path = Self.environment["BAR_NETWORK"] else { return }
+            let data = try Data(contentsOf: URL(fileURLWithPath: path))
+            network = try #require(Network(bytes: Bytes(Array(data)), personal: true))
+        } else {
+            network = SessionReplay.network
+        }
         let lines = try String(contentsOfFile: Self.environment["BAR_LINES"]!, encoding: .utf8)
             .split(separator: "\n").map(String.init)
         let held = max(1, lines.count / 10)
-        let corrector = Corrector(source: lexicon, network: network)
-        var engine = TypingEngine()
-        engine.corrector = corrector
-        engine.settings.autoCorrection = false
-        engine.defersSuggestions = true
+        let corrector = Corrector(source: SessionReplay.lexicon, network: network)
+        var engine = Self.keyboard(corrector)
         var score = Score()
         var marks = Self.environment["BAR_HITS"].map { _ in [String]() }
         for (index, line) in lines.enumerated() {

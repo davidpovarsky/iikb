@@ -5,3 +5,5 @@
 - Missing apostrophes: type "Ill be there" or "lets not" without the apostrophe. iikb should add it when the sentence calls for it, and leave "its color" and "well done" as typed.
 - Missed spaces: type "theres astrange noise" and it should become "there's a strange noise". Typing should feel just as quick as before.
 - A long day: keep iikb as your keyboard while you switch between many apps for hours. Keys should answer at once, and holding a key or delete should never keep repeating after you let go.
+- Private fields stay private: type a made-up word and an emoji in a verification code or card number field. Afterwards, in a normal text field, iikb shouldn't suggest the word, and the emoji shouldn't be among your recent ones.
+- Emoji button on iPad: with Emoji Key on (Settings app › Apps › iikb › Layout), the keyboard preview in iikb's Settings › Custom Keys should show the emoji button in the suggestion bar, as the keyboard does.

@@ -1,17 +1,17 @@
-# iikb · מפת תיקיות מימוש חיה (development/niv-product-v5-e7c1ae98)
+# iikb · מפת תיקיות מימוש חיה (integration-prep/niv-b31-20261223)
 
-[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `development/niv-product-v5-e7c1ae98` · גרסה `f40b810096` · סונכרן `2026-12-21`
+[חזרה ל־CODE_ATLAS](../../../CODE_ATLAS.md) · ענף `integration-prep/niv-b31-20261223` · גרסה `57175893d3` · סונכרן `2026-12-23`
 
 | תיקייה | קובצי קוד | תחומים | דוגמה |
 |---|---:|---|---|
-| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 85 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardCoreTests` | 94 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardCoreTests/AlphabetTests.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardUI` | 44 | מסכים וממשק | `Packages/KeyboardModules/Sources/KeyboardUI/AlbumBubble.swift` |
-| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 39 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/Copied.swift` |
+| `Packages/KeyboardModules/Sources/KeyboardCore/Typing` | 41 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Typing/ClipboardMarkup.swift` |
+| `scripts` | 40 | בדיקות · מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
+| `Packages/KeyboardModules/Sources/FullKeyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift` |
+| `Packages/KeyboardModules/Tests/KeyboardUITests` | 37 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
 | `UITests` | 37 | בדיקות | `UITests/AppShots.swift` |
-| `scripts` | 37 | מימוש · מסכים וממשק | `scripts/android-gif-proof.py` |
-| `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 36 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
-| `Packages/KeyboardModules/Sources/FullKeyboard` | 35 | מימוש · מסכים וממשק · שירותים וליבה | `Packages/KeyboardModules/Sources/FullKeyboard/AppleHebrewTextChecker.swift` |
-| `Packages/KeyboardModules/Tests/KeyboardUITests` | 34 | בדיקות | `Packages/KeyboardModules/Tests/KeyboardUITests/ChatDragPayloadTests.swift` |
+| `android/app/src/main/kotlin/com/shahidy/iikb/keyboard` | 37 | מימוש · מסכים וממשק · שירותים וליבה | `android/app/src/main/kotlin/com/shahidy/iikb/keyboard/BarGlass.kt` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Correction` | 29 | מודלים וחוזים · מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Correction/Aim.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardStore` | 28 | שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardStore/AppLink.swift` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils` | 26 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/utils/binary_dictionary_bigrams_iterator.h` |
@@ -46,17 +46,17 @@
 | `web/site/components/ui` | 6 | מסכים וממשק | `web/site/components/ui/badge.tsx` |
 | `App/Transcripts` | 5 | מימוש | `App/Transcripts/RecordingPlayer.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Tools` | 5 | מימוש | `Packages/KeyboardModules/Sources/KeyboardCore/Tools/Calculation.swift` |
+| `Packages/KeyboardModules/Sources/VoiceCore` | 5 | מודלים וחוזים · מימוש | `Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface` | 5 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/interface/dictionary_bigrams_structure_policy.h` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal` | 5 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/dicnode/internal/dic_node_properties.h` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy` | 5 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/policy/scoring.h` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result` | 5 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/result/suggested_word.h` |
 | `Packages/KeyboardModules/Vendor/NivSymSpellSwift` | 5 | מימוש | `Packages/KeyboardModules/Vendor/NivSymSpellSwift/DeleteIndex.swift` |
+| `Packages/Voice/Sources/VoiceModels` | 5 | מודלים וחוזים | `Packages/Voice/Sources/VoiceModels/CleanModel.swift` |
 | `scripts/hanlin-hebrew/morphology-lab` | 5 | מימוש | `scripts/hanlin-hebrew/morphology-lab/DictaMorphologyIndex.swift` |
 | `Packages/KeyboardModules/Sources/KeyboardCore/Snippets` | 4 | מימוש · שירותים וליבה | `Packages/KeyboardModules/Sources/KeyboardCore/Snippets/Fill.swift` |
-| `Packages/KeyboardModules/Sources/VoiceCore` | 4 | מודלים וחוזים · מימוש | `Packages/KeyboardModules/Sources/VoiceCore/AppleSpeech.swift` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header` | 4 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/header/header_policy.cpp` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core` | 4 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/core/suggest.cpp` |
-| `Packages/Voice/Sources/VoiceModels` | 4 | מודלים וחוזים | `Packages/Voice/Sources/VoiceModels/CleanModel.swift` |
 | `scripts/hanlin-hebrew/completion-expansion` | 4 | מימוש | `scripts/hanlin-hebrew/completion-expansion/benchmark_expansion.swift` |
 | `scripts/hanlin-hebrew/coreml-lab` | 4 | מודלים וחוזים · מימוש | `scripts/hanlin-hebrew/coreml-lab/convert-initial.py` |
 | `scripts/hanlin-hebrew/coreml-lab/runtime` | 4 | מודלים וחוזים · שירותים וליבה | `scripts/hanlin-hebrew/coreml-lab/runtime/DictaTokenizer.swift` |
@@ -86,7 +86,7 @@
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/gesture` | 2 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/suggest/policyimpl/gesture/gesture_suggest_policy_factory.cpp` |
 | `Packages/Voice/Sources/VoiceEditor` | 2 | מימוש | `Packages/Voice/Sources/VoiceEditor/Editor.swift` |
 | `Tools/VoiceBench/Sources/KeyboardStore` | 2 | שירותים וליבה | `Tools/VoiceBench/Sources/KeyboardStore/AppGroup.swift` |
-| `Tools/VoiceBench/Sources/VoiceCore` | 2 | מודלים וחוזים · מימוש | `Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift` |
+| `android/Tests/KeyboardAndroidTests` | 2 | בדיקות | `android/Tests/KeyboardAndroidTests/LineTests.swift` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/design` | 2 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/design/Cards.kt` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts` | 2 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/transcripts/RecordingShare.kt` |
 | `brand/og` | 2 | מימוש | `brand/og/frames.sh` |
@@ -122,14 +122,17 @@
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/shortcut` | 1 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v2/shortcut/shortcut_list_policy.h` |
 | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/shortcut` | 1 | מימוש | `Packages/KeyboardModules/Vendor/NivLatinIME/src/dictionary/structure/v4/shortcut/ver4_shortcut_list_policy.h` |
 | `Packages/Voice` | 1 | בנייה וכלים | `Packages/Voice/Package.swift` |
+| `Packages/Voice/Sources/VoiceWhisper` | 1 | מימוש | `Packages/Voice/Sources/VoiceWhisper/Whisper.swift` |
 | `Tools/FieldBench` | 1 | מימוש | `Tools/FieldBench/make.py` |
 | `Tools/VoiceBench` | 1 | בנייה וכלים | `Tools/VoiceBench/Package.swift` |
 | `Tools/VoiceBench/Edit` | 1 | מימוש | `Tools/VoiceBench/Edit/main.swift` |
 | `Tools/VoiceBench/Sources/VoiceBench` | 1 | מימוש | `Tools/VoiceBench/Sources/VoiceBench/main.swift` |
+| `Tools/VoiceBench/Sources/VoiceCore` | 1 | מימוש | `Tools/VoiceBench/Sources/VoiceCore/Parakeet.swift` |
 | `Tools/VoiceBench/Text` | 1 | מימוש | `Tools/VoiceBench/Text/main.swift` |
 | `android` | 1 | בנייה וכלים | `android/Package.swift` |
 | `android/Sources/CJNI` | 1 | מימוש | `android/Sources/CJNI/shim.h` |
 | `android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard` | 1 | מימוש | `android/app/src/main/kotlin/com/shahidy/iikb/app/clipboard/ClipboardPage.kt` |
+| `android/app/src/test/kotlin/com/shahidy/iikb/keyboard` | 1 | בדיקות | `android/app/src/test/kotlin/com/shahidy/iikb/keyboard/EditorTraitsTest.kt` |
 | `brand/logo` | 1 | מימוש | `brand/logo/gen.ts` |
 | `copy` | 1 | מימוש | `copy/facts.ts` |
 | `scripts/hanlin-hebrew/coreml-lab/ios-probe/Tests` | 1 | בדיקות | `scripts/hanlin-hebrew/coreml-lab/ios-probe/Tests/ExtensionTest.swift` |

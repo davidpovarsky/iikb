@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+log=$1
+shift
+if [ "$#" -eq 0 ]; then
+  grep -E 'Test run with [1-9][0-9]* tests?( in [0-9]+ suites?)? passed' "$log" ||
+    { echo "No passing Swift tests in $log" >&2; exit 1; }
+else
+  for suite in "$@"; do
+    grep -Eq "Test Case '-\\[AppUITests\\.$suite [^]]+\\]' passed" "$log" ||
+      { echo "No passing cases from $suite in $log" >&2; exit 1; }
+  done
+fi

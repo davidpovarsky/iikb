@@ -11,6 +11,7 @@
         static let url = URL(string: "http://127.0.0.1:\(port)/")!
 
         private var listener: NWListener?
+        var listening: Bool { listener?.state == .ready }
         private var open: [NWConnection] = []
 
         private static let chats:

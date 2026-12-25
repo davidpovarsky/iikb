@@ -21,7 +21,7 @@ object Native {
 
     @JvmStatic external fun configure(handle: Long, settings: ByteArray)
     @JvmStatic external fun traits(
-        handle: Long, names: ByteArray, smartPunctuation: Boolean, requiresText: Boolean, autocorrection: Boolean,
+        handle: Long, names: ByteArray, smartPunctuation: Boolean, requiresText: Boolean, autocorrection: Boolean, isPrivate: Boolean,
     )
 
     @JvmStatic external fun frame(handle: Long): ByteArray
@@ -92,7 +92,6 @@ object Native {
     @JvmStatic external fun lineClose(handle: Long)
     @JvmStatic external fun lineState(handle: Long): ByteArray?
     @JvmStatic external fun lineTake(handle: Long): ByteArray?
-    @JvmStatic external fun lineRestore(handle: Long, text: ByteArray?)
 
     // Stats (Stats.swift)
     @JvmStatic external fun typingLog(): Long

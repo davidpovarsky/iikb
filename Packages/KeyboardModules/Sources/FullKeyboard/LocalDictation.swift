@@ -22,11 +22,9 @@ final class LocalDictation {
     var writing: [Double] { Self.state.writing(in: id) }
     var waiting: String? {
         let pending = Self.state.writing.filter { $0.keyboard == id }
-        if case .loading = Self.state.parakeet,
-            pending.contains(where: { item in
-                guard let take = Self.takes[item.take] else { return false }
-                return !take.model.usesApple(for: take.localeIdentifier)
-            })
+        // Only a dictation the loading model writes waits for it: one in Hebrew goes to Apple's.
+        if case .loading = Self.state.loadState,
+            pending.contains(where: { Self.takes[$0.take]?.model?.keyboard.writer == .managed })
         {
             return "Model loading…"
         }
@@ -36,10 +34,12 @@ final class LocalDictation {
     private final class Take {
         let id = UUID()
         let started = Date()
+        let session = SettingsStore.voiceSession
         let app: String?
         let style: DictationWriting
         let localeIdentifier: String
-        let model: SpeechModel
+        /// The model that writes its language, as picked when it began.
+        let model: SpeechModel?
         let sound: URL
         var microphone: String?
         var mic: String?
@@ -55,7 +55,7 @@ final class LocalDictation {
             self.app = app
             self.style = style
             self.localeIdentifier = localeIdentifier
-            self.model = SpeechModel.picked
+            self.model = SpeechModel.writes(localeIdentifier)
             sound = Self.folder.appending(path: "\(id.uuidString).wav")
         }
 
@@ -69,6 +69,7 @@ final class LocalDictation {
         var field: String
         var at: Date
         var localeIdentifier: String?
+        var session: String?
     }
 
     private struct Keyboard {
@@ -85,8 +86,9 @@ final class LocalDictation {
     private static var count = 0
     private static var takes: [KeyboardDictation.Take: Take] = [:]
     private static var capture: WebCapture?
-    private static var transcriber: Task<Transcriber, any Error>?
     private static var watchTask: Task<Void, Never>?
+    private static var managed: SpeechModel.KeyboardModel?
+    private static var transcriber: Task<SpeechModel.Write, any Error>?
     private static let heldFile = StoredFile<[Held]>(
         URL.applicationSupportDirectory.appending(path: "dictation-held.json"))
     private static let appleWritingLimit: TimeInterval = 20
@@ -137,23 +139,18 @@ final class LocalDictation {
         }
     }
 
-    private static func picked(for localeIdentifier: String, model: SpeechModel? = nil) -> KeyboardDictation.Model {
-        (model ?? SpeechModel.picked).usesApple(for: localeIdentifier) ? .apple : .parakeet
+    private static func canWrite(for localeIdentifier: String) -> Bool {
+        guard let model = SpeechModel.writes(localeIdentifier) else { return false }
+        return model == .apple ? appleReady[localeIdentifier] != false : model.keyboard.available
     }
 
     func needsApplePreparation(for localeIdentifier: String) -> Bool {
-        Self.picked(for: localeIdentifier) == .apple && Self.appleReady[localeIdentifier] == false
-    }
-
-    private static func canWrite(for localeIdentifier: String) -> Bool {
-        if picked(for: localeIdentifier) == .apple {
-            return appleReady[localeIdentifier] != false
-        }
-        return Transcriber.isDownloaded(.v3)
+        SpeechModel.writes(localeIdentifier) == .apple && Self.appleReady[localeIdentifier] == false
     }
 
     private static func checkApple(for localeIdentifier: String) {
-        guard picked(for: localeIdentifier) == .apple, checkingApple.insert(localeIdentifier).inserted else { return }
+        guard SpeechModel.writes(localeIdentifier) == .apple, checkingApple.insert(localeIdentifier).inserted
+        else { return }
         Task {
             defer { checkingApple.remove(localeIdentifier) }
             do {
@@ -171,7 +168,8 @@ final class LocalDictation {
     }
 
     private static func canStart(for localeIdentifier: String) -> Bool {
-        state.canStart(micAllowed: micAllowed, canWrite: canWrite(for: localeIdentifier), room: .now)
+        SettingsStore.voiceEnabled
+            && state.canStart(micAllowed: micAllowed, canWrite: canWrite(for: localeIdentifier), room: .now)
     }
 
     func appeared(in field: String?) {
@@ -188,41 +186,49 @@ final class LocalDictation {
 
     private static let dictatedKey = "dictatedInKeyboard"
 
+    /// Follows the picked model, not the one this language is written with, so a dictation in Hebrew doesn't throw away
+    /// a Parakeet loaded for English.
+    private static func select(_ selected: SpeechModel?) {
+        let next: SpeechModel.KeyboardModel?
+        if case .managed(let model) = selected?.keyboard { next = model } else { next = nil }
+        guard next?.id != managed?.id else { return }
+        run(state.modelChanged())
+        managed = next
+    }
+
     private static func preload(localeIdentifier: String) {
+        guard SettingsStore.voiceEnabled else { return }
+        select(SpeechModel.picked)
+        guard let model = SpeechModel.writes(localeIdentifier) else { return }
         run(
             state.preload(
-                picked: picked(for: localeIdentifier), downloaded: Transcriber.isDownloaded(.v3),
+                picked: model.keyboard.writer, downloaded: model.keyboard.available,
                 dictatedBefore: UserDefaults.standard.bool(forKey: dictatedKey), room: .now))
     }
 
     private static func load(_ load: Int) {
+        guard let model = managed else { return }
         let began = Date.now
-        note("the keyboard loads Parakeet ahead: \(KeyboardDictation.Room.now.described)")
-        let task = Task {
-            try await Transcriber.load(SpeechModel.v3, in: .keyboard(neuralMemory: { KeyboardMemory.neural }))
-        }
+        note("the keyboard loads \(model.title): \(KeyboardDictation.Room.now.described)")
+        let task = Task { try await model.load { KeyboardMemory.neural } }
         transcriber = task
         Task {
             do {
                 _ = try await task.value
-                guard state.finishedLoading(load) else {
-                    if transcriber == task { transcriber = nil }
-                    return
-                }
+                guard state.finishedLoading(load) else { return }
                 note(
-                    "Parakeet loaded in the keyboard in \(since(began)): \(KeyboardDictation.Room.now.described)")
-            } catch is Transcriber.OffNeuralEngine {
-                state.failedLoading(load, onCPU: true)
-                if transcriber == task { transcriber = nil }
-                note(
-                    "Parakeet's encoder ran on the CPU, so the keyboard sets it aside: \(KeyboardDictation.Room.now.described)"
-                )
+                    "\(model.title) loaded in the keyboard in \(since(began)): \(KeyboardDictation.Room.now.described)")
             } catch {
-                state.failedLoading(load, onCPU: false)
-                if transcriber == task { transcriber = nil }
-                note("Parakeet didn't load in the keyboard: \(error.localizedDescription)", failed: true)
+                guard transcriber == task else { return }
+                transcriber = nil
+                state.failedLoading(load, setAside: error is SpeechModel.UnavailableInKeyboard)
+                note("\(model.title) couldn't load in the keyboard", failed: true)
             }
         }
+    }
+
+    func modelChanged() {
+        Self.select(SpeechModel.picked)
     }
 
     func arm(for app: String?, style: DictationWriting, localeIdentifier: String) {
@@ -261,6 +267,11 @@ final class LocalDictation {
 
     func keyboardWillHide() {
         Self.run(Self.state.hidden(id))
+    }
+
+    func disable() {
+        Self.run(Self.state.disable())
+        Self.heldFile.remove()
     }
 
     func memoryWarning() {
@@ -310,17 +321,20 @@ final class LocalDictation {
             }
             Dictation.leave(
                 Dictation.Made(
-                    id: left.id, date: left.started, seconds: left.seconds, typed: typed, written: left.written?.made,
+                    id: left.id, date: left.started, seconds: left.seconds,
+                    typed: typed && left.session == SettingsStore.voiceSession, written: left.written?.made,
                     app: left.app, mic: left.mic, localeIdentifier: left.localeIdentifier),
                 sound: left.sound)
             if !FileManager.default.fileExists(atPath: left.sound.path) { Recording.removeLocale(for: left.sound) }
         case .type(let take, let id):
-            guard let written = takes[take]?.written, let uuid = takes[take]?.id else { return }
+            guard let result = takes[take], let written = result.written,
+                result.session == SettingsStore.voiceSession
+            else { return }
             guard let target = keyboard(id) else {
                 KeyboardHealth.note("a written dictation wasn't typed: its keyboard was already gone")
                 return
             }
-            target.onWritten(written.made.text, written.plain, uuid, takes[take]?.localeIdentifier)
+            target.onWritten(written.made.text, written.plain, result.id, result.localeIdentifier)
         case .hold(let take, let field):
             guard let held = takes[take], let written = held.written else { return }
             held.held = true
@@ -329,7 +343,7 @@ final class LocalDictation {
                     + [
                         Held(
                             id: held.id, text: written.made.text, plain: written.plain, field: field, at: .now,
-                            localeIdentifier: held.localeIdentifier)
+                            localeIdentifier: held.localeIdentifier, session: held.session)
                     ])
         case .notice(let notice, let id):
             keyboard(id)?.onNotice(text(of: notice))
@@ -338,9 +352,9 @@ final class LocalDictation {
         case .letGoOfCapture:
             capture?.tearDown()
             capture = nil
-        case .loadParakeet(let number):
+        case .loadModel(let number):
             load(number)
-        case .letGoOfParakeet:
+        case .letGoOfModel:
             transcriber?.cancel()
             transcriber = nil
         case .resumeOthers:
@@ -450,7 +464,9 @@ final class LocalDictation {
     }
 
     private func typeHeld() {
-        guard let all = Self.heldFile.read().value, !all.isEmpty else { return }
+        guard let saved = Self.heldFile.read().value, !saved.isEmpty else { return }
+        let session = SettingsStore.voiceSession
+        let all = saved.filter { $0.session == session }
         let next = KeyboardDictation.held(
             all.map { (field: $0.field, at: $0.at.timeIntervalSinceReferenceDate) }, in: field, at: Self.now)
         let kept = next.kept.map { all[$0] }
@@ -473,7 +489,7 @@ final class LocalDictation {
 
     private static func write(_ take: Take, _ id: KeyboardDictation.Take) {
         Task {
-            let limit = take.model.usesApple(for: take.localeIdentifier) ? appleWritingLimit : parakeetWritingLimit
+            let limit = take.model == .apple ? appleWritingLimit : parakeetWritingLimit
             let written = await write(take, within: limit)
             take.written = written
             let outcome: KeyboardDictation.Outcome =
@@ -529,73 +545,74 @@ final class LocalDictation {
             return nil
         }
         let vocabulary = VocabularyFeed.read()
-        let written: (heard: String, model: SpeechModel)
+        select(SpeechModel.picked)
+        guard let selected = SpeechModel.writes(take.localeIdentifier), let modelID = take.model?.id,
+            selected.accepts(.dictation(startedWith: modelID)), selected.keyboard.available
+        else { return nil }
         let room = KeyboardDictation.Room.now
-        switch state.writer(
-            picked: picked(for: take.localeIdentifier, model: take.model), seconds: take.seconds, room: room)
-        {
-        case .apple:
-            do {
-                written = (
-                    try await AppleSpeech.write(
-                        samples, vocabulary: vocabulary.terms.map(\.term), installs: false,
-                        localeIdentifier: take.localeIdentifier),
-                    .apple
-                )
-            } catch {
-                let unavailable = AppleSpeech.transcriberAvailable ? "" : " (SpeechTranscriber isn't available)"
-                note(
-                    "Apple's model couldn't write in the keyboard: \(error.localizedDescription)\(unavailable)",
-                    failed: true)
-                return nil
+        let route = state.writer(picked: selected.keyboard.writer, seconds: take.seconds, room: room)
+        guard route != .app else {
+            note("\(selected.title) can't write here, so the keyboard leaves it for the app: \(room.described)")
+            return nil
+        }
+        let title: String
+        let write: SpeechModel.Write
+        switch selected.keyboard {
+        case .app: return nil
+        case .onDevice where selected == .apple:
+            title = selected.title
+            let locale = take.localeIdentifier
+            write = {
+                try await AppleSpeech.write(
+                    $0, vocabulary: vocabulary.terms.map(\.term), installs: false, localeIdentifier: locale)
             }
-        case .parakeet:
-            guard let parakeet = await parakeet(for: take.seconds) else { return nil }
-            do {
-                written = (try await parakeet.write(samples), .v3)
-            } catch {
-                note("Parakeet couldn't write in the keyboard: \(error.localizedDescription)", failed: true)
-                return nil
-            }
-        case .app:
-            note("Parakeet can't write here, so the keyboard leaves it for the app: \(room.described)")
+        case .onDevice(_, let transcribe):
+            title = selected.title
+            write = { try await transcribe($0, vocabulary.terms.map(\.term)) }
+        case .managed(let model):
+            title = model.title
+            guard let loaded = await writer(for: take.seconds) else { return nil }
+            write = loaded
+        }
+        let heard: String
+        do {
+            heard = try await write(samples)
+        } catch {
+            note("\(title) couldn't write in the keyboard", failed: true)
             return nil
         }
         guard !Task.isCancelled else { return nil }
-        note("\(written.model.title) wrote \(String(format: "%.1f", take.seconds)) s in the keyboard")
-        guard let language = Language.dictationLanguage(localeIdentifier: take.localeIdentifier, heard: written.heard),
+        note("\(title) wrote \(String(format: "%.1f", take.seconds)) s in the keyboard")
+        guard let language = Language.dictationLanguage(localeIdentifier: take.localeIdentifier, heard: heard),
             language != .hebrew
         else {
             return Written(
-                made: Dictation.Made.Written(text: written.heard, heard: written.heard, model: written.model.title),
-                plain: written.heard,
+                made: Dictation.Made.Written(text: heard, heard: heard, model: title),
+                plain: heard,
                 sounded: KeyboardDictation.sounded(samples, sampleRate: Recording.format.sampleRate))
         }
         var style = take.style
         style.language = language
         return Written(
             made: Dictation.Made.Written(
-                text: style.typed(written.heard, edited: nil, vocabulary: vocabulary), heard: written.heard,
-                model: written.model.title),
-            plain: DictationWriting.plain(written.heard, vocabulary: vocabulary, language: language),
+                text: style.typed(heard, edited: nil, vocabulary: vocabulary), heard: heard,
+                model: title),
+            plain: DictationWriting.plain(heard, vocabulary: vocabulary, language: language),
             sounded: KeyboardDictation.sounded(samples, sampleRate: Recording.format.sampleRate))
     }
 
-    private static func parakeet(for seconds: Double) async -> Transcriber? {
-        run(state.loadParakeet())
+    private static func writer(for seconds: Double) async -> SpeechModel.Write? {
+        run(state.loadModel())
         changed()
         defer { changed() }
-        guard let transcriber, let parakeet = try? await transcriber.value else {
-            note("Parakeet didn't load, so the keyboard leaves it for the app")
-            return nil
-        }
-        guard !Task.isCancelled else { return nil }
+        guard let task = transcriber, let write = try? await task.value, transcriber == task, !Task.isCancelled
+        else { return nil }
         let room = KeyboardDictation.Room.now
         guard room.writes(seconds) else {
-            note("Parakeet loaded without room to write, so the keyboard leaves it for the app: \(room.described)")
+            note("the keyboard leaves the dictation for the app: \(room.described)")
             return nil
         }
-        return parakeet
+        return write
     }
 
     private static func changed() {
@@ -711,9 +728,12 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     }
 
     func stop() {
+        guard isCapturing else { return }
         startWhenLoaded = false
         isCapturing = false
-        webView.evaluateJavaScript("stopCapture()")
+        webView.callAsyncJavaScript("await stopCapture()", arguments: [:], in: nil, in: .page) { [self] _ in
+            onReleased()
+        }
     }
 
     /// Stops the page and lets the web view go, for one whose microphone gave no sound or that memory needs.
@@ -757,7 +777,6 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
-        if type == "released" { return onReleased() }
         guard body["session"] as? Int == session else { return }
         switch type {
         case "started":
@@ -917,7 +936,6 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
           if (capture.stream) capture.stream.getTracks().forEach((t) => t.stop());
           post({ type: "stopped", session: capture.session });
           if (capture.ctx) { try { await capture.ctx.close(); } catch (e) {} }
-          post({ type: "released", session: capture.session });
         }
         </script>
         """

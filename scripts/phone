@@ -29,6 +29,7 @@
 # The link keeps the build before it, which scripts/rollback puts back.
 # Usage: scripts/phone [--now] [--rebuild]
 set -e
+. "$(dirname "$0")/cpu-share"
 cd "$(dirname "$0")/.."
 now= rebuild=
 for arg; do
@@ -106,8 +107,21 @@ fi
 why="gate build $number fails the typing check (scripts/gate)"
 gate() {
   git -C "$build" checkout -q -f --detach "$1"
-  { "$build/scripts/gate" || echo "gate failed"; } | tee /dev/stderr | grep -E ' FAIL |^gate failed|error:' |
-    sed 's/, bar: .*//' | sort > "$2"
+  gate_status=0
+  gate_output=$("$build/scripts/gate") || gate_status=$?
+  printf '%s\n' "$gate_output" >&2
+  printf '%s\n' "$gate_output" | awk -v status="$gate_status" '
+    /^GATE (fresh|names|phone): [0-9]+\/[1-9][0-9]* pass$/ { scored[$2] = 1 }
+    /^GATE phone: no phone state here$/ { scored["phone:"] = 1 }
+    /^GATE phone FAIL / { sub(/, bar: .*/, ""); print; phone++; next }
+    /Test run with [1-9][0-9]* tests? .* (passed|failed) after/ { complete = 1 }
+    / FAIL |error:/ { failed = 1 }
+    END {
+      if (!complete || !scored["fresh:"] || !scored["names:"] || !scored["phone:"] ||
+          failed || (status != 0 && !(status == 1 && phone))) exit 1
+    }
+  ' > "$2"
+  sort -o "$2" "$2"
 }
 gate "$commit" "$build.gate"
 if [ -s "$build.gate" ]; then
@@ -166,7 +180,7 @@ why="build build $number didn't compile or sign here (xtool)"
 TURN=phone xtool dev build -c release --sign < /dev/null
 why="sdk build $number was linked against an iOS SDK below 27.1"
 for binary in xtool/iikb.app/iikb xtool/iikb.app/PlugIns/Keyboard.appex/Keyboard xtool/iikb.app/PlugIns/Controls.appex/Controls; do
-  sdk=$(llvm-otool -l "$binary" | awk '/LC_BUILD_VERSION/ {b=1} b && $1 == "sdk" {print $2; exit}')
+  sdk=$(llvm-otool -l "$binary" | awk '/LC_BUILD_VERSION/ {b=1} b && $1 == "sdk" && !sdk {sdk=$2} END {print sdk}')
   [ "$(printf '%s\n27.1\n' "$sdk" | sort -V | head -1)" = 27.1 ] || {
     echo "$binary is linked against iOS SDK $sdk; below 27.1 the iPhone Duo runs iikb as an old iPhone app (AGENTS.md, scripts/phone)" >&2
     exit 1

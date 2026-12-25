@@ -30,15 +30,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh run list -w screens.yml -b main -s success -L 100 --json databaseId,headSha \
-            --jq ".[] | select(.databaseId != ${{ github.run_id }}) | \"\(.databaseId) \(.headSha)\"" |
-            while read -r run sha; do
-              gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts" --jq '.artifacts[].name' | grep -qxE 'screens|shot-.*' &&
-                git cat-file -e "$sha^{commit}" 2>/dev/null && { echo "$run $sha"; break; }
-            done || true)
+          runs=$(gh run list -w screens.yml -b main -s success -L 100 --json databaseId,headSha \
+            --jq ".[] | select(.databaseId != ${{ github.run_id }}) | \"\(.databaseId) \(.headSha)\"")
+          last=
+          while read -r run sha; do
+            [ -n "$run" ] || continue
+            git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+            screens=$(gh api "repos/{owner}/{repo}/actions/runs/$run/artifacts" \
+              --jq '.artifacts[] | select(.name == "screens" and .expired == false) | .id')
+            if [ -n "$screens" ]; then
+              last="$run $sha"
+              break
+            fi
+          done <<<"$runs"
           parts='["light", "dark", "app"]'
           if [ -n "$last" ]; then
-            drawn=$(git diff --name-only "${last#* }" HEAD -- $(cat scripts/screens.paths))
+            mapfile -t paths <scripts/screens.paths
+            drawn=$(git diff --name-only "${last#* }" HEAD -- "${paths[@]}")
             if [ -z "$drawn" ] && [ "${{ github.event_name }}" = schedule ]; then
               parts='[]'
             # The keyboard's shots have the app behind them, so only a change to the keyboard alone leaves the app's out.
@@ -46,9 +54,11 @@ jobs:
               parts='["light", "dark"]'
             fi
           fi
-          echo "run=${last% *}" >>"$GITHUB_OUTPUT"
-          echo "before=${last#* }" >>"$GITHUB_OUTPUT"
-          echo "parts=$parts" >>"$GITHUB_OUTPUT"
+          {
+            echo "run=${last% *}"
+            echo "before=${last#* }"
+            echo "parts=$parts"
+          } >>"$GITHUB_OUTPUT"
           echo "since ${last#* }: $parts"
   shoot:
     needs: plan
@@ -65,15 +75,14 @@ jobs:
         with:
           klipy-key: ${{ secrets.KLIPY_KEY }}
       - run: PARTS=${{ matrix.part }} scripts/parity
-      - if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: shot-${{ matrix.part }}
           path: shots/raw/parity/
-          if-no-files-found: ignore
+          if-no-files-found: error
   compare:
     needs: [plan, shoot]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.parts != '[]' }}
+    if: needs.shoot.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -85,44 +94,39 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: shot-*
-          merge-multiple: true
-          path: after
+          path: parts
       - env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ needs.plan.outputs.run }}
         run: |
-          mkdir -p before after
-          # The last run's screens, or its parts' shots where its compare didn't finish.
-          if [ -n "$RUN" ] && ! gh run download "$RUN" -n screens -D before; then
-            gh run download "$RUN" -p 'shot-*' -D parts && find parts -type f -exec mv {} before/ \;
+          mkdir before
+          if [ -n "$RUN" ]; then
+            gh run download "$RUN" -n screens -D before
           fi
-          # A screen this run didn't shoot, its part skipped or failed, is the last run's.
-          kept=0
-          for shot in before/*; do
-            [ -e "$shot" ] || continue
-            [ -e "after/${shot#before/}" ] || { cp "$shot" after/; kept=$((kept + 1)); }
-          done
-          echo "KEPT=$kept" >>"$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screens
-          path: after/
       - uses: astral-sh/setup-uv@v6
       - env:
           BEFORE: ${{ needs.plan.outputs.before }}
           PARTS: ${{ needs.plan.outputs.parts }}
         run: |
+          kept=$(uv run -q --with pillow scripts/collect-screens.py before parts after "$PARTS")
           uv run -q --with pillow --with numpy --with scipy scripts/screens.py before after report
           {
             echo "## Screens since ${BEFORE:0:10}"
-            echo "Shot: $PARTS; $KEPT kept from the last run."
+            echo "Shot: $PARTS; $kept screens kept from the last run."
             echo
             cat report/report.md
             echo
-            [ -z "$BEFORE" ] || git log --format='- %h %s' "$BEFORE..$GITHUB_SHA" -- $(cat scripts/screens.paths)
+            mapfile -t paths <scripts/screens.paths
+            [ -z "$BEFORE" ] || git log --format='- %h %s' "$BEFORE..$GITHUB_SHA" -- "${paths[@]}"
           } >>"$GITHUB_STEP_SUMMARY"
           echo "$BEFORE" >report/before
       - uses: actions/upload-artifact@v4
         with:
           name: report
           path: report/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: after/
+          if-no-files-found: error

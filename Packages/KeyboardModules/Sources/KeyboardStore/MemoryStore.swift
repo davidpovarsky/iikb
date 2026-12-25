@@ -29,7 +29,16 @@ public final class MemoryStore {
         AppGroup.library.map { StoredFile($0.appending(path: "touches.json")) }
     }
 
-    private static var resets: Int? { SettingsStore.value(forKey: resetsKey, sharing: false) as? Int }
+    private let own: UserDefaults
+    private let group: () -> UserDefaults?
+
+    /// The app raises the shared token on a reset. Reading only the keyboard's own would let it save old words over it.
+    private func resetToken(sharing: Bool) -> Int? {
+        let local = own.object(forKey: Self.resetsKey) as? Int
+        guard sharing, let shared = group()?.object(forKey: Self.resetsKey) as? Int else { return local }
+        if shared != local { own.set(shared, forKey: Self.resetsKey) }
+        return shared
+    }
 
     /// The saved file's date and the reset token. Each app gets a keyboard of its own, so another one may have saved
     /// since this one read, and a keyboard saves only over the version its memory was read from or its own last save:
@@ -39,7 +48,15 @@ public final class MemoryStore {
         var resets: Int?
     }
 
-    package init() {}
+    package init(
+        own: UserDefaults = .standard,
+        group: @escaping () -> UserDefaults? = {
+            AppGroup.library == nil ? nil : UserDefaults(suiteName: AppGroup.id)
+        }
+    ) {
+        self.own = own
+        self.group = group
+    }
 
     /// The version this keyboard's memory was read from; none until its first read lands, or while the file can't be read.
     private var base: Version?
@@ -68,10 +85,10 @@ public final class MemoryStore {
 
     /// Hands `use` the saved memory when it isn't the one this keyboard has: on its first appearance, after another
     /// app's keyboard saved, or after the app reset it. A file that's there but can't be read is never handed over.
-    package func refresh(_ use: @escaping @MainActor (TypingMemory) -> Void) {
+    package func refresh(sharing: Bool = false, _ use: @escaping @MainActor (TypingMemory) -> Void) {
         let base = base
         let generation = generation
-        let resets = Self.resets
+        let resets = resetToken(sharing: sharing)
         Self.queue.async { [self] in
             var version = Version(modified: Self.modified, resets: resets)
             guard version != base, version != written else { return }
@@ -107,7 +124,7 @@ public final class MemoryStore {
 
     package func save(_ memory: TypingMemory, sharing: Bool) {
         guard let base else { return }
-        let resets = Self.resets
+        let resets = resetToken(sharing: sharing)
         let touches = sharing ? Self.touches : nil
         Self.queue.async { [self] in
             let current = Version(modified: Self.modified, resets: resets)

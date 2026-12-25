@@ -114,73 +114,23 @@ public final class SuggestionBar: UIView {
         Panel.symbol("text.bubble", $0)
     }
     private var predictionMode: HebrewPredictionMode?
-    private var predictionMenuOpen = false
-    private let modeChoices = UIStackView()
-    private var choiceButtons: [UIButton] = []
-
-    public var hasOpenModeMenu: Bool { predictionMenuOpen }
-    public func dismissModeMenus() {
-        guard predictionMenuOpen else { return }
-        predictionMenuOpen = false
-        modeChoices.isHidden = true
-        predictionButton.isOn = false
-        refresh()
-        setNeedsLayout()
+    /// The prediction modes, open beside their button in the place of the suggestions or the menu's edits.
+    private let modePicker = StylePicker()
+    /// The modes in reading order, as the picker sets its choices out from the left.
+    private var predictionModes: [HebrewPredictionMode] {
+        effectiveUserInterfaceLayoutDirection == .rightToLeft
+            ? HebrewPredictionMode.allCases.reversed() : HebrewPredictionMode.allCases
     }
 
-    /// A non-modal, inline menu is contained in our extension's own view; no remote popover can remain stuck.
+    public var hasOpenModeMenu: Bool { modePicker.isOpen }
+    public func dismissModeMenus() { modePicker.fold() }
+
     /// The controller calls this for taps anywhere in the keyboard, and when host text/selection changes.
     public func dismissModeMenus(unlessInside point: CGPoint) {
-        guard predictionMenuOpen else { return }
-        let inside = modeChoices.frame.contains(point) || predictionButton.frame.contains(point)
+        let inside = modePicker.frame.contains(point) || predictionButton.frame.contains(point)
         if !inside { dismissModeMenus() }
     }
 
-    private func togglePredictionMenu() {
-        if predictionMenuOpen { return dismissModeMenus() }
-        predictionMenuOpen = true
-        predictionButton.isOn = true
-        rebuildModeChoices()
-        modeChoices.isHidden = false
-        refresh()
-        setNeedsLayout()
-    }
-
-    private func rebuildModeChoices() {
-        for button in choiceButtons {
-            modeChoices.removeArrangedSubview(button)
-            button.removeFromSuperview()
-        }
-        choiceButtons = []
-        guard predictionMenuOpen else { return }
-        let options: [(String, String, Bool, () -> Void)] = HebrewPredictionMode.allCases.map { mode in
-            (
-                KeyboardL10n.text(mode.title), mode.rawValue, mode == predictionMode,
-                { [weak self] in
-                    self?.dismissModeMenus()
-                    self?.onPrediction(mode)
-                }
-            )
-        }
-        for (title, value, selected, action) in options {
-            let button = UIButton(type: .system)
-            button.setTitle(title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 13, weight: selected ? .semibold : .regular)
-            button.titleLabel?.numberOfLines = 2
-            button.titleLabel?.textAlignment = .center
-            button.titleLabel?.adjustsFontSizeToFitWidth = true
-            button.titleLabel?.minimumScaleFactor = 0.65
-            button.tintColor = selected ? .systemBlue : theme.label.ui
-            button.backgroundColor = selected ? UIColor.systemBlue.withAlphaComponent(0.12) : theme.key.ui
-            button.layer.cornerRadius = 9
-            button.layer.cornerCurve = .continuous
-            button.accessibilityIdentifier = "niv.mode.prediction." + value
-            button.accessibilityTraits = selected ? [.button, .selected] : .button
-            button.addAction(UIAction { _ in action() }, for: .touchUpInside)
-            choiceButtons.append(button)
-            modeChoices.addArrangedSubview(button)
-        }
-    }
     private var modeButtons: [BarButton] {
         guard chatNames == nil else { return [] }
         return predictionMode == nil ? [] : [predictionButton]
@@ -279,13 +229,9 @@ public final class SuggestionBar: UIView {
         predictionButton.glassy = true
         predictionButton.isHidden = true
         addSubview(predictionButton)
-        predictionButton.addAction(UIAction { [unowned self] _ in togglePredictionMenu() }, for: .touchUpInside)
-        modeChoices.axis = .horizontal
-        modeChoices.distribution = .fillEqually
-        modeChoices.spacing = 4
-        modeChoices.accessibilityIdentifier = "niv.mode.choices"
-        modeChoices.isHidden = true
-        addSubview(modeChoices)
+        predictionButton.addAction(
+            UIAction { [unowned self] _ in modePicker.isOpen ? modePicker.fold() : modePicker.open() },
+            for: .touchUpInside)
         for (button, splits) in zip(splitButtons, [true, false]) {
             button.addAction(UIAction { [unowned self] _ in onSplit(splits) }, for: .touchUpInside)
             button.isHidden = true
@@ -309,6 +255,17 @@ public final class SuggestionBar: UIView {
             morph(growing: open) { self.layoutIfNeeded() }
         }
         addSubview(stylePicker)
+        modePicker.accessibilityIdentifier = "niv.mode.choices"
+        modePicker.onPick = { [unowned self] in onPrediction(predictionModes[$0]) }
+        modePicker.onOpen = { [unowned self] open in
+            predictionButton.isOn = open
+            if open { stylePicker.fold() }
+            refresh()
+            setNeedsLayout()
+            guard window != nil else { return }
+            morph(growing: open) { self.layoutIfNeeded() }
+        }
+        addSubview(modePicker)
         mic.addAction(UIAction { [unowned self] _ in onMic() }, for: .touchUpInside)
         mic.addAction(UIAction { [unowned self] _ in onMicDown() }, for: .touchDown)
         mic.addAction(UIAction { [unowned self] _ in onMicCancel() }, for: [.touchUpOutside, .touchCancel])
@@ -520,6 +477,7 @@ public final class SuggestionBar: UIView {
         }
         if moves {
             stylePicker.fold()
+            dismissModeMenus()
             refresh()
         }
         guard moves, window != nil else { return }
@@ -549,11 +507,15 @@ public final class SuggestionBar: UIView {
     public func update(prediction: HebrewPredictionMode?, theme: KeyboardTheme) {
         predictionButton.theme = theme
         if prediction != predictionMode {
-            dismissModeMenus()
             predictionMode = prediction
             predictionButton.accessibilityValue = prediction.map { KeyboardL10n.text($0.title) }
             setNeedsLayout()
         }
+        guard let prediction else { return dismissModeMenus() }
+        let modes = predictionModes
+        modePicker.show(
+            modes.map { KeyboardL10n.text($0.title) }, picked: modes.firstIndex(of: prediction) ?? 0,
+            title: KeyboardL10n.text("Hebrew Prediction Mode"), theme: theme)
     }
 
     /// Whether the keys are split, for the Split/Full button, or nil where they can't split and the bar has none.
@@ -739,10 +701,13 @@ public final class SuggestionBar: UIView {
     }
 
     /// The edits share the bar between the last tool and the mic, fading in and out in place, so Paste is where it'll be
-    /// from the first frame; the suggestions fade under them.
+    /// from the first frame; the suggestions fade under them. The prediction modes open in that same place, so both the
+    /// edits and the suggestions fade under those: the edits once showed through them.
     private func placeEdits(end: CGFloat) {
-        let out = edits != nil && !more.isHidden
-        more.isOn = out || moreOn
+        let menu = edits != nil && !more.isHidden
+        let choosing = modePicker.isOpen
+        let out = menu && !choosing
+        more.isOn = menu || moreOn
         let gap: CGFloat = 8
         let leading = splitShown ? splitButtons[0].frame : more.frame
         let start =
@@ -761,8 +726,15 @@ public final class SuggestionBar: UIView {
             button.alpha = out ? 1 : 0
             button.isUserInteractionEnabled = out
         }
-        let under: CGFloat = out ? 0 : 1
+        let under: CGFloat = menu || choosing ? 0 : 1
         (slots + dividers + [strip, notice, stack] as [UIView]).forEach { $0.alpha = under }
+        let side = StylePicker.height
+        let y = (toolbar.top + (toolbar.bar - side) / 2).rounded(scale: traitCollection.displayScale)
+        modePicker.alpha = choosing ? 1 : 0
+        modePicker.frame =
+            choosing
+            ? CGRect(x: start, y: y, width: max(min(modePicker.openWidth, end - start), 0), height: side)
+            : predictionButton.frame
     }
 
     /// The tools in their glass capsule, which reaches a fifth of a button past them: on BarLayout's places, or, where no
@@ -827,7 +799,6 @@ public final class SuggestionBar: UIView {
         strip.isHidden = quiet || chatting || pastes || emoji.isEmpty
         emoji.forEach { $0.isHidden = quiet }
         if !emoji.isEmpty { slots[slots.count - 1].isHidden = true }
-        modeChoices.isHidden = !hasOpenModeMenu
         refreshDividers()
     }
 
@@ -959,13 +930,6 @@ public final class SuggestionBar: UIView {
         stack.frame = CGRect(x: span.minX, y: row.minY, width: max(waits - span.minX, 0), height: row.height)
         notice.frame = CGRect(x: layout.minX, y: row.minY, width: max(layout.maxX - layout.minX, 0), height: row.height)
             .insetBy(dx: 4, dy: 0)
-        modeChoices.frame = slots[0].frame.union(slots[slots.count - 1].frame).insetBy(dx: 3, dy: 2)
-        if hasOpenModeMenu {
-            stylePicker.isHidden = true
-            pasteOffer.isHidden = true
-            notice.isHidden = true
-            bringSubviewToFront(modeChoices)
-        }
     }
 }
 

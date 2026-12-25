@@ -88,6 +88,46 @@ struct PanelTextDragTests {
         #expect(try await textData(updated) == Data(items[0].text.utf8))
     }
 
+    @Test(arguments: [("<p dir='rtl'>שלום English</p>", true), ("<p>שלום <b>English</b></p>", false)])
+    func aKeptCopyIsTypedWhenItsMarkupHoldsNoFormatting(_ html: String, _ isPlain: Bool) async throws {
+        let board = UIPasteboard.withUniqueName()
+        let folder = URL.temporaryDirectory.appending(path: "Panel-\(UUID().uuidString)/clipboard")
+        defer {
+            UIPasteboard.remove(withName: board.name)
+            try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
+        }
+        let text = "שלום English"
+        board.setItems([[UTType.utf8PlainText.identifier: text, UTType.html.identifier: Data(html.utf8)]])
+        let store = ClipboardStore(folder: folder)
+        // iOS can fail to hand over a type once; the store leaves that copy for the keyboard's next look, so look again.
+        for _ in 0..<3 where store.history.items.isEmpty {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                store.catchUp(board) { _, _ in done.resume() }
+            }
+        }
+        let content = try #require(store.history.items.first?.content)
+        #expect(await store.plainText(content) == (isPlain ? text : nil))
+        guard isPlain else { return }
+        let panel = ClipboardPanel(store: store)
+        panel.fullAccess = { true }
+        let window = onScreen(panel)
+        defer { window.isHidden = true }
+        panel.show(query: "", theme: .lightCurrent, metrics: .phone(width: 390))
+        let list = try #require(panel.subviews.compactMap { $0 as? UICollectionView }.first)
+        // The suite shares the main thread, which other tests' keyboards hold for seconds at a time.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while list.numberOfItems(inSection: 1) == 0 && ContinuousClock.now < deadline { await Task.yield() }
+        try #require(list.numberOfItems(inSection: 1) == 1)
+        var typed: String?
+        var restored = false
+        panel.onPaste = { typed = $0 }
+        panel.onRestored = { restored = true }
+        panel.collectionView(list, didSelectItemAt: IndexPath(item: 0, section: 1))
+        while typed == nil && !restored && ContinuousClock.now < deadline { await Task.yield() }
+        #expect(typed == text)
+        #expect(!restored)
+    }
+
     @Test func aFilledPreviewUsesDefaultsAndRefusesStaleOrProblemStatesWithoutSubmitting() async throws {
         let template = Template("Hello {argument name=\"Person\" default=\"Niv\"}, שלום{cursor}")
         var current = Fill(

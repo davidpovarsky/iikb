@@ -44,8 +44,6 @@ extension InputTraits {
         let autocorrection = proxy.autocorrectionType ?? .default
         let content = InputContent(
             type.map(InputContent.init) ?? .other, kind: kind, setsAutocorrection: autocorrection != .default)
-        let isPrivate =
-            (type.map(Self.privateContent.contains) ?? false) || content == .oneTimeCode
         self.init(
             kind: kind,
             content: content,
@@ -54,12 +52,12 @@ extension InputTraits {
             smartPunctuation: proxy.smartQuotesType != .no,
             returnRequiresText: proxy.enablesReturnKeyAutomatically ?? false,
             autocorrection: autocorrection != .no && !(type.map(Self.literalContent.contains) ?? false),
-            isPrivate: isPrivate
+            isPrivate: proxy.isSecureTextEntry == true || (type.map(Self.privateContent.contains) ?? false)
         )
     }
 
     private static let privateContent: Set<UITextContentType> = [
-        .password, .newPassword, .creditCardNumber, .creditCardSecurityCode,
+        .password, .newPassword, .oneTimeCode, .creditCardNumber, .creditCardSecurityCode,
     ]
 
     private static let literalContent: Set<UITextContentType> = [
