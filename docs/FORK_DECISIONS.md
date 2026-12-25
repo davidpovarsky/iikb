@@ -110,3 +110,19 @@ representation. Copied images, files and several items at once are unchanged. Gu
 `KeyboardControllerTests.aRichOfferTypesItsTextWithATapAndDragsEveryRepresentation`, `aTapBeforeTheMarkupIsReadPastesOnce`.
 
 Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordinary copied text with nothing to tap.
+
+## The opening: the keys of the icon land, once (2026-12-25)
+
+- **What:** On the first full launch the icon's keys land row by row, the space bar closes them, and the name is typed.
+  One second. Only once, because the app is opened for its settings; the keyboard extension has none. A tap skips it.
+  With Reduce Motion the finished picture only fades in.
+- **Why:** Owner request: an opening that suits each app, as in Nook (2026-12-25).
+- **Not played:** again after the first full launch, or when a link, a document, a notification or a shortcut opened the
+  app (the next full launch still has it); when tests launch the app with arguments, unless `-AppOpening` is one of
+  them. Whoever already has the app sees it once, after the update.
+- **Why this way:** a window of its own leaves the app's screens untouched, and Core Animation keeps moving while the
+  app's own preparation holds the main thread, where a SwiftUI animation would stand still. The movement starts at
+  `willEnterForeground`, because some apps begin that work before `didActivate`.
+- **If undone:** nothing else changes; the launch screen is as it was.
+- **Where:** `App/AppOpening.swift` (the same file in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
+  `AppDelegate`.

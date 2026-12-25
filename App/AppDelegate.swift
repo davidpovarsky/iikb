@@ -15,6 +15,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #if STAGE
             if Stage.requested != nil { return true }
         #endif
+        AppOpening.shared.install(.niv)
         let photos = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         Dictation.photosAllowed = photos == .authorized || photos == .limited
         if SettingsStore.voiceEnabled { VoiceModel.shared.prepareEnabledLanguages() }
