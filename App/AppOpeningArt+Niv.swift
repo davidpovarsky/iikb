@@ -2,7 +2,6 @@
     import UIKit
 
     extension AppOpeningArt {
-        /// The keys land row by row, the space bar closes them, and the name is typed.
         static var niv: Self {
             .init(
                 plays: .onceAfterInstall, name: text(hebrew: "ניב", other: "Niv"), typesName: true,

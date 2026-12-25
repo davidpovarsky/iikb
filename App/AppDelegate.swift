@@ -170,6 +170,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        AppOpening.shared.sceneConnects(options)
         let window = UIWindow(windowScene: scene)
         #if STAGE
             if let (_, stage) = Stage.requested {

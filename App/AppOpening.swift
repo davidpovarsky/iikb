@@ -1,30 +1,16 @@
 #if os(iOS)
     import UIKit
 
-    // The same file stands in every iTorah app. What differs is the app's own drawing, in `AppOpeningArt+….swift`.
-
-    /// The app's opening: its icon puts itself together, once per full launch.
-    ///
-    /// It stands in a window of its own above the app, so no screen of the app changes for it, and the app gets ready
-    /// behind it at the same time. The movement is Core Animation, which keeps running while that work holds the main
-    /// thread.
-    ///
-    /// It does not play when the app returns from the background, or when something else than the icon opened the app
-    /// (a link, a widget, a notification, a shortcut): then only the launch screen's colour stays until the app is ready.
-    /// Tests launch the app with arguments and see nothing of it, unless `-AppOpening` is one of them.
     @MainActor
     final class AppOpening: NSObject {
         static let shared = AppOpening()
 
         enum Timing {
-            /// From entering the foreground until the launch screen has given way to the first frame.
             static let lead: CFTimeInterval = 0.3
             static let hold: CFTimeInterval = 0.25
             static let fade: CFTimeInterval = 0.3
             static let reducedMotion: CFTimeInterval = 0.5
-            /// Only now is it said what the app is busy with.
             static let message: CFTimeInterval = 1.6
-            /// The app's own screen tells the rest, whatever is still going on.
             static let limit: CFTimeInterval = 6
         }
 
@@ -38,7 +24,6 @@
         private var shownLongEnough = false
         private var busy = false
 
-        /// Called once, before the first scene connects.
         func install(_ art: AppOpeningArt) {
             self.art = art
             guard art.plays != .whenAsked, Self.isWanted() else { return }
@@ -74,11 +59,13 @@
             #endif
         }
 
-        /// The app delegate's `configurationForConnecting` is the only place where UIKit tells what opened the app before
-        /// anything is drawn. Whoever asked for one thing gets it at once.
         func connect(_ session: UISceneSession, _ options: UIScene.ConnectionOptions) -> UISceneConfiguration {
             sceneConnects(options)
-            return UISceneConfiguration(name: session.configuration.name, sessionRole: session.role)
+            let configuration = UISceneConfiguration(name: session.configuration.name, sessionRole: session.role)
+            if configuration.delegateClass == nil, session.role == .windowApplication {
+                configuration.delegateClass = AppOpeningSceneDelegate.self
+            }
+            return configuration
         }
 
         func sceneConnects(_ options: UIScene.ConnectionOptions) {
@@ -89,13 +76,11 @@
             }
         }
 
-        /// For an app that has a waiting screen of its own: the opening leaves once that is over.
         func appIsBusy(_ busy: Bool) {
             self.busy = busy
             leaveIfReady()
         }
 
-        /// Plays now, over the app as it is.
         func play() {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             guard let art, window == nil, Self.isWanted(),
@@ -116,14 +101,12 @@
             open(art, in: scene)
         }
 
-        /// Not on activation: some apps begin their work before UIKit announces that, on this thread.
         @objc private func sceneWillEnterForeground(_ notification: Notification) {
             guard !started, let art, let window, window.windowScene === notification.object as? UIWindowScene else {
                 return
             }
             started = true
             if art.plays == .onceAfterInstall {
-                // The launch screen has the app's own colour here, so there is nothing to stand in for.
                 if opensDirectly { return remove() }
                 UserDefaults.standard.set(true, forKey: Self.shownKey)
             }
@@ -147,7 +130,6 @@
             let start = CACurrentMediaTime() + lead
             view.showMessage(at: start + Timing.message)
             if extent == .whole { view.play(at: start, still: still) }
-            // The movement reaches the render server before the app's own work takes this thread.
             CATransaction.flush()
             let shown = extent == .colourOnly ? 0 : lead + (still ? Timing.reducedMotion : art.seconds) + Timing.hold
             // timer: the opening
@@ -186,7 +168,12 @@
         }
     }
 
-    /// Never takes the keyboard or the key status from the app's own window.
+    final class AppOpeningSceneDelegate: NSObject, UIWindowSceneDelegate {
+        func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+            AppOpening.shared.sceneConnects(options)
+        }
+    }
+
     private final class AppOpeningWindow: UIWindow {
         override var canBecomeKey: Bool { false }
     }
@@ -211,26 +198,19 @@
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { skip() }
     }
 
-    /// One app's drawing, on the icon's own 512-point square.
     struct AppOpeningArt {
         enum Plays { case everyLaunch, onceAfterInstall, whenAsked }
 
         var plays = Plays.everyLaunch
-        /// Shown under the drawing.
         var name: String
-        /// The name comes letter by letter, as on a keyboard.
         var typesName = false
         var ink: UIColor = .white
-        /// The launch screen has this colour too, so the two meet without a flash.
         var launch: UIColor
-        /// The gradient behind the drawing, from the leading top to the bottom.
         var paper: [UIColor]
         var seconds: CFTimeInterval
-        /// What the app is busy with, for an app that uses `appIsBusy`.
         var message: String?
         var draw: @MainActor (AppOpeningCanvas) -> Void
 
-        /// The app's own language, not the device's.
         static func text(hebrew: String, other: String) -> String {
             let language = Bundle.main.preferredLocalizations.first ?? "en"
             return language.hasPrefix("he") || language.hasPrefix("iw") ? hebrew : other
@@ -265,7 +245,6 @@
                 label.alpha = 0
                 addSubview(label)
             }
-            // Nothing of the picture may show before its movement.
             paper.opacity = 0
             canvas.layer.opacity = 0
         }
@@ -298,6 +277,7 @@
         func play(at start: CFTimeInterval, still: Bool) {
             appear(paper, at: start - 0.1, over: 0.25)
             if still {
+                canvas.freeze(at: art.seconds)
                 appear(canvas.layer, at: start, over: 0.3)
                 appear(name.layer, at: start, over: 0.3)
                 return
@@ -311,7 +291,6 @@
             }
         }
 
-        /// The picture as it stands at one moment, for a look at it without movement.
         func freeze(at time: Double) {
             paper.opacity = 1
             canvas.layer.opacity = 1
@@ -345,7 +324,6 @@
             appear(name.layer, at: start, over: 0)
         }
 
-        /// Hidden until then, and there to stay.
         private func appear(_ layer: CALayer, at time: CFTimeInterval, over duration: CFTimeInterval) {
             let animation = CABasicAnimation(keyPath: "opacity")
             animation.fromValue = 0
@@ -358,11 +336,9 @@
         }
     }
 
-    /// Where a piece stands at one moment. Without a change it is where the icon has it.
     struct AppOpeningPose {
         var x = 0.0, y = 0.0
         var width = 1.0, height = 1.0
-        /// In degrees, clockwise.
         var turn = 0.0
         var opacity = 1.0
 
@@ -377,13 +353,10 @@
         }
     }
 
-    /// Collects the pieces of a drawing. Each one says where it stands at any moment, in seconds from the start; that is
-    /// sampled into key frames, so nothing runs on the main thread while it moves.
     @MainActor
     final class AppOpeningCanvas {
         enum Fill {
             case colour(UIColor)
-            /// From one corner of the box to the other; the box is in the drawing's own points.
             case gradient([UIColor], from: CGPoint, to: CGPoint)
             case radial([UIColor], centre: CGPoint, radius: CGFloat)
         }
@@ -405,7 +378,6 @@
             add(shape, fill, around: pivot, motion)
         }
 
-        /// The path changes over time and keeps its number of points.
         func fill(
             changing path: @escaping @MainActor (Double) -> CGPath, _ fill: Fill,
             around pivot: CGPoint = .init(x: 256, y: 256),
@@ -417,7 +389,6 @@
             add(shape, fill, around: pivot, motion)
         }
 
-        /// A line that is drawn from its beginning: `drawn` goes from 0 to 1.
         func line(
             _ path: CGPath, _ fill: Fill, width: CGFloat, drawn: (@MainActor (Double) -> Double)? = nil,
             around pivot: CGPoint = .init(x: 256, y: 256), moves motion: Motion? = nil
@@ -430,13 +401,11 @@
             shape.lineJoin = .round
             if let drawn {
                 tracks.append((shape, "strokeEnd", drawn))
-                // A round cap shows as a dot before the line begins.
                 tracks.append((shape, "opacity", { drawn($0) > 0 ? 1.0 : 0.0 }))
             }
             add(shape, fill, around: pivot, motion)
         }
 
-        /// Pieces that move, or are cut off, together.
         func group(
             around pivot: CGPoint = .init(x: 256, y: 256), clip: (@MainActor (Double) -> CGPath)? = nil,
             _ motion: Motion? = nil, _ pieces: @MainActor (AppOpeningCanvas) -> Void
@@ -525,22 +494,15 @@
         }
     }
 
-    // MARK: - Time
-
-    /// How far a stretch of time has come, from 0 to 1.
     func openingPart(_ time: Double, _ from: Double, _ to: Double) -> Double {
         min(1, max(0, (time - from) / (to - from)))
     }
 
-    /// Fast first, then slower.
     func openingEase(_ p: Double) -> Double { 1 - pow(1 - p, 3) }
 
-    /// Goes a little too far and comes back.
     func openingSpring(_ p: Double) -> Double { p <= 0 ? 0 : p >= 1 ? 1 : 1 - exp(-6 * p) * cos(9 * p) }
 
     func openingMix(_ a: Double, _ b: Double, _ p: Double) -> Double { a + (b - a) * p }
-
-    // MARK: - Shapes
 
     extension CGPath {
         static func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ corner: Double = 0) -> CGPath {
@@ -561,7 +523,6 @@
             return all
         }
 
-        /// The path data of an SVG, absolute commands only: M, L, H, V, Q, C and Z.
         static func svg(_ data: String) -> CGPath {
             let path = CGMutablePath()
             let scanner = Scanner(string: data)
