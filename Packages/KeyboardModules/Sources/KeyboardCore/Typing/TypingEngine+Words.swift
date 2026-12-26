@@ -413,7 +413,9 @@ extension TypingEngine {
             context = join.context
             tally.words -= 1
             tally.corrected += 1
-        } else if let correction = corrector.correction(for: typed, context: beforeWord).map(written) {
+        } else if let correction = corrector.correction(
+            for: typed, context: beforeWord, allowHebrewTouch: !traits.isPrivate
+        ).map(written) {
             write(correction, replacing: word.count, in: document)
             revert = Revert(original: final, replacement: correction)
             final = correction

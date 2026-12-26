@@ -273,7 +273,9 @@ public final class Corrector {
     /// Contact names from `UILexicon` include everyday words ("A", "My", "The"). Typed lowercase, those mean the word,
     /// so a name the lexicon spells lowercase is left out.
     public func setNames(_ words: [String]) {
-        let names = words.filter { (source as? Lexicon)?.canonical($0) != $0.lowercased() }
+        let names = words.filter {
+            (source as? Lexicon)?.canonical($0) != $0.lowercased() || (usesWeightedHebrew && Self.isHebrewWord($0))
+        }
         self.names = Dictionary(names.map { ($0.lowercased(), $0) }) { first, _ in first }
     }
 
@@ -285,6 +287,10 @@ public final class Corrector {
 
     /// `context` is the text before the word, when known.
     public func correction(for word: TypedWord, context: String? = nil, guessing: Bool = true) -> String? {
+        correction(for: word, context: context, guessing: guessing, allowHebrewTouch: true)
+    }
+
+    func correction(for word: TypedWord, context: String?, guessing: Bool = true, allowHebrewTouch: Bool) -> String? {
         follow(context)
         let text = Substring(word.text)
         let lower = word.text.lowercased()
@@ -300,13 +306,21 @@ public final class Corrector {
         }
         guard guessing else { return nil }
         if usesWeightedHebrew, Self.isHebrewWord(word.text) {
-            if source.isWord(word.text) || hebrewValidity?.contains(word.text) == true { return nil }
+            let known = source.isWord(word.text) || hebrewValidity?.contains(word.text) == true
+            if allowHebrewTouch, hebrewPredictionMode != .sacred {
+                guard word.text.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) }),
+                    let edit = hebrewCommit(word, context: context, known: known),
+                    !resemblesHebrewName(word.text)
+                else { return nil }
+                return edit
+            }
+            if known { return nil }
             let local = hebrewOrthographicAlternatives(word.text, context: context, previous: word.previous)
             if local.count == 1 { return local[0] }
             if hebrewPredictionMode != .mixed { return nil }
+        } else if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true {
+            return nil
         }
-        // Rare theoretical Dicta forms may be legitimate; do not automatically replace them with common words.
-        if !source.isWord(word.text), hebrewValidity?.contains(word.text) == true { return nil }
         if let (head, rest) = elided(word) {
             if isElision(head) {
                 let after = TypedWord(rest.text, taps: rest.taps, previous: Words.plain(head).lowercased())

@@ -63,7 +63,7 @@ extension Corrector {
     private func hebrewFusionEligible(_ word: String) -> Bool {
         guard Self.isHebrewWord(word), word.count <= 48 else { return false }
         return hebrewPredictionMode == .mixed || hebrewDomainLexicon?.isWord(word) == true
-            || rankingHistory.count(of: word) > 1 || names[word.lowercased()] != nil
+            || rankingHistory.count(of: word) > 1 || offersHebrewName(word)
             || rankingHistory.isKept(word, including: memory.kept)
     }
 
@@ -113,7 +113,7 @@ extension Corrector {
         }
         if !prefix.isEmpty {
             collect(history.completions(for: prefix, including: memory.kept), from: .personal)
-            collect(names.values.filter { $0.hasPrefix(prefix) }.sorted(), from: .name)
+            collect(names.values.filter { $0.hasPrefix(prefix) && offersHebrewName($0) }.sorted(), from: .name)
             if hebrewPredictionMode != .sacred, let system = hebrewSystemCandidates,
                 CorpusContextIndex.normalized(system.prefix) == prefix
             {
@@ -141,8 +141,7 @@ extension Corrector {
 
     /// One manual candidate pool. Explicit substitutions and the old automatic
     /// correction safety decision remain separate; supplemental engines cannot
-    /// make an automatic edit. A valid Dicta surface form is protected on commit,
-    /// but is not prevented from having manual alternatives.
+    /// make an automatic edit. A valid surface form can still have manual alternatives.
     func hebrewFusedSuggestions(
         for word: TypedWord, context: String?, correcting: Bool,
         applying: Bool, guessing: Bool
@@ -157,10 +156,10 @@ extension Corrector {
         }
         let isKnown = source.isWord(prefix)
         let replacement = replacements[word.text.lowercased()]
-        let name = names[word.text.lowercased()]
+        let name = offersHebrewName(word.text)
         let canEdit =
             correcting && guessing && !memory.isKept(prefix) && replacement == nil
-            && name == nil && prefix == word.text && (3...47).contains(prefix.count)
+            && !name && prefix == word.text && (3...47).contains(prefix.count)
         let prepared = hebrewScoring(previous: previous, earlier: preceding.earlier, context: text)
         let exact = hebrewPrefixEvidence(
             prefix: prefix, previous: previous,
@@ -211,7 +210,7 @@ extension Corrector {
             if edits.count == 1, let edit = edits.first {
                 pinned = Suggestion(edit, applying ? .correction : .candidate)
             } else if !isKnown && (exact.count < 2 || prefix.count >= 4),
-                let fix = correction(for: word, context: text, guessing: guessing)
+                let fix = correction(for: word, context: text, guessing: guessing, allowHebrewTouch: false)
             {
                 pinned = Suggestion(fix, applying ? .correction : .candidate)
             }

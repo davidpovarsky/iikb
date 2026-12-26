@@ -126,3 +126,15 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - **If undone:** nothing else changes; the launch screen is as it was.
 - **Where:** `App/AppOpening.swift` (the same code in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
   `AppDelegate`.
+
+## Hebrew touch correction on Space (2026-12-26)
+
+Modern missed touch edits and splits. Both modes protected even rare slips, while mixed guessed at unknown names.
+Space now checks one ambiguous tap against the active lexicon. A valid form also needs a large frequency gap and
+an attested continuation. A unique split needs two common parts and strong context, even with a repeated key.
+Keep real prefixes attached. Preserve centered spellings, contacts, personal choices, undo, abbreviations, private
+fields and sacred mode. Reject automatic bar acceptance and unrestricted rare targets because they change good input.
+Skip the cold vocabulary scan on Space. Guards in `HebrewTouchCorrectionTests` include
+`spaceSplitsStrongPairsIncludingAnAttachedPrefixOrRepeatedKey`, `attestedFirstNeighborCanWinOnAnAmbiguousTap`,
+`centeredUnknownProductAndMisspelledContactStay`, `modernCorrectsAnAdjacentTapFromItsOwnLexicon`,
+`rareValidSlipNeedsBothTheTapAndTheContext` and `spaceAndRevertRespectPrivacyAndTheNextAttempt`.
