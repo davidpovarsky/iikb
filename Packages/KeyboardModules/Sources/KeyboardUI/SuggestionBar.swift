@@ -301,6 +301,12 @@ public final class SuggestionBar: UIView {
         return slot.suggestion != nil && slot.isEnabled
     }
 
+    /// The live suggestion in the column of a point under the bar.
+    public func suggestion(above point: CGPoint) -> UIView? {
+        let inside = CGPoint(x: point.x, y: min(point.y, bounds.maxY - 1))
+        return containsSuggestionTouch(at: inside, event: nil) ? hitTest(inside, with: nil) : nil
+    }
+
     /// Detect the actual visible clipboard offer before the drag recognizer begins.
     public func containsPasteTouch(at point: CGPoint) -> Bool {
         !isHidden && alpha > 0.01 && isUserInteractionEnabled && !pasteOffer.isHidden

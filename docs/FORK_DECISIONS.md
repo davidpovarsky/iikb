@@ -126,3 +126,17 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - **If undone:** nothing else changes; the launch screen is as it was.
 - **Where:** `App/AppOpening.swift` (the same code in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
   `AppDelegate`.
+
+## An iPad's gap over the keys picks the suggestion, and a flick needs half a key (2026-12-26)
+
+- **What was:** on an iPad the gap between the bar and the keys typed a letter of the top row, even right under a
+  suggestion, and a drag of 0.35 of a key's height typed the key's second character.
+- **What changed:** iPads only. While a suggestion shows, a tap from the bar down to the top of the keys picks it; without
+  one the gap still types. A flick now takes half a key's height.
+- **Why:** the owner's typing (build 33) put a stray letter where a shown correction was reached for, and digits inside
+  words. Those stray taps ended far above every other tap on the top row, so no real key tap is given up.
+- **Do not undo:** iPhones keep `docs/design.md`'s reach for the top row. A key itself always types. A longer drag than
+  0.8 of a key's width is still a swipe where slide to type is on, so a flick's distance must stay below it.
+- **Guards:** `KeyboardViewTouchTests.theGapOverAPadsKeysIsTheSuggestionsAndTheKeysWithoutOne`,
+  `aFastTapThatDragsDownAPadKeyStillTypesItsLetter`, `aFlickDownOnAPadKeyTypesItsSecondary`, `aPhonesTopRowKeepsItsReach`.
+- **Not measured:** the typing log keeps where a finger lifts, not where it came down, so the half is a judgement.

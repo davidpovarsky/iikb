@@ -427,6 +427,9 @@ open class FullKeyboardViewController: UIInputViewController {
             suggestionBar.containsSuggestionTouch(
                 at: keyboardView.convert(point, to: suggestionBar), event: event)
         }
+        keyboardView.suggestionAbove = { [unowned self] in
+            suggestionBar.suggestion(above: keyboardView.convert($0, to: suggestionBar))
+        }
         suggestionBar.selectionContext = { [unowned self] in
             let target = document
             return [

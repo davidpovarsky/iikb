@@ -102,10 +102,58 @@ struct KeyboardViewTouchTests {
         let q = try Self.center(of: .character("q"), in: view)
         let finger = Finger(at: q)
         view.touchesBegan([finger], with: nil)
-        finger.move(to: CGPoint(x: q.x, y: q.y + metrics.keyHeight * 0.5), at: 0.05)
+        finger.move(to: CGPoint(x: q.x, y: q.y + metrics.keyHeight * 0.6), at: 0.05)
         view.touchesMoved([finger], with: nil)
         view.touchesEnded([finger], with: nil)
         #expect(sent.typed == ["1"])
+    }
+
+    @Test func aFastTapThatDragsDownAPadKeyStillTypesItsLetter() throws {
+        let context = LayoutContext(device: .pad, layer: .letters)
+        let metrics = KeyboardMetrics.pad(shortSide: 820, landscape: false)
+        let (view, sent) = Self.keyboard(context, metrics: metrics, size: CGSize(width: 820, height: 330))
+        let q = try Self.center(of: .character("q"), in: view)
+        let finger = Finger(at: q)
+        view.touchesBegan([finger], with: nil)
+        finger.move(to: CGPoint(x: q.x, y: q.y + metrics.keyHeight * 0.45), at: 0.05)
+        view.touchesMoved([finger], with: nil)
+        view.touchesEnded([finger], with: nil)
+        #expect(sent.typed == ["q"])
+    }
+
+    @Test func theGapOverAPadsKeysIsTheSuggestionsAndTheKeysWithoutOne() throws {
+        let context = LayoutContext(device: .pad, layer: .letters)
+        let metrics = KeyboardMetrics.pad(shortSide: 820, landscape: false)
+        let (view, _) = Self.keyboard(context, metrics: metrics, size: CGSize(width: 820, height: 330))
+        let bar = SuggestionBar(frame: CGRect(x: 0, y: -36, width: 820, height: 36))
+        bar.toolbar = Toolbar(top: 0, bar: 36, results: 46, field: 34, slot: 154.5)
+        bar.keys = (0..<12).map { (minX: 8 + Double($0) * 67, maxX: 8 + Double($0) * 67 + 63) }
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 820, height: 400))
+        view.frame.origin.y = 36
+        bar.frame.origin.y = 0
+        host.addSubview(bar)
+        host.addSubview(view)
+        view.suggestionAbove = { bar.suggestion(above: view.convert($0, to: bar)) }
+        let gaps: [CGFloat] = [-4, -1, 1, metrics.topInset - 1]
+        bar.update([], emoji: [], enabled: true, theme: .lightCurrent)
+        bar.layoutIfNeeded()
+        for y in gaps { #expect(view.hitTest(CGPoint(x: 410, y: y), with: nil)?.isDescendant(of: view) == true) }
+
+        let words = ["one", "two", "three"].map { Suggestion($0, .candidate) }
+        bar.update(words, emoji: [], enabled: true, theme: .lightCurrent)
+        bar.layoutIfNeeded()
+        for y in gaps {
+            let hit = view.hitTest(CGPoint(x: 410, y: y), with: nil)
+            #expect(hit?.accessibilityLabel == "two", "\(y) from the keys' top")
+        }
+        let key = try #require(view.hitTest(CGPoint(x: 410, y: metrics.topInset + 1), with: nil))
+        #expect(key.isDescendant(of: view), "the key itself still types")
+    }
+
+    @Test func aPhonesTopRowKeepsItsReach() {
+        let (view, _) = Self.keyboard()
+        view.suggestionAbove = { _ in UILabel() }
+        #expect(view.hitTest(CGPoint(x: 200, y: 1), with: nil)?.isDescendant(of: view) == true)
     }
 
     @Test func holdingTheEmojiKeyOffersEmojiAboveTheMenuEndingInSettings() throws {

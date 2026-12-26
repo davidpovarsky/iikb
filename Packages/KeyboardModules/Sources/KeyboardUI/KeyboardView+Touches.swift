@@ -268,11 +268,10 @@ extension KeyboardView {
     }
 
     private func flickTarget(_ tracked: TrackedTouch, _ point: CGPoint) -> Bool? {
-        guard faceContext.device == .pad || faceContext.device == .compactPad,
-            tracked.mode == .typing, tracked.key.secondary != nil
-        else { return nil }
+        guard isPad, tracked.mode == .typing, tracked.key.secondary != nil else { return nil }
         let dy = point.y - tracked.start.y
-        return abs(point.x - tracked.start.x) < metrics.keyHeight * 0.6 ? dy > metrics.keyHeight * 0.35 : nil
+        return abs(point.x - tracked.start.x) < metrics.keyHeight * 0.6
+            ? dy > metrics.keyHeight * Self.flickDistance : nil
     }
 
     private func scheduleHold(for tracked: TrackedTouch) {

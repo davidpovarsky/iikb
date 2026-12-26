@@ -72,6 +72,7 @@ Bassim reaches for the top row fast, so a reach must never pick a suggestion or 
 
 - The bar takes taps from its top.
 - The 7 between the bar and the keys, and the bar's bottom 10 over it, belong to the top key row (as `KeyGrid` gives the top row the space above it), so a reach of 17 above the top row types the key reached for: it never picks a suggestion and never goes nowhere. With a panel open, the bottom 10 of its search row are the top row's the same way.
+- An iPad differs (`docs/FORK_DECISIONS.md`, 2026-12-26): while a suggestion shows, the gap under it is the suggestion's.
 - Gaps between keys still take taps (`KeyboardInputView`'s invisible fill).
 - Callouts of top-row keys draw over the bar.
 
