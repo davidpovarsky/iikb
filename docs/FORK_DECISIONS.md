@@ -460,3 +460,11 @@ Rejected: hiding the offer until its words are read. It breaks the 2026-12-22 ru
   `FullKeyboardViewController.readMissingWords` now keeps the pending change until the engine can offer it
   or the menu is shown. Keep the first read, the next event for a visible offer and the menu's Paste.
 - Guarded by `KeyboardControllerTests.missingWordsWaitWhileTheFieldHasText`.
+
+## Deleting in an empty field does not use a copy (2026-12-27)
+
+- Delete and delete-word passed an empty string through `TypingEngine.write`, clearing the offer even when
+  the field stayed empty. The controller then remembered the copy as used across appearances. In
+  `TypingEngine.swift`, consume an eligible offer only for a nonempty insertion. Keep forwarding deletes
+  to the host and keep a genuinely typed-past or pasted copy dismissed after erasing the text.
+- Guarded by `PasteOfferTests.deletingInAnEmptyFieldDoesNotUseTheCopy`.

@@ -723,7 +723,7 @@ public struct TypingEngine {
     /// The one way text changes: deletes `count` characters before the caret, then inserts `string`, in the host and
     /// in `text` alike.
     mutating func write(_ string: String, replacing count: Int = 0, in document: some TextDocument) {
-        if pasteOffer != nil { copied = nil }
+        if !string.isEmpty, pasteOffer != nil { copied = nil }
         if !text.selected.isEmpty {
             history.clear()
         } else if !replaying {
