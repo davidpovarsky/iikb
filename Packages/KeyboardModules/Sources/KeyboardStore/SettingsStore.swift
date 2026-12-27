@@ -176,7 +176,14 @@ public enum SettingsStore {
         return token
     }
 
+    private static let startLogMaintenance: Void = {
+        MemoryStore.queue.async {
+            SessionLogs.store.maintain()
+        }
+    }()
+
     private static func sessionLogStatus() -> SessionLogs.Status {
+        if Bundle.main.bundleURL.pathExtension == "app" { _ = startLogMaintenance }
         guard let enabled = SessionLogs.legacyOptIn, let shared = UserDefaults(suiteName: AppGroup.id) else {
             return SessionLogs.status
         }
@@ -186,9 +193,7 @@ public enum SettingsStore {
     }
 
     private static func publishSessionLog(_ enabled: Bool, shared: UserDefaults) {
-        shared.set(enabled, forKey: "sessionLog")
-        own.set(enabled, forKey: "sessionLog")
-        own.set(enabled, forKey: "seen.sessionLog")
+        SessionLogs.publishLegacy(enabled, shared: shared)
         notify_post(changed)
     }
 

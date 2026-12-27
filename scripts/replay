@@ -9,11 +9,19 @@
 # Usage: scripts/replay [--session N] <session.json> [<name> [<from> [<to>]]]
 set -euo pipefail
 usage="usage: scripts/replay [--session N] <session.json> [<name> [<from> [<to>]]]"
+fail() { echo "$usage" >&2; exit 2; }
+unset REPLAY_SESSION REPLAY_CASE REPLAY_FROM REPLAY_TO
 if [ "${1:-}" = --session ]; then
-    export REPLAY_SESSION=${2:?$usage}
+    [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || fail
+    export REPLAY_SESSION=$2
     shift 2
 fi
+(( $# >= 1 && $# <= 4 )) && [[ -f $1 ]] || fail
+if (( $# >= 2 )); then
+    [[ $2 =~ ^[[:alnum:]_-]+$ && ! -e $2 ]] || fail
+    for step in "${@:3}"; do [[ $step =~ ^[0-9]+$ ]] || fail; done
+    export REPLAY_CASE=$2 REPLAY_FROM=${3:-} REPLAY_TO=${4:-}
+fi
 export REPLAY
-REPLAY=$(realpath "${1:?$usage}")
-[ -z "${2:-}" ] || export REPLAY_CASE=$2 REPLAY_FROM=${3:-} REPLAY_TO=${4:-}
+REPLAY=$(realpath -- "$1")
 exec "$(dirname "$0")/coretest" --filter replaysAnExportedSession

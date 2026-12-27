@@ -31,7 +31,7 @@ enum RecordingShare {
     static func present(_ file: URL, done: @escaping () -> Void) {
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
         sheet.completionWithItemsHandler = { _, _, _, _ in done() }
-        guard let top = top() else { return }
+        guard let top = top() else { return done() }
         sheet.popoverPresentationController?.sourceView = top.view
         sheet.popoverPresentationController?.sourceRect = CGRect(
             x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)

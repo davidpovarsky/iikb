@@ -88,4 +88,200 @@ struct SessionArchiveTests {
         #expect(throws: SessionArchive.Failure.self) { try SessionReplay.read(Data(broken.utf8)) }
         #expect(throws: (any Error).self) { try SessionReplay.read(file.dropLast()) }
     }
+
+    @Test func distinctSpellingsAndDeletionSurviveLiteralJSONAndReplay() throws {
+        func snapshot(_ key: String) throws -> TypingMemory {
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+            object["following"] = ["root": [key: 1]]
+            object["kept"] = [key]
+            return try JSONDecoder().decode(TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+        }
+        let nfc = "caf\u{e9}"
+        let nfd = "cafe\u{301}"
+        let first = try snapshot(nfc)
+        let second = try snapshot(nfd)
+        let empty = TypingMemory()
+        let single = try JSONEncoder().encode(log([first, second, empty]).compacted())
+        let merged = try archive([log([first]), log([second, empty]).compacted()])
+        for (file, index) in [(single, 1), (merged, 2)] {
+            let restored = try SessionReplay.read(file, session: index).steps.compactMap { $0.words?.memory }
+            let changed = restored[restored.count - 2]
+            #expect(changed.following["root"]?.keys.first?.utf8.elementsEqual(nfd.utf8) == true)
+            #expect(changed.kept.first?.utf8.elementsEqual(nfd.utf8) == true)
+            #expect(restored.last == empty)
+            let root = try #require(JSONSerialization.jsonObject(with: file) as? Object)
+            let session = (root["sessions"] as? [Object])?.last ?? root
+            let words = try #require(session["steps"] as? [Object]).compactMap { $0["words"] as? Object }
+            #expect(words[words.count - 2]["memory"] is Object)
+        }
+    }
+
+    @Test func loggingStopsAtAWholeStepAndOldLongLogsStillReplay() throws {
+        var engine = TypingEngine()
+        engine.log = SessionLog()
+        let field = LineDocument()
+        engine.perform(.character("a"), in: field)
+        let count = engine.log?.steps.count
+        engine.handle(.paste(String(repeating: "x", count: 600_000)), in: field)
+        #expect(engine.log?.isFull == true)
+        #expect(engine.log?.cut == .eventBudget)
+        engine.perform(.character("b"), in: field)
+        #expect(engine.log?.steps.count == count)
+        try SessionReplay.replay(try #require(engine.log))
+        var long = TypingEngine()
+        long.log = SessionLog()
+        long.log?.budget = nil
+        for _ in 0..<1100 { long.finishWord(in: LineDocument()) }
+        #expect(long.log!.steps.count == 1100)
+        #expect(long.log!.checkpointHeader() == nil)
+        try SessionReplay.replay(long.log!)
+    }
+
+    @Test func combinedHebrewReplaysWithAndWithoutTheBundledNetwork() throws {
+        for network in [nil, SessionReplay.ModernHebrew.network] {
+            var engine = TypingEngine()
+            engine.settings.languages = [.hebrew]
+            engine.settings.hebrewPredictionMode = .mixed
+            engine.corrector = SessionReplay.ModernHebrew.corrector(mode: .mixed, network: network)
+            engine.log = SessionLog()
+            let field = LineDocument()
+            for letter in "גינה" { engine.perform(.character(String(letter)), in: field) }
+            let log = try #require(engine.log)
+            #expect(log.steps.first?.words?.lexicon?.size == 10_244_904)
+            try SessionReplay.replay(SessionReplay.read(archive([log.compacted()])))
+        }
+    }
+
+    @Test func combinedLexiconAloneDoesNotAcquireCorpusSuggestions() throws {
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = .mixed
+        engine.corrector = Corrector(
+            source: SessionReplay.ModernHebrew.mixed, network: SessionReplay.ModernHebrew.network)
+        engine.log = SessionLog()
+        engine.perform(.character("א"), in: LineDocument())
+        var log = try #require(engine.log)
+        #expect(log.steps.first?.words?.lexicon?.corpus == false)
+        try SessionReplay.replay(SessionReplay.read(archive([log.compacted()])))
+        log.steps[0].words?.lexicon?.corpus = nil
+        try SessionReplay.replay(SessionReplay.read(archive([log])))
+    }
+
+    @Test func batchesOnlySplitBetweenCompleteSteps() throws {
+        let source = #"""
+            {"build":"steps","meta":{"steps":[1,2]},"steps" : [
+               {"input":{"host":{}},"edits":[{"insert":{"_0":"\"]},[\\"}}]},
+               {"input":{"app":{"_0":"[a,b]"}}}
+            ], "rankings":[]}
+            """#
+        let data = Data(source.utf8)
+        let ranges = try data.withUnsafeBytes { try SessionArchive.stepRanges($0, batchBytes: 1) }
+        #expect(ranges.count == 2)
+        for range in ranges {
+            let object = try #require(JSONSerialization.jsonObject(with: data[range]) as? Object)
+            #expect(object["input"] is Object)
+        }
+        #expect(throws: SessionArchive.Failure.self) {
+            try data[..<ranges.last!.upperBound].withUnsafeBytes { try SessionArchive.stepRanges($0) }
+        }
+    }
+
+    @Test func memorySnapshotsUseOnlyTheirOwnBudget() throws {
+        var memory = TypingMemory()
+        for i in 0..<1800 { memory.record("sample\(i)", after: "previous") }
+        let step = try #require(log([memory]).steps.first)
+        var budget = SessionLog.Budget()
+        var accepted = 0
+        while budget.keeps(memory) {
+            let kept = budget.accepts(step)
+            #expect(kept)
+            accepted += 1
+        }
+        #expect(accepted > 1)
+        #expect(budget.snapshots < MemoryDelta.estimate(memory))
+        #expect(budget.events > 0)
+        #expect(!budget.full)
+        let next = budget.accepts(step)
+        #expect(next)
+    }
+
+    @Test func omittedMemoryKeepsEventsTimingAndTheLastAvailableBase() throws {
+        for keepFirst in [true, false] {
+            var engine = TypingEngine()
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            engine.corrector?.changeMemory { $0.record("sample", after: nil) }
+            engine.log = SessionLog(clock: .init { 1 })
+            if !keepFirst { engine.log?.budget?.snapshots = 0 }
+            let field = LineDocument()
+            engine.perform(.character("a"), in: field)
+            engine.log?.budget?.snapshots = 0
+            engine.corrector?.changeMemory { $0.record("other", after: nil) }
+            engine.perform(.character("b"), in: field)
+            engine.perform(.character("c"), in: field)
+            let recorded = try #require(engine.log)
+            #expect(!recorded.isFull)
+            #expect(recorded.cut == nil)
+            #expect(recorded.steps.count == 3)
+            #expect(recorded.steps.allSatisfy { $0.timeMS != nil && $0.edits != nil })
+            #expect(recorded.omittedMemorySteps == (keepFirst ? [1] : [0, 1]))
+            let earlier = log([engine.corrector!.memory])
+            let merged = try archive([earlier, recorded.compacted()])
+            for restored in [
+                try SessionReplay.read(merged, session: 2),
+                try SessionReplay.read(SessionReplay.write(recorded.compacted())),
+            ] {
+                #expect(restored.omittedMemorySteps == recorded.omittedMemorySteps)
+                #expect(restored.steps[1].words?.memory.counts == (keepFirst ? ["sample": 1] : [:]))
+                #expect(restored.steps.last?.edits == recorded.steps.last?.edits)
+                try SessionReplay.replay(restored)
+            }
+        }
+    }
+
+    @Test func aSingleOversizedMemoryDoesNotEndRecording() throws {
+        var engine = TypingEngine()
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        let key = String(repeating: "x", count: 6_000_000)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+        object["counts"] = [key: 1]
+        let memory = try JSONDecoder().decode(TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+        engine.corrector?.changeMemory { $0 = memory }
+        engine.log = SessionLog()
+        engine.changeApp("test")
+        engine.corrector = nil
+        let field = LineDocument()
+        engine.perform(.character("a"), in: field)
+        let recorded = try #require(engine.log)
+        #expect(recorded.omittedMemorySteps?.first == 0)
+        #expect(recorded.steps.first?.words?.memory == TypingMemory())
+        #expect(recorded.steps.last?.edits != nil)
+        #expect(recorded.checkpointHeader() != nil)
+        #expect(try SessionReplay.write(recorded.compacted()).count < 100_000)
+    }
+
+    @Test func aLargeSnapshotIsMarkedAndEveryTypedStepSurvives() throws {
+        for bytes in [1_700_000, 4_000_000] {
+            var engine = TypingEngine()
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+            object["counts"] = [String(repeating: "x", count: bytes): 1]
+            let memory = try JSONDecoder().decode(
+                TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+            engine.corrector?.changeMemory { $0 = memory }
+            engine.log = SessionLog(clock: .init { 1 })
+            engine.changeApp("test")
+            engine.corrector = nil
+            let field = LineDocument()
+            for letter in "invented" { engine.perform(.character(String(letter)), in: field) }
+            let log = try #require(engine.log)
+            let restored = try SessionReplay.read(archive([log.compacted()]))
+            #expect(restored.omittedMemorySteps == [0])
+            #expect(restored.steps.count == 9)
+            #expect(restored.steps.dropFirst().allSatisfy { $0.edits != nil && $0.timeMS != nil })
+            #expect(restored.steps.map(\.edits) == log.steps.map(\.edits))
+            #expect(restored.cut == nil)
+        }
+    }
 }

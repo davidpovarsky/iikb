@@ -11,8 +11,9 @@ struct TypingLogBox: View {
     @State private var status = SessionLogs.Status.unavailable
 
     private func refresh() {
-        status = SessionLogs.status
+        // The archive first: reading it finishes a deletion that a crash cut short, and the status then says so.
         archive = SessionLogs.archive()
+        status = SessionLogs.status
     }
 
     var body: some View {
@@ -93,7 +94,7 @@ struct TypingLogBox: View {
             do {
                 let file = try await SessionLogs.makeShareFile()
                 // Only the temporary file goes; the kept sessions stay.
-                RecordingShare.present(file) { try? FileManager.default.removeItem(at: file) }
+                RecordingShare.present(file) { SessionLogs.finishSharing(file) }
             } catch is CancellationError {
                 // The log was turned off or deleted while the file was being made.
             } catch {
