@@ -414,6 +414,21 @@ struct HebrewTouchCorrectionTests {
     }
 
     @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func commonCompletionIsOnlyAnObservation(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let doc = TestDocument("גם ")
+        var engine = keyboard(c, in: doc)
+        engine.type("אנ", in: doc)
+        let choice = try #require(engine.suggestions.first { $0.text == "אני" })
+        let kept = c.memory.kept
+        engine.accept(choice, in: doc)
+        #expect(doc.text == "גם אני ")
+        #expect(c.memory.kept == kept)
+        #expect(c.memory.count(of: "אני") == 1)
+        #expect(!c.hebrewCompletions("אנ").contains("אני"))
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
     func deliberateCandidateProtectsSpellingUntilUndo(_ mode: HebrewPredictionMode) throws {
         let c = try make(mode)
         let doc = TestDocument("גם ")
@@ -424,9 +439,13 @@ struct HebrewTouchCorrectionTests {
         let slip = try typed("אהי", toward: "אני", after: "גם", on: c.grid)
         #expect(c.memory.isKept("אהי"))
         #expect(c.correction(for: slip, context: "גם ") == nil)
+        #expect(c.hebrewCompletions("אה").contains("אהי"))
         engine.perform(.undo, in: doc)
         #expect(!c.memory.isKept("אהי"))
         #expect(c.correction(for: slip, context: "גם ") == "אני")
+        #expect(!c.hebrewCompletions("אה").contains("אהי"))
+        engine.perform(.redo, in: doc)
+        #expect(c.hebrewCompletions("אה").contains("אהי"))
     }
 
     @Test(arguments: [HebrewPredictionMode.modern, .mixed])
@@ -474,6 +493,29 @@ struct HebrewTouchCorrectionTests {
         ordinary.type("אנירוצה ", in: other)
         ordinary.perform(.undo, in: other)
         #expect(other.text.isEmpty)
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func plainContinuationsUseOnlyTheSavedRow(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let letters = Array("אבגדהוזחטיכלמנסעפצקרשת")
+        let words = (0..<49).map { "זג" + String([letters[$0 / 22], letters[$0 % 22]]) }
+        for word in words.prefix(48) { c.record(word, after: "גם") }
+        let plain = c.rankingHistory
+        #expect(plain.readings == HebrewReadings())
+        #expect(plain.hebrewContinuations(after: "גם").count == 48)
+        let last = try #require(words.last)
+        for _ in 0..<2 { c.record(last, after: "גם") }
+        let broad = c.rankingHistory
+        #expect(broad.hebrewContinuations(after: "גם").count == 48)
+        #expect(broad.hebrewContinuations(after: "גם")[last] == 2)
+        #expect(broad.count(of: last, after: "גם").total == 50)
+        for _ in 0..<2 { c.forget(last, after: "גם") }
+        #expect(c.rankingHistory == plain)
+        c.record("צ'אט", after: "גם")
+        #expect(c.rankingHistory.count(of: "צ׳אט", after: "גם").count == 1)
+        c.forget("צ'אט", after: "גם")
+        #expect(c.rankingHistory == plain)
     }
 
     @Test(arguments: [HebrewPredictionMode.modern, .mixed])

@@ -147,6 +147,15 @@ Delete can offer just the Hebrew revert. Undo still removes the ordinary history
 `automaticResultsDoNotTeachContinuations`, `onlySpaceDecisionsAreLabeledCorrections`,
 `deleteOffersOnlyRevertWithPredictionsOff` and `prefixSourcesAreBoundedAndStayCurrent`.
 
+**2026-12-27 — Picks and memory.** Keeping every Hebrew completion made ordinary picks permanent and
+rebuilt the whole personal index. Count a pick normally. Add an undoable keep only for a first spelling
+that Space could repair in context or that has an eligible touch neighbor. Update just that spelling on
+choice, Undo and Redo. Literal keeps and reverts remain explicit. Ordinary short continuation rows used to
+be copied across histories at load time. Read them directly and index only quote variants and wide rows.
+Preserve saved spellings, totals, ranking ties and the 48-proposal bound. Tests include
+`commonCompletionIsOnlyAnObservation`, `deliberateCandidateProtectsSpellingUntilUndo` and
+`plainContinuationsUseOnlyTheSavedRow`.
+
 ## The opening: the keys of the icon land, once (2026-12-25)
 
 - **What:** On the first full launch the icon's keys land row by row, the space bar closes them, and the name is typed.

@@ -345,6 +345,25 @@ extension Corrector {
         return true
     }
 
+    func needsHebrewKeep(_ text: String, context: String) -> Bool {
+        guard indexesHebrew, rankingAvailable, let lexicon, Self.isHebrewWord(text),
+            (2...Self.longestWord).contains(text.count), memory.count(of: text) == 0,
+            rankingHistory.count(of: text) == 0, !memory.isKept(text), replacements[text] == nil
+        else { return false }
+        let domain = lexicon.logProbability(of: text)
+        let prior = max(domain ?? -.infinity, (source as? Lexicon)?.logProbability(of: text) ?? -.infinity)
+        guard prior < Self.commonHebrew, !resemblesHebrewName(text) else { return false }
+        let valid = domain != nil || source.isWord(text) || hebrewValidity?.contains(text) == true
+        if !valid, hebrewCommit(TypedWord(text), context: context, known: false) != nil { return true }
+        guard text.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) }) else { return false }
+        return hebrewEdits(text, in: lexicon).contains { edit in
+            guard edit.count == text.count, zip(text, edit).count(where: { $0 != $1 }) == 1,
+                let frequency = lexicon.logProbability(of: edit)
+            else { return false }
+            return frequency >= max(valid ? Self.commonHebrew : Self.rareHebrew, prior + Self.nearTouchLogOdds)
+        }
+    }
+
     func hebrewCommit(_ word: TypedWord, context: String?, known: Bool) -> String? {
         guard rankingAvailable, let lexicon, (2...Self.longestWord).contains(word.text.count),
             memory.count(of: word.text) <= 1, rankingHistory.count(of: word.text) <= 1

@@ -75,7 +75,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         readings.add(word, by: 1)
         for context in Self.contexts(previous, earlier) {
             following[context, default: [:]][word, default: 0] += 1
-            readings.add(word, after: context, by: 1)
+            readings.add(word, after: context, row: following[context] ?? [:], by: 1, rank: true)
         }
         if counts.count > Self.capacity { forgetRarest(keeping: word) }
     }
@@ -90,7 +90,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         for context in Self.contexts(previous, earlier) {
             if let next = following[context]?[word] {
                 following[context]?[word] = next > 1 ? next - 1 : nil
-                readings.add(word, after: context, by: -1)
+                readings.add(word, after: context, row: following[context] ?? [:], by: -1, rank: true)
             }
             if following[context]?.isEmpty == true { following[context] = nil }
         }

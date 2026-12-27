@@ -215,7 +215,7 @@ extension TypingEngine {
             } else {
                 write(chosen, replacing: whole.count, in: document)
                 if suggestion.kind == .candidate || suggestion.kind == .correction,
-                    let domain = corrector?.hebrewDomain(of: chosen), domain != .sacred
+                    learner?.needsHebrewKeep(chosen, context: String(text[..<word.startIndex])) == true
                 {
                     history.choose(chosen, over: whole, keeping: true, in: learner)
                 } else if whole.contains(where: Words.apostrophes.contains)

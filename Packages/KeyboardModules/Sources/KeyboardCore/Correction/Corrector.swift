@@ -238,6 +238,18 @@ public final class Corrector {
         typedIndex = nil
     }
 
+    func changeChoices(_ change: (inout TypingMemory) -> [TypingMemory.Choice]) {
+        let choices = change(&memory)
+        guard !choices.isEmpty else { return }
+        version += 1
+        for case .keep(let word) in choices {
+            ownWords = nil
+            indexPersonalWord(word)
+        }
+        typedIndex = nil
+        forgetRankings()
+    }
+
     /// Any other change to what's learned, or a memory in its place.
     public func changeMemory(_ change: (inout TypingMemory) -> Void) {
         let counts = rankingHistory.counts
