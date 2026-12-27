@@ -79,6 +79,80 @@ struct SessionLogsTests {
         #expect(SessionLogs.saved(in: folder).map { $0.url.lastPathComponent } == ["new.json"])
     }
 
+    @Test func shareJoinsOnlyConsecutiveSegmentsAndKeepsTheTailAfterEviction() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.log?.startedAt = "2026-12-27T00:00:00Z"
+        engine.log?.segmenting(recording: "ניסוי") { store.save($0, as: "ניסוי", generation: generation) }
+        let field = LineDocument()
+        let text = String(repeating: "גינול ", count: 400)
+        for letter in text {
+            engine.perform(letter == " " ? .space : .character(String(letter)), in: field)
+        }
+        engine.log?.checkpoint()
+        let files = Array(store.saved().reversed())
+        try #require(files.count > 3)
+        func sessions() async throws -> [SessionLog] {
+            let file = try await store.makeShareFile()
+            let root = try #require(
+                JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? SessionArchive.Object)
+            let list = try #require(root["sessions"] as? [SessionArchive.Object])
+            return try list.map {
+                try JSONDecoder().decode(SessionLog.self, from: JSONSerialization.data(withJSONObject: $0))
+            }
+        }
+        let whole = try await sessions()
+        #expect(whole.count == 1)
+        #expect(whole.first?.steps.count == text.count)
+        #expect(whole.first?.steps.flatMap { $0.edits ?? [] } == text.map { .insert(String($0)) })
+        let times = try #require(whole.first).steps.compactMap(\.timeMS)
+        #expect(times.count == text.count)
+        #expect(times == times.sorted())
+        try FileManager.default.removeItem(at: files[2].url)
+        let gap = try await sessions()
+        #expect(gap.compactMap { $0.segment?.number } == [0, 3])
+        try FileManager.default.removeItem(at: files[0].url)
+        let tail = try await sessions()
+        #expect(tail.compactMap { $0.segment?.number } == [1, 3])
+        #expect(tail.first?.segment?.setup != nil)
+    }
+
+    @Test func revokeImmediatelyAfterSwitchRejectsEveryQueuedSegment() throws {
+        for disable in [true, false] {
+            let library = root
+            defer { try? FileManager.default.removeItem(at: library) }
+            let store = SessionLogs.Store(library: library)
+            #expect(store.change(true))
+            let generation = try #require(store.status().generation)
+            let release = DispatchSemaphore(value: 0)
+            let queue = DispatchQueue(label: "ניסוי")
+            queue.async { release.wait() }
+            var engine = TypingEngine()
+            engine.log = SessionLog()
+            engine.log?.segmenting(recording: "ניסוי") { log in
+                queue.async { store.save(log, as: "ניסוי", generation: generation) }
+            }
+            let field = LineDocument()
+            engine.perform(.character("ג"), in: field)
+            store.save(try #require(engine.log), as: "ניסוי", generation: generation)
+            for _ in 0..<300 where engine.log?.segment?.number == 0 { engine.perform(.character("נ"), in: field) }
+            #expect(engine.log?.segment?.number == 1)
+            engine.log?.checkpoint()
+            engine.log = nil
+            #expect(disable ? store.change(false) : store.deleteAll())
+            release.signal()
+            queue.sync {}
+            #expect(store.saved().isEmpty)
+            #expect(store.status().generation != generation)
+        }
+    }
+
     @Test func manualDeletionRotatesWithoutRevoking() throws {
         let library = root
         defer { try? FileManager.default.removeItem(at: library) }

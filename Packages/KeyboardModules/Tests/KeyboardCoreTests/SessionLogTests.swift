@@ -321,13 +321,20 @@ struct SessionLogTests {
         let personal = Self.environment["REPLAY_NETWORK"].map {
             Network(bytes: [UInt8](FileManager.default.contents(atPath: $0)!), personal: true)!
         }
+        if let part = log.segment, part.number > 0 {
+            print(
+                "REPLAY gap before segment \(part.number). Earlier field, shift, undo and learned memory are unknown.")
+        }
         if let first = log.omittedMemorySteps?.min() {
-            print("REPLAY memory is approximate from step \(first) because a snapshot was omitted")
+            print(
+                "REPLAY learned memory was not recorded at step \(first). Do not assume it was empty. Replay is approximate."
+            )
         }
         if let cut = log.cut { print("REPLAY recording cut after \(log.steps.count) steps (\(cut.rawValue))") }
         if let name = Self.environment["REPLAY_CASE"] {
             let start = Int(Self.environment["REPLAY_FROM"] ?? "") ?? 0
             let end = Int(Self.environment["REPLAY_TO"] ?? "") ?? log.steps.count - 1
+            try #require(log.steps.indices.contains(start) && end >= start)
             let cut = try SessionReplay.regression(log, from: start, to: end)
             let file = Self.sessions.appending(path: "\(name).json")
             try SessionReplay.write(cut, pretty: true).write(to: file)
@@ -335,7 +342,7 @@ struct SessionLogTests {
                 "REPLAY wrote steps \(start) to \(min(end, log.steps.count - 1)) as \(file.resolvingSymlinksInPath().path)"
             )
         }
-        print("REPLAY build \(log.build), \(log.steps.count) steps\(log.isFull ? ", the most a log keeps" : "")")
+        print("REPLAY build \(log.build), \(log.steps.count) steps")
         do {
             try SessionReplay.replay(log, personal: personal)
             print("REPLAY matches all \(log.steps.count) steps")

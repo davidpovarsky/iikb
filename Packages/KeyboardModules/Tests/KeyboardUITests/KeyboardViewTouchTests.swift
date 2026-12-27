@@ -10,6 +10,27 @@ import UIKit
 struct KeyboardViewTouchTests {
     private static let phone = Size(width: 402, height: 874)
 
+    @Test func fingerReleasedAcrossLogSegmentsCannotTimeAnotherKey() throws {
+        var engine = TypingEngine()
+        let clock = SessionLog.Clock { 0 }
+        engine.log = SessionLog(clock: clock)
+        engine.log?.segmenting(recording: "ניסוי") { _ in }
+        let touches = KeyboardView.TouchLog(
+            clock: clock, next: { engine.log?.nextStep },
+            save: { engine.recordTouch($0, at: $1) })
+        let field = LineDocument()
+        let finger = Finger(at: .zero)
+        let key = Key(.character("ג"))
+        touches.begin(finger, key: key, arrival: 0)
+        touches.committing(ObjectIdentifier(finger))
+        engine.handle(.type(key, Tap(x: 2, y: 3, key: "ג")), in: field)
+        engine.log?.budget?.events = 1
+        engine.handle(.down(key, tapCount: 1), in: field)
+        touches.end(finger, arrival: 1)
+        #expect(engine.log?.segment?.number == 1)
+        #expect(engine.log?.steps.first?.touch == nil)
+    }
+
     @Test func holdingALetterAndSlidingOntoAnAccentTypesIt() throws {
         let (view, sent) = Self.keyboard()
         let finger = Finger(at: try Self.center(of: .character("e"), in: view))

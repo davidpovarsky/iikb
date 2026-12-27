@@ -384,3 +384,28 @@ from one neighboring key (new wrong edits and changed names).
   most. A short word, or one with a word or an emoji beside it, keeps its slot and `docs/design.md`'s fade.
 - **Must not break:** the suggestion starts where it did, and a tap anywhere on the visible word picks it.
 - **Where:** `SuggestionBar.loneWidth`. **Guard:** `ModeToolbarTests.aLoneLongSuggestionTakesTheEmptyRoomBesideIt`.
+
+## Continuous typing across bounded log segments (2026-12-27)
+
+- The first full event budget stopped recording until the controller reloaded. FullKeyboard now supplies a
+  save callback with the original consent generation on MemoryStore.queue. Core switches between steps at
+  192 KiB estimated events, leaving room under the 1 MiB ceiling for the last step and for overlapping saves.
+  A step that fits only by itself moves intact. An oversized step marks a cut and consumes one index.
+  Touch indices span the recording. A new identity retires old ranking requests.
+- Each checkpoint has a stable recording ID, a zero-based segment number and a starting step offset. Its
+  padded file suffix orders equal dates. Eviction scans sizes and timestamps without caching resource
+  values for hundreds of URLs. Preserve the locked generation check, exclusion from backup, 64 MiB cap,
+  deletion of queued writes, private-field shutdown, opt-in and explicit sharing.
+- Repeating learned memory would fill the store and resetting a corrector mid-word would change replay.
+  Continue the existing snapshot budget and change detection. Each file starts its own delta chain.
+  Continuation headers carry setup and model metadata with empty placeholder memory for a missing prefix.
+  Only a disconnected replay uses that opening. Never infer that unrecorded memory was empty.
+- Export streams contiguous steps into one session, shifting ranking and omission indices. A cut or a
+  missing number or offset starts a separate session and both tools warn. Keep one engine, field and clock
+  through each uninterrupted run. Keep pre-segmentation logs and version 1 shares readable.
+- A first segment with nothing typed is not saved unless a second one follows it. A keyboard only opened and closed
+  would otherwise write its copy of the learned words each time and evict real typing.
+- Guarded by SessionArchiveTests (3,000 words, replay, budgets, dropped and crossing steps, late samples,
+  a keyboard opened without typing),
+  SessionLogsTests (joining, eviction, revocation and deletion), KeyboardViewTouchTests (late release)
+  and scripts/test_typing_report.py (word count, gaps, memory warnings and masking).

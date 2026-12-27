@@ -225,7 +225,6 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The languages the corrector's words are, and the list each came from, which `useLanguages` keeps to those picked.
     private var typing: String?
     private var typingLog = TypingLog()
-    private let sessionName = SessionLogs.name() + " " + UUID().uuidString
     private var logGeneration: UUID? {
         didSet { if logGeneration == nil { keyboardView.touchLog = nil } }
     }
@@ -234,7 +233,7 @@ open class FullKeyboardViewController: UIInputViewController {
         isFloating ? .floating : traitCollection.userInterfaceIdiom == .pad ? .iPad : .phone
     }
 
-    private func beginLog() {
+    private func beginLog(generation: UUID) {
         let clock = SessionLog.Clock { CACurrentMediaTime() }
         var log = SessionLog(
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "", clock: clock)
@@ -244,12 +243,16 @@ open class FullKeyboardViewController: UIInputViewController {
         log.model = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         log.iOS = UIDevice.current.systemVersion
         log.layout = logLayout
+        let name = SessionLogs.name() + " " + UUID().uuidString
+        log.segmenting(recording: name) { segment in
+            MemoryStore.queue.async { SessionLogs.save(segment, as: name, generation: generation) }
+        }
         engine.log = log
         keyboardView.touchLog = KeyboardView.TouchLog(
             clock: clock,
             next: { [weak self] in
                 guard let self, !hostField.isPrivate, engine.log?.isFull == false else { return nil }
-                return engine.log?.steps.count
+                return engine.log?.nextStep
             },
             save: { [weak self] touch, step in
                 guard let self, !hostField.isPrivate else { return }
@@ -342,7 +345,7 @@ open class FullKeyboardViewController: UIInputViewController {
         KeyboardHealth.loaded()
         if hasFullAccess, let generation = SessionLogs.begin() {
             logGeneration = generation
-            beginLog()
+            beginLog(generation: generation)
         }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(hostLeft), name: .NSExtensionHostDidEnterBackground, object: nil)
@@ -965,9 +968,8 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// When the keyboard goes away and when a message is sent, so what was learned outlives the keyboard being ended.
     private func keepLog() {
-        guard hasFullAccess, let log = engine.log, let generation = logGeneration else { return }
-        let name = sessionName
-        MemoryStore.queue.async { SessionLogs.save(log, as: name, generation: generation) }
+        guard hasFullAccess, logGeneration != nil else { return }
+        engine.log?.checkpoint()
     }
 
     private func saveMemory() {

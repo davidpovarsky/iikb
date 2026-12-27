@@ -42,7 +42,62 @@ public struct SessionLog: Codable, Sendable {
     }
 
     final class Identity: Sendable {}
-    let identity = Identity()
+    private(set) var identity = Identity()
+
+    public final class Segment: Codable, Sendable {
+        public let recording: String
+        public let number: Int
+        public let offset: Int
+        public let setup: Setup?
+        public let words: Words?
+
+        init(_ recording: String, number: Int = 0, offset: Int = 0, setup: Setup? = nil, words: Words? = nil) {
+            self.recording = recording
+            self.number = number
+            self.offset = offset
+            self.setup = setup
+            var opening = words
+            opening?.memory = TypingMemory()
+            self.words = opening
+        }
+    }
+
+    public private(set) var segment: Segment?
+    private var save: (@Sendable (SessionLog) -> Void)?
+    public var nextStep: Int { (segment?.offset ?? 0) + steps.count + (cut == nil ? 0 : 1) }
+
+    public mutating func segmenting(recording: String, save: @escaping @Sendable (SessionLog) -> Void) {
+        segment = Segment(recording)
+        self.save = save
+    }
+
+    /// Saves what's recorded so far. A keyboard that came and went with nothing typed keeps no file, since its copy of the
+    /// learned words would push real typing out of the store.
+    public func checkpoint() {
+        guard segment?.number != 0 || cut != nil || needsSegment || steps.contains(where: { $0.edits != nil })
+        else { return }
+        save?(self)
+    }
+
+    fileprivate var needsSegment: Bool {
+        save != nil && Budget().events - (budget?.events ?? 0) >= 192 << 10
+    }
+
+    fileprivate mutating func advance(setup: Setup, words: Words?) {
+        guard let segment, save != nil else { return }
+        let offset = nextStep
+        checkpoint()
+        self.segment = Segment(
+            segment.recording, number: segment.number + 1, offset: offset, setup: setup, words: words)
+        identity = Identity()
+        seen.request = nil
+        steps = []
+        rankings = nil
+        checkerPreparationMS = nil
+        omittedMemorySteps = nil
+        cut = nil
+        budget?.events = Budget().events
+    }
 
     struct JobTiming: Sendable {
         let identity: Identity
@@ -71,7 +126,8 @@ public struct SessionLog: Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS, cut, omittedMemorySteps
+        case segment, build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS, cut,
+            omittedMemorySteps
     }
 
     private var compact = false
@@ -131,6 +187,7 @@ public struct SessionLog: Codable, Sendable {
 
     public func encode(to encoder: any Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encodeIfPresent(segment, forKey: .segment)
         try fields.encode(build, forKey: .build)
         try fields.encodeIfPresent(cut, forKey: .cut)
         try fields.encodeIfPresent(omittedMemorySteps, forKey: .omittedMemorySteps)
@@ -163,7 +220,7 @@ public struct SessionLog: Codable, Sendable {
         }
     }
 
-    public var isFull: Bool { steps.count >= Self.most || budget?.full == true }
+    public var isFull: Bool { budget != nil && save == nil && (steps.count >= Self.most || budget?.full == true) }
 
     public struct Step: Codable, Sendable {
         public var input: Input
@@ -380,7 +437,9 @@ extension TypingEngine {
             defers: defersSuggestions)
     }
 
-    var words: SessionLog.Words? {
+    var words: SessionLog.Words? { Self.words(corrector, settings: settings) }
+
+    static func words(_ corrector: Corrector?, settings: KeyboardSettings) -> SessionLog.Words? {
         guard let corrector else { return nil }
         return SessionLog.Words(
             lexicon: corrector.lexicon.map {
@@ -394,6 +453,10 @@ extension TypingEngine {
 
     mutating func begins(_ input: SessionLog.Input) -> Bool {
         guard !traits.isPrivate, log?.isOpen == false, log?.isFull == false else { return false }
+        if log?.needsSegment == true {
+            let (setup, words) = (setup, words)
+            log?.advance(setup: setup, words: words)
+        }
         let changed = corrector.map { ObjectIdentifier($0) != log?.seen.corrector || $0.version != log?.seen.version }
         let (setup, words) = (setup, changed == true ? words : nil)
         log?.begin(input, setup: setup, words: words, tally: tally)
@@ -408,6 +471,8 @@ extension TypingEngine {
     }
 
     public mutating func recordTouch(_ touch: SessionLog.Touch, at index: Int) {
+        guard index >= 0 else { return }
+        let index = index - (log?.segment?.offset ?? 0)
         guard !traits.isPrivate, log?.steps.indices.contains(index) == true else { return }
         switch log?.steps[index].input {
         case .event, .action(.layer(.letters), tap: nil):
@@ -424,7 +489,7 @@ extension TypingEngine {
 
     mutating func recordRanking(_ job: SuggestionJob, used: Bool) {
         guard !traits.isPrivate, let timing = job.timing, timing.identity === log?.identity,
-            log?.isFull == false, (log?.rankings?.count ?? 0) < SessionLog.most
+            log?.isFull == false, log?.needsSegment == false, (log?.rankings?.count ?? 0) < SessionLog.most
         else { return }
         var result = timing.sample
         result.used = used
@@ -438,7 +503,7 @@ extension TypingEngine {
 extension SessionLog {
     mutating func chargeRanking() {
         budget?.events -= 256
-        if budget?.full == true { cut = .eventBudget }
+        if isFull { cut = .eventBudget }
     }
 
     mutating func ignore(_ reason: Ignored) {
@@ -461,7 +526,7 @@ extension SessionLog {
     }
 
     mutating func end(setup: Setup, corrector: Corrector?, bar: Bar?, source: Source, tally: TypingTally) {
-        let index = steps.count - 1
+        var index = steps.count - 1
         steps[index].stale = bar == nil
         steps[index].corrections = max(0, tally.corrected - seen.corrected)
         steps[index].undos = max(0, tally.undone - seen.undone)
@@ -476,8 +541,18 @@ extension SessionLog {
             seen.bar = bar
         }
         if budget?.accepts(steps[index]) == false {
-            steps.removeLast()
-        } else if let words = steps[index].words, budget?.keeps(words.memory) == false {
+            let step = steps.removeLast()
+            guard save != nil, index > 0, step.estimate <= Budget().events else {
+                seen.request = nil
+                cut = .eventBudget
+                return
+            }
+            advance(setup: setup, words: TypingEngine.words(corrector, settings: setup.settings))
+            steps.append(step)
+            budget?.events -= step.estimate
+            index = 0
+        }
+        if let words = steps[index].words, budget?.keeps(words.memory) == false {
             let prior = steps[..<index].last { $0.words != nil }?.words?.memory
             steps[index].words?.memory = prior ?? TypingMemory()
             omitMemory(at: index)

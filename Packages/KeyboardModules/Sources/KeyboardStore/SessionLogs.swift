@@ -232,6 +232,7 @@ nonisolated public enum SessionLogs {
             do {
                 try output.write(contentsOf: Data("{\"version\":\(SessionArchive.version),\"sessions\":[".utf8))
                 var writer = SessionArchive()
+                var run: SessionArchive.Run?
                 var oldest: Date?
                 var newest: Date?
                 var skipped = unavailable
@@ -239,9 +240,10 @@ nonisolated public enum SessionLogs {
                     try Task.checkCancellation()
                     let offset = try output.offset()
                     var candidate = writer
+                    var pending = run
                     guard
                         try autoreleasepool(invoking: {
-                            try append(file, to: output, writer: &candidate, first: oldest == nil)
+                            try append(file, to: output, writer: &candidate, run: &pending, first: oldest == nil)
                         })
                     else {
                         try output.truncate(atOffset: offset)
@@ -250,6 +252,7 @@ nonisolated public enum SessionLogs {
                         continue
                     }
                     writer = candidate
+                    run = pending
                     if oldest == nil { oldest = file.date }
                     newest = file.date
                     afterSession()
@@ -258,6 +261,7 @@ nonisolated public enum SessionLogs {
                 guard let oldest, let newest else {
                     throw SessionArchive.Failure.invalidLog
                 }
+                try finish(run, to: output)
                 first = oldest
                 last = newest
                 try output.write(contentsOf: Data("],\"skipped\":\(skipped)}".utf8))
@@ -282,8 +286,16 @@ nonisolated public enum SessionLogs {
             return published
         }
 
+        private func finish(_ run: SessionArchive.Run?, to output: FileHandle) throws {
+            guard let run else { return }
+            var suffix = try JSONSerialization.data(withJSONObject: run.header)
+            suffix.replaceSubrange(0..<1, with: "],".utf8)
+            try output.write(contentsOf: suffix)
+        }
+
         private func append(
-            _ file: Saved, to output: FileHandle, writer: inout SessionArchive, first: Bool
+            _ file: Saved, to output: FileHandle, writer: inout SessionArchive, run: inout SessionArchive.Run?,
+            first: Bool
         ) throws -> Bool {
             // file: one complete checkpoint, including legacy sessions larger than the recording limit
             guard let data = try? Data(contentsOf: file.url, options: .mappedIfSafe),
@@ -305,6 +317,8 @@ nonisolated public enum SessionLogs {
                             ($0 as? NSObject)?.isEqual($1) == true
                         }), let encoded = try? JSONSerialization.data(withJSONObject: merged)
                 else { return false }
+                try finish(run, to: output)
+                run = nil
                 if !first { try output.write(contentsOf: Data(",".utf8)) }
                 try output.write(contentsOf: encoded)
                 return true
@@ -314,15 +328,16 @@ nonisolated public enum SessionLogs {
                 header.removeValue(forKey: "steps") is [Any], header["build"] is String
             else { return false }
             header["savedAt"] = file.date.ISO8601Format()
-            guard var prefix = try? JSONSerialization.data(withJSONObject: header) else { return false }
-            prefix.removeLast()
-            prefix.append(contentsOf: #","steps":["#.utf8)
-            if !first { try output.write(contentsOf: Data(",".utf8)) }
-            try output.write(contentsOf: prefix)
+            if run?.extend(header) != true {
+                try finish(run, to: output)
+                run = SessionArchive.Run(header)
+                if !first { try output.write(contentsOf: Data(",".utf8)) }
+                try output.write(contentsOf: Data(#"{"steps":["#.utf8))
+            }
             var hasBase = false
-            for (index, range) in ranges.enumerated() {
+            for range in ranges {
                 try Task.checkCancellation()
-                let batch: Data? = autoreleasepool {
+                let batch: (Data, Int)? = autoreleasepool {
                     var array = Data("[".utf8)
                     array.append(data[range])
                     array.append(contentsOf: "]".utf8)
@@ -335,13 +350,15 @@ nonisolated public enum SessionLogs {
                                 ($0 as? NSObject)?.isEqual($1) == true
                             })
                     else { return nil }
-                    return try? JSONSerialization.data(withJSONObject: merged)
+                    guard let bytes = try? JSONSerialization.data(withJSONObject: merged) else { return nil }
+                    return (bytes, merged.count)
                 }
-                guard let batch else { return false }
-                if index > 0 { try output.write(contentsOf: Data(",".utf8)) }
-                try output.write(contentsOf: batch.dropFirst().dropLast())
+                guard let (bytes, count) = batch else { return false }
+                if count == 0 { continue }
+                if run?.count != 0 { try output.write(contentsOf: Data(",".utf8)) }
+                try output.write(contentsOf: bytes.dropFirst().dropLast())
+                run?.count += count
             }
-            try output.write(contentsOf: Data("]}".utf8))
             return true
         }
 
@@ -435,7 +452,9 @@ nonisolated public enum SessionLogs {
         }
 
         func save(_ log: SessionLog, as name: String, generation: UUID, beforePublish: () -> Void = {}) {
-            guard let folder, !name.contains("/"), log.steps.contains(where: { $0.edits != nil }),
+            guard let folder, !name.contains("/"),
+                log.segment != nil
+                    ? (!log.steps.isEmpty || log.cut != nil) : log.steps.contains(where: { $0.edits != nil }),
                 let chunks = try? SessionLogs.encode(log)
             else { return }
             _ = locked(".session-log.writer") { _ in
@@ -472,7 +491,8 @@ nonisolated public enum SessionLogs {
                 beforePublish()
                 _ = locked { url in
                     guard case .enabled(generation) = read(url) else { return }
-                    try SessionLogs.publish(part, as: name, in: folder)
+                    let suffix = log.segment.map { String(format: " %020lld", $0.number) } ?? ""
+                    try SessionLogs.publish(part, as: name + suffix, in: folder)
                 }
             }
         }
@@ -568,7 +588,12 @@ nonisolated public enum SessionLogs {
                 count -= 1
                 if count > 0 { size -= chunks.removeLast().count }
             }
-            guard log.steps.prefix(count).contains(where: { $0.edits != nil }) else { return nil }
+            if count == 0, log.segment != nil {
+                metadata.cutCheckpoint(at: 0)
+                chunks = [try header()]
+                guard chunks[0].count + 2 <= limit else { return nil }
+            }
+            guard log.segment != nil || log.steps.prefix(count).contains(where: { $0.edits != nil }) else { return nil }
         }
         chunks.append(Data("]}".utf8))
         return chunks
@@ -580,13 +605,25 @@ nonisolated public enum SessionLogs {
         let manager = FileManager.default
         let target = folder.appending(path: "\(name).json")
         guard rename(part.path, target.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
-        var kept = 0
-        let files = try contents(in: folder)
-        let expired = files.filter { saved in
-            kept += saved.size
-            return kept > mostBytes
+        var remaining = mostBytes
+        var files = [(seconds: Int, nanos: Int, name: String, size: Int)]()
+        for name in try manager.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".json") {
+            var info = stat()
+            guard stat(folder.path + "/" + name, &info) == 0 else { throw CocoaError(.fileReadUnknown) }
+            #if os(Linux)
+                let time = info.st_mtim
+            #else
+                let time = info.st_mtimespec
+            #endif
+            files.append((time.tv_sec, time.tv_nsec, name, Int(info.st_size)))
+            remaining -= Int(info.st_size)
         }
-        for file in expired.reversed() { try manager.removeItem(at: file.url) }
+        guard remaining < 0 else { return }
+        for file in files.sorted(by: <) {
+            try manager.removeItem(at: folder.appending(path: file.name))
+            remaining += file.size
+            if remaining >= 0 { break }
+        }
     }
 
     public static func archive() -> Archive? { store.archive() }

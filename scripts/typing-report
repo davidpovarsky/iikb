@@ -467,6 +467,12 @@ class Words:
 
 def analyze(session, *, hide_text=False, include_words=True, number=1):
     steps = session["steps"]
+    opening = session.get("segment") or {}
+    gap = opening.get("number", 0)
+    if gap and steps:
+        for key in ("setup", "words"):
+            if opening.get(key):
+                steps[0].setdefault(key, opening[key])
     words = Words(session, hide_text)
     picks, ignored, unknown = [], [], []
     missing = []
@@ -529,6 +535,14 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     omitted = session.get("omittedMemorySteps") or []
     if not isinstance(omitted, list) or any(type(i) is not int or not 0 <= i < len(steps) for i in omitted):
         raise ValueError
+    warnings = []
+    if gap:
+        warnings.append(f"חסרים קטעים לפני קטע {gap}. אין מידע מלא על השדה, המילה שבאמצע ההקלדה והביטול.")
+    if omitted or gap and opening.get("words"):
+        omissions = set(omitted)
+        partial = any(step.get("words") and i not in omissions for i, step in enumerate(steps))
+        warning = "הזיכרון שנלמד לא נשמר במלואו ביומן." if partial else "הזיכרון שנלמד לא נשמר ביומן."
+        warnings.append(warning + " אין להסיק מכך שהוא היה ריק.")
     cuts = {"eventBudget": "מגבלת נפח האירועים", "encodedBytes": "מגבלת גודל הקובץ"}
     cut = session.get("cut")
     report = {
@@ -541,6 +555,7 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
         "צעדי ביטול ללא תיקון מזוהה": unlinked,
         "מחיקה והקלדה חוזרת": words.retyped,
         "לחיצות שלא התקבלו": ignored,
+        "אזהרות": [{"הודעה": warning} for warning in warnings],
         "צעדים שבהם תמונת הזיכרון לא נשמרה": omitted,
         "שחזור עם זיכרון משוער מצעד": [min(omitted)] if omitted else [],
         "הקלטות שנקטעו": [{"צעד": len(steps), "סיבה": cuts.get(cut, "לא ידועה")}] if cut else [],
