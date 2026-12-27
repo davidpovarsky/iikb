@@ -268,6 +268,25 @@ struct KeyboardControllerTests {
         #expect(keyboard.unreadWordsChange == change)
     }
 
+    @Test func missingWordsWaitWhileTheFieldHasText() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([[UTType.utf8PlainText.identifier: "", UTType.html.identifier: Data("<b>שלום</b>".utf8)]])
+        let change = board.changeCount
+        let keyboard = try Keyboard("a", fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.unreadWordsChange == nil && ContinuousClock.now < deadline { await Frame.next() }
+        try #require(keyboard.unreadWordsChange == change)
+        keyboard.field.insertText("b")
+        keyboard.textDidChange(nil)
+        #expect(keyboard.unreadWordsChange == change, "no clipboard read for each edit behind a hidden offer")
+        keyboard.field.deleteBackward()
+        keyboard.field.deleteBackward()
+        keyboard.textDidChange(nil)
+        #expect(keyboard.unreadWordsChange == nil, "the offer needs its words now")
+    }
+
     @Test(arguments: [false, true])
     func aUsedCopyIsNotOfferedWhenTheKeyboardComesBack(_ typesInstead: Bool) throws {
         let board = UIPasteboard.withUniqueName()
@@ -292,6 +311,25 @@ struct KeyboardControllerTests {
         board.string = "copied"
         next.textDidChange(nil)
         #expect(next.offer?.isHidden == false, "the same words copied again are a new copy")
+    }
+
+    @Test func theMenusPasteUsesTheCopyThatArrivedWhileItWasOpen() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.string = "first"
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        try #require(keyboard.offer?.isHidden == false)
+        keyboard.bar.onMore()
+        board.string = "second"
+        keyboard.bar.onEdit(.paste)
+        try #require(keyboard.field.text == "second")
+        keyboard.leaves()
+
+        let next = try Keyboard(fullAccess: true, pasteboard: board)
+        #expect(next.offer?.isHidden == true)
+        next.bar.onMore()
+        next.bar.onEdit(.paste)
+        #expect(next.field.text == "second")
     }
 
     @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
