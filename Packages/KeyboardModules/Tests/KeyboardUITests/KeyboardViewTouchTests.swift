@@ -127,7 +127,10 @@ struct KeyboardViewTouchTests {
         let (view, _) = Self.keyboard(context, metrics: metrics, size: CGSize(width: 820, height: 330))
         let bar = SuggestionBar(frame: CGRect(x: 0, y: -36, width: 820, height: 36))
         bar.toolbar = Toolbar(top: 0, bar: 36, results: 46, field: 34, slot: 154.5)
-        bar.keys = (0..<12).map { (minX: 8 + Double($0) * 67, maxX: 8 + Double($0) * 67 + 63) }
+        bar.keys = (0..<12).map { (index: Int) -> (minX: Double, maxX: Double) in
+            let minX = 8 + Double(index) * 67
+            return (minX: minX, maxX: minX + 63)
+        }
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 820, height: 400))
         view.frame.origin.y = 36
         bar.frame.origin.y = 0
