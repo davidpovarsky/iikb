@@ -468,3 +468,10 @@ Rejected: hiding the offer until its words are read. It breaks the 2026-12-22 ru
   `TypingEngine.swift`, consume an eligible offer only for a nonempty insertion. Keep forwarding deletes
   to the host and keep a genuinely typed-past or pasted copy dismissed after erasing the text.
 - Guarded by `PasteOfferTests.deletingInAnEmptyFieldDoesNotUseTheCopy`.
+
+## The image offer's test stays with its host (2026-12-27)
+
+- `KeyboardControllerTests.clipboardOfferRecoversTextInsertionAndShowsAnActualImage` failed now and then, also before
+  the paste offer changes. Another test says its host left, which every keyboard in the process hears. That drops the
+  drag's items while the last drawn image stays on screen, and the test then found the image without them. It now
+  keeps its keyboard out of that notice with `staysWithItsHost`, as the other tests that wait do. No app code changed.

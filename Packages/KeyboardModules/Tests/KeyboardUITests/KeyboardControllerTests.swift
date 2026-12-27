@@ -67,6 +67,7 @@ struct KeyboardControllerTests {
         }
         board.setData(png, forPasteboardType: UTType.png.identifier)
         let imageKeyboard = try Keyboard(pasteboard: board)
+        imageKeyboard.staysWithItsHost()
         imageKeyboard.allowsFullAccess = true
         imageKeyboard.textDidChange(nil)
         let imageOffer = try #require(
