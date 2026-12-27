@@ -501,6 +501,26 @@ struct SessionLogsTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    @Test func aClockRollbackCannotEvictTheCheckpointJustWritten() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var log = try edited()
+        log.startedAt = "2026-12-27T10:00:00Z"
+        store.save(log, as: "before", generation: generation)
+        let existing = try #require(store.saved().first)
+        let handle = try FileHandle(forWritingTo: existing.url)
+        try handle.truncate(atOffset: UInt64(SessionLogs.mostBytes))
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: existing.date], ofItemAtPath: existing.url.path)
+        log.startedAt = "2026-12-26T10:00:00Z"
+        store.save(log, as: "after", generation: generation)
+        #expect(store.saved().map(\.url.lastPathComponent) == ["after.json"])
+        #expect(try #require(store.archive()).size <= SessionLogs.mostBytes)
+    }
+
     @Test func interruptedWriteAndCorruptInputDoNotReplaceGoodSessions() async throws {
         let library = root
         let manager = FileManager.default
@@ -751,6 +771,25 @@ struct SessionLogsTests {
         let sessions = try #require(result["sessions"] as? [[String: Any]])
         #expect(sessions.compactMap { $0["build"] as? String } == ["A1", "B2"])
         #expect(sessions.compactMap { ($0["steps"] as? [[String: Any]])?.count } == [1, 1])
+    }
+
+    @Test func stoppedSegmentCannotExceedTheLimitThroughItsHeaderAlone() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var words = try #require(learned().steps.first?.words)
+        words.replacements = ["example": String(repeating: "\u{1}", count: 700_000)]
+        let header = try JSONEncoder().encode(words)
+        #expect(header.count > 4 << 20)
+        let json = """
+            {"build":"test","cut":"memory","steps":[],
+             "segment":{"recording":"example","number":1,"offset":1,"words":\(String(decoding: header, as: UTF8.self))}}
+            """
+        let log = try JSONDecoder().decode(SessionLog.self, from: Data(json.utf8))
+        store.save(log, as: "example", generation: generation)
+        #expect(store.saved().isEmpty)
     }
 
     @Test func escapedTextOverTheEncodedLimitKeepsThePreviousCheckpoint() throws {

@@ -565,6 +565,8 @@ nonisolated public enum SessionLogs {
         let limit = 4 << 20
         var chunks = [try header()]
         var size = chunks[0].count + 2
+        // WARNING: A stopped continuation can have a full setup and replacements but no steps to check.
+        guard size <= limit else { return nil }
         var count = 0
         do {
             try metadata.visitSteps(compact: true) { step in
@@ -619,7 +621,8 @@ nonisolated public enum SessionLogs {
             remaining -= Int(info.st_size)
         }
         guard remaining < 0 else { return }
-        for file in files.sorted(by: <) {
+        // WARNING: Clock rollback can make this checkpoint look older than every previous recording.
+        for file in files.sorted(by: <) where file.name != target.lastPathComponent {
             try manager.removeItem(at: folder.appending(path: file.name))
             remaining += file.size
             if remaining >= 0 { break }
