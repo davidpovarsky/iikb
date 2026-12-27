@@ -543,7 +543,8 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
         partial = any(step.get("words") and i not in omissions for i, step in enumerate(steps))
         warning = "הזיכרון שנלמד לא נשמר במלואו ביומן." if partial else "הזיכרון שנלמד לא נשמר ביומן."
         warnings.append(warning + " אין להסיק מכך שהוא היה ריק.")
-    cuts = {"eventBudget": "מגבלת נפח האירועים", "encodedBytes": "מגבלת גודל הקובץ"}
+    cuts = {"eventBudget": "מגבלת נפח האירועים", "encodedBytes": "מגבלת גודל הקובץ",
+            "memory": "מעט זיכרון פנוי במכשיר"}
     cut = session.get("cut")
     report = {
         "סיכום": {"מילים": len(words.words), "תיקונים": total, "ביטולים שזוהו": undo_count,

@@ -10,10 +10,14 @@ struct SessionArchiveTests {
     private final class Recording: Sendable {
         let saved = Mutex<[SessionLog]>([])
 
+        let available = Mutex(0)
+
         func start(_ engine: inout TypingEngine) {
             engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
             engine.log?.segmenting(recording: "ניסוי") { [self] log in
                 saved.withLock { $0.append(log) }
+            } room: { [self] in
+                SessionLog.Room(available: available.withLock { $0 })
             }
         }
 
@@ -179,6 +183,71 @@ struct SessionArchiveTests {
         #expect(recording.finish(engine).first?.segment?.number == 0)
         engine.type("ג", in: LineDocument())
         #expect(recording.finish(engine).count == 1)
+    }
+
+    @Test func lowMemoryLimitsWhatALogHolds() {
+        let megabyte = 1 << 20
+        for (left, room) in [
+            (0, SessionLog.Room.all), (1, .none), (15, .none), (16, .typing), (39, .typing), (40, .all), (100, .all),
+        ] {
+            #expect(SessionLog.Room(available: left * megabyte) == room)
+        }
+    }
+
+    @Test func lowMemoryLeavesOutTheLearnedWordsAndKeepsTheTyping() throws {
+        for lowFromTheStart in [true, false] {
+            var engine = TypingEngine()
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            engine.corrector?.changeMemory { $0.record("sample", after: nil) }
+            let recording = Recording()
+            recording.available.withLock { $0 = lowFromTheStart ? 20 << 20 : 0 }
+            recording.start(&engine)
+            engine.type("ab", in: LineDocument())
+            recording.available.withLock { $0 = 20 << 20 }
+            let saved = try #require(recording.finish(engine).last)
+            #expect(saved.omittedMemorySteps == [0])
+            #expect(saved.steps[0].words?.memory.counts == [:])
+            #expect(saved.steps.contains { $0.edits != nil } && saved.cut == nil)
+            #expect(engine.log?.isFull == false)
+        }
+    }
+
+    @Test func lowMemoryStopsTheLogAndNeverTheTyping() throws {
+        for warned in [true, false] {
+            var engine = TypingEngine()
+            engine.settings.languages = [.hebrew]
+            engine.settings.autoCorrection = false
+            let recording = Recording()
+            recording.start(&engine)
+            let host = ClippedDocument(window: 64)
+            engine.type("גינול ", in: host)
+            if warned {
+                engine.log?.stopForMemory()
+            } else {
+                recording.available.withLock { $0 = 1 << 20 }
+            }
+            let text = String(repeating: "גינול ", count: 200)
+            engine.type(text, in: host)
+            #expect(host.text == "גינול " + text)
+            #expect(engine.log?.isFull == true)
+            #expect(engine.log?.steps.isEmpty == true)
+            engine.log?.stopForMemory()
+            let logs = recording.finish(engine)
+            #expect(logs.count == 1)
+            #expect(logs.last?.cut == .memory)
+            #expect(logs.last?.steps.contains { $0.edits != nil } == true)
+        }
+    }
+
+    @Test func lowMemoryAtTheStartRecordsOnlyWhyNothingWas() throws {
+        var engine = TypingEngine()
+        let recording = Recording()
+        recording.available.withLock { $0 = 1 << 20 }
+        recording.start(&engine)
+        engine.type("גב", in: LineDocument())
+        let logs = recording.finish(engine)
+        #expect(logs.count == 1)
+        #expect(logs[0].cut == .memory && logs[0].steps.isEmpty)
     }
 
     @Test func oversizedStepMarksAGapAndContinues() throws {

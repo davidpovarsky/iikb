@@ -409,3 +409,15 @@ from one neighboring key (new wrong edits and changed names).
   a keyboard opened without typing),
   SessionLogsTests (joining, eviction, revocation and deletion), KeyboardViewTouchTests (late release)
   and scripts/test_typing_report.py (word count, gaps, memory warnings and masking).
+
+## The typing log gives way when memory runs low (2026-12-27)
+
+- **What was:** the log recorded whatever memory iOS left the keyboard. A save with the learned words added up to
+  24 MiB at its peak on Linux, and iOS ends a keyboard on smaller iPhones at 60–90 MB. No such end was seen yet.
+- **What changed:** `SessionLog.Room` decides from `KeyboardMemory.available` when a recording starts, at each new
+  segment and at each save. From 40 MB everything is logged, from 16 MB the typing without the learned words, and
+  below that nothing. A memory warning stops the log until the keyboard loads again. The last save then leaves out the
+  learned words, so that it stays small, and is marked `"cut":"memory"`, which `scripts/typing-report` explains.
+- **Must not break:** typing goes on unchanged when the log stops, and what was already saved stays. The simulator
+  says 0, which means unknown and logs everything. The 40 and 16 MB are estimates until measured on a device.
+- **Guarded by:** `SessionArchiveTests.lowMemory…` and `test_memory_omissions_and_limits_are_attributed_without_exposing_text`.

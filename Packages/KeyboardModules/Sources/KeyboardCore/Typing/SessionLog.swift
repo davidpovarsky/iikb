@@ -66,9 +66,60 @@ public struct SessionLog: Codable, Sendable {
     private var save: (@Sendable (SessionLog) -> Void)?
     public var nextStep: Int { (segment?.offset ?? 0) + steps.count + (cut == nil ? 0 : 1) }
 
-    public mutating func segmenting(recording: String, save: @escaping @Sendable (SessionLog) -> Void) {
+    /// What the log may hold in the memory iOS leaves the keyboard. iOS ends a keyboard past its limit, and typing comes
+    /// before its log.
+    public enum Room: Sendable {
+        case none, typing, all
+
+        /// `available` is in bytes, 0 where iOS doesn't say (the simulator). A save with the learned words added up to
+        /// 24 MiB at its peak on Linux, and one without them 7 (2026-12-27).
+        public init(available: Int) {
+            switch available {
+            case 0, (40 << 20)...: self = .all
+            case (16 << 20)...: self = .typing
+            default: self = .none
+            }
+        }
+    }
+
+    private var room: @Sendable () -> Room = { .all }
+
+    public mutating func segmenting(
+        recording: String, save: @escaping @Sendable (SessionLog) -> Void,
+        room: @escaping @Sendable () -> Room = { .all }
+    ) {
         segment = Segment(recording)
+        self.room = room
         self.save = save
+        switch room() {
+        case .all: break
+        case .typing: budget?.snapshots = 0
+        case .none: stopForMemory()
+        }
+    }
+
+    /// Saves what's recorded, without its learned words so that the save itself stays small, and records nothing more.
+    public mutating func stopForMemory() {
+        guard save != nil else { return }
+        cut = .memory
+        let last = withoutMemory()
+        steps = []
+        rankings = nil
+        omittedMemorySteps = nil
+        isOpen = false
+        seen = Seen()
+        last.save?(last)
+        save = nil
+    }
+
+    private func withoutMemory() -> Self {
+        var result = self
+        result.omittedMemorySteps = nil
+        for index in steps.indices where steps[index].words != nil {
+            result.steps[index].words?.memory = TypingMemory()
+            result.omitMemory(at: index)
+        }
+        return result
     }
 
     /// Saves what's recorded so far. A keyboard that came and went with nothing typed keeps no file, since its copy of the
@@ -76,15 +127,22 @@ public struct SessionLog: Codable, Sendable {
     public func checkpoint() {
         guard segment?.number != 0 || cut != nil || needsSegment || steps.contains(where: { $0.edits != nil })
         else { return }
-        save?(self)
+        save?(room() == .all ? self : withoutMemory())
     }
 
     fileprivate var needsSegment: Bool {
         save != nil && Budget().events - (budget?.events ?? 0) >= 192 << 10
     }
 
-    fileprivate mutating func advance(setup: Setup, words: Words?) {
-        guard let segment, save != nil else { return }
+    /// Whether the log goes on, in a new segment, or stopped since iOS leaves too little memory.
+    fileprivate mutating func advance(setup: Setup, words: Words?) -> Bool {
+        guard let segment, save != nil else { return false }
+        let room = self.room()
+        guard room != .none else {
+            stopForMemory()
+            return false
+        }
+        if room == .typing { budget?.snapshots = 0 }
         let offset = nextStep
         checkpoint()
         self.segment = Segment(
@@ -97,6 +155,7 @@ public struct SessionLog: Codable, Sendable {
         omittedMemorySteps = nil
         cut = nil
         budget?.events = Budget().events
+        return true
     }
 
     struct JobTiming: Sendable {
@@ -105,7 +164,7 @@ public struct SessionLog: Codable, Sendable {
         var sample: Ranking
     }
 
-    public enum Cut: String, Codable, Sendable { case eventBudget, encodedBytes }
+    public enum Cut: String, Codable, Sendable { case eventBudget, encodedBytes, memory }
     public private(set) var cut: Cut?
     public private(set) var omittedMemorySteps: [Int]?
     public var build = ""
@@ -220,7 +279,9 @@ public struct SessionLog: Codable, Sendable {
         }
     }
 
-    public var isFull: Bool { budget != nil && save == nil && (steps.count >= Self.most || budget?.full == true) }
+    public var isFull: Bool {
+        cut == .memory || budget != nil && save == nil && (steps.count >= Self.most || budget?.full == true)
+    }
 
     public struct Step: Codable, Sendable {
         public var input: Input
@@ -455,7 +516,7 @@ extension TypingEngine {
         guard !traits.isPrivate, log?.isOpen == false, log?.isFull == false else { return false }
         if log?.needsSegment == true {
             let (setup, words) = (setup, words)
-            log?.advance(setup: setup, words: words)
+            guard log?.advance(setup: setup, words: words) == true else { return false }
         }
         let changed = corrector.map { ObjectIdentifier($0) != log?.seen.corrector || $0.version != log?.seen.version }
         let (setup, words) = (setup, changed == true ? words : nil)
@@ -526,6 +587,7 @@ extension SessionLog {
     }
 
     mutating func end(setup: Setup, corrector: Corrector?, bar: Bar?, source: Source, tally: TypingTally) {
+        guard isOpen else { return }
         var index = steps.count - 1
         steps[index].stale = bar == nil
         steps[index].corrections = max(0, tally.corrected - seen.corrected)
@@ -547,7 +609,7 @@ extension SessionLog {
                 cut = .eventBudget
                 return
             }
-            advance(setup: setup, words: TypingEngine.words(corrector, settings: setup.settings))
+            guard advance(setup: setup, words: TypingEngine.words(corrector, settings: setup.settings)) else { return }
             steps.append(step)
             budget?.events -= step.estimate
             index = 0

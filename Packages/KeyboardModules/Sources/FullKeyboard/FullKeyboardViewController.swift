@@ -246,6 +246,8 @@ open class FullKeyboardViewController: UIInputViewController {
         let name = SessionLogs.name() + " " + UUID().uuidString
         log.segmenting(recording: name) { segment in
             MemoryStore.queue.async { SessionLogs.save(segment, as: name, generation: generation) }
+        } room: {
+            SessionLog.Room(available: KeyboardMemory.available)
         }
         engine.log = log
         keyboardView.touchLog = KeyboardView.TouchLog(
@@ -670,6 +672,7 @@ open class FullKeyboardViewController: UIInputViewController {
 
     override open func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
+        engine.log?.stopForMemory()
         guard KeyboardHealth.firstToHear() else { return }
         notify(.memoryWarning)
     }

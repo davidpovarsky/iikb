@@ -250,7 +250,8 @@ class ReportTests(unittest.TestCase):
 
     def test_memory_omissions_and_limits_are_attributed_without_exposing_text(self):
         sessions = [{"steps": typed("סוד"), "omittedMemorySteps": [0, 2], "cut": "eventBudget"},
-                    {"steps": typed("ים"), "cut": "encodedBytes"}, {"steps": []}]
+                    {"steps": typed("ים"), "cut": "encodedBytes"}, {"steps": []},
+                    {"segment": {"number": 0}, "steps": [], "cut": "memory"}]
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "invented.json"
             file.write_text(json.dumps({"version": 1, "sessions": sessions}))
@@ -259,12 +260,13 @@ class ReportTests(unittest.TestCase):
             self.assertNotIn("סוד", text)
             self.assertIn("מגבלת נפח האירועים", text)
             self.assertIn("מגבלת גודל הקובץ", text)
+            self.assertIn("מעט זיכרון פנוי במכשיר", text)
             self.assertIn("זיכרון משוער", text)
             report = json.loads(subprocess.check_output([*cmd, "--json"]))
             self.assertEqual(report["צעדים שבהם תמונת הזיכרון לא נשמרה"], [{"מפגש": 1, "צעד": i} for i in [0, 2]])
             self.assertEqual(report["שחזור עם זיכרון משוער מצעד"], [{"מפגש": 1, "צעד": 0}])
             self.assertEqual([(item["מפגש"], item["צעד"]) for item in report["הקלטות שנקטעו"]],
-                             [(1, 3), (2, 2)])
+                             [(1, 3), (2, 2), (4, 0)])
             self.assertEqual(analyze(sessions[0])["צעדים שבהם תמונת הזיכרון לא נשמרה"], [0, 2])
             self.assertFalse(analyze(sessions[2])["הקלטות שנקטעו"])
 
