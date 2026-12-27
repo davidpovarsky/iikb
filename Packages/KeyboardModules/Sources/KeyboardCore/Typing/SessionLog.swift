@@ -1,21 +1,78 @@
 public struct SessionLog: Codable, Sendable {
     public static let most = 20_000
 
+    public final class Clock: Sendable {
+        let origin: Double
+        let seconds: @Sendable () -> Double
+
+        public init(seconds: @escaping @Sendable () -> Double) {
+            self.seconds = seconds
+            origin = seconds()
+        }
+
+        public func milliseconds(_ time: Double) -> Double { (time - origin) * 1000 }
+        public var now: Double { milliseconds(seconds()) }
+    }
+
+    public enum Layout: String, Codable, Sendable { case phone, iPad, floating }
+    public enum Ignored: String, Codable, Sendable { case stale, missing }
+    public enum Source: String, Codable, Sendable { case local, cloud }
+
+    public struct Touch: Codable, Sendable {
+        public var downMS: Double?
+        public var upMS: Double?
+        public var downLateMS: Double?
+        public var upLateMS: Double?
+        public var mainMS: Double?
+
+        public init(downMS: Double, downLateMS: Double) {
+            self.downMS = downMS
+            self.downLateMS = downLateMS
+        }
+    }
+
+    public struct Ranking: Codable, Sendable {
+        public var step: Int?
+        public var requestedMS: Double?
+        public var startedMS: Double?
+        public var finishedMS: Double?
+        public var receivedMS: Double?
+        public var checkerMS: Double?
+        public var used: Bool?
+    }
+
     public var build = ""
+    public var startedAt: String?
+    public var model: String?
+    public var iOS: String?
+    public var layout: Layout?
+    public var checkerPreparationMS: Double?
+    public internal(set) var rankings: [Ranking]?
+    public private(set) var clock: Clock?
     public internal(set) var steps: [Step] = []
     var isOpen = false
     var seen = Seen()
 
-    public init(build: String = "") {
+    public init(build: String = "", clock: Clock? = nil) {
+        self.clock = clock
         self.build = build
     }
 
-    private enum CodingKeys: String, CodingKey { case build, steps }
+    private enum CodingKeys: String, CodingKey {
+        case build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS
+    }
 
     public var isFull: Bool { steps.count >= Self.most }
 
     public struct Step: Codable, Sendable {
         public var input: Input
+        public var timeMS: Double?
+        public var touch: Touch?
+        public var ignored: Ignored?
+        public var barSource: Source?
+        public var stale: Bool?
+        public var corrections: Int?
+        public var undos: Int?
         public var setup: Setup?
         public var words: Words?
         public var reads: [Window]?
@@ -107,6 +164,10 @@ public struct SessionLog: Codable, Sendable {
         var setup: Setup?
         var corrector: ObjectIdentifier?
         var version = 0
+        var requestedMS: Double?
+        var corrected = 0
+        var undone = 0
+        var source: Source?
         var bar: Bar?
     }
 
@@ -150,29 +211,75 @@ extension TypingEngine {
         guard !traits.isPrivate, log?.isOpen == false, log?.isFull == false else { return false }
         let changed = corrector.map { ObjectIdentifier($0) != log?.seen.corrector || $0.version != log?.seen.version }
         let (setup, words) = (setup, changed == true ? words : nil)
-        log?.begin(input, setup: setup, words: words)
+        log?.begin(input, setup: setup, words: words, tally: tally)
         return true
     }
 
     mutating func ends() {
         let (setup, corrector) = (setup, corrector)
         let bar = suggestionsAreStale ? nil : SessionLog.Bar(words: suggestions, emoji: emojiSuggestions)
-        log?.end(setup: setup, corrector: corrector, bar: bar)
+        let source: SessionLog.Source = localBeforeCloud == nil ? .local : .cloud
+        log?.end(setup: setup, corrector: corrector, bar: bar, source: source, tally: tally)
+    }
+
+    public mutating func recordTouch(_ touch: SessionLog.Touch, at index: Int) {
+        guard !traits.isPrivate, log?.steps.indices.contains(index) == true,
+            case .event = log?.steps[index].input
+        else { return }
+        log?.steps[index].touch = touch
+    }
+
+    func rankingTiming() -> (SessionLog.Clock, SessionLog.Ranking)? {
+        guard !traits.isPrivate, let clock = log?.clock, log?.isFull == false else { return nil }
+        return (
+            clock, SessionLog.Ranking(step: log?.steps.indices.last, requestedMS: log?.seen.requestedMS ?? clock.now)
+        )
+    }
+
+    mutating func recordRanking(_ job: SuggestionJob, used: Bool) {
+        guard !traits.isPrivate, let (clock, sample) = job.timing, clock === log?.clock,
+            log?.isFull == false, (log?.rankings?.count ?? 0) < SessionLog.most
+        else { return }
+        var result = sample
+        result.used = used
+        result.receivedMS = clock.now
+        if log?.rankings == nil { log?.rankings = [] }
+        log?.rankings?.append(result)
     }
 }
 
 extension SessionLog {
-    mutating func begin(_ input: Input, setup: Setup, words: Words?) {
+    mutating func ignore(_ reason: Ignored) {
+        guard isOpen else { return }
+        steps[steps.count - 1].ignored = reason
+    }
+
+    mutating func requestRanking() {
+        guard !isFull else { return }
+        seen.requestedMS = clock?.now
+    }
+
+    mutating func begin(_ input: Input, setup: Setup, words: Words?, tally: TypingTally) {
+        let time = clock?.now
+        seen.corrected = tally.corrected
+        seen.undone = tally.undone
         steps.append(Step(input, setup: setup == seen.setup ? nil : setup, words: words))
+        steps[steps.count - 1].timeMS = time
         isOpen = true
     }
 
-    mutating func end(setup: Setup, corrector: Corrector?, bar: Bar?) {
+    mutating func end(setup: Setup, corrector: Corrector?, bar: Bar?, source: Source, tally: TypingTally) {
+        let index = steps.count - 1
+        steps[index].stale = bar == nil
+        steps[index].corrections = max(0, tally.corrected - seen.corrected)
+        steps[index].undos = max(0, tally.undone - seen.undone)
         isOpen = false
         seen.setup = setup
         seen.corrector = corrector.map(ObjectIdentifier.init)
         seen.version = corrector?.version ?? 0
-        guard let bar, bar != seen.bar else { return }
+        guard let bar, bar != seen.bar || source != seen.source else { return }
+        steps[index].barSource = source
+        seen.source = source
         steps[steps.count - 1].bar = bar
         seen.bar = bar
     }

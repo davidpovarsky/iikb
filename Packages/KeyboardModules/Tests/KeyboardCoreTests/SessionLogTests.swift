@@ -77,6 +77,95 @@ struct SessionLogTests {
         return (typist.engine.log!, typist.host.text)
     }
 
+    @Test func timingIsOptionalAndReplayIgnoresIt() throws {
+        let old = #"{"build":"old","steps":[{"input":{"app":{"_0":"test"}},"bar":{"words":[],"emoji":[]}}]}"#
+        let legacy = try SessionReplay.read(Data(old.utf8))
+        #expect(legacy.steps.first?.timeMS == nil)
+        #expect(legacy.startedAt == nil)
+        try SessionReplay.replay(legacy)
+
+        var engine = TypingEngine()
+        let clock = SessionLog.Clock { ProcessInfo.processInfo.systemUptime }
+        engine.log = SessionLog(clock: clock)
+        engine.log?.startedAt = "2026-12-26T12:00:00Z"
+        engine.log?.layout = .floating
+        engine.log?.model = "iPad16,4"
+        engine.log?.iOS = "26.0"
+        let field = LineDocument()
+        let tap = Tap(x: 25, y: 60, key: "a")
+        engine.handle(.down(Key(.character("s")), tapCount: 1), in: field)
+        engine.handle(.type(Key(.character("a")), tap), in: field)
+        engine.handle(.up(Key(.character("a"))), in: field)
+        var sample = SessionLog.Touch(downMS: 1, downLateMS: 2)
+        sample.upMS = 50
+        sample.upLateMS = 3
+        sample.mainMS = 4
+        engine.recordTouch(sample, at: 1)
+        let read = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        let times = read.steps.compactMap(\.timeMS)
+        #expect(times.count == 3)
+        #expect(times == times.sorted())
+        #expect(times.first ?? -1 >= 0)
+        #expect(read.steps[1].touch?.mainMS == 4)
+        #expect(read.steps[1].touch?.upMS == 50)
+        #expect(read.layout == .floating)
+        #expect(read.startedAt == "2026-12-26T12:00:00Z")
+        #expect(read.model == "iPad16,4")
+        #expect(read.iOS == "26.0")
+        #expect(read.clock == nil)
+        try SessionReplay.replay(read)
+    }
+
+    @Test func staleAndMissingTapsAndDiscardedJobsAreDistinct() throws {
+        var engine = TypingEngine()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        let field = LineDocument()
+        engine.documentChanged(field)
+        var old = try #require(engine.suggestionJob())
+        old.run()
+        engine.perform(.character("a"), in: field)
+        engine.finish(old)
+        let absent = Suggestion("never offered", .candidate)
+        engine.accept(absent, in: field)
+        engine.accept(emoji: "🐳", in: field)
+        var current = try #require(engine.suggestionJob())
+        current.run()
+        engine.finish(current)
+        engine.accept(absent, in: field)
+        engine.accept(emoji: "🐳", in: field)
+        let read = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        #expect(read.steps.compactMap(\.ignored) == [.stale, .stale, .missing, .missing])
+        let jobs = try #require(read.rankings)
+        #expect(jobs.compactMap(\.used) == [false, true])
+        for job in jobs {
+            let times = [job.requestedMS, job.startedMS, job.finishedMS, job.receivedMS].compactMap { $0 }
+            #expect(times.count == 4)
+            #expect(times == times.sorted())
+        }
+        try SessionReplay.replay(read)
+    }
+
+    @Test func privateTouchesAndIgnoredPicksLeaveNoTiming() throws {
+        for content in [InputContent.other, .oneTimeCode, .creditCardNumber] {
+            var engine = TypingEngine(traits: InputTraits(content: content, isPrivate: true))
+            engine.log = SessionLog(clock: .init { 10 })
+            engine.defersSuggestions = true
+            engine.corrector = Corrector(source: testLexicon)
+            let field = LineDocument()
+            engine.handle(.type(Key(.character("x")), Tap(x: 5, y: 4, key: "x")), in: field)
+            engine.recordTouch(.init(downMS: 1, downLateMS: 2), at: 0)
+            engine.accept(Suggestion("absent", .candidate), in: field)
+            engine.accept(emoji: "🐳", in: field)
+            var job = try #require(engine.suggestionJob())
+            job.run()
+            engine.finish(job)
+            #expect(engine.log?.steps.isEmpty == true)
+            #expect(engine.log?.rankings == nil)
+        }
+    }
+
     @Test func aRecordedSessionReplaysAsItWasTyped() throws {
         let (log, typed) = Self.session()
         #expect(typed.hasPrefix("So "))

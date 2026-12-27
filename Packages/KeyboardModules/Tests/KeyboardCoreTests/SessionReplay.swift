@@ -88,6 +88,14 @@ enum SessionReplay {
             case .finishWord: engine.finishWord(in: field)
             case .leaveField: engine.leaveField()
             case .ranked:
+                if step.barSource == .cloud, let bar = step.bar {
+                    let local = engine.suggestions
+                    let logged = engine.begins(.ranked)
+                    engine.suggestions = bar.words
+                    engine.localBeforeCloud = local
+                    if logged { engine.ends() }
+                    return
+                }
                 engine.suggestionsChanged()
                 if var job = engine.suggestionJob() {
                     job.run()

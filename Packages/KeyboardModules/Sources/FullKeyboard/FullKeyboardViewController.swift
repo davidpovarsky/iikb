@@ -226,7 +226,36 @@ open class FullKeyboardViewController: UIInputViewController {
     private var typing: String?
     private var typingLog = TypingLog()
     private let sessionName = SessionLogs.name()
-    private var logGeneration: UUID?
+    private var logGeneration: UUID? {
+        didSet { if logGeneration == nil { keyboardView.touchLog = nil } }
+    }
+
+    private var logLayout: SessionLog.Layout {
+        isFloating ? .floating : traitCollection.userInterfaceIdiom == .pad ? .iPad : .phone
+    }
+
+    private func beginLog() {
+        let clock = SessionLog.Clock { CACurrentMediaTime() }
+        var log = SessionLog(
+            build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "", clock: clock)
+        log.startedAt = Date.now.ISO8601Format()
+        var system = utsname()
+        uname(&system)
+        log.model = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        log.iOS = UIDevice.current.systemVersion
+        log.layout = logLayout
+        engine.log = log
+        keyboardView.touchLog = KeyboardView.TouchLog(
+            clock: clock,
+            next: { [weak self] in
+                guard let self, !hostField.isPrivate, engine.log?.isFull == false else { return nil }
+                return engine.log?.steps.count
+            },
+            save: { [weak self] touch, step in
+                guard let self, !hostField.isPrivate else { return }
+                engine.recordTouch(touch, at: step)
+            })
+    }
     private let memoryStore = MemoryStore()
     private lazy var toolbarHeightConstraint = toolbarView.heightAnchor.constraint(equalToConstant: 0)
     private lazy var keyboardHeightConstraint = keyboardView.heightAnchor.constraint(equalToConstant: 0)
@@ -313,7 +342,7 @@ open class FullKeyboardViewController: UIInputViewController {
         KeyboardHealth.loaded()
         if hasFullAccess, let generation = SessionLogs.begin() {
             logGeneration = generation
-            engine.log = SessionLog(build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
+            beginLog()
         }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(hostLeft), name: .NSExtensionHostDidEnterBackground, object: nil)
@@ -658,7 +687,11 @@ open class FullKeyboardViewController: UIInputViewController {
         if hapticsEnabled { haptics.start() }
         notify(.drewFirstFrame)
         if engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode != .sacred {
+            let start = engine.log?.clock?.now
             appleHebrewTextChecker.prepare()
+            if let start, let end = engine.log?.clock?.now, !hostField.isPrivate {
+                engine.log?.checkerPreparationMS = end - start
+            }
         }
         Task { [weak self] in
             guard let lexicon = await self?.requestSupplementaryLexicon() else { return }
@@ -1013,6 +1046,7 @@ open class FullKeyboardViewController: UIInputViewController {
         tellSources(.keyboard)
         noteTyping()
         let device = device
+        if engine.log != nil, !hostField.isPrivate { engine.log?.layout = logLayout }
         let screen = Size(width: screenSize.width, height: screenSize.height)
         var inputLayout = engine.layout(on: device, screen: screen, showsGlobe: showsGlobe)
         inputLayout.showsLanguageSwitch = [.hebrew, .english].contains(inputLayout.languages[0])
@@ -1599,9 +1633,7 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         cloudPredictionTask?.cancel()
         guard !ranking, var job = engine.suggestionJob() else { return }
-        if let word = job.hebrewSystemQuery, let candidates = appleHebrewTextChecker.candidates(for: word) {
-            job.addHebrewSystemCandidates(candidates)
-        }
+        job.checkHebrew { appleHebrewTextChecker.candidates(for: $0) }
         let preparedJob = job
         ranking = true
         Task.detached(priority: .userInitiated) { [weak self] in

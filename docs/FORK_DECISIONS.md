@@ -126,3 +126,17 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - **If undone:** nothing else changes; the launch screen is as it was.
 - **Where:** `App/AppOpening.swift` (the same code in every iTorah app), `App/AppOpeningArt+Niv.swift`, one line in
   `AppDelegate`.
+
+## Typing log timing and offline analysis (2026-12-27)
+
+- The shared log could replay edits, but it could not distinguish a late touch from work on the main thread or a
+  ranking that arrived after the next key. FullKeyboard now supplies a monotonic clock and session metadata.
+  KeyboardUI associates timings with existing engine events, including a finger released after rollover.
+- Ranking samples live outside the replay inputs so a discarded result cannot refresh the bar during replay.
+  A changed cloud bar records only the resulting suggestions and their source. Rejected recording the request or
+  credentials, and using a diagnostic file to enable timing independently of typing-log consent.
+- Per-step correction and undo counts distinguish engine decisions from inferred edits. The Hebrew
+  `scripts/typing-report` reconstructs words from edits, flags inferences and missing measurements, and redacts
+  words matching private collections. It never needs to contact a service or run the correction engine.
+- Keep older logs replayable without timing data. Preserve private-field shutdown, opt-in, generation checks,
+  deletion, background writes, exclusion from backups and explicit sharing. Timing must never decide what is typed.

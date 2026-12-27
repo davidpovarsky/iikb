@@ -40,6 +40,7 @@ public final class KeyboardView: UIView {
     let alternates = AlternatesView()
     private let expander = ExpanderView()
     private var animatesLayout = false
+    package var touchLog: TouchLog?
     var tracked: [ObjectIdentifier: TrackedTouch] = [:]
 
     public var characterPreview = CharacterPreview.attached
