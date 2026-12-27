@@ -77,7 +77,7 @@ struct ModeToolbarTests {
         #expect(try show(["כן"]).layer.mask == nil)
         #expect(first.frame == slot)
 
-        let long = "אנירוצהללכת"
+        let long = "אנירוצהללכתהביתה"
         #expect(try show([long]).layer.mask == nil)
         #expect(first.frame.minX == slot.minX && first.frame.width > slot.width && first.frame.maxX <= end)
         let edge = CGPoint(x: first.frame.maxX - 1, y: first.frame.midY)
