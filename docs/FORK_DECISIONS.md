@@ -252,3 +252,26 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - The absence of an ignored tap does not identify the recording build. Report that no reasons were recorded
   instead of declaring a missing measurement. Keep the report and replay helpers usable on Python 3.9,
   including UTC dates ending in Z.
+
+### Consent damage, interrupted deletion and save peaks (2026-12-27)
+
+- An empty consent file used to request deletion. Only a decoded `purging` record may authorize cleanup
+  after an interruption. Empty, damaged and unreadable records mean off. Keep the sessions, ignore old opt-in
+  values and allow explicit re-enabling with a fresh generation. A legacy off preference alone cannot erase data.
+- Clear both legacy preferences before revoking consent under the shared lock. Replace read-only consent
+  through its directory. If a new file cannot be allocated, overwrite the existing record or unlink it.
+  Without a consent file, deletion can free space first. Lock the library during first lock creation so that
+  even a volume with no free inodes can be cleared. Report a failed revocation to Settings. Single-session
+  deletion must rotate an active generation and throw on failure. Only a completed manual deletion may
+  resume an enabled log. Keyboard startup only observes a pending purge. The app finishes it with logging off.
+- Stage each checkpoint under a fresh UUID. Reclaim abandoned stages, including the old shared `.pending`,
+  under the writer and consent locks. Never publish another writer's bytes. Recheck generation at rename.
+- Give each excluded-from-backup export directory a process UUID and a share UUID. The app reclaims earlier
+  launches' temporary and completed exports on settings load, archive inspection and before export. Preserve
+  open sheets in this launch until `SessionLogs.finishSharing(_:)` or explicit deletion. The keyboard must
+  never sweep shares. Use the ordinary JSON decoder for unrecognized layouts such as escaped step keys
+  within the 4 MiB checkpoint limit. Keep the batched path for large legacy files.
+- Several MiB of learned memory could fit the cumulative budget but need much more scratch space to encode.
+  Limit one snapshot to an estimated 1,350,000 bytes, enough for the 1.3 MB reference workload. Keep the
+  3 MiB cumulative budget and the existing omission indices, event timing and replay warnings. Never stop
+  recording typing just because a snapshot exceeds either budget.

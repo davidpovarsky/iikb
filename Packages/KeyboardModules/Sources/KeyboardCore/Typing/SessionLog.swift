@@ -90,7 +90,7 @@ public struct SessionLog: Codable, Sendable {
 
         mutating func keeps(_ memory: TypingMemory) -> Bool {
             let bytes = MemoryDelta.estimate(memory)
-            guard bytes <= snapshots else { return false }
+            guard bytes <= 1_350_000, bytes <= snapshots else { return false }
             snapshots -= bytes
             return true
         }

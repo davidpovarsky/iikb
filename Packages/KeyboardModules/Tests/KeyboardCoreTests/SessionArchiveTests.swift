@@ -259,4 +259,29 @@ struct SessionArchiveTests {
         #expect(recorded.checkpointHeader() != nil)
         #expect(try SessionReplay.write(recorded.compacted()).count < 100_000)
     }
+
+    @Test func aLargeSnapshotIsMarkedAndEveryTypedStepSurvives() throws {
+        for bytes in [1_700_000, 4_000_000] {
+            var engine = TypingEngine()
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+            object["counts"] = [String(repeating: "x", count: bytes): 1]
+            let memory = try JSONDecoder().decode(
+                TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+            engine.corrector?.changeMemory { $0 = memory }
+            engine.log = SessionLog(clock: .init { 1 })
+            engine.changeApp("test")
+            engine.corrector = nil
+            let field = LineDocument()
+            for letter in "invented" { engine.perform(.character(String(letter)), in: field) }
+            let log = try #require(engine.log)
+            let restored = try SessionReplay.read(archive([log.compacted()]))
+            #expect(restored.omittedMemorySteps == [0])
+            #expect(restored.steps.count == 9)
+            #expect(restored.steps.dropFirst().allSatisfy { $0.edits != nil && $0.timeMS != nil })
+            #expect(restored.steps.map(\.edits) == log.steps.map(\.edits))
+            #expect(restored.cut == nil)
+        }
+    }
 }
