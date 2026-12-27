@@ -340,7 +340,11 @@ extension Corrector {
             if Self.hebrewPrefixes.contains(first) || "איתן".contains(first) { return false }
         }
         if text.dropLast() == repaired, let last = text.last, let end = repaired.last {
-            return "ךםןףץ".contains(end) || (end == last && !"יהו".contains(last))
+            if "ךםןףץ".contains(end) || (end == last && !"יהו".contains(last)) { return true }
+            guard repaired.count >= 4, !"יהותךםן".contains(last),
+                let a = grid.index(of: String(end)), let b = grid.index(of: String(last))
+            else { return false }
+            return a.row == b.row && abs(a.key - b.key) == 1
         }
         return true
     }
@@ -388,6 +392,15 @@ extension Corrector {
         if !valid {
             switch hebrewSplit(word.text, in: lexicon, context: text, previous: previous, scoring: scoring) {
             case .split(let phrase): return phrase
+            case .attached(let prefix):
+                guard word.taps.isEmpty || word.taps.count == word.text.count else { return nil }
+                let edit =
+                    hebrewNeighbor(word, in: lexicon, valid: false, prior: prior, prepare: scoring)
+                    ?? hebrewOneEdit(word.text, in: lexicon, scoring: scoring)
+                guard let edit, edit.count == word.text.count, edit.hasPrefix(prefix),
+                    (lexicon.logProbability(of: edit) ?? -.infinity) >= Self.commonHebrew
+                else { return nil }
+                return edit
             case .keep: return nil
             case .none: break
             }
@@ -537,6 +550,7 @@ extension Corrector {
 
     private enum HebrewBoundary {
         case none, keep
+        case attached(Substring)
         case split(String)
     }
 
@@ -568,7 +582,7 @@ extension Corrector {
             var stem = text[...]
             while let prefix = stem.first, Self.hebrewPrefixes.contains(prefix), stem.count > 2 {
                 stem.removeFirst()
-                if recognized(String(stem)) { return .keep }
+                if recognized(String(stem)) { return .attached(text[..<stem.startIndex]) }
             }
             let first = scoring()
             guard !first.candidates.contains(text) else { continue }

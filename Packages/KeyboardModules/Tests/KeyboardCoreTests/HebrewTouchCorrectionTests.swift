@@ -58,6 +58,18 @@ struct HebrewTouchCorrectionTests {
         return TypedWord(text, taps: taps, previous: previous)
     }
 
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func anAttachedPrefixVetoesTheSplitButAllowsAStemSlip(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, extra: [("מז", 500), ("גטרה", 500), ("זגטרה", 500), ("מזגורה", 50_000)])
+        let slip = try typed("מזגטרה", toward: "מזגורה", after: "גם", on: c.grid)
+        #expect(c.correction(for: slip, context: "גם ") == "מזגורה")
+        let extra = try typed("זנטורהב", toward: "זנטורהב", after: "גם", on: c.grid)
+        #expect(c.correction(for: extra, context: "גם ") == "זנטורה")
+        #expect(c.correction(for: TypedWord("זנטורהי"), context: "גם ") == nil)
+        c.setNames(["מזגטרה"])
+        #expect(c.correction(for: slip, context: "גם ") == nil)
+    }
+
     @Test func modernCorrectsAnAdjacentTapFromItsOwnLexicon() throws {
         let c = try make()
         let slip = try typed("רטצה", toward: "רוצה", after: "אני", on: c.grid)

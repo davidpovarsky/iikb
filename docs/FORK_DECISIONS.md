@@ -127,8 +127,8 @@ because it rewrites names. Guards include `oneClearEditCanRecoverCenteredKeys` a
 
 **2026-12-27 — Review.** A rare listed word could split, a repeated key could lose a prefix and a common
 stem could displace an inflected form. Keep recognized prefix chains together on splits. Check edge deletions
-on both local and general repairs. Protect prefix and future markers. Drop a trailing letter only after a
-final form or for a repeated key outside common possessive endings. Quoted Hebrew gets only the unique local
+on both local and general repairs. Protect prefix and future markers. Treat a final form before the stray letter or a repeated
+key outside common possessive endings as evidence for a deletion. Quoted Hebrew gets only the unique local
 repeat or final-form repair. Number-led Hebrew requires a whole listed measurement or time unit.
 
 A pair of common words could be an unfamiliar name. Require the internal continuation, except for two very
@@ -155,6 +155,22 @@ be copied across histories at load time. Read them directly and index only quote
 Preserve saved spellings, totals, ranking ties and the 48-proposal bound. Tests include
 `commonCompletionIsOnlyAnObservation`, `deliberateCandidateProtectsSpellingUntilUndo` and
 `plainContinuationsUseOnlyTheSavedRow`.
+
+**2026-12-27 — Recovering slips.** A plausible attached prefix vetoed every repair when the word also
+looked splittable. Veto the split and any change to that prefix. Allow a clear same-length repair to a
+common spelling with the prefix intact. Keep the full veto for an unsupported compound. A trailing key
+beside the preceding one in the same row can also be an extra key after four letters if it is outside
+the protected Hebrew endings. Preserve automatic learning exclusions. Restoring guessed labels increased
+letter errors in the development replay. Guard these boundaries in
+`anAttachedPrefixVetoesTheSplitButAllowsAStemSlip`.
+
+On unseen text this removed 71 final word errors in 100,032 simulated words. It added three wrong edits, all on
+words already mistyped, and changed no further correct word. Mixed still leaves more slips than the decoder before
+2026-12-26 when typing is very imprecise (noise 0.25). That decoder made about eight times as many wrong edits and
+changed correct words, so do not bring it back to close the gap.
+Rejected after one trial each: replacing a rare listed word beside a far more frequent one (new wrong edits, also
+on centered taps), a separate final-letter repair after a prefix (no measured gain), and restoring a listed product
+from one neighboring key (new wrong edits and changed names).
 
 ## The opening: the keys of the icon land, once (2026-12-25)
 
