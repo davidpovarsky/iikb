@@ -561,8 +561,9 @@ struct AboutPage: View {
 
     static var version: String {
         let info = Bundle.main.infoDictionary
-        return
-            "Version \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        return String(
+            format: LabL10n.text("Version %@ (%@)"), info?["CFBundleShortVersionString"] as? String ?? "",
+            info?["CFBundleVersion"] as? String ?? "")
     }
 }
 

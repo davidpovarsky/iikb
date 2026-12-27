@@ -486,7 +486,7 @@
 "System-inspired keys that adapt to light and dark appearance." = "מקשים בסגנון המערכת, המותאמים למראה בהיר וכהה.";
 
 "Niv is open source. Its own code is MIT-licensed; third-party libraries and data have separate licenses." = "ניב היא בקוד פתוח. הקוד שלה ברישיון MIT; לספריות ולנתונים ממקורות אחרים יש רישיונות נפרדים.";
-"KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "KenLM ברישיון LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
+"KenLM is licensed under LGPL-2.1-or-later. Source and rebuilding instructions are available for this version." = "הרישיון של KenLM הוא LGPL 2.1 ומעלה. קוד המקור והוראות הבנייה של גרסה זו זמינים.";
 "Source and Third-Party Licenses" = "קוד מקור ורישיונות צד שלישי";
 
 "Suggestions with Physical Keyboard" = "השלמות במקלדת פיזית";
@@ -577,5 +577,6 @@
 "English dictation. Runs in the app. Downloads once, about 190 MB." = "הכתבה באנגלית. פועל בתוך היישום. הורדה חד־פעמית, כ־190 מ״ב.";
 "Edit Chat Account" = "ערוך חשבון שיחה";
 "Delete Chat Account" = "מחק חשבון שיחה";
+"Version %@ (%@)" = "גרסה %@ (%@)";
 "Report a Problem" = "דיווח על בעיה";
 "Shows a short report on the state of Niv, which you can share. It has nothing you typed, and Niv never sends it on its own." = "מציג דוח קצר על מצב ניב, שאפשר לשתף. אין בו שום דבר שהקלדת, וניב לעולם לא שולחת אותו מעצמה.";

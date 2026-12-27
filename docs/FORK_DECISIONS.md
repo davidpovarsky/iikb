@@ -434,6 +434,8 @@ from one neighboring key (new wrong edits and changed names).
 - **What changed:** Settings › About has "Report a Problem", the sheet of iTorahDiagnosticsKit that other iTorah apps
   use. It shows the versions, whether the keyboard is added and has Full Access, and how often each kind of fault was
   noted in the last week. Each health line now carries its kind, and only the counts leave the log.
+  The version in About follows the app's language, and the KenLM note opens with a Hebrew word, since the Latin one
+  turned the line around.
 - **Why:** the owner asked for the shared kit in Niv, end to end, rather than a report of Niv's own.
 - **Must not break:** no typed text, learned word, name or app identifier in the report: health lines can name an app,
   so their text stays out. The kit is linked into the app only, never the keyboard, whose memory is short. Nothing is

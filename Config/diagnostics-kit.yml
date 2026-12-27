@@ -3,7 +3,7 @@
 packages:
   iTorahDiagnosticsKit:
     url: https://github.com/davidpovarsky/iTorahDiagnosticsKit.git
-    revision: &revision ec58e9db52cef8ab34d64874eba524031dc854cf
+    revision: &revision 43d7a01d921980bac5affdc4d49d8da2396fb1ef
 targets:
   iikb:
     dependencies:
