@@ -157,6 +157,59 @@ class ReportTests(unittest.TestCase):
             self.assertNotIn("סודבדוי", out)
             self.assertIn("פתוח", out)
 
+    def test_prefix_key_expansion_and_continuation_never_reach_output(self):
+        setup = {"input": {"host": {}}, "setup": {"snippets": [{"keyword": "!abc", "text": "SecretSample"}]}}
+        prefix = dict(key("!"))
+        prefix["input"]["event"]["_0"]["type"]["_0"]["action"] = {"snippetPrefix": {"_0": "!"}}
+        expand = dict(key("c"), edits=[insert("c"), delete(4), insert("SecretSample")])
+        steps = [setup, prefix, *typed("ab"), expand, *typed("suffix"), bar("SecretSamples", "Secret Samples"),
+                 *typed(" public ")]
+        for flags in ([], ["--json"]):
+            out = self.cli(steps, "--words", *flags)
+            for private in ("Secret", "suffix", "abc"):
+                self.assertNotIn(private, out)
+            self.assertIn("public", out)
+
+    def test_private_continuation_retains_touch_locations_without_letters(self):
+        setup = {"input": {"host": {}}, "setup": {"snippets": [{"keyword": "!abc", "text": "Sample"}]}}
+        prefix = {"input": {"action": {"_0": {"snippetPrefix": {"_0": "!"}}}}, "edits": [insert("!")]}
+        expansion = dict(key("c"), edits=[insert("c"), delete(4), insert("Sample")])
+        steps = [setup, {"input": {"grid": {"_0": grid("פ")}}}, prefix, *typed("ab"), expansion,
+                 bar("Sampleפ"), tap("פ", 0), tap("ק", 25, "3"), erase(2), key(" ")]
+        report = analyze({"steps": steps})
+        for group, index in [("חשד להחמצת הסרגל", 7), ("חשד להחלקה מטה", 8)]:
+            item, = report[group]
+            self.assertEqual(item["צעד"], index)
+            self.assertTrue(item["נמחק לאחר מכן"])
+            self.assertEqual(item["מילה"], "[מוסתר]")
+        self.assertNotIn("Sample", json.dumps(report, ensure_ascii=False))
+
+    def test_composed_private_words_in_offers_picks_and_deleted_touches(self):
+        for private in [{"words": {"names": {"secret": "סודבדוי"}}},
+                        {"words": {"replacements": {"secret": "סודבדוי"}}},
+                        {"setup": {"snippets": [{"keyword": "!abc", "text": "סודבדוי"}]}}]:
+            steps = [dict(private, input={"host": {}}), {"input": {"grid": {"_0": grid("ס")}}},
+                     bar("סוד בדוים"), tap("ס", 0), *typed("ודבדוים"), erase(8),
+                     *typed("סודבדוים"), tap("ק", 25, "3"), erase(9), *typed("סודבדוים "),
+                     {"input": {"pick": {"_0": offer("סודבדוים")}}, "ignored": "missing"}]
+            for flags in ([], ["--json"], ["--json", "--hide-text"]):
+                out = self.cli(steps, "--words", *flags)
+                self.assertNotIn("סוד", out)
+                self.assertNotIn("בדוי", out)
+                self.assertIn("[מוסתר]", out)
+
+    def test_replay_rejects_a_second_file_before_running_coretest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / "replay"
+            script.write_bytes(SCRIPT.with_name("replay").read_bytes())
+            for name in ("a.json", "b.json", "second"):
+                (root / name).write_text("{}")
+            for name in ("b.json", "missing.json", "second", "../second"):
+                result = subprocess.run(["bash", script, "a.json", name], cwd=tmp, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(b"usage:", result.stderr)
+
     def test_hide_text_and_default_order(self):
         change = dict(key(" "), edits=[delete(4), insert("סירה"), insert(" ")], corrections=1)
         steps = [bar("חוף", "סירה"), *typed("סירא"), change, *typed("ארץ"), erase(), *typed("ז "),

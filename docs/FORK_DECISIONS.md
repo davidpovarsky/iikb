@@ -200,3 +200,37 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   Skip unreadable inputs without advancing the memory base or including them in the filename dates. Keep the
   originals on disk. Fail if no session is readable or writing fails. Preserve the publication lock, generation
   check and removal of temporary files on deletion or revocation.
+
+### Deletion, bounded checkpoints and replay after review (2026-12-27)
+
+- An atomic consent replacement needed free space before deletion could release any. Under the consent lock,
+  truncate the consent file first. An empty file means a purge in progress. Never infer consent from defaults
+  in that state. On interruption, finish removing sessions and shares on the next status check and stay off.
+  A successful uninterrupted manual delete can resume with a fresh generation. A failed cleanup blocks recording.
+- Encoding used to hold up every keyboard checking consent. Encode the header and compact steps separately
+  before locking. Serialize staging writers separately, open the backup-excluded checkpoint under the consent
+  lock, write outside it, then recheck the generation under that lock before atomic rename and oldest-first
+  eviction. A killed writer can leave an unpublished staging file. Never publish a partial write.
+- A step count alone let long field reads and repeated snapshots fill the extension. Allow an estimated
+  1 MiB for events including text and timings, and 3 MiB for retained learned-memory snapshots. This allows
+  two roughly 1.27 MB snapshots while limiting both the work at close and retained copies during typing.
+  Stop before the first step over either budget. Reject encoded checkpoints over 4 MiB without replacing
+  the last good file. The 64 MiB store limit still applies. Replay of older files bypasses the recording budget.
+- Export from the initial list of files, opening each complete checkpoint independently. Concurrent saves
+  can give an earlier version of A and a later version of B. Neither session depends on the other on disk.
+  Split the mapped steps array between whole steps in batches of about 256 KiB, including for large older
+  files. On bad input roll back both that session's output and its memory base. Keep the date range in the
+  visible name, give every export its own UUID directory and remove it on failure or cancellation, including
+  cancellation immediately after publication. A previously shared URL must never refer to a later export.
+- Swift compares canonically equivalent keys as equal. A JSON object cannot reliably express both spellings
+  as separate delete and insert operations in Swift. Compare UTF-8 recursively. On a spelling collision emit
+  a fresh `memory` base instead of `memoryDelta`. Replace `kept` when its spellings change. Readers must reset
+  at every full snapshot, including within a session. The report discards both fields without reading words.
+- The report lost the snippet-prefix key and could print an expansion joined to more typing. Track the
+  prefix and mask the continuation through the next space, including touches, picks and the optional word
+  list. Match private text in composed words and split offers too. Keep subsequent independent words usable.
+- Replay used to treat a second file as a fixture name. Only accept a bare case name without an extension
+  or path, and reject existing paths. Match the bundled mixed Hebrew lexicon and network as well as modern
+  Hebrew. Record the optional `words.lexicon.corpus` flag for Hebrew. With no flag, retain the existing
+  modern Hebrew assumption and use the mixed corpus for deferred suggestions as in FullKeyboard. A plain
+  mixed lexicon can offer different words. Reject unknown model sizes and never use timing to drive replay.

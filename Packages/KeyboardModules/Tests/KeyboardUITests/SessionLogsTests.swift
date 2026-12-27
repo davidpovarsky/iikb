@@ -479,4 +479,183 @@ struct SessionLogsTests {
         let refreshed = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: next)) as? [String: Any])
         #expect((refreshed["sessions"] as? [[String: Any]])?.count == 2)
     }
+
+    @Test func aTruncatedConsentFinishesDeletionWithoutResuming() async throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        let log = try edited()
+        store.save(log, as: "one", generation: generation)
+        let share = try await store.makeShareFile()
+        let consent = library.appending(path: ".session-log-consent")
+        let handle = try FileHandle(forWritingTo: consent)
+        try handle.truncate(atOffset: 0)
+        try handle.close()
+        let restarted = SessionLogs.Store(library: library)
+        #expect(restarted.status(legacyOptIn: true) == .off)
+        #expect(!manager.fileExists(atPath: share.path))
+        store.save(log, as: "late", generation: generation)
+        #expect(!manager.fileExists(atPath: store.folder!.path))
+    }
+
+    @Test func disablingAndDeletingNeedNoNewConsentFileBeforeRemovingLogs() async throws {
+        for disable in [true, false] {
+            let library = root
+            let manager = FileManager.default
+            defer { try? manager.removeItem(at: library) }
+            let store = SessionLogs.Store(library: library)
+            #expect(store.change(true))
+            let generation = try #require(store.status().generation)
+            store.save(try edited(), as: "one", generation: generation)
+            let share = try await store.makeShareFile()
+            try manager.setAttributes([.posixPermissions: 0o500], ofItemAtPath: library.path)
+            defer { try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: library.path) }
+            if disable { _ = store.change(false) } else { _ = store.deleteAll() }
+            #expect(!manager.fileExists(atPath: share.path))
+            #expect(store.status().generation == nil)
+            try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: library.path)
+            #expect(store.status(legacyOptIn: true) == .off)
+            #expect(!manager.fileExists(atPath: store.folder!.path))
+        }
+    }
+
+    @Test func equalDatesNeverReuseAShareURL() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        var log = try edited()
+        log.startedAt = "2026-12-21T12:00:00Z"
+        store.save(log, as: "one", generation: try #require(store.status().generation))
+        let old = try await store.makeShareFile()
+        #expect(store.deleteAll())
+        log.build = "next"
+        store.save(log, as: "two", generation: try #require(store.status().generation))
+        let new = try await store.makeShareFile()
+        #expect(old.lastPathComponent == new.lastPathComponent)
+        #expect(old != new)
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(FileManager.default.fileExists(atPath: new.path))
+    }
+
+    @Test func cancellationBeforeDuringAndAfterSharingLeavesNoExport() async throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        store.save(try edited(), as: "one", generation: try #require(store.status().generation))
+        let directory = try #require(store.folder).appending(path: "Share")
+        for point in 0...2 {
+            let task = Task {
+                if point == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                return try await store.makeShareFile(
+                    afterSession: { if point == 1 { withUnsafeCurrentTask { $0?.cancel() } } },
+                    afterPublish: { if point == 2 { withUnsafeCurrentTask { $0?.cancel() } } })
+            }
+            do {
+                _ = try await task.value
+                Issue.record("Cancelled share published")
+            } catch is CancellationError {}
+            if manager.fileExists(atPath: directory.path) {
+                #expect(try manager.contentsOfDirectory(atPath: directory.path).isEmpty)
+            }
+            #expect(store.saved().count == 1)
+        }
+    }
+
+    @Test func revocationBetweenEncodingAndRenameRejectsStagedLog() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let keyboard = SessionLogs.Store(library: library)
+        let app = SessionLogs.Store(library: library)
+        #expect(app.change(true))
+        let generation = try #require(app.status().generation)
+        keyboard.save(try edited(), as: "late", generation: generation) {
+            #expect(app.status().generation == generation)
+            #expect(app.saved().isEmpty)
+            #expect(app.deleteAll())
+        }
+        #expect(app.status().generation != generation)
+        #expect(app.saved().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: app.folder!.path))
+    }
+
+    @Test func oversizedLegacySessionRollsBackOnlyTheBrokenBatches() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let folder = try #require(store.folder)
+        let generation = try #require(store.status().generation)
+        store.save(try learned(), as: "checkpoint", generation: generation)
+        let large = String(repeating: "a", count: 300_000)
+        let step = #"{"input":{"host":{}},"edits":[{"insert":{"_0":"\#(large)"}}],"words":{"memory":{"a":1}}}"#
+        for invalid in [true, false] {
+            let tail = invalid ? #"{"input":{},"words":{}}"# : #"{"input":{},"words":{"memoryDelta":{"a":2}}}"#
+            let json = #"{"build":"legacy","steps":[\#(step),\#(tail)]}"#
+            let file = folder.appending(path: "legacy-\(invalid).json")
+            try Data(json.utf8).write(to: file)
+        }
+        let url = try await store.makeShareFile()
+        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect(result["skipped"] as? Int == 1)
+        let sessions = try #require(result["sessions"] as? [[String: Any]])
+        #expect(sessions.count == 2)
+        let old = try #require(sessions.first { $0["build"] as? String == "legacy" })
+        #expect((old["steps"] as? [[String: Any]])?.count == 2)
+    }
+
+    @Test func concurrentReplacementReadsOneCompleteVersionOfEachSession() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let app = SessionLogs.Store(library: library)
+        let keyboard = SessionLogs.Store(library: library)
+        #expect(app.change(true))
+        let generation = try #require(app.status().generation)
+        var a = try edited()
+        a.startedAt = "2026-12-21T12:00:00Z"
+        a.build = "A1"
+        var b = try learned()
+        b.startedAt = "2026-12-22T12:00:00Z"
+        b.build = "B1"
+        keyboard.save(a, as: "a", generation: generation)
+        keyboard.save(b, as: "b", generation: generation)
+        var nextA = try learned()
+        nextA.startedAt = a.startedAt
+        nextA.build = "A2"
+        var nextB = try edited()
+        nextB.startedAt = b.startedAt
+        nextB.build = "B2"
+        let url = try await app.makeShareFile { [nextA, nextB] in
+            keyboard.save(nextA, as: "a", generation: generation)
+            keyboard.save(nextB, as: "b", generation: generation)
+        }
+        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let sessions = try #require(result["sessions"] as? [[String: Any]])
+        #expect(sessions.compactMap { $0["build"] as? String } == ["A1", "B2"])
+        #expect(sessions.compactMap { ($0["steps"] as? [[String: Any]])?.count } == [1, 1])
+    }
+
+    @Test func escapedTextOverTheEncodedLimitKeepsThePreviousCheckpoint() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        store.save(try edited(), as: "one", generation: generation)
+        let saved = try #require(store.saved().first)
+        let previous = try Data(contentsOf: saved.url)
+        let step = SessionLog.Step(.host, edits: [.insert(String(repeating: "\u{1}", count: 720_000))])
+        let steps = try JSONEncoder().encode([step])
+        let data = Data(#"{"build":"large","steps":"#.utf8) + steps + Data("}".utf8)
+        #expect(data.count > 4 << 20)
+        let large = try JSONDecoder().decode(SessionLog.self, from: data)
+        #expect(large.checkpointHeader() != nil)
+        store.save(large, as: "one", generation: generation)
+        #expect(try Data(contentsOf: saved.url) == previous)
+    }
 }

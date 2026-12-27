@@ -88,4 +88,113 @@ struct SessionArchiveTests {
         #expect(throws: SessionArchive.Failure.self) { try SessionReplay.read(Data(broken.utf8)) }
         #expect(throws: (any Error).self) { try SessionReplay.read(file.dropLast()) }
     }
+
+    @Test func distinctSpellingsAndDeletionSurviveLiteralJSONAndReplay() throws {
+        func snapshot(_ key: String) throws -> TypingMemory {
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+            object["following"] = ["root": [key: 1]]
+            object["kept"] = [key]
+            return try JSONDecoder().decode(TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+        }
+        let nfc = "caf\u{e9}"
+        let nfd = "cafe\u{301}"
+        let first = try snapshot(nfc)
+        let second = try snapshot(nfd)
+        let empty = TypingMemory()
+        let single = try JSONEncoder().encode(log([first, second, empty]).compacted())
+        let merged = try archive([log([first]), log([second, empty]).compacted()])
+        for (file, index) in [(single, 1), (merged, 2)] {
+            let restored = try SessionReplay.read(file, session: index).steps.compactMap { $0.words?.memory }
+            let changed = restored[restored.count - 2]
+            #expect(changed.following["root"]?.keys.first?.utf8.elementsEqual(nfd.utf8) == true)
+            #expect(changed.kept.first?.utf8.elementsEqual(nfd.utf8) == true)
+            #expect(restored.last == empty)
+            let root = try #require(JSONSerialization.jsonObject(with: file) as? Object)
+            let session = (root["sessions"] as? [Object])?.last ?? root
+            let words = try #require(session["steps"] as? [Object]).compactMap { $0["words"] as? Object }
+            #expect(words[words.count - 2]["memory"] is Object)
+        }
+    }
+
+    @Test func loggingStopsAtAWholeStepAndOldLongLogsStillReplay() throws {
+        var engine = TypingEngine()
+        engine.log = SessionLog()
+        let field = LineDocument()
+        engine.perform(.character("a"), in: field)
+        let count = engine.log?.steps.count
+        engine.handle(.paste(String(repeating: "x", count: 600_000)), in: field)
+        #expect(engine.log?.isFull == true)
+        engine.perform(.character("b"), in: field)
+        #expect(engine.log?.steps.count == count)
+        try SessionReplay.replay(try #require(engine.log))
+        var long = TypingEngine()
+        long.log = SessionLog()
+        long.log?.budget = nil
+        for _ in 0..<1100 { long.finishWord(in: LineDocument()) }
+        #expect(long.log!.steps.count == 1100)
+        #expect(long.log!.checkpointHeader() == nil)
+        try SessionReplay.replay(long.log!)
+    }
+
+    @Test func combinedHebrewReplaysWithAndWithoutTheBundledNetwork() throws {
+        for network in [nil, SessionReplay.ModernHebrew.network] {
+            var engine = TypingEngine()
+            engine.settings.languages = [.hebrew]
+            engine.settings.hebrewPredictionMode = .mixed
+            engine.corrector = SessionReplay.ModernHebrew.corrector(mode: .mixed, network: network)
+            engine.log = SessionLog()
+            let field = LineDocument()
+            for letter in "גינה" { engine.perform(.character(String(letter)), in: field) }
+            let log = try #require(engine.log)
+            #expect(log.steps.first?.words?.lexicon?.size == 10_244_904)
+            try SessionReplay.replay(SessionReplay.read(archive([log.compacted()])))
+        }
+    }
+
+    @Test func combinedLexiconAloneDoesNotAcquireCorpusSuggestions() throws {
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = .mixed
+        engine.corrector = Corrector(
+            source: SessionReplay.ModernHebrew.mixed, network: SessionReplay.ModernHebrew.network)
+        engine.log = SessionLog()
+        engine.perform(.character("א"), in: LineDocument())
+        var log = try #require(engine.log)
+        #expect(log.steps.first?.words?.lexicon?.corpus == false)
+        try SessionReplay.replay(SessionReplay.read(archive([log.compacted()])))
+        log.steps[0].words?.lexicon?.corpus = nil
+        try SessionReplay.replay(SessionReplay.read(archive([log])))
+    }
+
+    @Test func batchesOnlySplitBetweenCompleteSteps() throws {
+        let source = #"""
+            {"build":"steps","meta":{"steps":[1,2]},"steps" : [
+               {"input":{"host":{}},"edits":[{"insert":{"_0":"\"]},[\\"}}]},
+               {"input":{"app":{"_0":"[a,b]"}}}
+            ], "rankings":[]}
+            """#
+        let data = Data(source.utf8)
+        let ranges = try data.withUnsafeBytes { try SessionArchive.stepRanges($0, batchBytes: 1) }
+        #expect(ranges.count == 2)
+        for range in ranges {
+            let object = try #require(JSONSerialization.jsonObject(with: data[range]) as? Object)
+            #expect(object["input"] is Object)
+        }
+        #expect(throws: SessionArchive.Failure.self) {
+            try data[..<ranges.last!.upperBound].withUnsafeBytes { try SessionArchive.stepRanges($0) }
+        }
+    }
+
+    @Test func memorySnapshotsAlsoCloseTheLog() throws {
+        var memory = TypingMemory()
+        for i in 0..<1800 { memory.record("sample\(i)", after: "previous") }
+        let step = try #require(log([memory]).steps.first)
+        var budget = SessionLog.Budget()
+        var accepted = 0
+        while budget.accepts(step) && !budget.full { accepted += 1 }
+        #expect(accepted > 1)
+        #expect(budget.snapshots <= 0)
+        #expect(budget.events > 0)
+    }
 }

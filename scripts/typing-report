@@ -175,6 +175,8 @@ def hebrew(c):
 class Words:
     def __init__(self, session, hide_text):
         self.blocked, self.triggers = private_tokens(session)
+        self.sizes = {len(word) for word in self.blocked}
+        self.private_tail = False
         self.hide_text = hide_text
         self.words = []
         self.changes = []
@@ -196,8 +198,15 @@ class Words:
         self.removed = None
 
     def safe(self, text):
-        if self.hide_text or any(normalize(w).strip(QUOTES) in self.blocked for w in [text, *tokens(text)]):
+        if self.hide_text or self.private_tail:
             return MASK
+        folded = normalize(text).strip(QUOTES)
+        if folded in self.blocked:
+            return MASK
+        for candidate in (folded, "".join(tokens(folded))):
+            for size in self.sizes:
+                if any(candidate[i:i + size] in self.blocked for i in range(len(candidate) - size + 1)):
+                    return MASK
         return text
 
     def update(self, step, i):
@@ -326,6 +335,7 @@ class Words:
             self.inspect(run)
             if any(g.text[0].isalpha() for g in run):
                 self.word(run, end)
+        self.private_tail = False
         self.line.clear()
         self.pending.clear()
         self.bar = []
@@ -370,8 +380,12 @@ class Words:
         key = action(data)
         if step.get("ignored"):
             return
+        if "snippet" in event:
+            self.finish(i)
+            self.private_tail = bool(edits and edits[-1].get("insert", {}).get("_0", "").strip())
+            return
         if ("leaveField" in data or "endSession" in data or "app" in data
-                or any(k in event for k in ("cursor", "cursorLines", "paste", "snippet", "dictated", "rewrite",
+                or any(k in event for k in ("cursor", "cursorLines", "paste", "dictated", "rewrite",
                                              "quicklink", "panel")) or any("move" in e for e in edits)):
             self.finish(i)
             return
@@ -384,7 +398,7 @@ class Words:
                      or "character" in key and not any(c.isalpha() for c in key["character"]["_0"]))
         inferred = "corrections" not in step and delimiter and not picked and not undo
         manual = "delete" in key and not any("insert" in e for e in edits)
-        typed = "character" in key or "swipe" in event
+        typed = "character" in key or "snippetPrefix" in key or "swipe" in event
         if not (typed or picked or undo or delimiter or "redo" in key or "delete" in key
                 or "pickEmoji" in data or "emoji" in event or step.get("corrections")):
             self.finish(i)
@@ -413,13 +427,17 @@ class Words:
             if ("snippet" in kind or "answer" in kind
                     or deleted and not (undo or picked) and normalize(joined(deleted)) in self.triggers):
                 self.finish(i)
-                return
+                self.private_tail = bool(text and not text[-1].isspace())
+                continue
+            if self.private_tail and text and text[-1].isspace():
+                self.finish(i)
+                continue
             change = None
             if deleted and undo:
                 previous = next((g.change for g in reversed(deleted) if g.change), None)
                 if previous and (step.get("undos") or text.strip() == previous["לפני"]):
                     previous["בוטל בצעד"] = i
-            elif deleted and (inferred or step.get("corrections")) and text.strip():
+            elif deleted and not self.private_tail and (inferred or step.get("corrections")) and text.strip():
                 before = joined(deleted).strip()
                 if any(c.isalnum() for c in before):
                     change = {"לפני": before, "אחרי": text.strip(),

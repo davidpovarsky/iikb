@@ -72,6 +72,30 @@ public struct SessionLog: Codable, Sendable {
     }
 
     private var compact = false
+    private var header = false
+    var budget: Budget? = Budget()
+
+    struct Budget: Sendable {
+        var events = 1 << 20
+        var snapshots = 3 << 20
+        var full: Bool { events <= 0 || snapshots <= 0 }
+
+        mutating func accepts(_ step: Step) -> Bool {
+            events -= step.estimate
+            if let words = step.words { snapshots -= MemoryDelta.estimate(words.memory) }
+            return events >= 0 && snapshots >= 0
+        }
+    }
+
+    public func checkpointHeader() -> Self? {
+        var limit = Budget()
+        guard steps.count <= Self.most, steps.allSatisfy({ limit.accepts($0) }),
+            (rankings?.count ?? 0) <= (1 << 20) / 256
+        else { return nil }
+        var result = self
+        result.header = true
+        return result
+    }
 
     public func compacted() -> Self {
         var result = self
@@ -88,18 +112,23 @@ public struct SessionLog: Codable, Sendable {
         try fields.encodeIfPresent(layout, forKey: .layout)
         try fields.encodeIfPresent(rankings, forKey: .rankings)
         try fields.encodeIfPresent(checkerPreparationMS, forKey: .checkerPreparationMS)
+        guard !header else { return }
         var items = fields.nestedUnkeyedContainer(forKey: .steps)
+        try visitSteps(compact: compact) { try items.encode($0) }
+    }
+
+    public func visitSteps(compact: Bool, _ body: (Step) throws -> Void) rethrows {
         var previous: TypingMemory?
         for var step in steps {
             if compact, let memory = step.words?.memory {
                 if let previous { step.words?.delta = MemoryDelta(previous: previous, current: memory) }
                 previous = memory
             }
-            try items.encode(step)
+            try body(step)
         }
     }
 
-    public var isFull: Bool { steps.count >= Self.most }
+    public var isFull: Bool { steps.count >= Self.most || budget?.full == true }
 
     public struct Step: Codable, Sendable {
         public var input: Input
@@ -188,7 +217,6 @@ public struct SessionLog: Codable, Sendable {
         fileprivate var delta: MemoryDelta?
 
         private enum CodingKeys: CodingKey { case lexicon, network, memory, names, replacements, app, grid }
-        private enum DeltaKey: CodingKey { case memoryDelta }
 
         public func encode(to encoder: any Encoder) throws {
             var fields = encoder.container(keyedBy: CodingKeys.self)
@@ -199,8 +227,7 @@ public struct SessionLog: Codable, Sendable {
             try fields.encodeIfPresent(app, forKey: .app)
             try fields.encode(grid, forKey: .grid)
             if let delta {
-                var patch = encoder.container(keyedBy: DeltaKey.self)
-                try patch.encode(delta, forKey: .memoryDelta)
+                try delta.encode(to: encoder)
             } else {
                 try fields.encode(memory, forKey: .memory)
             }
@@ -210,10 +237,12 @@ public struct SessionLog: Codable, Sendable {
     public struct Model: Codable, Sendable, Hashable {
         public var size: Int
         public var personal: Bool
+        public var corpus: Bool?
 
-        public init(size: Int, personal: Bool = false) {
+        public init(size: Int, personal: Bool = false, corpus: Bool? = nil) {
             self.size = size
             self.personal = personal
+            self.corpus = corpus
         }
     }
 
@@ -239,6 +268,62 @@ public struct SessionLog: Codable, Sendable {
     }
 }
 
+extension SessionLog.Step {
+    fileprivate var estimate: Int {
+        var bytes = 1024
+        for read in reads ?? [] {
+            bytes += 64 + (read.before?.utf8.count ?? 0)
+            bytes += (read.selected?.utf8.count ?? 0) + (read.after?.utf8.count ?? 0)
+        }
+        for edit in edits ?? [] {
+            bytes += 32
+            if case .insert(let text) = edit { bytes += text.utf8.count }
+        }
+        for word in bar?.words ?? [] { bytes += word.logBytes }
+        for emoji in bar?.emoji ?? [] { bytes += emoji.utf8.count + 8 }
+        if let setup {
+            bytes += 8192
+            for snippet in setup.snippets { bytes += snippet.logBytes }
+        }
+        if let words {
+            bytes += 8192
+            for list in [words.names, words.replacements] {
+                for (key, value) in list { bytes += key.utf8.count + value.utf8.count + 16 }
+            }
+        }
+        switch input {
+        case .event(.paste(let text)), .action(.character(let text), _), .app(let text?):
+            bytes += text.utf8.count
+        case .event(.dictated(let text, let plain, _, _)):
+            bytes += text.utf8.count + (plain?.utf8.count ?? 0)
+        case .event(.swipe(let points)): bytes += points.count * 96
+        case .event(.snippet(let snippet)): bytes += snippet.logBytes
+        case .event(.quicklink(let link, _)): bytes += link.link.utf8.count + link.name.utf8.count
+        case .pick(let word): bytes += word.logBytes
+        case .event(.type(let key, let tap)):
+            bytes += tap.key.utf8.count
+            if case .character(let text) = key.action { bytes += text.utf8.count }
+        case .grid: bytes += 8192
+        default: break
+        }
+        return bytes
+    }
+}
+
+extension Suggestion {
+    fileprivate var logBytes: Int {
+        var bytes = text.utf8.count + 64
+        if case .answer(let replacing) = kind { bytes += replacing.utf8.count }
+        return bytes
+    }
+}
+
+extension Snippet {
+    fileprivate var logBytes: Int {
+        128 + id.utf8.count + name.utf8.count + text.utf8.count + keyword.utf8.count + tag.utf8.count
+    }
+}
+
 extension SessionLog.Window {
     init(_ document: some TextDocument) {
         before = document.textBeforeInput
@@ -258,7 +343,10 @@ extension TypingEngine {
     var words: SessionLog.Words? {
         guard let corrector else { return nil }
         return SessionLog.Words(
-            lexicon: corrector.lexicon.map { SessionLog.Model(size: $0.bytes.count) },
+            lexicon: corrector.lexicon.map {
+                SessionLog.Model(
+                    size: $0.bytes.count, corpus: settings.letters == .hebrew ? corrector.corpusContext != nil : nil)
+            },
             network: corrector.network.map { SessionLog.Model(size: $0.bytes.count, personal: $0.personal) },
             memory: corrector.memory, names: corrector.names, replacements: corrector.replacements,
             app: corrector.app, grid: corrector.grid)
@@ -303,6 +391,7 @@ extension TypingEngine {
         result.receivedMS = timing.clock.now
         if log?.rankings == nil { log?.rankings = [] }
         log?.rankings?.append(result)
+        log?.budget?.events -= 256
     }
 }
 
@@ -335,6 +424,9 @@ extension SessionLog {
         seen.setup = setup
         seen.corrector = corrector.map(ObjectIdentifier.init)
         seen.version = corrector?.version ?? 0
+        defer {
+            if budget?.accepts(steps[index]) == false { steps.removeLast() }
+        }
         guard let bar, bar != seen.bar || source != seen.source else { return }
         steps[index].barSource = source
         seen.source = source

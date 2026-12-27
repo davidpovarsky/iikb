@@ -14,6 +14,8 @@ enum SessionReplay {
 
     enum ModernHebrew {
         static let lexicon = Lexicon(bytes: bytes("he-modern-expanded.lexicon"))!
+        static let mixed = Lexicon(bytes: bytes("he-mixed-expanded.lexicon"))!
+        static let network = Network(bytes: bytes("he-network-v3.network"))!
         static let corpus = CorpusContextIndex(bytes: bytes("he-context-v3.contexts"), acceptsLegacyGeresh: true)
         static let additional = CorpusContextIndex(bytes: bytes("he-context-expanded.contexts"))
         static let legacy = CorpusContextIndex(bytes: bytes("he.contexts"))
@@ -26,10 +28,12 @@ enum SessionReplay {
             return Bytes(UnsafeRawBufferPointer(start: data.bytes, count: data.length), owner: data)
         }
 
-        static func corrector() -> Corrector {
+        static func corrector(mode: HebrewPredictionMode = .modern, network: Network? = nil) -> Corrector {
             Corrector(
-                source: lexicon, corpusContext: corpus, hebrewValidity: validity, legacyHebrewCorpus: legacy,
-                hebrewAdditionalCorpus: additional, hebrewPredictionMode: .modern, hebrewDomainLexicon: lexicon)
+                source: mode == .mixed ? mixed : lexicon, network: network, corpusContext: corpus,
+                hebrewValidity: validity, legacyHebrewCorpus: legacy,
+                hebrewAdditionalCorpus: additional, hebrewPredictionMode: mode,
+                hebrewDomainLexicon: mode == .mixed ? nil : lexicon)
         }
     }
 
@@ -89,6 +93,7 @@ enum SessionReplay {
         init(personal: Network? = nil, build: String = "") {
             self.personal = personal
             engine.log = SessionLog(build: build)
+            engine.log?.budget = nil
         }
 
         mutating func prepare(_ step: SessionLog.Step) throws {
@@ -144,10 +149,11 @@ enum SessionReplay {
         }
 
         private func corrector(_ words: SessionLog.Words) throws -> Corrector {
-            let modern =
-                engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode == .modern
-                && words.lexicon?.size == ModernHebrew.lexicon.bytes.count
-            let lexicon = modern ? ModernHebrew.lexicon : SessionReplay.lexicon
+            let mode = engine.settings.hebrewPredictionMode
+            let hebrew =
+                engine.settings.letters == .hebrew && (mode == .modern || mode == .mixed)
+                && words.lexicon?.size == (mode == .mixed ? ModernHebrew.mixed : ModernHebrew.lexicon).bytes.count
+            let lexicon = hebrew ? (mode == .mixed ? ModernHebrew.mixed : ModernHebrew.lexicon) : SessionReplay.lexicon
             if let typed = words.lexicon, typed.size != lexicon.bytes.count {
                 throw Differs(
                     step: 0,
@@ -155,7 +161,9 @@ enum SessionReplay {
                         "typed on a lexicon of \(typed.size) bytes, no matching local model"
                 )
             }
-            let network = words.network.map { $0.personal ? personal : SessionReplay.network } ?? nil
+            let network =
+                words.network.map { $0.personal ? personal : (hebrew ? ModernHebrew.network : SessionReplay.network) }
+                ?? nil
             if let typed = words.network, typed.size != network?.bytes.count {
                 throw Differs(
                     step: 0,
@@ -164,7 +172,10 @@ enum SessionReplay {
                         : "typed with a network of \(typed.size) bytes, not this checkout's \(network?.bytes.count ?? 0)"
                 )
             }
-            let corrector = modern ? ModernHebrew.corrector() : Corrector(source: lexicon, network: network)
+            let corpus = words.lexicon?.corpus ?? (mode == .modern || engine.defersSuggestions)
+            let corrector =
+                hebrew && corpus
+                ? ModernHebrew.corrector(mode: mode, network: network) : Corrector(source: lexicon, network: network)
             corrector.changeMemory { $0 = words.memory }
             corrector.names = words.names
             corrector.replacements = words.replacements
