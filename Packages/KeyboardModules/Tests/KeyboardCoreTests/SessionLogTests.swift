@@ -77,6 +77,190 @@ struct SessionLogTests {
         return (typist.engine.log!, typist.host.text)
     }
 
+    @Test func timingIsOptionalAndReplayIgnoresIt() throws {
+        let old = #"{"build":"old","steps":[{"input":{"app":{"_0":"test"}},"bar":{"words":[],"emoji":[]}}]}"#
+        let legacy = try SessionReplay.read(Data(old.utf8))
+        #expect(legacy.steps.first?.timeMS == nil)
+        #expect(legacy.startedAt == nil)
+        try SessionReplay.replay(legacy)
+
+        var engine = TypingEngine()
+        let clock = SessionLog.Clock { ProcessInfo.processInfo.systemUptime }
+        engine.log = SessionLog(clock: clock)
+        engine.log?.startedAt = "2026-12-26T12:00:00Z"
+        engine.log?.layout = .floating
+        engine.log?.model = "iPad16,4"
+        engine.log?.iOS = "26.0"
+        let field = LineDocument()
+        let tap = Tap(x: 25, y: 60, key: "a")
+        engine.handle(.down(Key(.character("s")), tapCount: 1), in: field)
+        engine.handle(.type(Key(.character("a")), tap), in: field)
+        engine.handle(.up(Key(.character("a"))), in: field)
+        var sample = SessionLog.Touch(downMS: 1, downLateMS: 2)
+        sample.upMS = 50
+        sample.upLateMS = 3
+        sample.mainMS = 4
+        engine.recordTouch(sample, at: 1)
+        let read = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        let times = read.steps.compactMap(\.timeMS)
+        #expect(times.count == 3)
+        #expect(times == times.sorted())
+        #expect(times.first ?? -1 >= 0)
+        #expect(read.steps[1].touch?.mainMS == 4)
+        #expect(read.steps[1].touch?.upMS == 50)
+        #expect(read.layout == .floating)
+        #expect(read.startedAt == "2026-12-26T12:00:00Z")
+        #expect(read.model == "iPad16,4")
+        #expect(read.iOS == "26.0")
+        #expect(read.clock == nil)
+        try SessionReplay.replay(read)
+    }
+
+    @Test func staleAndMissingTapsAndDiscardedJobsAreDistinct() throws {
+        var engine = TypingEngine()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        let field = LineDocument()
+        engine.documentChanged(field)
+        var old = try #require(engine.suggestionJob())
+        old.run()
+        engine.perform(.character("a"), in: field)
+        engine.finish(old)
+        let absent = Suggestion("never offered", .candidate)
+        engine.accept(absent, in: field)
+        engine.accept(emoji: "🐳", in: field)
+        var current = try #require(engine.suggestionJob())
+        current.run()
+        engine.finish(current)
+        engine.accept(absent, in: field)
+        engine.accept(emoji: "🐳", in: field)
+        let read = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        #expect(read.steps.compactMap(\.ignored) == [.stale, .stale, .missing, .missing])
+        let jobs = try #require(read.rankings)
+        #expect(jobs.compactMap(\.used) == [false, true])
+        for job in jobs {
+            let times = [job.requestedMS, job.startedMS, job.finishedMS, job.receivedMS].compactMap { $0 }
+            #expect(times.count == 4)
+            #expect(times == times.sorted())
+        }
+        try SessionReplay.replay(read)
+    }
+
+    @Test func delayedJobKeepsTheStepThatRequestedIt() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        engine.documentChanged(field)
+        var old = try #require(engine.suggestionJob())
+        let key = Key(.character("a"))
+        engine.handle(.down(key, tapCount: 1), in: field)
+        engine.handle(.type(key, Tap(x: 2, y: 3, key: "a")), in: field)
+        engine.handle(.up(key), in: field)
+        old.run()
+        engine.finish(old)
+        var current = try #require(engine.suggestionJob())
+        current.run()
+        engine.finish(current)
+        #expect(engine.log?.rankings?.compactMap(\.step) == [0, 2])
+    }
+
+    @Test func replacingTheLogRetiresItsJobsEvenWithTheSameClock() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        let clock = SessionLog.Clock { ProcessInfo.processInfo.systemUptime }
+        engine.log = SessionLog(clock: clock)
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        engine.documentChanged(field)
+        for _ in 0..<10 { engine.perform(.character("a"), in: field) }
+        var old = try #require(engine.suggestionJob())
+        engine.log = SessionLog(clock: clock)
+        engine.perform(.character("b"), in: field)
+        old.run()
+        engine.finish(old)
+        #expect(engine.log?.rankings == nil)
+        engine.log = nil
+        #expect(engine.suggestionJob()?.timing == nil)
+    }
+
+    @Test func languageSwitchTimesTheReturnToLetters() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.log = SessionLog(clock: .init { 10 })
+        engine.perform(.layer(.letters), in: field)
+        engine.perform(.space, in: field)
+        for index in 0...1 { engine.recordTouch(.init(downMS: 1, downLateMS: 2), at: index) }
+        #expect(engine.log?.steps[0].touch?.downMS == 1)
+        #expect(engine.log?.steps[1].touch == nil)
+        try SessionReplay.replay(try #require(engine.log))
+    }
+
+    @Test func aHebrewCloudBarAndPickReplayOffline() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = .modern
+        engine.settings.cloudHebrewPrediction = true
+        engine.settings.autoCorrection = false
+        engine.defersSuggestions = true
+        engine.corrector = SessionReplay.ModernHebrew.corrector()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.documentChanged(field)
+        for letter in "שלח ה" {
+            engine.perform(letter == " " ? .space : .character(String(letter)), in: field)
+        }
+        var job = try #require(engine.suggestionJob())
+        job.run()
+        engine.finish(job)
+        let plan = try #require(job.cloudPlan)
+        let applied = engine.applyCloud(["המסמך", "הקובץ"], to: plan)
+        try #require(applied)
+        let choice = try #require(engine.suggestions.first { $0.kind == .candidate })
+        engine.accept(choice, in: field)
+        var log = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        #expect(log.steps.contains { $0.barSource == .cloud })
+        #expect(log.steps.last?.edits?.isEmpty == false)
+        log.rankings = nil
+        for i in log.steps.indices { log.steps[i].timeMS = nil }
+        let played = try SessionReplay.replay(log)
+        #expect(played.steps.last?.edits == log.steps.last?.edits)
+    }
+
+    @Test func aSourceLabelCannotTurnAPendingLocalJobIntoACloudReply() throws {
+        var log = Self.session().log
+        let index = try #require(
+            log.steps.firstIndex { step in
+                if case .ranked = step.input { return step.bar != nil }
+                return false
+            })
+        log.steps[index].barSource = .cloud
+        try SessionReplay.replay(log)
+        log.steps[index].bar?.words = [Suggestion("invented", .candidate)]
+        #expect(throws: SessionReplay.Differs.self) { try SessionReplay.replay(log) }
+    }
+
+    @Test func privateTouchesAndIgnoredPicksLeaveNoTiming() throws {
+        for content in [InputContent.other, .oneTimeCode, .creditCardNumber] {
+            var engine = TypingEngine(traits: InputTraits(content: content, isPrivate: true))
+            engine.log = SessionLog(clock: .init { 10 })
+            engine.defersSuggestions = true
+            engine.corrector = Corrector(source: testLexicon)
+            let field = LineDocument()
+            engine.handle(.type(Key(.character("x")), Tap(x: 5, y: 4, key: "x")), in: field)
+            engine.recordTouch(.init(downMS: 1, downLateMS: 2), at: 0)
+            engine.accept(Suggestion("absent", .candidate), in: field)
+            engine.accept(emoji: "🐳", in: field)
+            var job = try #require(engine.suggestionJob())
+            job.run()
+            engine.finish(job)
+            #expect(engine.log?.steps.isEmpty == true)
+            #expect(engine.log?.rankings == nil)
+        }
+    }
+
     @Test func aRecordedSessionReplaysAsItWasTyped() throws {
         let (log, typed) = Self.session()
         #expect(typed.hasPrefix("So "))
@@ -130,10 +314,17 @@ struct SessionLogTests {
     }
 
     @Test(.enabled(if: environment["REPLAY"] != nil)) func replaysAnExportedSession() throws {
-        let log = try SessionReplay.read(Data(contentsOf: URL(fileURLWithPath: Self.environment["REPLAY"]!)))
+        let session = Int(Self.environment["REPLAY_SESSION"] ?? "1") ?? 0
+        print("REPLAY session \(session)")
+        let log = try SessionReplay.read(
+            Data(contentsOf: URL(fileURLWithPath: Self.environment["REPLAY"]!)), session: session)
         let personal = Self.environment["REPLAY_NETWORK"].map {
             Network(bytes: [UInt8](FileManager.default.contents(atPath: $0)!), personal: true)!
         }
+        if let first = log.omittedMemorySteps?.min() {
+            print("REPLAY memory is approximate from step \(first) because a snapshot was omitted")
+        }
+        if let cut = log.cut { print("REPLAY recording cut after \(log.steps.count) steps (\(cut.rawValue))") }
         if let name = Self.environment["REPLAY_CASE"] {
             let start = Int(Self.environment["REPLAY_FROM"] ?? "") ?? 0
             let end = Int(Self.environment["REPLAY_TO"] ?? "") ?? log.steps.count - 1

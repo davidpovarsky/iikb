@@ -161,7 +161,10 @@ extension TypingEngine {
         defer { if logged { ends() } }
         attach(document)
         if defersSuggestions && suggestion.kind != .literal {
-            guard !suggestionsAreStale, suggestions.contains(suggestion) else { return }
+            guard !suggestionsAreStale, suggestions.contains(suggestion) else {
+                if logged { log?.ignore(suggestionsAreStale ? .stale : .missing) }
+                return
+            }
         }
         if suggestion.kind == .snippet { return accept(snippet: suggestion.text, in: document) }
         if case .answer(let replacing) = suggestion.kind {
@@ -169,7 +172,10 @@ extension TypingEngine {
         }
         let text = self.text.before
         let (word, tail) = suggested
-        guard text[..<word.startIndex] == suggestionsBefore else { return }
+        guard text[..<word.startIndex] == suggestionsBefore else {
+            if logged { log?.ignore(.stale) }
+            return
+        }
         var context = Words.context(before: word, in: text)
         let whole = suggestion.kind == .revert ? String(word) : reachEnd(of: word, tail: tail, in: document)
         var chosen = suggestion.text
@@ -235,9 +241,15 @@ extension TypingEngine {
         let logged = begins(.pickEmoji(emoji))
         defer { if logged { ends() } }
         attach(document)
-        guard !defersSuggestions || !suggestionsAreStale && emojiSuggestions.contains(emoji) else { return }
+        guard !defersSuggestions || !suggestionsAreStale && emojiSuggestions.contains(emoji) else {
+            if logged { log?.ignore(suggestionsAreStale ? .stale : .missing) }
+            return
+        }
         let (word, tail) = suggested
-        guard text.before[..<word.startIndex] == suggestionsBefore else { return }
+        guard text.before[..<word.startIndex] == suggestionsBefore else {
+            if logged { log?.ignore(.stale) }
+            return
+        }
         if !traits.isPrivate { emojiHistory.use(emoji) }
         tally.emoji += 1
         learnPending()
@@ -306,7 +318,12 @@ extension TypingEngine {
         if let corrector, corrector.languages.count > 1 {
             corrector.follow(String(text.before.dropLast(Words.current(in: text.before).count)))
         }
-        if defersSuggestions { suggestionsAreStale = true } else { refreshSuggestions() }
+        if defersSuggestions {
+            suggestionsAreStale = true
+            if !traits.isPrivate { log?.requestRanking() }
+        } else {
+            refreshSuggestions()
+        }
         keyMap = corrector?.keyMap(after: wordForKeys)
     }
 
@@ -326,13 +343,17 @@ extension TypingEngine {
         var copy = self
         copy.log = nil
         copy.corrector = corrector.snapshot()
-        return SuggestionJob(engine: copy)
+        return SuggestionJob(engine: copy, timing: rankingTiming())
     }
 
     public mutating func finish(_ job: SuggestionJob) {
         guard job.engine.revision === revision, let snapshot = job.engine.corrector,
             corrector?.adopt(snapshot) == true
-        else { return }
+        else {
+            if job.timing != nil { recordRanking(job, used: false) }
+            return
+        }
+        if job.timing != nil { recordRanking(job, used: true) }
         let logged = begins(.ranked)
         defer { if logged { ends() } }
         suggestions = job.engine.suggestions
@@ -653,6 +674,15 @@ final class SuggestionRevision: Sendable {}
 /// A copy of the engine with a corrector of its own: nothing else references it, so it may rank on any thread.
 public struct SuggestionJob: @unchecked Sendable {
     fileprivate var engine: TypingEngine
+    var timing: SessionLog.JobTiming?
+
+    public mutating func checkHebrew(using check: (String) -> HebrewSystemCandidates?) {
+        guard let word = hebrewSystemQuery else { return }
+        let start = timing?.clock.now
+        let candidates = check(word)
+        if let start, let end = timing?.clock.now { timing?.sample.checkerMS = end - start }
+        if let candidates { addHebrewSystemCandidates(candidates) }
+    }
     public private(set) var cloudPlan: NivCloudPlan?
 
     public var hebrewSystemQuery: String? {
@@ -674,8 +704,10 @@ public struct SuggestionJob: @unchecked Sendable {
     }
 
     public mutating func run() {
+        if let clock = timing?.clock { timing?.sample.startedMS = clock.now }
         engine.refreshSuggestions()
         engine.rankJoin()
         cloudPlan = engine.makeCloudPlan()
+        if let clock = timing?.clock { timing?.sample.finishedMS = clock.now }
     }
 }

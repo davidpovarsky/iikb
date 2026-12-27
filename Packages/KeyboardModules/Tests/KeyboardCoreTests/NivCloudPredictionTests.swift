@@ -87,6 +87,7 @@ struct NivCloudPredictionTests {
         var e = try engine()
         let document = TestDocument()
         e.defersSuggestions = true
+        e.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
         e.type("שלום, שלח ה", in: document)
         var initial = try #require(e.suggestionJob())
         initial.run()
@@ -102,6 +103,8 @@ struct NivCloudPredictionTests {
         let applied = e.applyCloud(["המסמך", "הקובץ"], to: plan)
         #expect(applied)
         #expect(e.suggestions != local)
+        #expect(e.log?.steps.last?.barSource == .cloud)
+        #expect(e.log?.steps.last?.bar?.words == e.suggestions)
         e.settings.cloudHebrewPrediction = false
         #expect(e.suggestionsAreStale)
         #expect(e.suggestions == local)
@@ -112,6 +115,7 @@ struct NivCloudPredictionTests {
         #expect(job.cloudPlan == nil)
         e.finish(job)
         #expect(e.suggestions == local)
+        #expect(e.log?.steps.last?.barSource == .local)
         #expect(document.text == "שלום, שלח ה")
         #expect(e.corrector?.memory.total == learned)
 

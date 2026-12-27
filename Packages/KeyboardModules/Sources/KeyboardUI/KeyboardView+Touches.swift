@@ -2,6 +2,60 @@ import KeyboardCore
 import UIKit
 
 extension KeyboardView {
+    package final class TouchLog {
+        private struct Finger {
+            var touch: SessionLog.Touch
+            var index: Int?
+            var committed = false
+        }
+
+        private let clock: SessionLog.Clock
+        private let next: () -> Int?
+        private let save: (SessionLog.Touch, Int) -> Void
+        private var fingers: [ObjectIdentifier: Finger] = [:]
+
+        package init(
+            clock: SessionLog.Clock, next: @escaping () -> Int?, save: @escaping (SessionLog.Touch, Int) -> Void
+        ) {
+            self.clock = clock
+            self.next = next
+            self.save = save
+        }
+
+        func begin(_ touch: UITouch, key: Key, arrival: Double) {
+            guard let step = next() else { return }
+            let timing = SessionLog.Touch(
+                downMS: clock.milliseconds(touch.timestamp),
+                downLateMS: (arrival - touch.timestamp) * 1000)
+            fingers[ObjectIdentifier(touch)] = Finger(touch: timing, index: key.action == .delete ? step : nil)
+        }
+
+        func handled(_ id: ObjectIdentifier, since start: Double) {
+            guard var finger = fingers[id] else { return }
+            finger.touch.mainMS = (finger.touch.mainMS ?? 0) + (CACurrentMediaTime() - start) * 1000
+            fingers[id] = finger
+        }
+
+        func committing(_ id: ObjectIdentifier) {
+            guard var finger = fingers[id] else { return }
+            if finger.index == nil { finger.index = next() }
+            finger.committed = true
+            fingers[id] = finger
+        }
+
+        func end(_ touch: UITouch, arrival: Double) {
+            guard var finger = fingers.removeValue(forKey: ObjectIdentifier(touch)),
+                finger.committed, let index = finger.index
+            else { return }
+            finger.touch.upMS = clock.milliseconds(touch.timestamp)
+            finger.touch.upLateMS = (arrival - touch.timestamp) * 1000
+            save(finger.touch, index)
+        }
+
+        func cancel(_ touch: UITouch) { fingers.removeValue(forKey: ObjectIdentifier(touch)) }
+        func clear() { fingers.removeAll() }
+    }
+
     final class TrackedTouch {
         enum Mode { case typing, alternates, trackpad, slide, menu, swipe, deleteSlide }
 
@@ -57,8 +111,10 @@ extension KeyboardView {
         defer { TouchTrace.shared.record("began", touches, event, since: start) }
         for touch in touches.inOrder {
             rollOver()
+            let work = touchLog == nil ? start : CACurrentMediaTime()
             let point = touch.location(in: self)
             guard let view = keyView(at: point) else { continue }
+            touchLog?.begin(touch, key: view.key, arrival: start)
             let tracked = TrackedTouch(
                 keyView: view, start: point, at: touch.timestamp, swipes: slidesToType && startsSwipe(view.key))
             self.tracked[ObjectIdentifier(touch)] = tracked
@@ -70,6 +126,7 @@ extension KeyboardView {
             onEvent(.down(view.key, tapCount: touch.tapCount))
             if case .layer = view.key.action { tracked.mode = .slide }
             scheduleHold(for: tracked)
+            touchLog?.handled(ObjectIdentifier(touch), since: work)
         }
     }
 
@@ -78,6 +135,8 @@ extension KeyboardView {
         defer { TouchTrace.shared.record("moved", touches, event, since: start) }
         for touch in touches {
             guard let tracked = tracked[ObjectIdentifier(touch)] else { continue }
+            let work = touchLog == nil ? start : CACurrentMediaTime()
+            defer { touchLog?.handled(ObjectIdentifier(touch), since: work) }
             let point = touch.location(in: self)
             tracked.point = point
             tracked.time = touch.timestamp
@@ -155,9 +214,15 @@ extension KeyboardView {
         let start = CACurrentMediaTime()
         defer { TouchTrace.shared.record("ended", touches, event, since: start) }
         for touch in touches.inOrder {
-            guard let tracked = tracked.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
-            tracked.point = touch.location(in: self)
-            finish(tracked, commit: true)
+            let id = ObjectIdentifier(touch)
+            if let tracked = tracked.removeValue(forKey: id) {
+                let work = touchLog == nil ? start : CACurrentMediaTime()
+                tracked.point = touch.location(in: self)
+                touchLog?.committing(id)
+                finish(tracked, commit: true)
+                touchLog?.handled(id, since: work)
+            }
+            touchLog?.end(touch, arrival: start)
         }
     }
 
@@ -165,6 +230,7 @@ extension KeyboardView {
         let start = CACurrentMediaTime()
         defer { TouchTrace.shared.record("cancelled", touches, event, since: start) }
         for touch in touches {
+            touchLog?.cancel(touch)
             guard let tracked = tracked.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
             finish(tracked, commit: false)
         }
@@ -173,6 +239,7 @@ extension KeyboardView {
     /// Cancels any touches still tracked when the keyboard hides, returning how many stayed stuck down.
     @discardableResult
     public func cancelTouches() -> Int {
+        touchLog?.clear()
         guard !tracked.isEmpty else { return 0 }
         let stuck = Array(tracked.values)
         tracked.removeAll()
@@ -183,7 +250,10 @@ extension KeyboardView {
     private func rollOver() {
         for (id, other) in tracked where other.mode == .swipe || other.mode == .typing && other.key.isInput {
             tracked.removeValue(forKey: id)
+            let work = touchLog == nil ? 0 : CACurrentMediaTime()
+            touchLog?.committing(id)
             finish(other, commit: true)
+            touchLog?.handled(id, since: work)
         }
     }
 

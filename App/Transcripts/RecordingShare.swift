@@ -24,14 +24,19 @@ enum RecordingShare {
     }
 
     private static func share(_ file: URL) {
+        present(file) { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    }
+
+    /// The share sheet for one file. `done` runs once it closes, shared or not.
+    static func present(_ file: URL, done: @escaping () -> Void) {
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { _, _, _, _ in
-            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
-        }
-        guard let top = top() else { return }
+        sheet.completionWithItemsHandler = { _, _, _, _ in done() }
+        guard let top = top() else { return done() }
         sheet.popoverPresentationController?.sourceView = top.view
         sheet.popoverPresentationController?.sourceRect = CGRect(
             x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+        // Centred, so an arrow would point at nothing.
+        sheet.popoverPresentationController?.permittedArrowDirections = []
         top.present(sheet, animated: true)
     }
 

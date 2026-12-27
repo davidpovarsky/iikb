@@ -140,3 +140,166 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - **Guards:** `KeyboardViewTouchTests.theGapOverAPadsKeysIsTheSuggestionsAndTheKeysWithoutOne`,
   `aFastTapThatDragsDownAPadKeyStillTypesItsLetter`, `aFlickDownOnAPadKeyTypesItsSecondary`, `aPhonesTopRowKeepsItsReach`.
 - **Not measured:** the typing log keeps where a finger lifts, not where it came down, so the half is a judgement.
+
+## Typing log timing and offline analysis (2026-12-27)
+
+- The shared log could replay edits, but it could not distinguish a late touch from work on the main thread or a
+  ranking that arrived after the next key. FullKeyboard now supplies a monotonic clock and session metadata.
+  KeyboardUI associates timings with existing engine events, including a finger released after rollover.
+- Ranking samples live outside the replay inputs so a discarded result cannot refresh the bar during replay.
+  A changed cloud bar records only the resulting suggestions and their source. Rejected recording the request or
+  credentials, and using a diagnostic file to enable timing independently of typing-log consent.
+- Per-step correction and undo counts distinguish engine decisions from inferred edits. The Hebrew
+  `scripts/typing-report` reconstructs words from edits, flags inferences and missing measurements, and redacts
+  words matching private collections. It never needs to contact a service or run the correction engine.
+- Keep older logs replayable without timing data. Preserve private-field shutdown, opt-in, generation checks,
+  deletion, background writes, exclusion from backups and explicit sharing. Timing must never decide what is typed.
+- The first report hid matches from every private collection, including learned memory. That hid ordinary
+  session words. The report now shows only session edits, visible offers and picks, masking matches from
+  contacts, snippets and text replacements even beside quotes or during immediate expansion. Never enumerate
+  those collections or memory. Use `--words` for the full list and `--hide-text` to suppress text in either
+  format while keeping steps, positions and measurements.
+- Summing edits lost multiword reversions and could join a snippet to its trigger. Apply edits in order,
+  including undo and redo, and keep late host echoes separate from field changes. Treat missed bar taps,
+  possible downward flicks and offered splits as inferences. Never claim a measurement absent from the log.
+- A ranking request keeps its originating step and log identity even if the clock is reused. A cloud reply
+  replaces a fresh local bar during offline replay. A source label alone cannot replace a pending local
+  ranking. Preserve checks on edits and local results, independent of timings.
+
+## One typing log to share (2026-12-27)
+
+- A short keyboard load used to write learned memory in full at each corrector change. Sharing meant choosing a
+  single load. Whole-file or whole-memory hashes miss small changes, and a chain of files would lose its base
+  on eviction. Keep a self-contained checkpoint per controller, named with a UUID so simultaneous loads cannot
+  overwrite one another. A later save from the same controller replaces its checkpoint by rename under the
+  existing lock. Publish before trimming to 64 MiB, oldest first. Ignore an interrupted staging write.
+- Each checkpoint is a single JSON session. The first step with words has the original `words.memory`.
+  Later snapshots use `words.memoryDelta` relative to the preceding snapshot. Recursively merge objects,
+  delete keys whose value is null, and replace scalars and arrays. An empty object leaves a snapshot unchanged.
+  Memory has no literal null values. Dictionary order and the order of the kept-word set have no meaning.
+  The keyboard compares the typed fields supplied by memory's Codable implementation before encoding.
+  Do not serialize and parse a second full memory in the extension.
+- The app streams `{"version":1,"sessions":[...]}` oldest first. The same delta rule carries across session
+  boundaries in that file only. A session without snapshots leaves the base alone. Old full snapshots are
+  differenced on export, without rewriting the originals. The file date (`savedAt`) is the start for new
+  checkpoints and the existing modification date for legacy files. Archive size counts the retained JSON files.
+- Build the temporary export inside the backup-excluded SessionLogs folder. Open it under the consent lock,
+  merge outside the lock, then check the generation under lock before publishing. Deletion, revocation, eviction
+  and the next export remove temporary files. Never recreate the folder from an outstanding export. Preserve
+  opt-in, private-field shutdown, explicit sharing, background writes and the backup exclusions.
+- `scripts/replay --session 2 log.json` expands memory up to session two and replays only that session.
+  Session numbers start at one, steps at zero. The default is session one. Timing never drives replay.
+  `scripts/typing-report a.json b.json` numbers sessions in argument and file order, resets field state between
+  them and aggregates measurements. Select `--session 2` or inclusive UTC dates with `--from YYYY-MM-DD`
+  and/or `--to YYYY-MM-DD`. Use startedAt, then savedAt, excluding undated sessions only for date filters.
+  Never print learned memory or use it as a word source.
+
+### Deleted touches and unreadable sessions (2026-12-27)
+
+- Looking only at surviving words discarded mistakes that the typist immediately erased. Keep the originating
+  step for each finding and mark it deleted when a later edit removes that character. Inspect the affected word
+  before removing text. Remember split offers even if replaced before the next key. Match joined spelling with
+  Hebrew final forms folded, allowing one inserted or substituted medial final letter. Keep these inferences separate from the
+  list of surviving words. A replacement of whitespace or punctuation alone is not a word correction.
+- In KeyboardView's type event, `_0.action.character._0` is the pressed key. `_1.key` is the selected character
+  that TypingEngine uses. A Hebrew key selecting its digit or symbol secondary records the flick. Only the
+  suspicion that it was accidental is inferred from adjacent letters or later deletion. For sparse old events
+  use the Hebrew iPad secondary mapping. Reject the reverse direction and ordinary number-page digits.
+- Use the physical first row from the logged grid. A tap with suggestions visible at or above the first eighth
+  of that row is a possible missed suggestion. Report the logged y coordinate in points. A medial final letter
+  is weaker evidence. A lone letter without geometry is insufficient. Preserve masking and `--hide-text`
+  for every finding, including deleted words. Never substitute the standard decoding grid for touch geometry.
+- Previously one unreadable checkpoint prevented all sharing. The version 1 envelope now also carries
+  `"skipped": N`, a count only. Report the sum across input archives, even when filtering the included sessions.
+  Skip unreadable inputs without advancing the memory base or including them in the filename dates. Keep the
+  originals on disk. Fail if no session is readable or writing fails. Preserve the publication lock, generation
+  check and removal of temporary files on deletion or revocation.
+
+### Deletion, bounded checkpoints and replay after review (2026-12-27)
+
+- An atomic consent replacement needed free space before deletion could release any. Under the consent lock,
+  truncate the consent file first. An empty file means a purge in progress. Never infer consent from defaults
+  in that state. On interruption, finish removing sessions and shares on the next status check and stay off.
+  A successful uninterrupted manual delete can resume with a fresh generation. A failed cleanup blocks recording.
+- Encoding used to hold up every keyboard checking consent. Encode the header and compact steps separately
+  before locking. Serialize staging writers separately, open the backup-excluded checkpoint under the consent
+  lock, write outside it, then recheck the generation under that lock before atomic rename and oldest-first
+  eviction. A killed writer can leave an unpublished staging file. Never publish a partial write.
+- A step count alone let long field reads and repeated snapshots fill the extension. Allow an estimated
+  1 MiB for events including text and timings, and 3 MiB for retained learned-memory snapshots. This allows
+  two roughly 1.27 MB snapshots while limiting both the work at close and retained copies during typing.
+  Stop before the first step over either budget. Reject encoded checkpoints over 4 MiB without replacing
+  the last good file. The 64 MiB store limit still applies. Replay of older files bypasses the recording budget.
+- Export from the initial list of files, opening each complete checkpoint independently. Concurrent saves
+  can give an earlier version of A and a later version of B. Neither session depends on the other on disk.
+  Split the mapped steps array between whole steps in batches of about 256 KiB, including for large older
+  files. On bad input roll back both that session's output and its memory base. Keep the date range in the
+  visible name, give every export its own UUID directory and remove it on failure or cancellation, including
+  cancellation immediately after publication. A previously shared URL must never refer to a later export.
+- Swift compares canonically equivalent keys as equal. A JSON object cannot reliably express both spellings
+  as separate delete and insert operations in Swift. Compare UTF-8 recursively. On a spelling collision emit
+  a fresh `memory` base instead of `memoryDelta`. Replace `kept` when its spellings change. Readers must reset
+  at every full snapshot, including within a session. The report discards both fields without reading words.
+- The report lost the snippet-prefix key and could print an expansion joined to more typing. Track the
+  prefix and mask the continuation through the next space, including touches, picks and the optional word
+  list. Match private text in composed words and split offers too. Keep subsequent independent words usable.
+- Replay used to treat a second file as a fixture name. Only accept a bare case name without an extension
+  or path, and reject existing paths. Match the bundled mixed Hebrew lexicon and network as well as modern
+  Hebrew. Record the optional `words.lexicon.corpus` flag for Hebrew. With no flag, retain the existing
+  modern Hebrew assumption and use the mixed corpus for deferred suggestions as in FullKeyboard. A plain
+  mixed lexicon can offer different words. Reject unknown model sizes and never use timing to drive replay.
+
+### Keep recording when learned memory grows (2026-12-27)
+
+- The 3 MiB snapshot estimate could stop a whole session at the next corrector change. Typing and timing
+  take priority. Keep the event and snapshot budgets separate. Count small integer frequencies as one digit.
+  Retain snapshots with Swift copy-on-write storage while they fit. Beyond that budget keep the event, timing,
+  model, grid, contact and replacement metadata, and record the zero-based index in `omittedMemorySteps`.
+- For an omitted snapshot, reuse the preceding memory in this session (an empty delta), or start with empty
+  learned memory if there is no local base. Never borrow the previous session's memory for the first omission.
+  This keeps old JSON readers usable. Replay and the report warn from the first omission. Treat later replay
+  differences with caution. The report lists every omission and continues masking private text.
+- If actual encoding exceeds 4 MiB, retry without learned memory before cutting events. Keep a whole-step
+  prefix and discard references to later steps. The optional `cut` is `eventBudget` at the 1 MiB event estimate
+  or `encodedBytes` at the final file ceiling. The first unrecorded index is the saved step count. Never replace
+  a good checkpoint with a prefix that contains no edits. Older files without these fields remain readable.
+- The absence of an ignored tap does not identify the recording build. Report that no reasons were recorded
+  instead of declaring a missing measurement. Keep the report and replay helpers usable on Python 3.9,
+  including UTC dates ending in Z.
+
+### Consent damage, interrupted deletion and save peaks (2026-12-27)
+
+- An empty consent file used to request deletion. Only a decoded `purging` record may authorize cleanup
+  after an interruption. Empty, damaged and unreadable records mean off. Keep the sessions, ignore old opt-in
+  values and allow explicit re-enabling with a fresh generation. A legacy off preference alone cannot erase data.
+- Clear both legacy preferences before revoking consent under the shared lock. Replace read-only consent
+  through its directory. If a new file cannot be allocated, overwrite the existing record or unlink it.
+  Without a consent file, deletion can free space first. Lock the library during first lock creation so that
+  even a volume with no free inodes can be cleared. Report a failed revocation to Settings. Single-session
+  deletion must rotate an active generation and throw on failure. Only a completed manual deletion may
+  resume an enabled log. Keyboard startup only observes a pending purge. The app finishes it with logging off.
+- Stage each checkpoint under a fresh UUID. Reclaim abandoned stages, including the old shared `.pending`,
+  under the writer and consent locks. Never publish another writer's bytes. Recheck generation at rename.
+- Give each excluded-from-backup export directory a process UUID and a share UUID. The app reclaims earlier
+  launches' temporary and completed exports on settings load, archive inspection and before export. Preserve
+  open sheets in this launch until `SessionLogs.finishSharing(_:)` or explicit deletion. The keyboard must
+  never sweep shares. Use the ordinary JSON decoder for unrecognized layouts such as escaped step keys
+  within the 4 MiB checkpoint limit. Keep the batched path for large legacy files.
+- Several MiB of learned memory could fit the cumulative budget but need much more scratch space to encode.
+  Limit one snapshot to an estimated 1,350,000 bytes, enough for the 1.3 MB reference workload. Keep the
+  3 MiB cumulative budget and the existing omission indices, event timing and replay warnings. Never stop
+  recording typing just because a snapshot exceeds either budget.
+
+## The typing log has one share button (2026-12-27)
+
+- **What:** Settings › Privacy & Data lists no files any more. One row, with the dates it covers, shares every kept
+  session as one file, made when it is tapped. The text beside the switch names the times, the device model, the iOS
+  version and the layout the log now holds.
+- **Why:** Owner request. iOS loads the keyboard again and again, and each load was a row and a file of its own.
+- **Why this way:** the file is prepared before the share sheet opens, with a spinner and an alert if it fails. A
+  `ShareLink` that makes its file lazily shows neither. The temporary file is removed once the sheet closes; the kept
+  sessions stay until the log is deleted or turned off. `SessionLogs.finishSharing` removes it, because the file sits
+  in a folder of its own that has to go too. The log is read before its status, so that a deletion a crash cut short
+  is finished first and the row does not go on offering to try again.
+- **Must not break:** off by default, deletion, and nothing leaves the device without the share sheet.
+- **Where:** `App/Settings/TypingLogBox.swift`, `RecordingShare.present`.

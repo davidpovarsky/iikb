@@ -12,17 +12,47 @@ enum SessionReplay {
     static let network = Network(bytes: resource("en.network"))!
     static let catalog = EmojiCatalog(text: text("emoji.txt"), search: EmojiSearch(text: text("emoji-search.txt")))
 
+    enum ModernHebrew {
+        static let lexicon = Lexicon(bytes: bytes("he-modern-expanded.lexicon"))!
+        static let mixed = Lexicon(bytes: bytes("he-mixed-expanded.lexicon"))!
+        static let network = Network(bytes: bytes("he-network-v3.network"))!
+        static let corpus = CorpusContextIndex(bytes: bytes("he-context-v3.contexts"), acceptsLegacyGeresh: true)
+        static let additional = CorpusContextIndex(bytes: bytes("he-context-expanded.contexts"))
+        static let legacy = CorpusContextIndex(bytes: bytes("he.contexts"))
+        static let validity = HebrewValidityIndex(bytes: bytes("he-dicta-valid.words"))
+
+        private static func bytes(_ name: String) -> Bytes {
+            let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .appending(path: "../../Sources/KeyboardStore/Resources/Languages")
+            let data = try! NSData(contentsOf: folder.appending(path: name), options: .mappedIfSafe)
+            return Bytes(UnsafeRawBufferPointer(start: data.bytes, count: data.length), owner: data)
+        }
+
+        static func corrector(mode: HebrewPredictionMode = .modern, network: Network? = nil) -> Corrector {
+            Corrector(
+                source: mode == .mixed ? mixed : lexicon, network: network, corpusContext: corpus,
+                hebrewValidity: validity, legacyHebrewCorpus: legacy,
+                hebrewAdditionalCorpus: additional, hebrewPredictionMode: mode,
+                hebrewDomainLexicon: mode == .mixed ? nil : lexicon)
+        }
+    }
+
     private static func text(_ name: String) -> String {
         String(decoding: resource(name), as: UTF8.self)
     }
 
-    static func read(_ data: Data) throws -> SessionLog {
+    static func read(_ data: Data, session: Int = 1) throws -> SessionLog {
         let decoder = JSONDecoder()
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(
             positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
         let defaults =
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(KeyboardSettings())) as! [String: Any]
-        var log = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        guard let file = try JSONSerialization.jsonObject(with: data) as? SessionArchive.Object else {
+            throw SessionArchive.Failure.invalidLog
+        }
+        var log = try SessionArchive.select(file, session: session, null: NSNull()) {
+            ($0 as? NSObject)?.isEqual($1) == true
+        }
         log["steps"] = (log["steps"] as? [[String: Any]])?.map { step in
             guard var setup = step["setup"] as? [String: Any], let settings = setup["settings"] as? [String: Any]
             else { return step }
@@ -63,6 +93,7 @@ enum SessionReplay {
         init(personal: Network? = nil, build: String = "") {
             self.personal = personal
             engine.log = SessionLog(build: build)
+            engine.log?.budget = nil
         }
 
         mutating func prepare(_ step: SessionLog.Step) throws {
@@ -88,6 +119,14 @@ enum SessionReplay {
             case .finishWord: engine.finishWord(in: field)
             case .leaveField: engine.leaveField()
             case .ranked:
+                if step.barSource == .cloud, !engine.suggestionsAreStale, let bar = step.bar {
+                    let local = engine.localBeforeCloud ?? engine.suggestions
+                    let logged = engine.begins(.ranked)
+                    engine.suggestions = bar.words
+                    engine.localBeforeCloud = local
+                    if logged { engine.ends() }
+                    return
+                }
                 engine.suggestionsChanged()
                 if var job = engine.suggestionJob() {
                     job.run()
@@ -110,15 +149,21 @@ enum SessionReplay {
         }
 
         private func corrector(_ words: SessionLog.Words) throws -> Corrector {
-            let lexicon = SessionReplay.lexicon
+            let mode = engine.settings.hebrewPredictionMode
+            let hebrew =
+                engine.settings.letters == .hebrew && (mode == .modern || mode == .mixed)
+                && words.lexicon?.size == (mode == .mixed ? ModernHebrew.mixed : ModernHebrew.lexicon).bytes.count
+            let lexicon = hebrew ? (mode == .mixed ? ModernHebrew.mixed : ModernHebrew.lexicon) : SessionReplay.lexicon
             if let typed = words.lexicon, typed.size != lexicon.bytes.count {
                 throw Differs(
                     step: 0,
                     description:
-                        "typed on a lexicon of \(typed.size) bytes, not English's \(lexicon.bytes.count): only English replays"
+                        "typed on a lexicon of \(typed.size) bytes, no matching local model"
                 )
             }
-            let network = words.network.map { $0.personal ? personal : SessionReplay.network } ?? nil
+            let network =
+                words.network.map { $0.personal ? personal : (hebrew ? ModernHebrew.network : SessionReplay.network) }
+                ?? nil
             if let typed = words.network, typed.size != network?.bytes.count {
                 throw Differs(
                     step: 0,
@@ -127,7 +172,10 @@ enum SessionReplay {
                         : "typed with a network of \(typed.size) bytes, not this checkout's \(network?.bytes.count ?? 0)"
                 )
             }
-            let corrector = Corrector(source: lexicon, network: network)
+            let corpus = words.lexicon?.corpus ?? (mode == .modern || engine.defersSuggestions)
+            let corrector =
+                hebrew && corpus
+                ? ModernHebrew.corrector(mode: mode, network: network) : Corrector(source: lexicon, network: network)
             corrector.changeMemory { $0 = words.memory }
             corrector.names = words.names
             corrector.replacements = words.replacements
