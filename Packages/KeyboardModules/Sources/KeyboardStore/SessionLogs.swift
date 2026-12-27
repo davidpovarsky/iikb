@@ -565,10 +565,10 @@ nonisolated public enum SessionLogs {
         let limit = 4 << 20
         var chunks = [try header()]
         var size = chunks[0].count + 2
-        // WARNING: A stopped continuation can have a full setup and replacements but no steps to check.
-        guard size <= limit else { return nil }
         var count = 0
         do {
+            // WARNING: Cutting at zero can shrink the header by dropping rankings, even before the first step fits.
+            guard size <= limit else { throw CheckpointFull() }
             try metadata.visitSteps(compact: true) { step in
                 let data = try autoreleasepool { try encoder.encode(step) }
                 let extra = data.count + (count == 0 ? 0 : 1)

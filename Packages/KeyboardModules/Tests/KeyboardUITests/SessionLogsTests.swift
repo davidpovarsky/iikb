@@ -792,6 +792,34 @@ struct SessionLogsTests {
         #expect(store.saved().isEmpty)
     }
 
+    @Test func oversizedHeaderCanStillPublishACutAfterDroppingRankings() throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var words = try #require(learned().steps.first?.words)
+        let limit = 4 << 20
+        let overhead = try JSONEncoder().encode(words).count
+        words.replacements = ["example": String(repeating: "\u{1}", count: (limit - overhead - 512) / 6)]
+        let header = try JSONEncoder().encode(words)
+        let rankings = (0..<64).map { #"{"step":\#($0),"used":true}"# }.joined(separator: ",")
+        let steps = try JSONEncoder().encode(Array(repeating: SessionLog.Step(.host), count: 64))
+        let json = """
+            {"build":"test","rankings":[\(rankings)],"steps":\(String(decoding: steps, as: UTF8.self)),
+             "segment":{"recording":"example","number":1,"offset":1,"words":\(String(decoding: header, as: UTF8.self))}}
+            """
+        let log = try JSONDecoder().decode(SessionLog.self, from: Data(json.utf8))
+        #expect(try JSONEncoder().encode(log.checkpointHeader()).count > limit)
+        store.save(log, as: "example", generation: generation)
+        let saved = try #require(store.saved().first)
+        #expect(saved.size <= limit)
+        let checkpoint = try #require(StoredFile<SessionLog>(saved.url).read().value)
+        #expect(checkpoint.cut == .encodedBytes)
+        #expect(checkpoint.steps.isEmpty)
+        #expect(checkpoint.rankings?.isEmpty == true)
+    }
+
     @Test func escapedTextOverTheEncodedLimitKeepsThePreviousCheckpoint() throws {
         let library = root
         defer { try? FileManager.default.removeItem(at: library) }
