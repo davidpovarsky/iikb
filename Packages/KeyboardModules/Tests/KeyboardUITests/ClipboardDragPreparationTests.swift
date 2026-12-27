@@ -41,7 +41,13 @@ struct ClipboardDragPreparationTests {
             #expect(Set(provider.registeredTypeIdentifiers) == Set(expected.keys))
             #expect(try await data(provider, type: UTType.html.identifier) == html)
             #expect(try await data(provider, type: "com.example.clipboard-drag") == custom)
-            for (type, value) in expected { #expect(try await data(provider, type: type) == value) }
+            for (type, value) in expected {
+                let got = try await data(provider, type: type)
+                let again = board.data(forPasteboardType: type, inItemSet: IndexSet(integer: 0))?.first
+                print("DRAGPROBE", type, "expected", value.count, "stored", got.count, "reread", again?.count ?? -1,
+                    "same", got == value, "rereadSame", again == value, String(decoding: value.prefix(1500), as: UTF8.self).debugDescription, "<>", String(decoding: got.prefix(1500), as: UTF8.self).debugDescription)
+                #expect(got == value)
+            }
         }
         #expect(board.changeCount == change)
     }

@@ -12,27 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: base-drag, ref: 8875d32437bbc8c5dad9af30063250b1b7b0cccc, only: '-only-testing:KeyboardUITests/ClipboardDragPreparationTests' }
-          - { name: fix-drag, ref: f6b14c2e318f81bd50bd79d2cffbe861374cbc74, only: '-only-testing:KeyboardUITests/ClipboardDragPreparationTests' }
-          - { name: base-rest, ref: 8875d32437bbc8c5dad9af30063250b1b7b0cccc, only: '-only-testing:KeyboardUITests -skip-testing:KeyboardUITests/KeyboardControllerTests -skip-testing:KeyboardUITests/ClipboardStoreTests' }
+          - { name: controller, only: '-only-testing:KeyboardUITests/KeyboardControllerTests -only-testing:KeyboardUITests/ClipboardStoreTests' }
+          - { name: rest, only: '-only-testing:KeyboardUITests -skip-testing:KeyboardUITests/KeyboardControllerTests -skip-testing:KeyboardUITests/ClipboardStoreTests' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ matrix.ref }}
       - run: sudo xcode-select -s /Applications/Xcode_27.1.app
       - run: printf '' > Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/klipy.key
       - run: scripts/test
         env:
           ONLY: ${{ matrix.only }}
       - if: always()
-        run: grep -E '✘|Test run with' build/uitest/keyboard-package.log | cut -c1-500 | head -80
-  installed:
-    runs-on: xcode-27
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/mac
-        with:
-          klipy-key: ''
-      - run: scripts/uitest "iPhone Duo" iPhone-Duo -only-testing:AppUITests/NivInstalledClipboardTests
+        run: grep -aE '✘|Test run with|DRAGPROBE' build/uitest/keyboard-package.log | cut -c1-4000 | head -120
