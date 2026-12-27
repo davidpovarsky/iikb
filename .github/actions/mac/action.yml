@@ -22,6 +22,9 @@ runs:
       run: printf %s "$KLIPY_KEY" > Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/klipy.key
       env:
         KLIPY_KEY: ${{ inputs.klipy-key }}
+    # The diagnostics kit is private and this repository holds no token for it, so its report is left out here.
+    - shell: bash
+      run: echo '{}' > Config/diagnostics-kit.yml
     # Xcode builds only what changed since the build main last kept.
     - uses: irgaly/xcode-cache@v1
       with:

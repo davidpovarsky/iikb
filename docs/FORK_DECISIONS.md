@@ -426,3 +426,21 @@ from one neighboring key (new wrong edits and changed names).
 - **Guarded by:** `SessionArchiveTests.lowMemory…` and `stoppingInsideAStepLeavesThatStepOut`,
   `SessionLogsTests.aRecordingStoppedForMemorySharesAloneAndBetweenOthers` and
   `test_memory_omissions_and_limits_are_attributed_without_exposing_text`.
+
+## A problem report from the shared diagnostics kit (2026-12-27)
+
+- **What was:** the keyboard noted its own stalls, memory warnings and sudden ends in `KeyboardHealthLog`, and nothing
+  showed them or let a person send them. The typing log can be shared, but it holds what was typed.
+- **What changed:** Settings › About has "Report a Problem", the sheet of iTorahDiagnosticsKit that other iTorah apps
+  use. It shows the versions, whether the keyboard is added and has Full Access, and how often each kind of fault was
+  noted in the last week. Each health line now carries its kind, and only the counts leave the log.
+- **Why:** the owner asked for the shared kit in Niv, end to end, rather than a report of Niv's own.
+- **Must not break:** no typed text, learned word, name or app identifier in the report: health lines can name an app,
+  so their text stays out. The kit is linked into the app only, never the keyboard, whose memory is short. Nothing is
+  sent on its own. A log that can't be read, that Full Access keeps the keyboard from writing, or that holds only lines
+  from before kinds were kept is left out, never shown as "no problems".
+- **Not included:** the kit's automatic events. It has no server for released apps, so a switch would promise a delivery
+  that doesn't happen.
+- **Where:** `ProblemReport.swift`, `KeyboardHealthLog.faults`, `Config/diagnostics-kit.yml` (the package is private;
+  with `{}` in that file the app builds without it, as on GitHub's Macs). **Guards:**
+  `KeyboardHealthLogTests`, `ProblemReportTests`.

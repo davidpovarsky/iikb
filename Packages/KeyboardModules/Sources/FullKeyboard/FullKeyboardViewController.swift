@@ -1771,24 +1771,25 @@ open class FullKeyboardViewController: UIInputViewController {
 
     private func clearStuckInput() {
         if deleteRepeat != nil {
-            KeyboardHealth.note("delete repeat was still running when the keyboard hid")
+            KeyboardHealth.note("delete repeat was still running when the keyboard hid", .stuckKey)
             deleteRepeat = nil
         }
         let stuck = keyboardView.cancelTouches()
         if stuck > 0 {
-            KeyboardHealth.note("\(stuck) key touch\(stuck == 1 ? "" : "es") stayed down when the keyboard hid")
+            KeyboardHealth.note(
+                "\(stuck) key touch\(stuck == 1 ? "" : "es") stayed down when the keyboard hid", .stuckKey)
         }
     }
 
     private func startDeleteRepeat() {
         if deleteRepeat != nil {
-            KeyboardHealth.note("delete started while a previous delete repeat was still running")
+            KeyboardHealth.note("delete started while a previous delete repeat was still running", .stuckKey)
         }
         var emptyTicks = 0
         var loggedEmpty = false
         deleteRepeat = DeleteRepeat { [unowned self] words in
             guard isShown else {
-                KeyboardHealth.note("delete repeat fired while the keyboard was hidden")
+                KeyboardHealth.note("delete repeat fired while the keyboard was hidden", .stuckKey)
                 deleteRepeat = nil
                 return
             }
@@ -1796,7 +1797,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 emptyTicks += 1
                 if emptyTicks == 12, !loggedEmpty {
                     loggedEmpty = true
-                    KeyboardHealth.note("delete repeat kept firing on an empty field")
+                    KeyboardHealth.note("delete repeat kept firing on an empty field", .other)
                 }
             } else {
                 emptyTicks = 0

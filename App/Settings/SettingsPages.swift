@@ -448,6 +448,9 @@ struct AboutPage: View {
                 }
             }
             .padding(.horizontal, 4)
+            #if canImport(FeedbackUI)
+                ProblemReportBox()
+            #endif
             Box(
                 footer:
                     LabL10n.text(

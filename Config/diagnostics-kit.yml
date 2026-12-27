@@ -1,0 +1,13 @@
+# The shared iTorah diagnostics kit, a private package. With `{}` in place of this file's
+# contents, the app builds without "Report a Problem" (docs/niv-source-and-licenses.md).
+packages:
+  iTorahDiagnosticsKit:
+    url: https://github.com/davidpovarsky/iTorahDiagnosticsKit.git
+    revision: &revision ec58e9db52cef8ab34d64874eba524031dc854cf
+targets:
+  iikb:
+    dependencies:
+      - package: iTorahDiagnosticsKit
+    info:
+      properties:
+        DiagnosticsRevision: *revision

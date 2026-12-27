@@ -48,7 +48,7 @@ import UIKit
         local.onWritten = { [weak self] text, plain, id, localeIdentifier in
             guard let self else { return }
             guard !self.superseded else {
-                KeyboardHealth.note("a dictation finished after another keyboard appeared")
+                KeyboardHealth.note("a dictation finished after another keyboard appeared", .lostDictation)
                 return
             }
             self.surface?.write(.dictated(text, plain: plain, id: id.uuidString, localeIdentifier: localeIdentifier))
@@ -146,7 +146,7 @@ import UIKit
             local.keyboardWillHide()
             syncLocal()
             if voice.hasActiveDictation {
-                KeyboardHealth.note("another keyboard appeared while a dictation was still active")
+                KeyboardHealth.note("another keyboard appeared while a dictation was still active", .other)
             }
             stopObserving()
         case .gone(let field, let draft, let outcomes):
@@ -302,7 +302,8 @@ import UIKit
             where keyboard == nil || keyboard == appearance:
                 surface?.write(.dictated(text, plain: plain, id: id?.uuidString, localeIdentifier: localeIdentifier))
             case .heard:
-                KeyboardHealth.note("a dictation from the app wasn't typed: it belonged to another keyboard")
+                KeyboardHealth.note(
+                    "a dictation from the app wasn't typed: it belonged to another keyboard", .lostDictation)
                 surface?.say("Saved to Transcripts")
             case .notice(let notice):
                 surface?.say(notice)

@@ -16,10 +16,10 @@ import Synchronization
     nonisolated private static let log = Logger(subsystem: "com.itorah.niv", category: "health")
     nonisolated private static let pid = ProcessInfo.processInfo.processIdentifier
 
-    nonisolated static func note(_ line: String) {
+    nonisolated static func note(_ line: String, _ fault: KeyboardHealthLog.Fault) {
         let memory = "\(KeyboardMemory.available >> 20) MB left of \(KeyboardMemory.limit >> 20)"
         log.error("\(line, privacy: .public): \(memory, privacy: .public)")
-        KeyboardHealthLog.write("\(line): \(memory)")
+        KeyboardHealthLog.write("\(line): \(memory)", fault)
     }
 
     static func loaded() {
@@ -29,7 +29,7 @@ import Synchronization
     static func appeared(_ controller: AnyObject, in app: String?) {
         shown(controller, in: app)
         guard alive > 1 else { return }
-        note("the keyboard appeared in \(app ?? "an unknown app") with \(alive) controllers alive")
+        note("the keyboard appeared in \(app ?? "an unknown app") with \(alive) controllers alive", .other)
     }
 
     static func hostCameBack(_ controller: AnyObject, in app: String?) {
@@ -43,8 +43,8 @@ import Synchronization
             pid: pid, app: app, alive: alive, availableMB: KeyboardMemory.available >> 20)
         KeyboardHealthLog.markShown(breadcrumb) { prior in
             note(
-                "the previous keyboard process ended while on screen in \(prior.app ?? "an unknown app") (\(prior.alive) controllers, \(prior.availableMB) MB left)"
-            )
+                "the previous keyboard process ended while on screen in \(prior.app ?? "an unknown app") (\(prior.alive) controllers, \(prior.availableMB) MB left)",
+                .unexpectedEnd)
         }
     }
 
@@ -65,7 +65,7 @@ import Synchronization
         let now = ProcessInfo.processInfo.systemUptime
         defer { warned = now }
         guard now - warned > 1 else { return false }
-        note("the keyboard got a memory warning with \(alive) controllers alive")
+        note("the keyboard got a memory warning with \(alive) controllers alive", .memoryWarning)
         return true
     }
 }
@@ -137,6 +137,6 @@ nonisolated private enum Watchdog {
         }
         guard let stall, stall >= 1 else { return }
         KeyboardHealth.note(
-            "the keyboard's main thread stalled for \(String(format: "%.1f", stall)) s, so taps waited")
+            "the keyboard's main thread stalled for \(String(format: "%.1f", stall)) s, so taps waited", .stall)
     }
 }

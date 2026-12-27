@@ -317,7 +317,7 @@ final class LocalDictation {
             guard let left = takes.removeValue(forKey: take) else { return }
             left.file?.close()
             if !typed, !left.held, let written = left.written, !written.made.text.isEmpty {
-                KeyboardHealth.note("a written dictation wasn't typed or held: its field was unknown")
+                KeyboardHealth.note("a written dictation wasn't typed or held: its field was unknown", .lostDictation)
             }
             Dictation.leave(
                 Dictation.Made(
@@ -331,7 +331,7 @@ final class LocalDictation {
                 result.session == SettingsStore.voiceSession
             else { return }
             guard let target = keyboard(id) else {
-                KeyboardHealth.note("a written dictation wasn't typed: its keyboard was already gone")
+                KeyboardHealth.note("a written dictation wasn't typed: its keyboard was already gone", .lostDictation)
                 return
             }
             target.onWritten(written.made.text, written.plain, result.id, result.localeIdentifier)
@@ -475,8 +475,8 @@ final class LocalDictation {
         if next.expired {
             let expired = all.count - next.here.count - next.kept.count
             KeyboardHealth.note(
-                "a held dictation expired after \(Int(KeyboardDictation.heldFor)) s without being typed\(expired > 1 ? " (\(expired))" : "")"
-            )
+                "a held dictation expired after \(Int(KeyboardDictation.heldFor)) s without being typed\(expired > 1 ? " (\(expired))" : "")",
+                .lostDictation)
             onNotice("Saved to Transcripts")
         }
     }

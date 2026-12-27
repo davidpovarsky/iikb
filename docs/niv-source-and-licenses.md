@@ -29,8 +29,13 @@ To rebuild using a modified interface-compatible KenLM, edit or replace its sour
 
 For your own device build, use your own Apple development team and the appropriate bundle identifiers and App Group consistently across the app, keyboard extension and controls. Configure your team in the untracked `Config/Team.xcconfig`, select your own signing identity/provisioning in Xcode and build the iikb scheme. The original distributor's private signing keys are not required or provided. Apple platform signing and installation requirements still apply.
 
+### Building without the diagnostics kit
+
+"Report a Problem" in the app comes from iTorahDiagnosticsKit, a separate package that is not public yet. It is linked only into the app, never into the keyboard. Without access to it, replace the contents of `Config/diagnostics-kit.yml` with `{}` before `xcodegen generate`. The rest of the app and the keyboard build unchanged.
+
 ## Third-party materials
 
+- iTorahDiagnosticsKit: parts are derived from [Yuedu-reader](https://github.com/CHANG-JUI-LIN/Yuedu-reader/tree/cba03375ad378a69479ab37d89fd5f88970a0bcc) under MPL 2.0. The revision is pinned in [Config/diagnostics-kit.yml](../Config/diagnostics-kit.yml).
 - KenLM: [upstream license and notices](../Packages/KeyboardModules/Vendor/NivKenLM/LICENSE), [LGPL 2.1 text](../Packages/KeyboardModules/Vendor/NivKenLM/COPYING), and component licenses in that directory.
 - SymSpellSwift: [MIT license](../Packages/KeyboardModules/Vendor/NivSymSpellSwift/LICENSE), pinned source and bridge in the repository.
 - Android LatinIME: notices and corresponding native sources in [Vendor/NivLatinIME](../Packages/KeyboardModules/Vendor/NivLatinIME).

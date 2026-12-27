@@ -1,4 +1,7 @@
 name: iikb
+include:
+  - path: Config/diagnostics-kit.yml
+    relativePaths: false
 options:
   bundleIdPrefix: com.itorah.niv
   deploymentTarget:
