@@ -239,6 +239,27 @@ struct SessionArchiveTests {
         }
     }
 
+    @Test func stoppingInsideAStepLeavesThatStepOut() throws {
+        var engine = TypingEngine()
+        let recording = Recording()
+        recording.start(&engine)
+        let field = LineDocument()
+        engine.type("גב", in: field)
+        let whole = try #require(engine.log?.steps.count)
+        let index = try #require(engine.log?.nextStep)
+        let logged = engine.begins(.host)
+        #expect(logged)
+        engine.log?.stopForMemory()
+        engine.ends()
+        engine.recordTouch(.init(downMS: 1, downLateMS: 1), at: index)
+        engine.type("ג", in: field)
+        #expect(field.text == "גבג")
+        #expect(engine.log?.steps.isEmpty == true && engine.log?.cut == .memory)
+        let last = try #require(recording.finish(engine).last)
+        #expect(last.steps.count == whole && last.cut == .memory)
+        try SessionReplay.replay(joined([last]))
+    }
+
     @Test func lowMemoryAtTheStartRecordsOnlyWhyNothingWas() throws {
         var engine = TypingEngine()
         let recording = Recording()

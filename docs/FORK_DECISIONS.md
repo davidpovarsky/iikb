@@ -412,12 +412,17 @@ from one neighboring key (new wrong edits and changed names).
 
 ## The typing log gives way when memory runs low (2026-12-27)
 
-- **What was:** the log recorded whatever memory iOS left the keyboard. A save with the learned words added up to
-  24 MiB at its peak on Linux, and iOS ends a keyboard on smaller iPhones at 60–90 MB. No such end was seen yet.
-- **What changed:** `SessionLog.Room` decides from `KeyboardMemory.available` when a recording starts, at each new
-  segment and at each save. From 40 MB everything is logged, from 16 MB the typing without the learned words, and
-  below that nothing. A memory warning stops the log until the keyboard loads again. The last save then leaves out the
-  learned words, so that it stays small, and is marked `"cut":"memory"`, which `scripts/typing-report` explains.
-- **Must not break:** typing goes on unchanged when the log stops, and what was already saved stays. The simulator
-  says 0, which means unknown and logs everything. The 40 and 16 MB are estimates until measured on a device.
-- **Guarded by:** `SessionArchiveTests.lowMemory…` and `test_memory_omissions_and_limits_are_attributed_without_exposing_text`.
+- **What was:** the log recorded whatever memory iOS left the keyboard. With some 3,500 learned words it added 18 to
+  24 MiB at its peak on Linux, nearly all while saving those words, and iOS ends a keyboard on smaller iPhones at
+  60–90 MB. No such end was seen yet.
+- **What changed:** `SessionLog.Room` decides from `KeyboardMemory.available`. From 40 MB everything is logged, from
+  16 MB the typing without the learned words (about 1 MiB more than no log). Below that a recording doesn't start, and
+  one going on stops at its next segment. A save in between with less than 40 MB leaves the learned words out, also
+  from a file that had them, and marks them as not recorded. A memory warning stops the log until the keyboard loads
+  again, with one last save without the learned words (under 1 MiB). A stopped log is marked `"cut":"memory"`, which
+  `scripts/typing-report` explains. A step still going on when the log stops is left out, so the rest replays.
+- **Must not break:** typing goes on unchanged when the log stops, and typing already saved stays. The simulator says
+  0, which means unknown and logs everything. The 40 and 16 MB are estimates until measured on a device.
+- **Guarded by:** `SessionArchiveTests.lowMemory…` and `stoppingInsideAStepLeavesThatStepOut`,
+  `SessionLogsTests.aRecordingStoppedForMemorySharesAloneAndBetweenOthers` and
+  `test_memory_omissions_and_limits_are_attributed_without_exposing_text`.

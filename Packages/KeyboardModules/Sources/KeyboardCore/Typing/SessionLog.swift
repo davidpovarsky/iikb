@@ -66,13 +66,13 @@ public struct SessionLog: Codable, Sendable {
     private var save: (@Sendable (SessionLog) -> Void)?
     public var nextStep: Int { (segment?.offset ?? 0) + steps.count + (cut == nil ? 0 : 1) }
 
-    /// What the log may hold in the memory iOS leaves the keyboard. iOS ends a keyboard past its limit, and typing comes
-    /// before its log.
+    /// What the log may hold in the memory iOS leaves the keyboard. iOS ends a keyboard past its limit, and typing
+    /// comes before its log.
     public enum Room: Sendable {
         case none, typing, all
 
-        /// `available` is in bytes, 0 where iOS doesn't say (the simulator). A save with the learned words added up to
-        /// 24 MiB at its peak on Linux, and one without them 7 (2026-12-27).
+        /// `available` is in bytes, 0 where iOS doesn't say (the simulator). With some 3,500 learned words the log added
+        /// 18 to 24 MiB at its peak on Linux, and about 1 without them (2026-12-27).
         public init(available: Int) {
             switch available {
             case 0, (40 << 20)...: self = .all
@@ -101,12 +101,14 @@ public struct SessionLog: Codable, Sendable {
     /// Saves what's recorded, without its learned words so that the save itself stays small, and records nothing more.
     public mutating func stopForMemory() {
         guard save != nil else { return }
+        // A step still going on would be replayed as if nothing came after what it did so far.
+        if isOpen { steps.removeLast() }
+        isOpen = false
         cut = .memory
         let last = withoutMemory()
         steps = []
         rankings = nil
         omittedMemorySteps = nil
-        isOpen = false
         seen = Seen()
         last.save?(last)
         save = nil
@@ -122,8 +124,8 @@ public struct SessionLog: Codable, Sendable {
         return result
     }
 
-    /// Saves what's recorded so far. A keyboard that came and went with nothing typed keeps no file, since its copy of the
-    /// learned words would push real typing out of the store.
+    /// Saves what's recorded so far. A keyboard that came and went with nothing typed keeps no file, since its copy of
+    /// the learned words would push real typing out of the store.
     public func checkpoint() {
         guard segment?.number != 0 || cut != nil || needsSegment || steps.contains(where: { $0.edits != nil })
         else { return }

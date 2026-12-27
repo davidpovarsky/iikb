@@ -123,6 +123,36 @@ struct SessionLogsTests {
         #expect(tail.first?.segment?.setup != nil)
     }
 
+    @Test func aRecordingStoppedForMemorySharesAloneAndBetweenOthers() async throws {
+        for alone in [true, false] {
+            let library = root
+            defer { try? FileManager.default.removeItem(at: library) }
+            let store = SessionLogs.Store(library: library)
+            #expect(store.change(true))
+            let generation = try #require(store.status().generation)
+            for hour in alone ? 1...1 : 0...2 {
+                var engine = TypingEngine()
+                engine.log = SessionLog()
+                engine.log?.startedAt = "2026-12-27T0\(hour):00:00Z"
+                let name = "ניסוי \(hour)"
+                engine.log?.segmenting(recording: name) {
+                    store.save($0, as: name, generation: generation)
+                } room: {
+                    hour == 1 ? .none : .all
+                }
+                engine.perform(.character("ג"), in: LineDocument())
+                engine.log?.checkpoint()
+            }
+            let file = try await store.makeShareFile()
+            let root = try #require(
+                JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? SessionArchive.Object)
+            #expect(root["skipped"] as? Int == 0)
+            let sessions = try #require(root["sessions"] as? [SessionArchive.Object])
+            #expect(sessions.map { $0["cut"] as? String } == (alone ? ["memory"] : [nil, "memory", nil]))
+            #expect(sessions.map { ($0["steps"] as? [Any])?.count } == (alone ? [0] : [1, 0, 1]))
+        }
+    }
+
     @Test func revokeImmediatelyAfterSwitchRejectsEveryQueuedSegment() throws {
         for disable in [true, false] {
             let library = root
