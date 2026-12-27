@@ -13,15 +13,30 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: apt-get update -qq && apt-get install -y --no-install-recommends python3
       - run: scripts/format --check
-  mac:
+  package:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        only:
+          - -only-testing:KeyboardUITests/KeyboardControllerTests/wordsThatCameBackEmptyAreReadAgainAtTheNextEvent()
+          - -only-testing:KeyboardUITests -skip-testing:KeyboardUITests/KeyboardControllerTests -skip-testing:KeyboardUITests/ClipboardStoreTests
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo xcode-select -s /Applications/Xcode_27.1.app
+      - run: printf '' > Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/klipy.key
+      - run: scripts/test
+        env:
+          ONLY: ${{ matrix.only }}
+      - if: always()
+        run: grep -E '✘|Test run with' build/uitest/keyboard-package.log | cut -c1-500 | head -80
+  installed:
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      - run: sudo xcode-select -s /Applications/Xcode_27.1.app || ls /Applications
-      - run: printf '' > Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/klipy.key
-      - run: scripts/test
-        env:
-          ONLY: -only-testing:KeyboardUITests/KeyboardControllerTests -only-testing:KeyboardUITests/ClipboardStoreTests
-      - if: always()
-        run: grep -E 'error:|✘|Test run with|PasteOffer|anOffer|wordsThat|aUsedCopy' build/uitest/keyboard-package.log | head -80
+      - uses: ./.github/actions/mac
+        with:
+          klipy-key: ''
+      - run: scripts/uitest "iPhone Duo" iPhone-Duo -only-testing:AppUITests/NivInstalledClipboardTests
