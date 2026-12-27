@@ -13,6 +13,16 @@ struct TypingLogBackupTests {
         #expect(lines[copy].contains(#""Library/$name""#))
         let loop = try #require(
             lines[..<copy].lastIndex { $0.hasPrefix("for name in $(list Library appGroupDataContainer ") })
-        #expect(lines[loop..<copy].contains { $0.contains("SessionLogs") && $0.contains("continue") })
+        let rule = try #require(
+            lines[loop..<copy].first { $0.hasPrefix("case $name in (") && $0.contains(") continue") })
+        let patterns = rule.dropFirst("case $name in (".count).prefix { $0 != ")" }.split(separator: "|")
+        func skipped(_ name: String) -> Bool {
+            patterns.contains { fnmatch(String($0), name, 0) == 0 }
+        }
+        for name in ["SessionLogs", ".session-log-consent", ".session-log.lock", ".session-log.writer"] {
+            #expect(skipped(name))
+        }
+        #expect(!skipped("Preferences"))
+        #expect(!skipped("touches.json"))
     }
 }

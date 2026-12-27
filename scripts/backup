@@ -50,7 +50,7 @@ copy appDataContainer "$id.keyboard" Library/Preferences keyboard/Preferences
 mkdir -p "$out/group/Library"
 set -f
 for name in $(list Library appGroupDataContainer "group.$id"); do
-  case $name in (SessionLogs|.session-log-*|.|..) continue ;; esac
+  case $name in (SessionLogs|.session-log-*|.session-log.lock|.session-log.writer|.|..) continue ;; esac
   copy appGroupDataContainer "group.$id" "Library/$name" "group/Library/$name"
 done
 rm -f "$out/list.json"
