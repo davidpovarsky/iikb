@@ -289,3 +289,14 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   is finished first and the row does not go on offering to try again.
 - **Must not break:** off by default, deletion, and nothing leaves the device without the share sheet.
 - **Where:** `App/Settings/TypingLogBox.swift`, `RecordingShare.present`.
+
+## Turning the typing log on repairs an unreadable consent file (2026-12-27)
+
+- **What was:** with a consent file nobody may read, turning the log on reported success and the log stayed off. An
+  atomic write keeps the permissions of the file it replaces. The kept sessions were not lost, only hidden.
+- **What changed:** every write of the consent file sets its permissions to owner read and write. The shared file and
+  the kept sessions are now named "Niv typing …" instead of "iikb typing …"; the sender sees that name.
+- **Must not break:** an unreadable or damaged consent still means off, with nothing erased. Turning off still deletes
+  everything, also on a full disk: the permissions are set after the write and their failure stops nothing.
+- **Guarded by:** `SessionLogsTests.corruptConsentStopsRecordingWithoutErasingAnything` (needs a Mac simulator; as root
+  in a Linux container the unreadable case cannot fail). `scripts/typing-report` does not read the file's name.

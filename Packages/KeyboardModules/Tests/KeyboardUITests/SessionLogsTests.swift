@@ -324,6 +324,7 @@ struct SessionLogsTests {
         let url = try await store.makeShareFile()
         #expect(url.pathExtension == "json")
         for day in [info.first, info.last] {
+            #expect(url.lastPathComponent.hasPrefix("Niv typing "))
             #expect(url.lastPathComponent.contains(SessionLogs.name(at: day).split(separator: " ")[2]))
         }
         #expect(
@@ -747,6 +748,8 @@ struct SessionLogsTests {
             store.save(log, as: "late", generation: id)
             #expect(SessionLogs.saved(in: store.folder!).map(\.url.lastPathComponent) == ["kept.json"])
             #expect(store.change(true))
+            let renewed = store.status().generation
+            #expect(renewed != nil && renewed != id)
             #expect(store.saved().map(\.url.lastPathComponent) == ["kept.json"])
             #expect(store.change(false))
             #expect(!manager.fileExists(atPath: store.folder!.path))

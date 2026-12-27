@@ -114,6 +114,8 @@ nonisolated public enum SessionLogs {
                 if length > record.count { try file.truncate(atOffset: UInt64(record.count)) }
                 try file.close()
             }
+            // An atomic write keeps the old file's permissions: replacing an unreadable consent stays unreadable.
+            chmod(url.path, 0o600)
             try? SessionLogs.excludeFromBackup(url)
         }
 
@@ -495,7 +497,7 @@ nonisolated public enum SessionLogs {
     }
 
     public static func name(at date: Date = .now) -> String {
-        "iikb typing " + stamp(date)
+        "Niv typing " + stamp(date)
     }
 
     private static func stamp(_ date: Date) -> String {
