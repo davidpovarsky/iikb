@@ -658,4 +658,64 @@ struct SessionLogsTests {
         store.save(large, as: "one", generation: generation)
         #expect(try Data(contentsOf: saved.url) == previous)
     }
+
+    @Test func oversizedMemoryKeepsEditsAndTimingThroughExport() async throws {
+        for key in [String(repeating: "x", count: 6_000_000), String(repeating: "\u{1}", count: 720_000)] {
+            let library = root
+            defer { try? FileManager.default.removeItem(at: library) }
+            let store = SessionLogs.Store(library: library)
+            #expect(store.change(true))
+            let generation = try #require(store.status().generation)
+            let empty = try JSONEncoder().encode(TypingMemory())
+            var object = try #require(JSONSerialization.jsonObject(with: empty) as? [String: Any])
+            object["counts"] = [key: 1]
+            let snapshot = try JSONSerialization.data(withJSONObject: object)
+            #expect(snapshot.count > 4 << 20)
+            let grid = try JSONEncoder().encode(KeyGrid.standard)
+            let json = """
+                {"build":"test","steps":[{"input":{"host":{}},"timeMS":5,"words":{
+                "memory":\(String(decoding: snapshot, as: UTF8.self)),"grid":\(String(decoding: grid, as: UTF8.self)),
+                "names":{"name":"Name"},"replacements":{}}},{"input":{"host":{}},"timeMS":10,
+                "edits":[{"insert":{"_0":"a"}}]}]}
+                """
+            let log = try JSONDecoder().decode(SessionLog.self, from: Data(json.utf8))
+            store.save(log, as: "one", generation: generation)
+            let saved = try #require(store.saved().first)
+            #expect(saved.size < 100_000)
+            let checkpoint = try #require(StoredFile<SessionLog>(saved.url).read().value)
+            #expect(checkpoint.omittedMemorySteps == [0])
+            #expect(checkpoint.steps.first?.words?.names["name"] == "Name")
+            #expect(checkpoint.steps.last?.edits == [.insert("a")])
+            #expect(checkpoint.steps.last?.timeMS == 10)
+            #expect(checkpoint.cut == nil)
+            let file = try await store.makeShareFile()
+            let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let sessions = try #require(result["sessions"] as? [[String: Any]])
+            #expect(sessions.first?["omittedMemorySteps"] as? [Int] == [0])
+            #expect((sessions.first?["steps"] as? [[String: Any]])?.count == 2)
+        }
+    }
+
+    @Test func encodedLimitPublishesOnlyWholeStepsAndTheReason() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        let tail = SessionLog.Step(.host, edits: [.insert(String(repeating: "\u{1}", count: 720_000))])
+        let steps = try JSONEncoder().encode([SessionLog.Step(.host, edits: [.insert("a")]), tail])
+        let data = Data(#"{"build":"cut","rankings":[{"step":0},{"step":1}],"steps":"#.utf8) + steps + Data("}".utf8)
+        let log = try JSONDecoder().decode(SessionLog.self, from: data)
+        store.save(log, as: "cut", generation: generation)
+        let saved = try #require(store.saved().first)
+        let checkpoint = try #require(StoredFile<SessionLog>(saved.url).read().value)
+        #expect(checkpoint.steps.count == 1)
+        #expect(checkpoint.steps.first?.edits == [.insert("a")])
+        #expect(checkpoint.cut == .encodedBytes)
+        #expect(checkpoint.rankings?.compactMap(\.step) == [0])
+        let file = try await store.makeShareFile()
+        let result = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let sessions = try #require(result["sessions"] as? [[String: Any]])
+        #expect(sessions.first?["cut"] as? String == "encodedBytes")
+    }
 }

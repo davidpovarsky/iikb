@@ -125,6 +125,7 @@ struct SessionArchiveTests {
         let count = engine.log?.steps.count
         engine.handle(.paste(String(repeating: "x", count: 600_000)), in: field)
         #expect(engine.log?.isFull == true)
+        #expect(engine.log?.cut == .eventBudget)
         engine.perform(.character("b"), in: field)
         #expect(engine.log?.steps.count == count)
         try SessionReplay.replay(try #require(engine.log))
@@ -186,15 +187,76 @@ struct SessionArchiveTests {
         }
     }
 
-    @Test func memorySnapshotsAlsoCloseTheLog() throws {
+    @Test func memorySnapshotsUseOnlyTheirOwnBudget() throws {
         var memory = TypingMemory()
         for i in 0..<1800 { memory.record("sample\(i)", after: "previous") }
         let step = try #require(log([memory]).steps.first)
         var budget = SessionLog.Budget()
         var accepted = 0
-        while budget.accepts(step) && !budget.full { accepted += 1 }
+        while budget.keeps(memory) {
+            let kept = budget.accepts(step)
+            #expect(kept)
+            accepted += 1
+        }
         #expect(accepted > 1)
-        #expect(budget.snapshots <= 0)
+        #expect(budget.snapshots < MemoryDelta.estimate(memory))
         #expect(budget.events > 0)
+        #expect(!budget.full)
+        let next = budget.accepts(step)
+        #expect(next)
+    }
+
+    @Test func omittedMemoryKeepsEventsTimingAndTheLastAvailableBase() throws {
+        for keepFirst in [true, false] {
+            var engine = TypingEngine()
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            engine.corrector?.changeMemory { $0.record("sample", after: nil) }
+            engine.log = SessionLog(clock: .init { 1 })
+            if !keepFirst { engine.log?.budget?.snapshots = 0 }
+            let field = LineDocument()
+            engine.perform(.character("a"), in: field)
+            engine.log?.budget?.snapshots = 0
+            engine.corrector?.changeMemory { $0.record("other", after: nil) }
+            engine.perform(.character("b"), in: field)
+            engine.perform(.character("c"), in: field)
+            let recorded = try #require(engine.log)
+            #expect(!recorded.isFull)
+            #expect(recorded.cut == nil)
+            #expect(recorded.steps.count == 3)
+            #expect(recorded.steps.allSatisfy { $0.timeMS != nil && $0.edits != nil })
+            #expect(recorded.omittedMemorySteps == (keepFirst ? [1] : [0, 1]))
+            let earlier = log([engine.corrector!.memory])
+            let merged = try archive([earlier, recorded.compacted()])
+            for restored in [
+                try SessionReplay.read(merged, session: 2),
+                try SessionReplay.read(SessionReplay.write(recorded.compacted())),
+            ] {
+                #expect(restored.omittedMemorySteps == recorded.omittedMemorySteps)
+                #expect(restored.steps[1].words?.memory.counts == (keepFirst ? ["sample": 1] : [:]))
+                #expect(restored.steps.last?.edits == recorded.steps.last?.edits)
+                try SessionReplay.replay(restored)
+            }
+        }
+    }
+
+    @Test func aSingleOversizedMemoryDoesNotEndRecording() throws {
+        var engine = TypingEngine()
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        let key = String(repeating: "x", count: 6_000_000)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+        object["counts"] = [key: 1]
+        let memory = try JSONDecoder().decode(TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+        engine.corrector?.changeMemory { $0 = memory }
+        engine.log = SessionLog()
+        engine.changeApp("test")
+        engine.corrector = nil
+        let field = LineDocument()
+        engine.perform(.character("a"), in: field)
+        let recorded = try #require(engine.log)
+        #expect(recorded.omittedMemorySteps?.first == 0)
+        #expect(recorded.steps.first?.words?.memory == TypingMemory())
+        #expect(recorded.steps.last?.edits != nil)
+        #expect(recorded.checkpointHeader() != nil)
+        #expect(try SessionReplay.write(recorded.compacted()).count < 100_000)
     }
 }

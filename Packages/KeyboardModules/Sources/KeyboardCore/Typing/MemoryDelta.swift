@@ -50,7 +50,7 @@ final class MemoryDelta: Sendable {
     }
 
     private static func size(_ counts: [String: Int]) -> Int {
-        counts.keys.reduce(0) { $0 + $1.utf8.count + 6 }
+        counts.reduce(0) { $0 + $1.key.utf8.count + (0...9 ~= $1.value ? 5 : 6) }
     }
 
     private func fields<T: Encodable>(_ old: T, _ new: T) throws -> [String: Change] {

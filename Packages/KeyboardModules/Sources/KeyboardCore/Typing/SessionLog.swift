@@ -50,6 +50,9 @@ public struct SessionLog: Codable, Sendable {
         var sample: Ranking
     }
 
+    public enum Cut: String, Codable, Sendable { case eventBudget, encodedBytes }
+    public private(set) var cut: Cut?
+    public private(set) var omittedMemorySteps: [Int]?
     public var build = ""
     public var startedAt: String?
     public var model: String?
@@ -68,7 +71,7 @@ public struct SessionLog: Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS
+        case build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS, cut, omittedMemorySteps
     }
 
     private var compact = false
@@ -78,23 +81,46 @@ public struct SessionLog: Codable, Sendable {
     struct Budget: Sendable {
         var events = 1 << 20
         var snapshots = 3 << 20
-        var full: Bool { events <= 0 || snapshots <= 0 }
+        var full: Bool { events <= 0 }
 
         mutating func accepts(_ step: Step) -> Bool {
             events -= step.estimate
-            if let words = step.words { snapshots -= MemoryDelta.estimate(words.memory) }
-            return events >= 0 && snapshots >= 0
+            return events >= 0
+        }
+
+        mutating func keeps(_ memory: TypingMemory) -> Bool {
+            let bytes = MemoryDelta.estimate(memory)
+            guard bytes <= snapshots else { return false }
+            snapshots -= bytes
+            return true
         }
     }
 
-    public func checkpointHeader() -> Self? {
+    public func checkpointHeader(omitAllMemory: Bool = false) -> Self? {
         var limit = Budget()
-        guard steps.count <= Self.most, steps.allSatisfy({ limit.accepts($0) }),
-            (rankings?.count ?? 0) <= (1 << 20) / 256
-        else { return nil }
+        guard steps.count <= Self.most, (rankings?.count ?? 0) <= (1 << 20) / 256 else { return nil }
+        let skipped = Set(omittedMemorySteps ?? [])
         var result = self
         result.header = true
+        result.omittedMemorySteps = nil
+        for (index, step) in steps.enumerated() {
+            guard limit.accepts(step) else { return nil }
+            if let words = step.words, omitAllMemory || skipped.contains(index) || !limit.keeps(words.memory) {
+                result.omitMemory(at: index)
+            }
+        }
         return result
+    }
+
+    public mutating func cutCheckpoint(at count: Int) {
+        cut = .encodedBytes
+        omittedMemorySteps?.removeAll { $0 >= count }
+        rankings?.removeAll { ($0.step ?? -1) >= count }
+    }
+
+    private mutating func omitMemory(at index: Int) {
+        if omittedMemorySteps == nil { omittedMemorySteps = [] }
+        omittedMemorySteps?.append(index)
     }
 
     public func compacted() -> Self {
@@ -106,6 +132,8 @@ public struct SessionLog: Codable, Sendable {
     public func encode(to encoder: any Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
         try fields.encode(build, forKey: .build)
+        try fields.encodeIfPresent(cut, forKey: .cut)
+        try fields.encodeIfPresent(omittedMemorySteps, forKey: .omittedMemorySteps)
         try fields.encodeIfPresent(startedAt, forKey: .startedAt)
         try fields.encodeIfPresent(model, forKey: .model)
         try fields.encodeIfPresent(iOS, forKey: .iOS)
@@ -119,10 +147,17 @@ public struct SessionLog: Codable, Sendable {
 
     public func visitSteps(compact: Bool, _ body: (Step) throws -> Void) rethrows {
         var previous: TypingMemory?
-        for var step in steps {
-            if compact, let memory = step.words?.memory {
-                if let previous { step.words?.delta = MemoryDelta(previous: previous, current: memory) }
-                previous = memory
+        let skipped = Set(omittedMemorySteps ?? [])
+        for (index, original) in steps.enumerated() {
+            var step = original
+            if let memory = step.words?.memory {
+                if skipped.contains(index) {
+                    step.words?.memory = previous ?? TypingMemory()
+                    step.words?.repeatMemory = compact && previous != nil
+                } else if compact, let previous {
+                    step.words?.delta = MemoryDelta(previous: previous, current: memory)
+                }
+                previous = step.words?.memory
             }
             try body(step)
         }
@@ -215,6 +250,8 @@ public struct SessionLog: Codable, Sendable {
         public var app: String?
         public var grid: KeyGrid
         fileprivate var delta: MemoryDelta?
+        fileprivate var repeatMemory = false
+        private enum DeltaKey: CodingKey { case memoryDelta }
 
         private enum CodingKeys: CodingKey { case lexicon, network, memory, names, replacements, app, grid }
 
@@ -226,7 +263,10 @@ public struct SessionLog: Codable, Sendable {
             try fields.encode(replacements, forKey: .replacements)
             try fields.encodeIfPresent(app, forKey: .app)
             try fields.encode(grid, forKey: .grid)
-            if let delta {
+            if repeatMemory {
+                var patch = encoder.container(keyedBy: DeltaKey.self)
+                try patch.encode([String: Int](), forKey: .memoryDelta)
+            } else if let delta {
                 try delta.encode(to: encoder)
             } else {
                 try fields.encode(memory, forKey: .memory)
@@ -391,11 +431,16 @@ extension TypingEngine {
         result.receivedMS = timing.clock.now
         if log?.rankings == nil { log?.rankings = [] }
         log?.rankings?.append(result)
-        log?.budget?.events -= 256
+        log?.chargeRanking()
     }
 }
 
 extension SessionLog {
+    mutating func chargeRanking() {
+        budget?.events -= 256
+        if budget?.full == true { cut = .eventBudget }
+    }
+
     mutating func ignore(_ reason: Ignored) {
         guard isOpen else { return }
         steps[steps.count - 1].ignored = reason
@@ -424,14 +469,20 @@ extension SessionLog {
         seen.setup = setup
         seen.corrector = corrector.map(ObjectIdentifier.init)
         seen.version = corrector?.version ?? 0
-        defer {
-            if budget?.accepts(steps[index]) == false { steps.removeLast() }
+        if let bar, bar != seen.bar || source != seen.source {
+            steps[index].barSource = source
+            seen.source = source
+            steps[index].bar = bar
+            seen.bar = bar
         }
-        guard let bar, bar != seen.bar || source != seen.source else { return }
-        steps[index].barSource = source
-        seen.source = source
-        steps[steps.count - 1].bar = bar
-        seen.bar = bar
+        if budget?.accepts(steps[index]) == false {
+            steps.removeLast()
+        } else if let words = steps[index].words, budget?.keeps(words.memory) == false {
+            let prior = steps[..<index].last { $0.words != nil }?.words?.memory
+            steps[index].words?.memory = prior ?? TypingMemory()
+            omitMemory(at: index)
+        }
+        if isFull { cut = .eventBudget }
     }
 }
 

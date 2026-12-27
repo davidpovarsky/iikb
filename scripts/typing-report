@@ -10,7 +10,7 @@ import statistics
 import sys
 import unicodedata
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 QUOTES = "'’‘׳\"“”״"
 FOLD = str.maketrans("ךםןףץ’‘׳“”״", "כמנפצ'''\"\"\"")
@@ -102,7 +102,9 @@ def flick(key, pressed, selected):
     return "alternates" not in key and selected in HEBREW_FLICKS.get(pressed, "")
 
 
-HEBREW_FLICKS = dict(zip("קראטוןםפשדגכעיחלךףזסבהנמצתץ", "34567890!@#₪_-'\"()%…&;:=+/?", strict=True))
+FLICK_KEYS, FLICK_VALUES = "קראטוןםפשדגכעיחלךףזסבהנמצתץ", "34567890!@#₪_-'\"()%…&;:=+/?"
+assert len(FLICK_KEYS) == len(FLICK_VALUES)
+HEBREW_FLICKS = dict(zip(FLICK_KEYS, FLICK_VALUES))
 HEBREW_FLICKS.update({"ח": "'׳", "ל": '"״'})
 
 
@@ -156,8 +158,8 @@ class Glyph(NamedTuple):
     step: int
     offers: list
     typed: bool
-    removed: tuple | None
-    change: dict | None
+    removed: Optional[tuple]
+    change: Optional[dict]
 
 
 def joined(glyphs):
@@ -506,7 +508,6 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     if not all(session.get(k) for k in ("model", "iOS", "layout")):
         missing.append("פרטי מכשיר ופריסה")
     for key, label in (("timeMS", "זמני צעדים"), ("touch", "זמני מגע"),
-                       ("ignored", "סיבות להתעלמות"),
                        ("bar", "הצעות בסרגל"), ("barSource", "מקור ההצעות")):
         if not any(s.get(key) is not None for s in steps):
             missing.append(label)
@@ -525,6 +526,11 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     unlinked = [i for i, s in enumerate(steps) if (s.get("undos") or 0) > linked[i]]
     undo_count = sum(max(s.get("undos") or 0, linked[i]) for i, s in enumerate(steps))
     suspected = words.adjacent | words.deleted
+    omitted = session.get("omittedMemorySteps") or []
+    if not isinstance(omitted, list) or any(type(i) is not int or not 0 <= i < len(steps) for i in omitted):
+        raise ValueError
+    cuts = {"eventBudget": "מגבלת נפח האירועים", "encodedBytes": "מגבלת גודל הקובץ"}
+    cut = session.get("cut")
     report = {
         "סיכום": {"מילים": len(words.words), "תיקונים": total, "ביטולים שזוהו": undo_count,
                   "הקלדות חוזרות": len(words.retyped), "בחירות": len(picks), "לחיצות שלא התקבלו": len(ignored)},
@@ -535,6 +541,9 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
         "צעדי ביטול ללא תיקון מזוהה": unlinked,
         "מחיקה והקלדה חוזרת": words.retyped,
         "לחיצות שלא התקבלו": ignored,
+        "צעדים שבהם תמונת הזיכרון לא נשמרה": omitted,
+        "שחזור עם זיכרון משוער מצעד": [min(omitted)] if omitted else [],
+        "הקלטות שנקטעו": [{"צעד": len(steps), "סיבה": cuts.get(cut, "לא ידועה")}] if cut else [],
         "לחיצות ללא עריכה שסיבתן אינה ידועה": unknown,
         "חשד להחמצת הסרגל": words.findings(words.missed),
         "חשד להחלקה מטה": [{**hit, "טעות בשוגג": "הסקה"} for hit in words.findings(words.flicks)
@@ -546,6 +555,7 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
                                "אחוז": round(100 * len(hits) / len(words.words), 1) if words.words else None},
         "בחירות": picks,
     }
+    report["סיבות להתעלמות"] = [] if any(s.get("ignored") for s in steps) else [{"מצב": "לא נרשמו"}]
     if include_words:
         report.update({"מילים": words.words, "הצעות": words.offered})
     report.update({
@@ -576,7 +586,11 @@ def render(report):
         return "אין נתונים" if value is None else str(value)
 
     for label, values in report.items():
-        if isinstance(values, list):
+        if label == "סיבות להתעלמות":
+            for item in values:
+                prefix = f"מפגש {item['מפגש']} · " if "מפגש" in item else ""
+                print(f"{prefix}לא נרשמו סיבות להתעלמות")
+        elif isinstance(values, list):
             if not values and label != "חסר ביומן":
                 continue
             title = "החלקות מטה שאולי נעשו בשוגג" if label == "חשד להחלקה מטה" else label
@@ -618,7 +632,7 @@ def select(args):
                 stamp = session.get("startedAt") or session.get("savedAt")
                 if not stamp:
                     continue
-                when = datetime.fromisoformat(stamp)
+                when = datetime.fromisoformat(stamp[:-1] + "+00:00" if stamp.endswith("Z") else stamp)
                 day = when.astimezone(timezone.utc).date() if when.tzinfo else when.date()
                 if (args.start and day < args.start) or (args.end and day > args.end):
                     continue

@@ -425,28 +425,57 @@ nonisolated public enum SessionLogs {
     }
 
     private static func encode(_ log: SessionLog) throws -> [Data] {
+        if let chunks = try encode(log, omitAllMemory: false) { return chunks }
+        guard let chunks = try encode(log, omitAllMemory: true) else { throw SessionArchive.Failure.invalidLog }
+        return chunks
+    }
+
+    private static func encode(_ log: SessionLog, omitAllMemory: Bool) throws -> [Data]? {
         let encoder = JSONEncoder()
         encoder.nonConformingFloatEncodingStrategy = .convertToString(
             positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
-        guard let metadata = log.checkpointHeader() else { throw SessionArchive.Failure.invalidLog }
-        var header = try encoder.encode(metadata)
-        header.removeLast()
-        header.append(contentsOf: #","steps":["#.utf8)
-        var chunks = [header]
-        var size = header.count + 2
-        try log.visitSteps(compact: true) { step in
-            let data = try autoreleasepool { try encoder.encode(step) }
-            if chunks.count > 1 {
-                chunks.append(Data(",".utf8))
-                size += 1
+        guard var metadata = log.checkpointHeader(omitAllMemory: omitAllMemory) else {
+            throw SessionArchive.Failure.invalidLog
+        }
+        func header() throws -> Data {
+            var data = try encoder.encode(metadata)
+            data.removeLast()
+            data.append(contentsOf: #","steps":["#.utf8)
+            return data
+        }
+        let limit = 4 << 20
+        var chunks = [try header()]
+        var size = chunks[0].count + 2
+        var count = 0
+        do {
+            try metadata.visitSteps(compact: true) { step in
+                let data = try autoreleasepool { try encoder.encode(step) }
+                let extra = data.count + (count == 0 ? 0 : 1)
+                guard size + extra <= limit else { throw CheckpointFull() }
+                if count > 0 { chunks.append(Data(",".utf8)) }
+                chunks.append(data)
+                size += extra
+                count += 1
             }
-            size += data.count
-            guard size <= 4 << 20 else { throw CocoaError(.fileWriteOutOfSpace) }
-            chunks.append(data)
+        } catch is CheckpointFull {
+            guard omitAllMemory else { return nil }
+            while count > 0 {
+                metadata.cutCheckpoint(at: count)
+                size -= chunks[0].count
+                chunks[0] = try header()
+                size += chunks[0].count
+                if size <= limit { break }
+                size -= chunks.removeLast().count
+                count -= 1
+                if count > 0 { size -= chunks.removeLast().count }
+            }
+            guard log.steps.prefix(count).contains(where: { $0.edits != nil }) else { return nil }
         }
         chunks.append(Data("]}".utf8))
         return chunks
     }
+
+    nonisolated private struct CheckpointFull: Error {}
 
     private static func publish(_ part: URL, as name: String, in folder: URL) throws {
         let manager = FileManager.default

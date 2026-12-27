@@ -234,3 +234,21 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   Hebrew. Record the optional `words.lexicon.corpus` flag for Hebrew. With no flag, retain the existing
   modern Hebrew assumption and use the mixed corpus for deferred suggestions as in FullKeyboard. A plain
   mixed lexicon can offer different words. Reject unknown model sizes and never use timing to drive replay.
+
+### Keep recording when learned memory grows (2026-12-27)
+
+- The 3 MiB snapshot estimate could stop a whole session at the next corrector change. Typing and timing
+  take priority. Keep the event and snapshot budgets separate. Count small integer frequencies as one digit.
+  Retain snapshots with Swift copy-on-write storage while they fit. Beyond that budget keep the event, timing,
+  model, grid, contact and replacement metadata, and record the zero-based index in `omittedMemorySteps`.
+- For an omitted snapshot, reuse the preceding memory in this session (an empty delta), or start with empty
+  learned memory if there is no local base. Never borrow the previous session's memory for the first omission.
+  This keeps old JSON readers usable. Replay and the report warn from the first omission. Treat later replay
+  differences with caution. The report lists every omission and continues masking private text.
+- If actual encoding exceeds 4 MiB, retry without learned memory before cutting events. Keep a whole-step
+  prefix and discard references to later steps. The optional `cut` is `eventBudget` at the 1 MiB event estimate
+  or `encodedBytes` at the final file ceiling. The first unrecorded index is the saved step count. Never replace
+  a good checkpoint with a prefix that contains no edits. Older files without these fields remain readable.
+- The absence of an ignored tap does not identify the recording build. Report that no reasons were recorded
+  instead of declaring a missing measurement. Keep the report and replay helpers usable on Python 3.9,
+  including UTC dates ending in Z.

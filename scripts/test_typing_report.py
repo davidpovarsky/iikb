@@ -234,8 +234,39 @@ class ReportTests(unittest.TestCase):
         old = analyze({"steps": typed("שלג")})
         self.assertNotIn("נרשמו", " ".join(old["פירוש"]))
         self.assertIn("זמני צעדים", old["חסר ביומן"])
-        self.assertIn("סיבות להתעלמות", old["חסר ביומן"])
+        self.assertNotIn("סיבות להתעלמות", old["חסר ביומן"])
+        self.assertEqual(old["סיבות להתעלמות"], [{"מצב": "לא נרשמו"}])
         self.assertIn("מוני תיקון וביטול", old["חסר ביומן"])
+
+    def test_no_ignored_taps_does_not_imply_missing_support(self):
+        steps = [dict(key("א"), timeMS=1, corrections=0, undos=0)]
+        report = analyze({"steps": steps})
+        self.assertNotIn("סיבות להתעלמות", report["חסר ביומן"])
+        self.assertIn("לא נרשמו", self.cli(steps))
+        steps.append({"input": {"pick": {"_0": offer("ים")}}, "ignored": "stale"})
+        report = analyze({"steps": steps})
+        self.assertFalse(report["סיבות להתעלמות"])
+        self.assertEqual(len(report["לחיצות שלא התקבלו"]), 1)
+
+    def test_memory_omissions_and_limits_are_attributed_without_exposing_text(self):
+        sessions = [{"steps": typed("סוד"), "omittedMemorySteps": [0, 2], "cut": "eventBudget"},
+                    {"steps": typed("ים"), "cut": "encodedBytes"}, {"steps": []}]
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "invented.json"
+            file.write_text(json.dumps({"version": 1, "sessions": sessions}))
+            cmd = [sys.executable, SCRIPT, file, "--words", "--hide-text"]
+            text = subprocess.check_output(cmd, encoding="utf-8")
+            self.assertNotIn("סוד", text)
+            self.assertIn("מגבלת נפח האירועים", text)
+            self.assertIn("מגבלת גודל הקובץ", text)
+            self.assertIn("זיכרון משוער", text)
+            report = json.loads(subprocess.check_output([*cmd, "--json"]))
+            self.assertEqual(report["צעדים שבהם תמונת הזיכרון לא נשמרה"], [{"מפגש": 1, "צעד": i} for i in [0, 2]])
+            self.assertEqual(report["שחזור עם זיכרון משוער מצעד"], [{"מפגש": 1, "צעד": 0}])
+            self.assertEqual([(item["מפגש"], item["צעד"]) for item in report["הקלטות שנקטעו"]],
+                             [(1, 3), (2, 2)])
+            self.assertEqual(analyze(sessions[0])["צעדים שבהם תמונת הזיכרון לא נשמרה"], [0, 2])
+            self.assertFalse(analyze(sessions[2])["הקלטות שנקטעו"])
 
     def test_multiword_correction_and_revert(self):
         change = dict(key(" "), edits=[delete(8), insert("We’ll see"), insert(" ")], corrections=1)

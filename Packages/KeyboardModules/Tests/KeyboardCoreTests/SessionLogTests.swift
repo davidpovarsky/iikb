@@ -321,6 +321,10 @@ struct SessionLogTests {
         let personal = Self.environment["REPLAY_NETWORK"].map {
             Network(bytes: [UInt8](FileManager.default.contents(atPath: $0)!), personal: true)!
         }
+        if let first = log.omittedMemorySteps?.min() {
+            print("REPLAY memory is approximate from step \(first) because a snapshot was omitted")
+        }
+        if let cut = log.cut { print("REPLAY recording cut after \(log.steps.count) steps (\(cut.rawValue))") }
         if let name = Self.environment["REPLAY_CASE"] {
             let start = Int(Self.environment["REPLAY_FROM"] ?? "") ?? 0
             let end = Int(Self.environment["REPLAY_TO"] ?? "") ?? log.steps.count - 1
