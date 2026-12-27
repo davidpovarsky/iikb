@@ -179,3 +179,15 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   them and aggregates measurements. Select `--session 2` or inclusive UTC dates with `--from YYYY-MM-DD`
   and/or `--to YYYY-MM-DD`. Use startedAt, then savedAt, excluding undated sessions only for date filters.
   Never print learned memory or use it as a word source.
+
+## The typing log has one share button (2026-12-27)
+
+- **What:** Settings › Privacy & Data lists no files any more. One row, with the dates it covers, shares every kept
+  session as one file, made when it is tapped. The text beside the switch names the times, the device model, the iOS
+  version and the layout the log now holds.
+- **Why:** Owner request. iOS loads the keyboard again and again, and each load was a row and a file of its own.
+- **Why this way:** the file is prepared before the share sheet opens, with a spinner and an alert if it fails. A
+  `ShareLink` that makes its file lazily shows neither. The temporary file is removed once the sheet closes; the kept
+  sessions stay until the log is deleted or turned off.
+- **Must not break:** off by default, deletion, and nothing leaves the device without the share sheet.
+- **Where:** `App/Settings/TypingLogBox.swift`, `RecordingShare.present`.
