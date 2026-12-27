@@ -32,6 +32,24 @@ struct MemoryStoreTests {
         #expect(await refresh(keyboard)?.counts.keys.sorted() == ["other"])
     }
 
+    @Test func replacingMemoryAtTheSameTimestampInvalidatesOldWriters() async throws {
+        try write(words: ["first"])
+        let date = Date(timeIntervalSince1970: 1_700_000_001)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        let keyboard = MemoryStore()
+        var memory = try #require(await refresh(keyboard))
+        memory.record("stale", after: nil)
+
+        let replacement = url.deletingLastPathComponent().appending(path: UUID().uuidString)
+        try FileManager.default.moveItem(at: url, to: replacement)
+        defer { try? FileManager.default.removeItem(at: replacement) }
+        try write(words: ["second"])
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        keyboard.save(memory, sharing: false)
+        #expect(try saved() == ["second"])
+        #expect(await refresh(keyboard)?.counts.keys.sorted() == ["second"])
+    }
+
     @Test func aMemoryThatHasNotChangedIsNotWrittenAgain() async throws {
         try write(words: ["their"])
         let path = url.path(percentEncoded: false)
@@ -105,6 +123,24 @@ struct MemoryStoreTests {
         #expect(await refresh(keyboard, sharing: true)?.counts.keys.sorted() == ["restored"])
         group.set(10, forKey: key)
         #expect(await refresh(keyboard, sharing: true) == TypingMemory())
+    }
+
+    @Test func resetClearsTheStoredWordsBeforeAnyNewTyping() async throws {
+        let suite = "niv.reset.\(UUID().uuidString)"
+        let own = try #require(UserDefaults(suiteName: suite))
+        defer { own.removePersistentDomain(forName: suite) }
+        own.set(8, forKey: "memoryResets")
+        try write(words: ["forgotten"], resets: 7)
+        let keyboard = MemoryStore(own: own, group: { nil })
+        var memory = try #require(await refresh(keyboard))
+        #expect(memory == TypingMemory())
+        #expect(try saved().isEmpty)
+        own.removeObject(forKey: "memoryResets")
+        #expect(await refresh(MemoryStore(own: own, group: { nil })) == TypingMemory())
+        own.set(8, forKey: "memoryResets")
+        memory.record("fresh", after: nil)
+        keyboard.save(memory, sharing: false)
+        #expect(try saved() == ["fresh"])
     }
 
     @Test func aRestoredMemoryOutlastsAReset() async throws {

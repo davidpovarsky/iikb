@@ -44,7 +44,7 @@ public final class MemoryStore {
     /// since this one read, and a keyboard saves only over the version its memory was read from or its own last save:
     /// saving over anything else would wipe what the other learned, or everything when its read hasn't landed yet.
     nonisolated private struct Version: Equatable {
-        var modified: Date?
+        var modified: MemoryFileRevision?
         var resets: Int?
     }
 
@@ -78,9 +78,9 @@ public final class MemoryStore {
     nonisolated package static let queue = DispatchQueue(label: "com.itorah.niv.memory", qos: .userInitiated)
 
     /// Read from the file system each time: a URL caches its resource values, and `file.url` lives as long as the process.
-    nonisolated private static var modified: Date? {
-        try? FileManager.default.attributesOfItem(atPath: file.url.path(percentEncoded: false))[.modificationDate]
-            as? Date
+    nonisolated private static var modified: MemoryFileRevision? {
+        // WARNING: Atomic replacements can have the same timestamp after a restore or a clock change.
+        MemoryFileRevision(file.url)
     }
 
     /// Hands `use` the saved memory when it isn't the one this keyboard has: on its first appearance, after another
@@ -105,7 +105,12 @@ public final class MemoryStore {
                         written = version
                     }
                 }
-                if saved.resets == resets ?? saved.resets { memory = saved.memory }
+                if let resets, saved.resets != resets {
+                    // WARNING: A missing token would revive old words if the reset only cleared the in-memory copy.
+                    version.modified = version.modified?.reset(Self.file, to: Saved(resets: resets, memory: memory))
+                } else {
+                    memory = saved.memory
+                }
             }
             let touches = memory.touches.finite()
             if touches != memory.touches {
