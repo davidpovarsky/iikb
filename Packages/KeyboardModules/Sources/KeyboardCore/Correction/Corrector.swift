@@ -18,8 +18,22 @@ public final class Corrector {
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
-    public var names: [String: String] = [:] {
-        didSet { version += 1 }
+    var contacts = Contacts()
+    var personalWords = HebrewWordIndex()
+    var indexesHebrew: Bool { usesWeightedHebrew && hebrewPredictionMode != .sacred }
+
+    public var names: [String: String] {
+        get { contacts.names }
+        set {
+            contacts = Contacts(names: newValue)
+            if indexesHebrew {
+                for name in newValue.values where Self.isHebrewWord(name) {
+                    contacts.readings.insert(Self.contactKey(name))
+                    if offersHebrewName(name) { contacts.offers.update(name, count: 1) }
+                }
+            }
+            version += 1
+        }
     }
     public private(set) var version = 0
     /// What you've taught it, changed only through `record`, `forget` and `changeMemory`, which change it in place: a
@@ -48,7 +62,7 @@ public final class Corrector {
     var shares: [Double]
     var followed: String?
     /// How many of the words in `memory` the lexicon doesn't know, counted once and then kept up to date.
-    private var novel: Int?
+    var novel: Int?
     private var typedIndex: Vocabulary.TypedIndex?
     /// The words you've typed that the lexicon lacks, as a lexicon of their own, so taps search them as they search it.
     private var ownWords: Lexicon?
@@ -103,6 +117,7 @@ public final class Corrector {
         self.source = source
         let strict = corpusContext?.isWeighted == true && hebrewPredictionMode != .mixed
         self.network = strict ? nil : network
+        self.novel = 0
         self.lexicon = (strict ? hebrewDomainLexicon : nil) ?? (source as? Lexicon)
         let enabledLanguages = corpusContext == nil ? languages : []
         self.languages = enabledLanguages
@@ -138,7 +153,8 @@ public final class Corrector {
         copy.unknown = unknown
         copy.letterKeys = letterKeys
         copy.replacements = replacements
-        copy.names = names
+        copy.contacts = contacts
+        copy.personalWords = personalWords
         copy.version = version
         copy.memory = memory
         copy.app = app
@@ -229,11 +245,11 @@ public final class Corrector {
         let globalKept = memory.kept
         version += 1
         change(&memory)
-        if rankingHistory.counts != counts {
-            novel = nil
+        let changed = rankingHistory.counts != counts
+        if changed { novel = nil }
+        if changed || rankingHistory.kept != kept || memory.kept != globalKept {
             ownWords = nil
-        } else if rankingHistory.kept != kept || memory.kept != globalKept {
-            ownWords = nil
+            rebuildPersonalWords()
         }
         typedIndex = nil
         forgetRankings()
@@ -254,6 +270,11 @@ public final class Corrector {
             novel = own ? count + step : count
         } else if current != total {
             novel = nil
+        }
+        if current == total + step {
+            indexPersonalWord(word)
+        } else if current != total || step > 0 && rankingHistory.counts.count >= TypingMemory.capacity {
+            rebuildPersonalWords()
         }
         if own || current != total + step { ownWords = nil }
         forgetRankings()
@@ -305,11 +326,18 @@ public final class Corrector {
             return word.text == name || word.text == word.text.uppercased() ? nil : name
         }
         guard guessing else { return nil }
+        if allowHebrewTouch, isHebrewQuantity(word.text) {
+            let digits = word.text.prefix(while: \.isNumber)
+            let unit = String(word.text.dropFirst(digits.count))
+            guard Self.hebrewUnits.contains(unit), rankingAvailable, lexicon?.isWord(unit) == true,
+                memory.count(of: lower) == 0, !resemblesHebrewName(unit)
+            else { return nil }
+            return digits + " " + unit
+        }
         if usesWeightedHebrew, Self.isHebrewWord(word.text) {
             let known = source.isWord(word.text) || hebrewValidity?.contains(word.text) == true
             if allowHebrewTouch, hebrewPredictionMode != .sacred {
-                guard word.text.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) }),
-                    let edit = hebrewCommit(word, context: context, known: known),
+                guard let edit = hebrewCommit(word, context: context, known: known),
                     !resemblesHebrewName(word.text)
                 else { return nil }
                 return edit
@@ -370,11 +398,13 @@ public final class Corrector {
 
     /// `context` is the text before the word, when known.
     func suggestions(
-        for word: TypedWord, context: String? = nil, correcting: Bool, applying: Bool = true, guessing: Bool
+        for word: TypedWord, context: String? = nil, correcting: Bool, applying: Bool = true, guessing: Bool,
+        allowHebrewTouch: Bool = true
     ) -> [Suggestion] {
         if usesWeightedHebrew, Self.isHebrewWord(word.text) {
             return hebrewSuggestions(
-                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing)
+                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing,
+                allowHebrewTouch: allowHebrewTouch)
         }
         follow(context)
         let typed = Substring(word.text)
@@ -405,13 +435,18 @@ public final class Corrector {
             }
         }
         if alternatives.count < 2, correcting,
-            let correction = correction(for: word, context: context, guessing: guessing),
+            let correction = correction(
+                for: word, context: context, guessing: guessing, allowHebrewTouch: allowHebrewTouch),
             correction.lowercased() == word.text.lowercased()
                 ? correction != word.text : seen.insert(correction.lowercased()).inserted
         {
             alternatives.append(Suggestion(correction, applying ? .correction : .candidate))
         }
-        if correcting, guessing, let split = split(word, context: context) { add([split], as: .candidate) }
+        if correcting, guessing, !(allowHebrewTouch && isHebrewQuantity(word.text)),
+            let split = split(word, context: context)
+        {
+            add([split], as: .candidate)
+        }
         if Words.isNumberLed(word.text) { return [Suggestion(word.text, .literal)] + alternatives }
         if let lexicon {
             let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
@@ -494,6 +529,7 @@ public final class Corrector {
 
     private func names(startingWith prefix: String) -> [String] {
         let lower = prefix.lowercased()
+        if indexesHebrew, Self.isHebrewWord(lower) { return hebrewNames(startingWith: lower) }
         return names.filter { $0.key.count > lower.count && $0.key.hasPrefix(lower) }.map(\.value)
     }
 
@@ -535,8 +571,12 @@ public final class Corrector {
             first
         }
         let following =
-            TypingMemory.contexts(typed.previous, earlier).flatMap(rankingHistory.predictions(after:))
-            .filter { $0.lowercased().hasPrefix(literal) }
+            TypingMemory.contexts(typed.previous, earlier).flatMap { key -> [String] in
+                if indexesHebrew, Self.isHebrewWord(typed.text) {
+                    return rankingHistory.hebrewContinuations(after: key).filter { $0.value > 1 }.map(\.key)
+                }
+                return rankingHistory.predictions(after: key)
+            }.filter { $0.lowercased().hasPrefix(literal) }
             + (expected?.likeliest(24, startingWith: typed.text) ?? []).map { canonical($0) ?? $0 }
             + names(startingWith: typed.text)
         for word in following where fits[word] == nil && word.lowercased() != literal {
@@ -546,7 +586,9 @@ public final class Corrector {
         let name = -Math.log(Double(lexicon.wordCount))
         let frequency = literal.isEmpty || network?.personal == true ? 0 : 0.1
         func score(_ word: String, _ fit: Double) -> Double {
-            fit + max(predict(word), names[word.lowercased()] == word ? name : -.infinity) + frequency
+            let offered =
+                indexesHebrew && Self.isHebrewWord(word) ? offersHebrewName(word) : names[word.lowercased()] == word
+            return fit + max(predict(word), offered ? name : -.infinity) + frequency
                 * Math.log(model.lexical(word))
         }
         return fits.filter { $0.value > -.infinity }
@@ -663,7 +705,14 @@ extension Corrector {
         }
         let literalWord = canonical(literal) ?? typed.text
         consider(literalWord, logLikelihood: likelihood(literalWord), isCompletion: false)
-        for result in alone ? [] : Decoder(lexicon: ownWords(lexicon)).decode(taps, budget: Decoder.wordBudget) {
+        let personal = !alone && indexesHebrew && Self.isHebrewWord(typed.text)
+        let own =
+            personal
+            ? Lexicon(
+                counts: hebrewCompletions(literal).filter { !lexicon.isWord($0) }.map {
+                    (word: $0, count: Double(words.count(of: $0)))
+                }, letters: lexicon.letters) : nil
+        for result in alone ? [] : Decoder(lexicon: own ?? ownWords(lexicon)).decode(taps, budget: Decoder.wordBudget) {
             if inRun {
                 if !result.isCompletion {
                     consider(result.word, logLikelihood: likelihood(result.word), isCompletion: false)
@@ -1243,6 +1292,15 @@ extension Corrector {
         }
         return total
     }
+
+    private func isHebrewQuantity(_ text: String) -> Bool {
+        indexesHebrew && Words.isNumberLed(text)
+            && text.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) }
+    }
+
+    private static let hebrewUnits: Set<String> = [
+        "מטר", "מטרים", "ס״מ", "ק״מ", "גרם", "ק״ג", "ליטר", "מ״ל", "שניות", "דקות", "שעות",
+    ]
 
     static let longestWord = 20
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.

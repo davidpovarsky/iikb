@@ -4,14 +4,16 @@ import Testing
 
 struct HebrewTouchCorrectionTests {
     private func make(
-        _ mode: HebrewPredictionMode = .modern, dictaOnly: Bool = false, joined: Double? = nil
+        _ mode: HebrewPredictionMode = .modern, dictaOnly: Bool = false, joined: Double? = nil,
+        extra: [(word: String, count: Double)] = [], links: [String]? = nil
     ) throws -> Corrector {
         func u32(_ value: Int) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }
-        let rows = [
-            "@modern\t1000\t1", "@torah\t1000\t1", "modern|גם\t100\t1\tאני\t90",
-            "modern|אני\t100\t1\tרוצה\t90", "modern|ואני\t100\t1\tרוצה\t90",
-            "torah|גם\t100\t1\tאני\t90",
-        ].sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        let rows =
+            (links ?? [
+                "@modern\t1000\t1", "@torah\t1000\t1", "modern|גם\t100\t1\tאני\t90",
+                "modern|אני\t100\t1\tרוצה\t90", "modern|ואני\t100\t1\tרוצה\t90",
+                "torah|גם\t100\t1\tאני\t90",
+            ]).sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
         var offsets = [0]
         var bytes: [UInt8] = []
         for row in rows {
@@ -28,7 +30,7 @@ struct HebrewTouchCorrectionTests {
         counts.append(("ואני", 100_000))
         counts += [("מחשבים", 50_000), ("זנטורה", 2_000), ("טלמורי", 500), ("טלמורו", 500)]
         if let joined { counts.append(("אנירוצה", joined)) }
-        let words = Lexicon(counts: counts)
+        let words = Lexicon(counts: counts + extra)
         let corrector = Corrector(
             source: words, corpusContext: corpus, hebrewValidity: dictaOnly ? validity : nil,
             hebrewPredictionMode: mode,
@@ -100,7 +102,9 @@ struct HebrewTouchCorrectionTests {
             }
             let rare = try make(mode, joined: 1)
             let pair = TypedWord("אנירוצה", previous: "גם")
-            #expect(rare.correction(for: pair, context: "גם ") == "אני רוצה")
+            #expect(rare.correction(for: pair, context: "גם ") == nil)
+            let centered = try typed(pair.text, toward: pair.text, after: "גם", on: rare.grid)
+            #expect(rare.correction(for: centered, context: "גם ") == nil)
             #expect(rare.correction(for: TypedWord("אנירוצה", previous: "אני"), context: "אני ") == nil)
         }
     }
@@ -129,10 +133,9 @@ struct HebrewTouchCorrectionTests {
     @Test func attestedFirstNeighborCanWinOnAnAmbiguousTap() throws {
         for mode in [HebrewPredictionMode.modern, .mixed] {
             let c = try make(mode)
-            c.hebrewSystemCandidates = HebrewSystemCandidates(prefix: "אהי", completions: [], guesses: ["אני"])
             let slip = try typed("אהי", toward: "אני", after: "גם", on: c.grid, offset: 0.33)
             let bar = c.suggestions(for: slip, context: "גם ", correcting: true, guessing: true)
-            #expect(bar.dropFirst().first?.text == "אני")
+            #expect(bar.dropFirst().first == Suggestion("אני", .correction))
             #expect(c.correction(for: slip, context: "גם ") == "אני")
             let unknown = try typed("רטצה", toward: "רוצה", after: "אני", on: c.grid)
             #expect(c.correction(for: unknown, context: "אני ") == "רוצה")
@@ -294,5 +297,217 @@ struct HebrewTouchCorrectionTests {
             engine.perform(.space, in: doc)
             #expect(doc.text == "גם אהי גם אהי ")
         }
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func inflectionsAndRepeatedPrefixesSurviveContext(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, extra: [("תוכניות", 500), ("בית", 500), ("לכת", 500), ("כתוב", 500)])
+        for (input, stem) in [("תוכניותי", "תוכניות"), ("בבית", "בית"), ("ללכת", "לכת"), ("אכתוב", "כתוב")] {
+            for _ in 0..<2 { c.record(stem, after: "גם") }
+            let word = try typed(input, toward: input, after: "גם", on: c.grid)
+            #expect(c.correction(for: word, context: "גם ") == nil)
+            #expect(c.correction(for: TypedWord(input, previous: "גם"), context: "גם ") == nil)
+        }
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func compoundsNeedSupportAndTriplesNeedBothLinks(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, extra: [("מיכאל", 120), ("ישראל", 2_000)])
+        let compound = try typed("מיכאלישראל", toward: "מיכאלישראל", after: "", on: c.grid)
+        #expect(c.correction(for: compound, context: "") == nil)
+        let competing = try make(mode, extra: [("מיכאל", 120), ("ישראל", 2_000), ("מיכלישראל", 800)])
+        #expect(competing.correction(for: compound, context: "") == nil)
+        for _ in 0..<2 { c.record("ישראל", after: "מיכאל") }
+        #expect(c.correction(for: compound, context: "") == "מיכאל ישראל")
+        let links = ["modern|גם\t100\t1\tאני\t90", "modern|אני\t100\t1\tרוצה\t90"]
+        for link in links {
+            let partial = try make(mode, links: ["@modern\t1000\t1", link])
+            let triple = try typed("גםאנירוצה", toward: "גםאנירוצה", after: "", on: c.grid)
+            #expect(partial.correction(for: triple, context: "") == nil)
+            #expect(partial.correction(for: TypedWord("אנירוצה"), context: "") == "אני רוצה")
+        }
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func quotedRepairsAndNumberBoundaries(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, extra: [("צה״ל", 300), ("צ׳אט", 300), ("מחשבי", 50_000), ("מ", 20_000), ("דקות", 500)])
+        for (text, expected) in [("צה״לל", "צה״ל"), ("צ׳אטט", "צ׳אט")] {
+            #expect(c.correction(for: TypedWord(text), context: "") == expected)
+        }
+        #expect(c.correction(for: TypedWord("1מחשבימ"), context: "") == nil)
+        let run = try typed("1מחשבימ", toward: "1מחשבימ", after: "", on: c.grid)
+        #expect(c.correction(for: run, context: "") == nil)
+        #expect(c.correction(for: TypedWord("1אנירוצה"), context: "") == nil)
+        #expect(c.correction(for: TypedWord("10דקות"), context: "") == "10 דקות")
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func unknownContextDoesNotMeanSentenceStart(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, links: ["@modern\t1000\t1", "modern|<s>\t100\t1\tרוצה\t90"])
+        let word = TypedWord("רטצה")
+        #expect(c.correction(for: word, context: nil) == nil)
+        #expect(c.correction(for: word, context: "") == "רוצה")
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func contactReadingsVetoEditsWithoutPromotingDictionaryNames(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode, extra: [("אהבה", 200), ("אהדה", 1)])
+        let prefix = TypedWord("אה")
+        let before = c.completions(for: prefix, context: "")
+        for name in ["זנטְרוה", "זנטר׳וה", "זנטר״וה", "זנטר'וה"] {
+            c.setNames([name, "אהדה"])
+            let copy = c.snapshot()
+            #expect(copy.correction(for: TypedWord("זנטרוה")) == nil)
+            #expect(copy.completions(for: prefix, context: "") == before)
+        }
+        c.setNames([])
+        #expect(c.correction(for: TypedWord("זנטרוה")) == "זנטורה")
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func onlySpaceDecisionsAreLabeledCorrections(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        for _ in 0..<2 { c.record("מחשבימ", after: "גם") }
+        for (input, offer) in [("רוצהה", "רוצה"), ("מחשבימ", "מחשבים")] {
+            let word = try typed(input, toward: input, after: "גם", on: c.grid)
+            let bar = c.suggestions(for: word, context: "גם ", correcting: true, guessing: true)
+            #expect(bar.contains(Suggestion(offer, .candidate)))
+            #expect(!bar.contains { $0.kind == .correction })
+            #expect(c.correction(for: word, context: "גם ") == nil)
+        }
+    }
+
+    private func keyboard(_ c: Corrector, in doc: TestDocument) -> TypingEngine {
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = c.hebrewPredictionMode
+        engine.settings.autoCorrection = true
+        engine.corrector = c
+        engine.documentChanged(doc)
+        return engine
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func automaticResultsDoNotTeachContinuations(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let centered = try typed("רטצה", toward: "רטצה", after: "גם", on: c.grid)
+        let slip = try typed("רטצה", toward: "רוצה", after: "גם", on: c.grid)
+        #expect(c.correction(for: centered, context: "גם ") == nil)
+        for _ in 0..<2 {
+            let doc = TestDocument("גם ")
+            var engine = keyboard(c, in: doc)
+            for tap in slip.taps { engine.perform(.character(tap.key), in: doc, tap: tap) }
+            engine.perform(.space, in: doc)
+            #expect(doc.text == "גם רוצה ")
+            engine.endSession()
+        }
+        #expect(c.memory.touches.taps(for: "ו", on: c.grid) == 0)
+        #expect(c.memory.count(of: "רוצה") == 2)
+        #expect(c.memory.count(of: "רוצה", after: "גם").count == 0)
+        #expect(c.correction(for: centered, context: "גם ") == nil)
+        for _ in 0..<2 {
+            let doc = TestDocument("גם ")
+            var engine = keyboard(c, in: doc)
+            engine.type("רוצה ", in: doc)
+        }
+        #expect(c.correction(for: centered, context: "גם ") == "רוצה")
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func deliberateCandidateProtectsSpellingUntilUndo(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let doc = TestDocument("גם ")
+        var engine = keyboard(c, in: doc)
+        engine.type("אה", in: doc)
+        let choice = try #require(engine.suggestions.first { $0.text == "אהי" && $0.kind == .candidate })
+        engine.accept(choice, in: doc)
+        let slip = try typed("אהי", toward: "אני", after: "גם", on: c.grid)
+        #expect(c.memory.isKept("אהי"))
+        #expect(c.correction(for: slip, context: "גם ") == nil)
+        engine.perform(.undo, in: doc)
+        #expect(!c.memory.isKept("אהי"))
+        #expect(c.correction(for: slip, context: "גם ") == "אני")
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func revertingASplitLearnsTheRestoredContext(_ mode: HebrewPredictionMode) throws {
+        for input in ["אנירוצה", "אניירוצה", "גםאנירוצה"] {
+            let c = try make(mode)
+            let doc = ClippedDocument("לפני כן גם ", window: 6)
+            var engine = keyboard(c, in: doc)
+            engine.type(input + " ", in: doc)
+            try #require(doc.text.hasSuffix("אני רוצה "))
+            engine.perform(.delete, in: doc)
+            engine.accept(try #require(engine.suggestions.first { $0.kind == .revert }), in: doc)
+            #expect(doc.text == "לפני כן גם " + input + " ")
+            let history = c.memory.hebrewHistory(mode)
+            #expect(history.count(of: input, after: "גם").count == 1)
+            #expect(history.count(of: input, after: "אני").count == 0)
+        }
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func deleteOffersOnlyRevertWithPredictionsOff(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let doc = TestDocument()
+        var engine = keyboard(c, in: doc)
+        engine.settings.predictiveText = false
+        engine.type("אנירוצה ", in: doc)
+        #expect(doc.text == "אני רוצה ")
+        #expect(!engine.showsSuggestions)
+        engine.defersSuggestions = true
+        engine.perform(.delete, in: doc)
+        var job = try #require(engine.suggestionJob())
+        job.run()
+        engine.finish(job)
+        #expect(engine.showsSuggestions)
+        #expect(engine.suggestions == [Suggestion("אנירוצה", .revert)])
+        if let revert = engine.suggestions.first {
+            engine.defersSuggestions = false
+            engine.accept(revert, in: doc)
+            #expect(doc.text == "אנירוצה ")
+            #expect(!engine.showsSuggestions)
+        }
+        let other = TestDocument()
+        var ordinary = keyboard(try make(mode), in: other)
+        ordinary.settings.predictiveText = false
+        ordinary.type("אנירוצה ", in: other)
+        ordinary.perform(.undo, in: other)
+        #expect(other.text.isEmpty)
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func prefixSourcesAreBoundedAndStayCurrent(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let letters = Array("אבגדהוזחטיכלמנסעפצקרשת")
+        let suffixes = (0..<120).map { String([letters[$0 / 22], letters[$0 % 22]]) }
+        c.setNames(suffixes.map { "זגנ" + $0 })
+        for suffix in suffixes {
+            for _ in 0..<2 { c.record("זגפ" + suffix, after: "צ'אט") }
+        }
+        func proposals(_ corrector: Corrector, _ prefix: String) -> [HebrewFusionEvidence] {
+            corrector.hebrewPrefixEvidence(prefix: prefix, previous: nil, earlier: nil, context: "")
+        }
+        let copy = c.snapshot()
+        let contextual = copy.hebrewPrefixEvidence(prefix: "", previous: "צ׳אט", earlier: nil, context: "צ׳אט ")
+        #expect(contextual.filter { $0.sources[.personal] != nil }.count <= 48)
+        let broad = proposals(copy, "זג")
+        for source in [HebrewFusionSource.personal, .name] {
+            let matches = broad.filter { $0.sources[source] != nil }
+            #expect(!matches.isEmpty)
+            #expect(matches.count <= 48)
+        }
+        let end = try #require(suffixes.last)
+        let narrow = "זגפ" + end.prefix(1)
+        let word = "זגפ" + end
+        #expect(proposals(copy, narrow).contains { $0.word == word })
+        c.forget(word, after: "צ'אט")
+        #expect(!proposals(c, narrow).contains { $0.word == word })
+        #expect(proposals(copy, narrow).contains { $0.word == word })
+        c.changeMemory { $0.keep(word) }
+        #expect(proposals(c, narrow).contains { $0.word == word })
+        c.changeMemory { $0.forgetUsage(of: word) }
+        #expect(!proposals(c, narrow).contains { $0.word == word })
+        #expect(c.rankingHistory.followingCounts(after: "צ׳אט")[word] == nil)
     }
 }

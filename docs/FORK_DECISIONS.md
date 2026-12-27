@@ -113,23 +113,39 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 
 ## Hebrew touch correction on Space (2026-12-26)
 
-Modern missed touch edits and splits. Both modes protected even rare slips, while mixed guessed at unknown names.
-Space now checks one ambiguous tap against the active lexicon. A valid form also needs a large frequency gap and
-an attested continuation. A unique split needs two common parts and strong context, even with a repeated key.
-Keep real prefixes attached. Preserve centered spellings, contacts, personal choices, undo, abbreviations, private
-fields and sacred mode. Reject automatic bar acceptance and unrestricted rare targets because they change good input.
-Skip the cold vocabulary scan on Space. Guards in `HebrewTouchCorrectionTests` include
-`spaceSplitsStrongPairsIncludingAnAttachedPrefixOrRepeatedKey`, `attestedFirstNeighborCanWinOnAnAmbiguousTap`,
-`centeredUnknownProductAndMisspelledContactStay`, `modernCorrectsAnAdjacentTapFromItsOwnLexicon`,
-`rareValidSlipNeedsBothTheTapAndTheContext` and `spaceAndRevertRespectPrivacyAndTheNextAttempt`.
+Modern missed touch edits and splits. Mixed guessed at unfamiliar names. On Space, both modes check one
+ambiguous tap against the active lexicon. A listed spelling can change only on a poorly aimed key, with a large
+frequency lead and an attested continuation. Centered listed words stay whole. Explicit replacements still win.
+Keep sacred mode and private fields on their previous paths. The bar uses the Space decision for its correction
+label. A manual suggestion alone cannot authorize an edit. Avoid a cold vocabulary scan on Space.
 
 **2026-12-27 — Centered slips.** A centered tap or one previous observation used to veto an unlisted typo.
-Modern and mixed now also try one clear neighbor, swap, omission or extra letter in the active lexicon.
-Require stronger evidence for short words and deletions. Allow two missing spaces only with both links attested.
-Keep explicit choices, undo, two observations, contacts and sacred mode protected. Reject unrestricted nearest-word
-search because it rewrites names. Guards in `HebrewTouchCorrectionTests` include `oneClearEditCanRecoverCenteredKeys`,
-`listedProductCanWinButUnknownAmbiguousAndNearbyNamesStay`, `centeredJoinsUsePairOddsAndStrongInternalContinuations`
-and `oneObservationDoesNotTeachASlipButUndoDoes`.
+Unlisted words can also recover one clear neighbor, swap, omission or extra letter. Short words and deletions
+need stronger evidence. Two observations still protect a spelling. Reject unrestricted nearest-word search
+because it rewrites names. Guards include `oneClearEditCanRecoverCenteredKeys` and
+`oneObservationDoesNotTeachASlipButUndoDoes` in `HebrewTouchCorrectionTests`.
+
+**2026-12-27 — Review.** A rare listed word could split, a repeated key could lose a prefix and a common
+stem could displace an inflected form. Keep recognized prefix chains together on splits. Check edge deletions
+on both local and general repairs. Protect prefix and future markers. Drop a trailing letter only after a
+final form or for a repeated key outside common possessive endings. Quoted Hebrew gets only the unique local
+repeat or final-form repair. Number-led Hebrew requires a whole listed measurement or time unit.
+
+A pair of common words could be an unfamiliar name. Require the internal continuation, except for two very
+frequent parts (each at least one per thousand) with a 10,000-fold lead after the space penalty. Repeated
+boundaries need the link and triples need both links. A strong but unsupported compound stays intact so that
+a second repair cannot delete a letter instead. This costs real splits and cannot identify every unknown name.
+Match contacts without vowel marks or quote characters for protection. A dictionary contact
+gets no extra rank. Index prefixes and quote readings in memory and bound personal and contact proposals
+to 48 per source lookup. Persist the original spellings and counts only.
+
+Automatic edits used to teach their own continuations and guessed tap labels. Keep word counts, learn
+continuations from typed or picked words and keep deliberate spelling picks. Preserve old saved observations,
+whose origins are unknown. Recompute the preceding words after restoring a split. With Predictive Text off,
+Delete can offer just the Hebrew revert. Undo still removes the ordinary history step. Guards include
+`inflectionsAndRepeatedPrefixesSurviveContext`, `compoundsNeedSupportAndTriplesNeedBothLinks`,
+`automaticResultsDoNotTeachContinuations`, `onlySpaceDecisionsAreLabeledCorrections`,
+`deleteOffersOnlyRevertWithPredictionsOff` and `prefixSourcesAreBoundedAndStayCurrent`.
 
 ## The opening: the keys of the icon land, once (2026-12-25)
 
