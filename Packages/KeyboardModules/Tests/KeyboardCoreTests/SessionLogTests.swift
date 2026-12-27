@@ -147,6 +147,101 @@ struct SessionLogTests {
         try SessionReplay.replay(read)
     }
 
+    @Test func delayedJobKeepsTheStepThatRequestedIt() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        engine.documentChanged(field)
+        var old = try #require(engine.suggestionJob())
+        let key = Key(.character("a"))
+        engine.handle(.down(key, tapCount: 1), in: field)
+        engine.handle(.type(key, Tap(x: 2, y: 3, key: "a")), in: field)
+        engine.handle(.up(key), in: field)
+        old.run()
+        engine.finish(old)
+        var current = try #require(engine.suggestionJob())
+        current.run()
+        engine.finish(current)
+        #expect(engine.log?.rankings?.compactMap(\.step) == [0, 2])
+    }
+
+    @Test func replacingTheLogRetiresItsJobsEvenWithTheSameClock() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        let clock = SessionLog.Clock { ProcessInfo.processInfo.systemUptime }
+        engine.log = SessionLog(clock: clock)
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.defersSuggestions = true
+        engine.documentChanged(field)
+        for _ in 0..<10 { engine.perform(.character("a"), in: field) }
+        var old = try #require(engine.suggestionJob())
+        engine.log = SessionLog(clock: clock)
+        engine.perform(.character("b"), in: field)
+        old.run()
+        engine.finish(old)
+        #expect(engine.log?.rankings == nil)
+        engine.log = nil
+        #expect(engine.suggestionJob()?.timing == nil)
+    }
+
+    @Test func languageSwitchTimesTheReturnToLetters() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.log = SessionLog(clock: .init { 10 })
+        engine.perform(.layer(.letters), in: field)
+        engine.perform(.space, in: field)
+        for index in 0...1 { engine.recordTouch(.init(downMS: 1, downLateMS: 2), at: index) }
+        #expect(engine.log?.steps[0].touch?.downMS == 1)
+        #expect(engine.log?.steps[1].touch == nil)
+        try SessionReplay.replay(try #require(engine.log))
+    }
+
+    @Test func aHebrewCloudBarAndPickReplayOffline() throws {
+        var engine = TypingEngine()
+        let field = LineDocument()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = .modern
+        engine.settings.cloudHebrewPrediction = true
+        engine.settings.autoCorrection = false
+        engine.defersSuggestions = true
+        engine.corrector = SessionReplay.ModernHebrew.corrector()
+        engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+        engine.documentChanged(field)
+        for letter in "שלח ה" {
+            engine.perform(letter == " " ? .space : .character(String(letter)), in: field)
+        }
+        var job = try #require(engine.suggestionJob())
+        job.run()
+        engine.finish(job)
+        let plan = try #require(job.cloudPlan)
+        let applied = engine.applyCloud(["המסמך", "הקובץ"], to: plan)
+        try #require(applied)
+        let choice = try #require(engine.suggestions.first { $0.kind == .candidate })
+        engine.accept(choice, in: field)
+        var log = try SessionReplay.read(SessionReplay.write(try #require(engine.log)))
+        #expect(log.steps.contains { $0.barSource == .cloud })
+        #expect(log.steps.last?.edits?.isEmpty == false)
+        log.rankings = nil
+        for i in log.steps.indices { log.steps[i].timeMS = nil }
+        let played = try SessionReplay.replay(log)
+        #expect(played.steps.last?.edits == log.steps.last?.edits)
+    }
+
+    @Test func aSourceLabelCannotTurnAPendingLocalJobIntoACloudReply() throws {
+        var log = Self.session().log
+        let index = try #require(
+            log.steps.firstIndex { step in
+                if case .ranked = step.input { return step.bar != nil }
+                return false
+            })
+        log.steps[index].barSource = .cloud
+        try SessionReplay.replay(log)
+        log.steps[index].bar?.words = [Suggestion("invented", .candidate)]
+        #expect(throws: SessionReplay.Differs.self) { try SessionReplay.replay(log) }
+    }
+
     @Test func privateTouchesAndIgnoredPicksLeaveNoTiming() throws {
         for content in [InputContent.other, .oneTimeCode, .creditCardNumber] {
             var engine = TypingEngine(traits: InputTraits(content: content, isPrivate: true))

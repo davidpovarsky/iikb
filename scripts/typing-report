@@ -9,6 +9,7 @@ import statistics
 import sys
 import unicodedata
 from pathlib import Path
+from typing import NamedTuple
 
 QUOTES = "'’‘׳\"“”״"
 FOLD = str.maketrans("ךםןףץ’‘׳“”״", "כמנפצ'''\"\"\"")
@@ -34,39 +35,57 @@ def keyboard_event(data):
 
 def private_tokens(session):
     blocked = set()
+    triggers = set()
 
-    def hide(value):
-        if isinstance(value, dict):
-            for k, v in value.items():
-                hide(k)
-                hide(v)
-        elif isinstance(value, list):
-            for v in value:
-                hide(v)
-        elif isinstance(value, str):
-            blocked.add(hash(normalize(value)))
-            blocked.update(hash(normalize(w)) for w in tokens(value))
+    def hide(text):
+        if isinstance(text, str):
+            for word in [text, *tokens(text)]:
+                value = normalize(word).strip(QUOTES)
+                if value:
+                    blocked.add(value)
+
+    def snippet(item):
+        if item.get("keyword"):
+            triggers.add(normalize(item["keyword"]))
+        for key in ("keyword", "name", "text", "tag"):
+            hide(item.get(key))
 
     for step in session["steps"]:
-        for key in ("memory", "names", "replacements"):
-            hide((step.get("words") or {}).get(key))
-        hide((step.get("setup") or {}).get("snippets"))
-        event = keyboard_event(step["input"])
-        hide(event.get("snippet"))
-        pick = (step["input"].get("pick") or {}).get("_0", {})
-        if "snippet" in pick.get("kind", {}):
-            hide(pick.get("text"))
-    return blocked
+        for key in ("names", "replacements"):
+            for name, value in (step.get("words") or {}).get(key, {}).items():
+                if key == "replacements":
+                    triggers.add(normalize(name))
+                hide(name)
+                hide(value)
+        for item in (step.get("setup") or {}).get("snippets", []):
+            snippet(item)
+        snippet(keyboard_event(step["input"]).get("snippet", {}).get("_0", {}))
+        pick = step["input"].get("pick", {}).get("_0", {})
+        for suggestion in [pick, *(step.get("bar") or {}).get("words", [])]:
+            if "snippet" in suggestion.get("kind", {}):
+                hide(suggestion.get("text"))
+    return blocked, triggers
 
 
-def drop_letters(word, count):
-    end = len(word)
-    while count and end:
-        while end and unicodedata.combining(word[end - 1]):
-            end -= 1
-        end = max(0, end - 1)
-        count -= 1
-    return word[:end]
+def characters(text, cluster=""):
+    for c in text:
+        if cluster and not (unicodedata.category(c).startswith("M") or c == "\u200d" or cluster.endswith("\u200d")
+                            or "🏻" <= c <= "🏿" or cluster == "\r" and c == "\n"
+                            or len(cluster) == 1 and "🇦" <= cluster <= "🇿" and "🇦" <= c <= "🇿"):
+            yield cluster
+            cluster = ""
+        cluster += c
+    if cluster:
+        yield cluster
+
+
+def top_row(grid):
+    for row in grid["layout"]["rows"]:
+        keys = [item["key"]["_0"]["action"] for item in row if "key" in item]
+        letters = {k["character"]["_0"].casefold() for k in keys if "character" in k}
+        if any(c.isalpha() for c in letters):
+            return letters
+    return set()
 
 
 def stats(samples):
@@ -109,70 +128,151 @@ def action(data):
     return data.get("action", {}).get("_0", {})
 
 
+class Glyph(NamedTuple):
+    text: str
+    step: int
+    offers: list
+    top: bool
+    typed: bool
+    removed: tuple | None
+    change: dict | None
+
+
+def joined(glyphs):
+    return "".join(g.text for g in glyphs)
+
+
+def part(c):
+    return letter(c[0]) or c[0].isdecimal()
+
+
+def hebrew(c):
+    return "א" <= c[0] <= "ת"
+
+
 class Words:
-    def __init__(self, blocked):
-        self.blocked = blocked
+    def __init__(self, session, hide_text):
+        self.blocked, self.triggers = private_tokens(session)
+        self.hide_text = hide_text
         self.words = []
         self.changes = []
         self.retyped = []
+        self.missed = []
+        self.flicks = []
+        self.stuck = []
+        self.offered = []
+        self.splits = {}
+        self.row = set("קראטוןםפ")
         self.bar = []
-        self.bar_step = None
         self.stale = False
-        self.reset()
-
-    def reset(self):
-        self.word = ""
-        self.offers = {}
+        self.line = []
+        self.pending = []
         self.removed = None
-        self.rewritten = False
-        self.separator = 0
-        self.previous = None
-        self.change = None
 
-    def safe(self, word):
-        if hash(normalize(word)) in self.blocked or any(hash(normalize(w)) in self.blocked for w in tokens(word)):
+    def safe(self, text):
+        if self.hide_text or any(normalize(w).strip(QUOTES) in self.blocked for w in [text, *tokens(text)]):
             return MASK
-        return word
+        return text
 
-    def observe(self):
-        if self.stale:
-            return
-        for place, suggestion in enumerate(self.bar, 1):
-            if "literal" in suggestion["kind"] or "snippet" in suggestion["kind"]:
-                continue
-            self.offers.setdefault(normalize(suggestion["text"]), (place, self.bar_step))
+    def update(self, step, i):
+        grid = step["input"].get("grid", {}).get("_0") or (step.get("words") or {}).get("grid")
+        if grid:
+            self.row = top_row(grid)
+        bar = step.get("bar")
+        if bar is not None:
+            self.bar = []
+            for place, suggestion in enumerate(bar["words"][:2 if bar.get("emoji") else 3], 1):
+                if any(k in suggestion["kind"] for k in ("literal", "snippet", "answer")):
+                    continue
+                text = suggestion["text"]
+                self.bar.append((text, place, i))
+                if self.line and not step.get("stale") and len(text.split()) > 1:
+                    self.splits.setdefault(self.line[-1].step, []).append((text, place, i))
+                self.offered.append({"הצעה": self.safe(text), "מקום": place, "צעד": i})
+        self.stale = bool(step.get("stale"))
 
-    def finish(self, step):
-        if not any(c.isalpha() for c in self.word):
-            self.word = ""
-            return
-        match = self.offers.get(normalize(self.word))
-        item = {"מילה": self.safe(self.word), "צעד": step}
-        if match:
-            item.update({"מקום": match[0], "צעד הצעה": match[1]})
-        if self.removed and self.rewritten and self.removed[0] != self.word:
-            self.retyped.append({"לפני": self.safe(self.removed[0]), "אחרי": self.safe(self.word),
-                                 "צעד מחיקה": self.removed[1], "צעד": step})
+    def word(self, run, end):
+        text = joined(run)
+        item = {"מילה": self.safe(text), "צעד": end}
+        folded = normalize(text)
+        removed = next((g.removed for g in run if g.removed), None)
+        if removed and removed[0] != text:
+            self.retyped.append({"לפני": self.safe(removed[0]), "אחרי": item["מילה"],
+                                 "צעד מחיקה": removed[1], "צעד": end})
+        suggestions = {}
+        for g in run:
+            for offer, place, i in g.offers:
+                suggestions.setdefault(normalize(offer), (offer, place, i))
+        if folded in suggestions:
+            _, place, i = suggestions[folded]
+            item.update({"מקום": place, "צעד הצעה": i})
         self.words.append(item)
-        self.previous = self.word, self.offers, self.change
-        self.word, self.offers, self.removed, self.rewritten = "", {}, None, False
-        self.change = None
 
-    def delete(self, count, step):
-        if self.separator:
-            skip = min(self.separator, count)
-            self.separator -= skip
-            count -= skip
-            if not self.separator and self.previous:
-                self.word, self.offers, self.change = self.previous
-                self.previous = None
-                self.words.pop()
-        if count and self.word:
-            if not self.removed:
-                self.removed = self.word, step
-            self.rewritten = False
-            self.word = drop_letters(self.word, count)
-            self.change = None
+        def inference(g):
+            return {"מקור": "הסקה", "מילה": item["מילה"], "צעד": g.step}
+
+        for j, g in enumerate(run):
+            if not g.typed:
+                continue
+            if g.text[0] in "םןץףך" and j + 1 < len(run) and hebrew(run[j + 1].text):
+                self.missed.append({**inference(g), "סימן": "אות סופית באמצע מילה"})
+            if len(run) == 1 and g.top and g.offers:
+                self.missed.append({**inference(g), "סימן": "אות בודדת בשורה העליונה", "צעד הצעה": g.offers[0][2]})
+            if (g.text[0].isdecimal() and 0 < j < len(run) - 1
+                    and hebrew(run[j - 1].text) and hebrew(run[j + 1].text)):
+                self.flicks.append(inference(g))
+        if all(g.typed for g in run):
+            for offer, place, i in self.splits.get(run[-1].step, []):
+                suggestions.setdefault(normalize(offer), (offer, place, i))
+            for candidate, (offer, place, i) in suggestions.items():
+                parts = candidate.split()
+                if len(parts) > 1 and "".join(parts) == folded:
+                    self.stuck.append({**inference(run[-1]), "הצעה": self.safe(offer),
+                                       "מקום": place, "צעד הצעה": i})
+                    break
+
+    def finish(self, i):
+        run = []
+        for g in self.line:
+            if part(g.text) and (run or g.text[0].isalnum()):
+                run.append(g)
+            else:
+                if any(x.text[0].isalpha() for x in run):
+                    self.word(run, g.step)
+                run = []
+        if any(g.text[0].isalpha() for g in run):
+            self.word(run, i)
+        self.line.clear()
+        self.pending.clear()
+        self.bar = []
+        self.removed = None
+
+    def host(self, read, i):
+        before = (read.get("before") or "")[-64:]
+        current = joined(self.line[-64:])
+        if read.get("selected") or not before:
+            self.finish(i)
+        elif current.endswith(before) or before.endswith(current):
+            self.pending.clear()
+        else:
+            for index, tail in enumerate(self.pending):
+                if tail and (tail.endswith(before) or before.endswith(tail)):
+                    del self.pending[:index]
+                    return
+            self.finish(i)
+
+    def deleting(self, count, i):
+        start = max(0, len(self.line) - count)
+        if start < len(self.line) and not part(self.line[start].text):
+            self.removed = None
+        elif start < len(self.line):
+            left, right = start, start
+            while left and part(self.line[left - 1].text):
+                left -= 1
+            while right < len(self.line) and part(self.line[right].text):
+                right += 1
+            if not self.removed or right < len(self.line):
+                self.removed = joined(self.line[left:right]), i
 
     def feed(self, step, i):
         data = step["input"]
@@ -187,65 +287,63 @@ class Words:
                 or any(k in event for k in ("cursor", "cursorLines", "paste", "snippet", "dictated", "rewrite",
                                              "quicklink", "panel")) or any("move" in e for e in edits)):
             self.finish(i)
-            self.reset()
-            self.bar = []
             return
-        if "host" in data:
-            reads = step.get("reads") or []
-            if reads and self.word and not (reads[-1].get("before") or "").endswith(self.word):
-                self.finish(i)
-                self.reset()
-                self.bar = []
-            return
+        if "host" in data and step.get("reads"):
+            self.host(step["reads"][-1], i)
         if not edits:
             return
-        if "snippet" in kind or "answer" in kind or "pickEmoji" in data:
-            self.reset()
-            return
-        deleted = sum(e["delete"]["_0"] for e in edits if "delete" in e)
-        inserts = [e["insert"]["_0"] for e in edits if "insert" in e]
-        if "delete" in key and not inserts:
-            self.delete(deleted, i)
-            return
-        if "undo" in key and self.previous and self.separator:
-            self.delete(self.separator, i)
         undo = "revert" in kind or "undo" in key or step.get("undos")
-        text = "".join(inserts)
-        inferred = ("corrections" not in step and deleted and inserts and not picked and not undo
-                    and ("space" in key or "return" in key or "finishWord" in data
-                         or ("character" in key and not any(c.isalpha() for c in key["character"]["_0"]))))
-        corrected = step.get("corrections") or inferred
-        if undo:
-            if self.change and (step.get("undos") or text.strip() == self.change["לפני"]):
-                self.change["בוטל בצעד"] = i
-            self.change = None
-        elif corrected and self.word and inserts:
-            self.change = {"לפני": self.safe(self.word), "אחרי": self.safe(inserts[0].strip()),
-                           "צעד": i, "מקור": "הסקה" if inferred else "מונה המנוע"}
-            self.changes.append(self.change)
-        elif not (picked or "character" in key or "space" in key or "return" in key or "swipe" in event):
+        delimiter = ("space" in key or "return" in key or "finishWord" in data
+                     or "character" in key and not any(c.isalpha() for c in key["character"]["_0"]))
+        inferred = "corrections" not in step and delimiter and not picked and not undo
+        manual = "delete" in key and not any("insert" in e for e in edits)
+        typed = "character" in key or "swipe" in event
+        if not (typed or picked or undo or delimiter or "redo" in key or "delete" in key
+                or "pickEmoji" in data or "emoji" in event or step.get("corrections")):
             self.finish(i)
-            self.reset()
             return
-        if deleted:
-            self.word = drop_letters(self.word, deleted)
-        if any(c.isalpha() for c in text):
-            self.observe()
-            if self.removed and not (corrected or undo):
-                self.rewritten = True
-        for c in text:
-            if letter(c) and (self.word or c.isalpha()):
-                self.separator = 0
-                self.previous = None
-                self.word += c
-            else:
+        deleted = []
+        for edit in edits:
+            self.pending.append(joined(self.line[-64:]))
+            if "delete" in edit:
+                count = edit["delete"]["_0"]
+                if count:
+                    if manual:
+                        self.deleting(count, i)
+                    deleted = self.line[-count:]
+                    del self.line[-count:]
+                continue
+            text = edit["insert"]["_0"]
+            if ("snippet" in kind or "answer" in kind
+                    or deleted and not (undo or picked) and normalize(joined(deleted)) in self.triggers):
                 self.finish(i)
-                self.separator += 1
+                return
+            change = None
+            if deleted and undo:
+                previous = next((g.change for g in reversed(deleted) if g.change), None)
+                if previous and (step.get("undos") or text.strip() == previous["לפני"]):
+                    previous["בוטל בצעד"] = i
+            elif deleted and (inferred or step.get("corrections")) and text.strip():
+                change = {"לפני": joined(deleted).strip(), "אחרי": text.strip(),
+                          "צעד": i, "מקור": "הסקה" if inferred else "מונה המנוע"}
+                self.changes.append(change)
+            offers = [] if self.stale else self.bar
+            direct = typed and not change and not undo
+            glyphs = characters(text, self.line[-1].text if self.line else "")
+            if self.line:
+                combined = next(glyphs)
+                if combined != self.line[-1].text:
+                    self.line[-1] = self.line[-1]._replace(text=combined)
+            for c in glyphs:
+                self.line.append(Glyph(c, i, offers, c.casefold() in self.row, direct,
+                                       self.removed if direct else None, change))
+                self.removed = None
+            deleted = []
 
 
-def analyze(session):
+def analyze(session, *, hide_text=False, include_words=True):
     steps = session["steps"]
-    words = Words(private_tokens(session))
+    words = Words(session, hide_text)
     picks, ignored, unknown = [], [], []
     missing = []
     for i, step in enumerate(steps):
@@ -267,11 +365,11 @@ def analyze(session):
             else:
                 unknown.append(i)
         words.feed(step, i)
-        if step.get("bar") is not None:
-            words.bar = step["bar"]["words"]
-            words.bar_step = i
-        words.stale = bool(step.get("stale"))
+        words.update(step, i)
     words.finish(len(steps) - 1)
+    for change in words.changes:
+        for key in ("לפני", "אחרי"):
+            change[key] = words.safe(change[key])
     jobs = session.get("rankings") or []
     if any(j.get("step") is not None and not isinstance(j["step"], int) for j in jobs):
         raise ValueError
@@ -282,10 +380,12 @@ def analyze(session):
     if not all(session.get(k) for k in ("model", "iOS", "layout")):
         missing.append("פרטי מכשיר ופריסה")
     for key, label in (("timeMS", "זמני צעדים"), ("touch", "זמני מגע"),
-                       ("corrections", "מוני תיקון וביטול וסיבות להתעלמות"),
+                       ("ignored", "סיבות להתעלמות"),
                        ("bar", "הצעות בסרגל"), ("barSource", "מקור ההצעות")):
         if not any(s.get(key) is not None for s in steps):
             missing.append(label)
+    if not all(any(s.get(k) is not None for s in steps) for k in ("corrections", "undos")):
+        missing.append("מוני תיקון וביטול")
     if not jobs:
         missing.append("דירוגים מתוזמנים")
     hits = [w for w in words.words if "מקום" in w]
@@ -294,30 +394,40 @@ def analyze(session):
     total = sum(s.get("corrections") if s.get("corrections") is not None else reconstructed[i]
                 for i, s in enumerate(steps))
     undone = [c["צעד"] for c in words.changes if "בוטל בצעד" in c]
-    return {
-        "סיכום": {"מילים": len(words.words), "תיקונים": total, "ביטולים שזוהו": len(undone),
+    linked = Counter(c["בוטל בצעד"] for c in words.changes if "בוטל בצעד" in c)
+    unlinked = [i for i, s in enumerate(steps) if (s.get("undos") or 0) > linked[i]]
+    undo_count = sum(max(s.get("undos") or 0, linked[i]) for i, s in enumerate(steps))
+    report = {
+        "סיכום": {"מילים": len(words.words), "תיקונים": total, "ביטולים שזוהו": undo_count,
                   "הקלדות חוזרות": len(words.retyped), "בחירות": len(picks), "לחיצות שלא התקבלו": len(ignored)},
-        "פירוש": ["מילים סופיות לפי רצפי הקלדה. תוכן שתואם למידע פרטי מוסתר.",
-                  "מספרי הצעדים מתחילים באפס. מיקום בסרגל מתחיל באחת.",
-                  "זמנים, סיבות להתעלמות ומוני המנוע נרשמו ביומן. בחירה מזוהה לפי עריכה.",
-                  "המילים וצמדי התיקון משוחזרים מעריכות. מחיקה והקלדה חוזרת הן רמז בלבד לטעות.",
-                  "התאמה לסרגל היא הסקה לפי ההצעה הראשונה לפני השלמת המילה, בלי המילה המילולית.",
-                  "ביטול מזוהה לפי החזרת הנוסח הקודם. ביומן ישן גם עצם התיקון הוא הסקה."],
-        "חסר ביומן": missing,
-        "מילים": words.words,
         "תיקונים אוטומטיים": words.changes,
         "צעדי תיקון שבוטל": undone,
         "צעדי תיקון ללא שחזור מלא": [i for i, s in enumerate(steps)
                                      if (s.get("corrections") or 0) > reconstructed[i]],
+        "צעדי ביטול ללא תיקון מזוהה": unlinked,
         "מחיקה והקלדה חוזרת": words.retyped,
+        "לחיצות שלא התקבלו": ignored,
+        "לחיצות ללא עריכה שסיבתן אינה ידועה": unknown,
+        "חשד להחמצת הסרגל": words.missed,
+        "חשד להחלקה מטה": words.flicks,
+        "חשד למילים מחוברות": words.stuck,
         "בסרגל לפני ההשלמה": {"התאמות": len(hits), "מתוך": len(words.words),
                                "לפי מקום": {str(p): positions[p] for p in sorted(positions)},
                                "אחוז": round(100 * len(hits) / len(words.words), 1) if words.words else None},
-        "בחירות": picks, "לחיצות שלא התקבלו": ignored, "לחיצות ללא עריכה שסיבתן אינה ידועה": unknown,
+        "בחירות": picks,
+    }
+    if include_words:
+        report.update({"מילים": words.words, "הצעות": words.offered})
+    report.update({
+        "פירוש": ["מספרי הצעדים מתחילים באפס. מיקום בסרגל מתחיל באחת.",
+                  "המילים והתיקונים משוחזרים מעריכות. מחיקה והקלדה חוזרת הן רמז בלבד לטעות.",
+                  "התאמה לסרגל היא הסקה לפי ההצעה הראשונה לפני השלמת המילה, בלי המילה המילולית."],
         "צעדי דירוג שנפסל": [j.get("step") for j in jobs if j.get("used") is False],
         "צעדי סרגל ענן": [i for i, s in enumerate(steps) if s.get("barSource") == "cloud"],
         "זמנים באלפיות שנייה": timings(session),
-    }
+        "חסר ביומן": missing,
+    })
+    return report
 
 
 def render(report):
@@ -332,12 +442,17 @@ def render(report):
 
     for label, values in report.items():
         if isinstance(values, list):
+            if not values and label != "חסר ביומן":
+                continue
             print(f"{label} ({len(values)})")
             for value in values:
                 print("  " + show(value))
         elif label == "זמנים באלפיות שנייה":
+            measured = {key: value for key, value in values.items() if value}
+            if not measured:
+                continue
             print(label)
-            for key, value in values.items():
+            for key, value in measured.items():
                 print(f"  {key} — {show(value)}")
         else:
             print(f"{label} — {show(values)}")
@@ -353,9 +468,11 @@ def main():
     parser = argparse.ArgumentParser(description="ניתוח מקומי של יומן הקלדה")
     parser.add_argument("session", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--words", action="store_true", help="הצגת כל המילים וההצעות")
+    parser.add_argument("--hide-text", action="store_true", help="הסתרת כל הטקסט המוקלד")
     args = parser.parse_args()
     try:
-        report = analyze(read_session(args.session))
+        report = analyze(read_session(args.session), hide_text=args.hide_text, include_words=args.words)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError, OverflowError):
         parser.exit(2, "לא ניתן לקרוא את יומן ההקלדה.\n")
     if args.json:

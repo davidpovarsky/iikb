@@ -674,13 +674,13 @@ final class SuggestionRevision: Sendable {}
 /// A copy of the engine with a corrector of its own: nothing else references it, so it may rank on any thread.
 public struct SuggestionJob: @unchecked Sendable {
     fileprivate var engine: TypingEngine
-    var timing: (SessionLog.Clock, SessionLog.Ranking)?
+    var timing: SessionLog.JobTiming?
 
     public mutating func checkHebrew(using check: (String) -> HebrewSystemCandidates?) {
         guard let word = hebrewSystemQuery else { return }
-        let start = timing?.0.now
+        let start = timing?.clock.now
         let candidates = check(word)
-        if let start, let end = timing?.0.now { timing?.1.checkerMS = end - start }
+        if let start, let end = timing?.clock.now { timing?.sample.checkerMS = end - start }
         if let candidates { addHebrewSystemCandidates(candidates) }
     }
     public private(set) var cloudPlan: NivCloudPlan?
@@ -704,10 +704,10 @@ public struct SuggestionJob: @unchecked Sendable {
     }
 
     public mutating func run() {
-        if let clock = timing?.0 { timing?.1.startedMS = clock.now }
+        if let clock = timing?.clock { timing?.sample.startedMS = clock.now }
         engine.refreshSuggestions()
         engine.rankJoin()
         cloudPlan = engine.makeCloudPlan()
-        if let clock = timing?.0 { timing?.1.finishedMS = clock.now }
+        if let clock = timing?.clock { timing?.sample.finishedMS = clock.now }
     }
 }

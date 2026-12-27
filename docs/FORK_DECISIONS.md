@@ -140,3 +140,14 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   words matching private collections. It never needs to contact a service or run the correction engine.
 - Keep older logs replayable without timing data. Preserve private-field shutdown, opt-in, generation checks,
   deletion, background writes, exclusion from backups and explicit sharing. Timing must never decide what is typed.
+- The first report hid matches from every private collection, including learned memory. That hid ordinary
+  session words. The report now shows only session edits, visible offers and picks, masking matches from
+  contacts, snippets and text replacements even beside quotes or during immediate expansion. Never enumerate
+  those collections or memory. Use `--words` for the full list and `--hide-text` to suppress text in either
+  format while keeping steps, positions and measurements.
+- Summing edits lost multiword reversions and could join a snippet to its trigger. Apply edits in order,
+  including undo and redo, and keep late host echoes separate from field changes. Treat missed bar taps,
+  possible downward flicks and offered splits as inferences. Never claim a measurement absent from the log.
+- A ranking request keeps its originating step and log identity even if the clock is reused. A cloud reply
+  replaces a fresh local bar during offline replay. A source label alone cannot replace a pending local
+  ranking. Preserve checks on edits and local results, independent of timings.

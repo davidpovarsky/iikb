@@ -12,6 +12,27 @@ enum SessionReplay {
     static let network = Network(bytes: resource("en.network"))!
     static let catalog = EmojiCatalog(text: text("emoji.txt"), search: EmojiSearch(text: text("emoji-search.txt")))
 
+    enum ModernHebrew {
+        static let lexicon = Lexicon(bytes: bytes("he-modern-expanded.lexicon"))!
+        static let corpus = CorpusContextIndex(bytes: bytes("he-context-v3.contexts"), acceptsLegacyGeresh: true)
+        static let additional = CorpusContextIndex(bytes: bytes("he-context-expanded.contexts"))
+        static let legacy = CorpusContextIndex(bytes: bytes("he.contexts"))
+        static let validity = HebrewValidityIndex(bytes: bytes("he-dicta-valid.words"))
+
+        private static func bytes(_ name: String) -> Bytes {
+            let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .appending(path: "../../Sources/KeyboardStore/Resources/Languages")
+            let data = try! NSData(contentsOf: folder.appending(path: name), options: .mappedIfSafe)
+            return Bytes(UnsafeRawBufferPointer(start: data.bytes, count: data.length), owner: data)
+        }
+
+        static func corrector() -> Corrector {
+            Corrector(
+                source: lexicon, corpusContext: corpus, hebrewValidity: validity, legacyHebrewCorpus: legacy,
+                hebrewAdditionalCorpus: additional, hebrewPredictionMode: .modern, hebrewDomainLexicon: lexicon)
+        }
+    }
+
     private static func text(_ name: String) -> String {
         String(decoding: resource(name), as: UTF8.self)
     }
@@ -88,8 +109,8 @@ enum SessionReplay {
             case .finishWord: engine.finishWord(in: field)
             case .leaveField: engine.leaveField()
             case .ranked:
-                if step.barSource == .cloud, let bar = step.bar {
-                    let local = engine.suggestions
+                if step.barSource == .cloud, !engine.suggestionsAreStale, let bar = step.bar {
+                    let local = engine.localBeforeCloud ?? engine.suggestions
                     let logged = engine.begins(.ranked)
                     engine.suggestions = bar.words
                     engine.localBeforeCloud = local
@@ -118,12 +139,15 @@ enum SessionReplay {
         }
 
         private func corrector(_ words: SessionLog.Words) throws -> Corrector {
-            let lexicon = SessionReplay.lexicon
+            let modern =
+                engine.settings.letters == .hebrew && engine.settings.hebrewPredictionMode == .modern
+                && words.lexicon?.size == ModernHebrew.lexicon.bytes.count
+            let lexicon = modern ? ModernHebrew.lexicon : SessionReplay.lexicon
             if let typed = words.lexicon, typed.size != lexicon.bytes.count {
                 throw Differs(
                     step: 0,
                     description:
-                        "typed on a lexicon of \(typed.size) bytes, not English's \(lexicon.bytes.count): only English replays"
+                        "typed on a lexicon of \(typed.size) bytes, no matching local model"
                 )
             }
             let network = words.network.map { $0.personal ? personal : SessionReplay.network } ?? nil
@@ -135,7 +159,7 @@ enum SessionReplay {
                         : "typed with a network of \(typed.size) bytes, not this checkout's \(network?.bytes.count ?? 0)"
                 )
             }
-            let corrector = Corrector(source: lexicon, network: network)
+            let corrector = modern ? ModernHebrew.corrector() : Corrector(source: lexicon, network: network)
             corrector.changeMemory { $0 = words.memory }
             corrector.names = words.names
             corrector.replacements = words.replacements

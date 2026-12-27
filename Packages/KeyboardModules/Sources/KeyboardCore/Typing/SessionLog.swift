@@ -41,6 +41,15 @@ public struct SessionLog: Codable, Sendable {
         public var used: Bool?
     }
 
+    final class Identity: Sendable {}
+    let identity = Identity()
+
+    struct JobTiming: Sendable {
+        let identity: Identity
+        let clock: Clock
+        var sample: Ranking
+    }
+
     public var build = ""
     public var startedAt: String?
     public var model: String?
@@ -164,7 +173,7 @@ public struct SessionLog: Codable, Sendable {
         var setup: Setup?
         var corrector: ObjectIdentifier?
         var version = 0
-        var requestedMS: Double?
+        var request: Ranking?
         var corrected = 0
         var undone = 0
         var source: Source?
@@ -223,26 +232,27 @@ extension TypingEngine {
     }
 
     public mutating func recordTouch(_ touch: SessionLog.Touch, at index: Int) {
-        guard !traits.isPrivate, log?.steps.indices.contains(index) == true,
-            case .event = log?.steps[index].input
-        else { return }
-        log?.steps[index].touch = touch
+        guard !traits.isPrivate, log?.steps.indices.contains(index) == true else { return }
+        switch log?.steps[index].input {
+        case .event, .action(.layer(.letters), tap: nil):
+            log?.steps[index].touch = touch
+        default: return
+        }
     }
 
-    func rankingTiming() -> (SessionLog.Clock, SessionLog.Ranking)? {
-        guard !traits.isPrivate, let clock = log?.clock, log?.isFull == false else { return nil }
-        return (
-            clock, SessionLog.Ranking(step: log?.steps.indices.last, requestedMS: log?.seen.requestedMS ?? clock.now)
-        )
+    func rankingTiming() -> SessionLog.JobTiming? {
+        guard !traits.isPrivate, let log, !log.isFull, let clock = log.clock, let request = log.seen.request
+        else { return nil }
+        return SessionLog.JobTiming(identity: log.identity, clock: clock, sample: request)
     }
 
     mutating func recordRanking(_ job: SuggestionJob, used: Bool) {
-        guard !traits.isPrivate, let (clock, sample) = job.timing, clock === log?.clock,
+        guard !traits.isPrivate, let timing = job.timing, timing.identity === log?.identity,
             log?.isFull == false, (log?.rankings?.count ?? 0) < SessionLog.most
         else { return }
-        var result = sample
+        var result = timing.sample
         result.used = used
-        result.receivedMS = clock.now
+        result.receivedMS = timing.clock.now
         if log?.rankings == nil { log?.rankings = [] }
         log?.rankings?.append(result)
     }
@@ -255,8 +265,8 @@ extension SessionLog {
     }
 
     mutating func requestRanking() {
-        guard !isFull else { return }
-        seen.requestedMS = clock?.now
+        guard !isFull, let clock else { return }
+        seen.request = Ranking(step: isOpen ? steps.indices.last : nil, requestedMS: clock.now)
     }
 
     mutating func begin(_ input: Input, setup: Setup, words: Words?, tally: TypingTally) {
