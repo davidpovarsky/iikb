@@ -1,0 +1,27 @@
+name: niv-paste-offer
+on:
+  push:
+    branches: ['ci/niv-paste-offer']
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    container: swift:6.4.0-noble
+    steps:
+      - uses: actions/checkout@v5
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: apt-get update -qq && apt-get install -y --no-install-recommends python3
+      - run: scripts/format --check
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo xcode-select -s /Applications/Xcode_27.1.app || ls /Applications
+      - run: printf '' > Packages/KeyboardModules/Sources/FullKeyboard/Resources/Keys/klipy.key
+      - run: scripts/test
+        env:
+          ONLY: -only-testing:KeyboardUITests/KeyboardControllerTests -only-testing:KeyboardUITests/ClipboardStoreTests
+      - if: always()
+        run: grep -E 'error:|✘|Test run with|PasteOffer|anOffer|wordsThat|aUsedCopy' build/uitest/keyboard-package.log | head -80
