@@ -6,9 +6,13 @@
 # replays, as this checkout types it, with no learned words, names or replacements. A case is committed, so cut it only
 # from a session of made-up words typed for it.
 # A session typed with the personal network replays with REPLAY_NETWORK=<its file>.
-# Usage: scripts/replay <session.json> [<name> [<from> [<to>]]]
+# Usage: scripts/replay [--session N] <session.json> [<name> [<from> [<to>]]]
 set -euo pipefail
-usage="usage: scripts/replay <session.json> [<name> [<from> [<to>]]]"
+usage="usage: scripts/replay [--session N] <session.json> [<name> [<from> [<to>]]]"
+if [ "${1:-}" = --session ]; then
+    export REPLAY_SESSION=${2:?$usage}
+    shift 2
+fi
 export REPLAY
 REPLAY=$(realpath "${1:?$usage}")
 [ -z "${2:-}" ] || export REPLAY_CASE=$2 REPLAY_FROM=${3:-} REPLAY_TO=${4:-}

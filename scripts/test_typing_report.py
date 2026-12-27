@@ -48,6 +48,49 @@ class ReportTests(unittest.TestCase):
             return subprocess.run([sys.executable, SCRIPT, path, *flags], encoding="utf-8",
                                   capture_output=True, check=True).stdout
 
+    def test_archive_and_multiple_inputs_keep_problem_locations_and_aggregate_samples(self):
+        problem = {"input": {"pick": {"_0": offer("ים")}}, "ignored": "stale",
+                   "touch": {"downLateMS": 12}, "words": {"memoryDelta": {"counts": {"סוד": 3}}}}
+        sessions = [{"steps": [problem], "savedAt": "2026-12-22T21:00:00Z"},
+                    {"steps": [key("א"), problem], "startedAt": "2026-12-24T00:15:00+02:00",
+                     "rankings": [{"step": 1, "used": False}]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp) / "one.json", Path(tmp) / "two.json"
+            first.write_text(json.dumps({"version": 1, "sessions": sessions}))
+            second.write_text(json.dumps({"steps": typed("ים ")}))
+
+            def report(*args):
+                result = subprocess.run([sys.executable, SCRIPT, first, second, "--json", *args],
+                                        check=True, capture_output=True, encoding="utf-8")
+                self.assertNotIn("סוד", result.stdout)
+                return json.loads(result.stdout)
+
+            all_logs = report()
+            self.assertEqual(all_logs["סיכום"]["מילים"], 2)
+            self.assertEqual([(r["מפגש"], r["צעד"]) for r in all_logs["לחיצות שלא התקבלו"]], [(1, 0), (2, 1)])
+            self.assertEqual(all_logs["צעדי דירוג שנפסל"], [{"מפגש": 2, "צעד": 1}])
+            timing = all_logs["זמנים באלפיות שנייה"]["איחור בלחיצה"]
+            self.assertEqual(timing["דגימות"], 2)
+            self.assertEqual(timing["צעד מרבי"], {"מפגש": 2, "צעד": 1})
+            self.assertEqual(report("--from", "2026-12-23", "--to", "2026-12-23"), report("--session", "2"))
+            self.assertEqual(report("--to", "2026-12-22")["מפגש"], 1)
+            self.assertEqual(report("--session", "2")["לחיצות שלא התקבלו"][0]["מפגש"], 2)
+            self.assertEqual(report("--session", "3")["סיכום"]["מילים"], 1)
+            self.assertEqual(report("--from", "2026-12-22")["מפגשים"], [1, 2])
+            text = subprocess.check_output([sys.executable, SCRIPT, first], encoding="utf-8")
+            self.assertIn("מפגש 2 · צעד 1", text)
+
+    def test_unknown_archive_or_missing_session_fails_without_exposing_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.json"
+            for data in ({"version": 9, "sessions": [{"steps": typed("סוד")}]},
+                         {"steps": typed("סוד")}, {"version": 1, "sessions": []}):
+                path.write_text(json.dumps(data))
+                result = subprocess.run([sys.executable, SCRIPT, path, "--session", "2"], capture_output=True,
+                                        encoding="utf-8")
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn("סוד", result.stdout + result.stderr)
+
     def test_memory_is_neither_a_blacklist_nor_a_source(self):
         setup = {"input": {"host": {}}, "words": {"memory": {"counts": {"שלום": 2, "עולם": 1, "נעלם": 3}}}}
         steps = [setup, bar("שלום"), *typed("שלום עולם")]

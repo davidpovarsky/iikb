@@ -273,4 +273,173 @@ struct SessionLogsTests {
         #expect(store.status(legacyOptIn: true) == .off)
         #expect(!manager.fileExists(atPath: folder.path))
     }
+
+    private func learned() throws -> SessionLog {
+        let grid = try JSONEncoder().encode(KeyGrid.standard)
+        var memory = TypingMemory()
+        let words = try ["מילה", "שנייה"].map { word in
+            memory.record(word, after: nil)
+            let snapshot = try JSONEncoder().encode(memory)
+            let json = """
+                {"names":{},"replacements":{},"grid":\(String(decoding: grid, as: UTF8.self)),
+                 "memory":\(String(decoding: snapshot, as: UTF8.self))}
+                """
+            return try JSONDecoder().decode(SessionLog.Words.self, from: Data(json.utf8))
+        }
+        let steps = words.map { SessionLog.Step(.host, words: $0, edits: [.insert("א")]) }
+        let data = try JSONEncoder().encode(steps)
+        let json = #"{"build":"test","steps":\#(String(decoding: data, as: UTF8.self))}"#
+        return try JSONDecoder().decode(SessionLog.self, from: Data(json.utf8))
+    }
+
+    @Test func sharesOldAndNewInTimeOrderAndPurgesTemporaryFiles() async throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        let folder = try #require(store.folder)
+        #expect(store.archive() == nil)
+        #expect(store.change(true))
+        #expect(store.archive() == nil)
+        let generation = try #require(store.status().generation)
+        var log = try learned()
+        log.startedAt = "2026-12-25T12:00:00Z"
+        store.save(log, as: "first", generation: generation)
+        let old = folder.appending(path: "legacy.json")
+        log.startedAt = nil
+        log.build = "legacy"
+        #expect(StoredFile<SessionLog>(old).save(log))
+        let date = try Date("2026-12-26T12:00:00Z", strategy: .iso8601)
+        try manager.setAttributes([.modificationDate: date], ofItemAtPath: old.path)
+        let info = try #require(store.archive())
+        #expect(info.sessions == 2)
+        #expect(info.size == store.saved().reduce(0) { $0 + $1.size })
+        #expect(info.first < info.last)
+        #expect(info.last == date)
+        let url = try await store.makeShareFile()
+        #expect(url.pathExtension == "json")
+        for day in [info.first, info.last] {
+            #expect(url.lastPathComponent.contains(SessionLogs.name(at: day).split(separator: " ")[2]))
+        }
+        #expect(
+            try url.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+                == true)
+        let file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let entries = try #require(file["sessions"] as? [[String: Any]])
+        #expect(entries.compactMap { $0["build"] as? String } == ["test", "legacy"])
+        #expect(StoredFile<SessionLog>(old).read().value?.build == "legacy")
+        let snapshots = entries.flatMap { $0["steps"] as? [[String: Any]] ?? [] }.compactMap {
+            $0["words"] as? [String: Any]
+        }
+        #expect(snapshots.filter { $0["memory"] != nil }.count == 1)
+        #expect(snapshots.filter { $0["memoryDelta"] != nil }.count == 3)
+        #expect(store.saved().count == 2)
+        store.delete(try #require(store.saved().last))
+        #expect(!manager.fileExists(atPath: url.path))
+        let remaining = try await store.makeShareFile()
+        #expect(store.change(false))
+        #expect(store.archive() == nil)
+        #expect(!manager.fileExists(atPath: remaining.path))
+    }
+
+    @Test func shareCannotSurviveDeletionOrRevocationDuringMerge() async throws {
+        for disable in [true, false] {
+            let library = root
+            defer { try? FileManager.default.removeItem(at: library) }
+            let app = SessionLogs.Store(library: library)
+            let other = SessionLogs.Store(library: library)
+            let folder = try #require(app.folder)
+            #expect(app.change(true))
+            let generation = try #require(app.status().generation)
+            app.save(try edited(), as: "one", generation: generation)
+            do {
+                _ = try await app.makeShareFile {
+                    if disable {
+                        #expect(other.change(false))
+                        #expect(other.change(true))
+                    } else {
+                        #expect(other.deleteAll())
+                    }
+                }
+                Issue.record("Published after deletion")
+            } catch is CancellationError {}
+            #expect(app.status().generation != generation)
+            #expect(!FileManager.default.fileExists(atPath: folder.path))
+        }
+    }
+
+    @Test func evictionLeavesAnIndependentCheckpoint() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var log = try learned()
+        log.startedAt = "2026-12-21T00:00:00Z"
+        store.save(log, as: "old", generation: generation)
+        let file = try #require(store.saved().first)
+        let output = try FileHandle(forWritingTo: file.url)
+        try output.truncate(atOffset: UInt64(SessionLogs.mostBytes))
+        try output.close()
+        try FileManager.default.setAttributes([.modificationDate: file.date], ofItemAtPath: file.url.path)
+        log.startedAt = "2026-12-22T00:00:00Z"
+        store.save(log, as: "new", generation: generation)
+        #expect(store.saved().map { $0.url.lastPathComponent } == ["new.json"])
+        let url = try await store.makeShareFile()
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        #expect(store.deleteAll())
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test func interruptedWriteAndCorruptInputDoNotReplaceGoodSessions() async throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        let folder = try #require(store.folder)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var log = try edited()
+        store.save(log, as: "original", generation: generation)
+        let original = try #require(store.saved().first)
+        let part = folder.appending(path: ".pending")
+        try manager.createDirectory(at: part, withIntermediateDirectories: false)
+        log.build = "lost"
+        store.save(log, as: "original", generation: generation)
+        #expect(StoredFile<SessionLog>(original.url).read().value?.build == "test")
+        try manager.removeItem(at: part)
+        try Data("{".utf8).write(to: part)
+        store.save(log, as: "second", generation: generation)
+        #expect(store.archive()?.sessions == 2)
+        let broken = folder.appending(path: "broken.json")
+        try Data("{".utf8).write(to: broken)
+        do {
+            _ = try await store.makeShareFile()
+            Issue.record("Published an incomplete archive")
+        } catch {
+            #expect(try manager.contentsOfDirectory(atPath: folder.appending(path: "Share").path).isEmpty)
+        }
+        #expect(store.saved().count == 3)
+        #expect(StoredFile<SessionLog>(original.url).read().value?.build == "test")
+    }
+
+    @Test func twoWritersRetainBothSessionsDuringSharing() async throws {
+        let library = root
+        defer { try? FileManager.default.removeItem(at: library) }
+        let app = SessionLogs.Store(library: library)
+        let keyboard = SessionLogs.Store(library: library)
+        #expect(app.change(true))
+        let generation = try #require(app.status().generation)
+        let log = try edited()
+        app.save(log, as: "one", generation: generation)
+        let url = try await app.makeShareFile {
+            keyboard.save(log, as: "two", generation: generation)
+        }
+        #expect(app.saved().count == 2)
+        let file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect((file["sessions"] as? [[String: Any]])?.count == 1)
+        let next = try await app.makeShareFile()
+        let refreshed = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: next)) as? [String: Any])
+        #expect((refreshed["sessions"] as? [[String: Any]])?.count == 2)
+    }
 }

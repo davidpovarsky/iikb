@@ -6,6 +6,21 @@ import KeyboardCore
 nonisolated public enum SessionLogs {
     public static let mostBytes = 64 << 20
 
+    nonisolated public struct Archive: Sendable {
+        public let first: Date
+        public let last: Date
+        public let sessions: Int
+        public let size: Int
+
+        init?(_ files: [Saved]) {
+            guard let first = files.last, let last = files.first else { return nil }
+            self.first = first.date
+            self.last = last.date
+            sessions = files.count
+            size = files.reduce(0) { $0 + $1.size }
+        }
+    }
+
     nonisolated public struct Saved: Identifiable, Sendable {
         public let url: URL
         public let date: Date
@@ -35,13 +50,6 @@ nonisolated public enum SessionLogs {
             case purging(resume: Bool)
         }
 
-        private func excludeFromBackup(_ url: URL) {
-            var file = url
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try? file.setResourceValues(values)
-        }
-
         private func locked<T>(_ body: (URL) throws -> T) -> T? {
             guard let library else { return nil }
             do {
@@ -53,7 +61,7 @@ nonisolated public enum SessionLogs {
                 defer { close(fd) }
                 guard flock(fd, LOCK_EX) == 0 else { return nil }
                 defer { flock(fd, LOCK_UN) }
-                if newLock { excludeFromBackup(lock) }
+                if newLock { try? SessionLogs.excludeFromBackup(lock) }
                 return try body(library.appending(path: ".session-log-consent"))
             } catch {
                 return nil
@@ -72,7 +80,7 @@ nonisolated public enum SessionLogs {
         private func write(_ state: Consent, to url: URL) throws {
             // file: typing log consent, replaced atomically before deleting sessions
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
-            excludeFromBackup(url)
+            try? SessionLogs.excludeFromBackup(url)
         }
 
         private func hasSessions() throws -> Bool {
@@ -114,6 +122,75 @@ nonisolated public enum SessionLogs {
                 guard case .enabled = try read(url), let folder else { return [] }
                 return SessionLogs.saved(in: folder)
             } ?? []
+        }
+
+        func archive() -> Archive? { Archive(saved()) }
+
+        fileprivate static func removeShares(in folder: URL) throws {
+            do {
+                try FileManager.default.removeItem(at: folder.appending(path: "Share"))
+            } catch CocoaError.fileNoSuchFile {}
+        }
+
+        func makeShareFile(afterSession: @escaping @Sendable () -> Void = {}) async throws -> URL {
+            try await Task.detached(priority: .userInitiated) {
+                try self.share(afterSession: afterSession)
+            }.value
+        }
+
+        private func share(afterSession: () -> Void) throws -> URL {
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
+            let directory = folder.appending(path: "Share")
+            let part = directory.appending(path: UUID().uuidString)
+            let manager = FileManager.default
+            let snapshot = locked { url -> (UUID, [Saved], Archive, FileHandle) in
+                guard case .enabled(let id) = try read(url) else { throw CancellationError() }
+                let files = try SessionLogs.contents(in: folder)
+                guard let archive = Archive(files) else { throw CocoaError(.fileNoSuchFile) }
+                try Self.removeShares(in: folder)
+                try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+                try SessionLogs.excludeFromBackup(directory)
+                try Data().write(to: part, options: .withoutOverwriting)  // file: temporary typing log
+                return (id, files, archive, try FileHandle(forWritingTo: part))  // file: temporary typing log
+            }
+            guard let (id, files, archive, output) = snapshot else { throw CocoaError(.fileReadUnknown) }
+            defer { try? manager.removeItem(at: part) }
+            do {
+                try output.write(contentsOf: Data("{\"version\":\(SessionArchive.version),\"sessions\":[".utf8))
+                var writer = SessionArchive()
+                for (index, file) in files.reversed().enumerated() {
+                    if index > 0 { try output.write(contentsOf: Data(",".utf8)) }
+                    try autoreleasepool {
+                        let data = try Data(contentsOf: file.url, options: .mappedIfSafe)  // file: typing log
+                        guard var session = try JSONSerialization.jsonObject(with: data) as? SessionArchive.Object
+                        else {
+                            throw SessionArchive.Failure.invalidLog
+                        }
+                        session["savedAt"] = file.date.ISO8601Format()
+                        let entry = try writer.append(session, null: NSNull()) {
+                            ($0 as? NSObject)?.isEqual($1) == true
+                        }
+                        try output.write(contentsOf: JSONSerialization.data(withJSONObject: entry))
+                    }
+                    afterSession()
+                }
+                try output.write(contentsOf: Data("]}".utf8))
+                try output.close()
+            } catch {
+                try? output.close()
+                throw error
+            }
+            let start = SessionLogs.name(at: archive.first)
+            let end = SessionLogs.stamp(archive.last)
+            let result = directory.appending(path: "\(start) - \(end).json")
+            guard
+                let published = locked({ url -> URL in
+                    guard case .enabled(id) = try read(url) else { throw CancellationError() }
+                    try manager.moveItem(at: part, to: result)
+                    return result
+                })
+            else { throw CancellationError() }
+            return published
         }
 
         func change(_ enabled: Bool, publish: () -> Void = {}) -> Bool {
@@ -168,6 +245,7 @@ nonisolated public enum SessionLogs {
             else { return }
             _ = locked { url in
                 if case .enabled = try read(url) { try write(.enabled(UUID()), to: url) }
+                try Self.removeShares(in: folder)
                 try FileManager.default.removeItem(at: saved.url)
             }
         }
@@ -200,10 +278,14 @@ nonisolated public enum SessionLogs {
     }
 
     public static func name(at date: Date = .now) -> String {
+        "iikb typing " + stamp(date)
+    }
+
+    private static func stamp(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HHmmss"
-        return "iikb typing \(formatter.string(from: date))"
+        return formatter.string(from: date)
     }
 
     public static func save(_ log: SessionLog, as name: String) {
@@ -215,34 +297,62 @@ nonisolated public enum SessionLogs {
         store.save(log, as: name, generation: generation)
     }
 
-    private static func persist(_ log: SessionLog, as name: String, in directory: URL) throws {
-        var folder = directory
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    private static func excludeFromBackup(_ url: URL) throws {
+        var file = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try folder.setResourceValues(values)
-        StoredFile<SessionLog>(folder.appending(path: "\(name).json")).save(log)
-        var kept = 0
-        for saved in saved(in: folder) {
-            kept += saved.size
-            if kept > mostBytes { try? FileManager.default.removeItem(at: saved.url) }
-        }
+        try file.setResourceValues(values)
     }
+
+    private static func persist(_ log: SessionLog, as name: String, in folder: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+        let data = try encoder.encode(log.compacted())
+        guard data.count <= mostBytes else { return }
+        let manager = FileManager.default
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try excludeFromBackup(folder)
+        let target = folder.appending(path: "\(name).json")
+        let part = folder.appending(path: ".pending")
+        unlink(part.path)
+        defer { unlink(part.path) }
+        try data.write(to: part, options: .withoutOverwriting)  // file: unpublished keyboard checkpoint
+        if let start = log.startedAt.flatMap({ try? Date($0, strategy: .iso8601) }) {
+            try manager.setAttributes([.modificationDate: start], ofItemAtPath: part.path)
+        }
+        guard rename(part.path, target.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        var kept = 0
+        let files = try contents(in: folder)
+        let expired = files.filter { saved in
+            kept += saved.size
+            return kept > mostBytes
+        }
+        if !expired.isEmpty { try Store.removeShares(in: folder) }
+        for file in expired.reversed() { try manager.removeItem(at: file.url) }
+    }
+
+    public static func archive() -> Archive? { store.archive() }
+
+    public static func makeShareFile() async throws -> URL { try await store.makeShareFile() }
 
     public static func saved() -> [Saved] {
         store.saved()
     }
 
     static func saved(in folder: URL) -> [Saved] {
+        (try? contents(in: folder)) ?? []
+    }
+
+    private static func contents(in folder: URL) throws -> [Saved] {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
-        let files =
-            (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
-        return files.filter { $0.pathExtension == "json" }.compactMap { url in
-            guard let values = try? url.resourceValues(forKeys: keys), let size = values.fileSize,
-                let date = values.contentModificationDate
-            else { return nil }
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))
+        return try files.filter { $0.pathExtension == "json" }.map { url in
+            let values = try url.resourceValues(forKeys: keys)
+            guard let size = values.fileSize, let date = values.contentModificationDate
+            else { throw CocoaError(.fileReadUnknown) }
             return Saved(url: url, date: date, size: size)
-        }.sorted { $0.date > $1.date }
+        }.sorted { $0.date == $1.date ? $0.url.lastPathComponent > $1.url.lastPathComponent : $0.date > $1.date }
     }
 
     public static func delete(_ saved: Saved) {

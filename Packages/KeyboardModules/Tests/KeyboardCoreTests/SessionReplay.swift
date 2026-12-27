@@ -37,13 +37,18 @@ enum SessionReplay {
         String(decoding: resource(name), as: UTF8.self)
     }
 
-    static func read(_ data: Data) throws -> SessionLog {
+    static func read(_ data: Data, session: Int = 1) throws -> SessionLog {
         let decoder = JSONDecoder()
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(
             positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
         let defaults =
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(KeyboardSettings())) as! [String: Any]
-        var log = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        guard let file = try JSONSerialization.jsonObject(with: data) as? SessionArchive.Object else {
+            throw SessionArchive.Failure.invalidLog
+        }
+        var log = try SessionArchive.select(file, session: session, null: NSNull()) {
+            ($0 as? NSObject)?.isEqual($1) == true
+        }
         log["steps"] = (log["steps"] as? [[String: Any]])?.map { step in
             guard var setup = step["setup"] as? [String: Any], let settings = setup["settings"] as? [String: Any]
             else { return step }

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Offline report for one shared SessionLog. Step numbers match scripts/replay."""
+"""Offline report for one or more typing logs. Step numbers match scripts/replay."""
 
 import argparse
 from collections import Counter
+from datetime import date, datetime, timezone
 import json
 import math
 import statistics
@@ -100,9 +101,14 @@ def stats(samples):
             "צעד מרבי": points[-1][1], "צעדים מאחוזון 95": [i for v, i in reversed(points) if v >= p95]}
 
 
-def timings(session):
-    touches = [(i, s["touch"]) for i, s in enumerate(session["steps"]) if s.get("touch")]
-    jobs = session.get("rankings") or []
+def timings(sessions, *, numbered=False):
+    def location(number, step):
+        return {"מפגש": number, "צעד": step} if numbered else step
+
+    touches = [(location(n, i), s["touch"]) for n, session in sessions
+               for i, s in enumerate(session["steps"]) if s.get("touch")]
+    jobs = [dict(j, step=location(n, j.get("step"))) for n, session in sessions
+            for j in session.get("rankings") or []]
     result = {}
     for key, label in (("downLateMS", "איחור בלחיצה"), ("upLateMS", "איחור בשחרור"),
                        ("mainMS", "טיפול במקש בתהליכון הראשי")):
@@ -341,7 +347,7 @@ class Words:
             deleted = []
 
 
-def analyze(session, *, hide_text=False, include_words=True):
+def analyze(session, *, hide_text=False, include_words=True, number=1):
     steps = session["steps"]
     words = Words(session, hide_text)
     picks, ignored, unknown = [], [], []
@@ -424,7 +430,8 @@ def analyze(session, *, hide_text=False, include_words=True):
                   "התאמה לסרגל היא הסקה לפי ההצעה הראשונה לפני השלמת המילה, בלי המילה המילולית."],
         "צעדי דירוג שנפסל": [j.get("step") for j in jobs if j.get("used") is False],
         "צעדי סרגל ענן": [i for i, s in enumerate(steps) if s.get("barSource") == "cloud"],
-        "זמנים באלפיות שנייה": timings(session),
+        "מפגש": number,
+        "זמנים באלפיות שנייה": timings([(number, session)]),
         "חסר ביומן": missing,
     })
     return report
@@ -458,21 +465,85 @@ def render(report):
             print(f"{label} — {show(values)}")
 
 
-def read_session(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+def select(args):
+    selected = []
+    numbered = len(args.files) > 1
+    number = 0
+    for path in args.files:
+        file = json.loads(path.read_text(encoding="utf-8-sig"))
+        numbered |= "sessions" in file
+        sessions = file.get("sessions", [file])
+        if "sessions" in file and (file.get("version") != 1 or not isinstance(sessions, list)):
+            raise ValueError
+        for session in sessions:
+            number += 1
+            if args.session is not None and args.session != number:
+                continue
+            if args.start or args.end:
+                stamp = session.get("startedAt") or session.get("savedAt")
+                if not stamp:
+                    continue
+                when = datetime.fromisoformat(stamp)
+                day = when.astimezone(timezone.utc).date() if when.tzinfo else when.date()
+                if (args.start and day < args.start) or (args.end and day > args.end):
+                    continue
+            for step in session["steps"]:
+                if words := step.get("words"):
+                    words.pop("memory", None)
+                    words.pop("memoryDelta", None)
+            selected.append((number, session))
+    return selected, numbered
+
+
+def combined(sessions, numbered, **options):
+    reports = [analyze(session, number=n, **options) for n, session in sessions]
+    if not numbered:
+        return reports[0]
+    result = {}
+    for key, value in reports[0].items():
+        if key == "סיכום":
+            result[key] = {k: sum(r[key][k] for r in reports) for k in value}
+        elif key == "בסרגל לפני ההשלמה":
+            positions = Counter()
+            for report in reports:
+                positions.update(report[key]["לפי מקום"])
+            hits = sum(positions.values())
+            total = result["סיכום"]["מילים"]
+            result[key] = {"התאמות": hits, "מתוך": total, "לפי מקום": dict(positions),
+                           "אחוז": round(100 * hits / total, 1) if total else None}
+        elif key == "מפגש":
+            if len(reports) == 1:
+                result[key] = value
+            else:
+                result["מפגשים"] = [r[key] for r in reports]
+        elif key == "זמנים באלפיות שנייה":
+            result[key] = timings(sessions, numbered=True)
+        elif key == "פירוש":
+            result[key] = value
+        else:
+            label = "חסר" if key == "חסר ביומן" else "צעד"
+            result[key] = [{"מפגש": r["מפגש"], **(v if isinstance(v, dict) else {label: v})}
+                           for r in reports for v in r[key]]
+    return result
 
 
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="ניתוח מקומי של יומן הקלדה")
-    parser.add_argument("session", type=Path)
+    parser.add_argument("files", type=Path, nargs="+")
+    parser.add_argument("--session", type=int, help="מספר מפגש לפי סדר הקבצים, החל באחת")
+    parser.add_argument("--from", dest="start", type=date.fromisoformat, help="מתאריך YYYY-MM-DD (UTC)")
+    parser.add_argument("--to", dest="end", type=date.fromisoformat, help="עד תאריך YYYY-MM-DD כולל (UTC)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--words", action="store_true", help="הצגת כל המילים וההצעות")
     parser.add_argument("--hide-text", action="store_true", help="הסתרת כל הטקסט המוקלד")
     args = parser.parse_args()
     try:
-        report = analyze(read_session(args.session), hide_text=args.hide_text, include_words=args.words)
+        sessions, numbered = select(args)
+        if not sessions:
+            parser.exit(2, "לא נמצאו מפגשים בטווח שנבחר.\n")
+        report = combined(sessions, numbered, hide_text=args.hide_text, include_words=args.words)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError, OverflowError):
         parser.exit(2, "לא ניתן לקרוא את יומן ההקלדה.\n")
     if args.json:

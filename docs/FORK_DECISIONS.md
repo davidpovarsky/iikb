@@ -151,3 +151,31 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
 - A ranking request keeps its originating step and log identity even if the clock is reused. A cloud reply
   replaces a fresh local bar during offline replay. A source label alone cannot replace a pending local
   ranking. Preserve checks on edits and local results, independent of timings.
+
+## One typing log to share (2026-12-27)
+
+- A short keyboard load used to write learned memory in full at each corrector change. Sharing meant choosing a
+  single load. Whole-file or whole-memory hashes miss small changes, and a chain of files would lose its base
+  on eviction. Keep a self-contained checkpoint per controller, named with a UUID so simultaneous loads cannot
+  overwrite one another. A later save from the same controller replaces its checkpoint by rename under the
+  existing lock. Publish before trimming to 64 MiB, oldest first. Ignore an interrupted staging write.
+- Each checkpoint is a single JSON session. The first step with words has the original `words.memory`.
+  Later snapshots use `words.memoryDelta` relative to the preceding snapshot. Recursively merge objects,
+  delete keys whose value is null, and replace scalars and arrays. An empty object leaves a snapshot unchanged.
+  Memory has no literal null values. Dictionary order and the order of the kept-word set have no meaning.
+  The keyboard compares the typed fields supplied by memory's Codable implementation before encoding.
+  Do not serialize and parse a second full memory in the extension.
+- The app streams `{"version":1,"sessions":[...]}` oldest first. The same delta rule carries across session
+  boundaries in that file only. A session without snapshots leaves the base alone. Old full snapshots are
+  differenced on export, without rewriting the originals. The file date (`savedAt`) is the start for new
+  checkpoints and the existing modification date for legacy files. Archive size counts the retained JSON files.
+- Build the temporary export inside the backup-excluded SessionLogs folder. Open it under the consent lock,
+  merge outside the lock, then check the generation under lock before publishing. Deletion, revocation, eviction
+  and the next export remove temporary files. Never recreate the folder from an outstanding export. Preserve
+  opt-in, private-field shutdown, explicit sharing, background writes and the backup exclusions.
+- `scripts/replay --session 2 log.json` expands memory up to session two and replays only that session.
+  Session numbers start at one, steps at zero. The default is session one. Timing never drives replay.
+  `scripts/typing-report a.json b.json` numbers sessions in argument and file order, resets field state between
+  them and aggregates measurements. Select `--session 2` or inclusive UTC dates with `--from YYYY-MM-DD`
+  and/or `--to YYYY-MM-DD`. Use startedAt, then savedAt, excluding undated sessions only for date filters.
+  Never print learned memory or use it as a word source.

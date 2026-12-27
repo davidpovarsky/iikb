@@ -314,7 +314,10 @@ struct SessionLogTests {
     }
 
     @Test(.enabled(if: environment["REPLAY"] != nil)) func replaysAnExportedSession() throws {
-        let log = try SessionReplay.read(Data(contentsOf: URL(fileURLWithPath: Self.environment["REPLAY"]!)))
+        let session = Int(Self.environment["REPLAY_SESSION"] ?? "1") ?? 0
+        print("REPLAY session \(session)")
+        let log = try SessionReplay.read(
+            Data(contentsOf: URL(fileURLWithPath: Self.environment["REPLAY"]!)), session: session)
         let personal = Self.environment["REPLAY_NETWORK"].map {
             Network(bytes: [UInt8](FileManager.default.contents(atPath: $0)!), personal: true)!
         }

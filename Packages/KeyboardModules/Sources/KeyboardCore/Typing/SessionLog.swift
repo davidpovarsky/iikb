@@ -71,6 +71,34 @@ public struct SessionLog: Codable, Sendable {
         case build, steps, startedAt, model, iOS, layout, rankings, checkerPreparationMS
     }
 
+    private var compact = false
+
+    public func compacted() -> Self {
+        var result = self
+        result.compact = true
+        return result
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(build, forKey: .build)
+        try fields.encodeIfPresent(startedAt, forKey: .startedAt)
+        try fields.encodeIfPresent(model, forKey: .model)
+        try fields.encodeIfPresent(iOS, forKey: .iOS)
+        try fields.encodeIfPresent(layout, forKey: .layout)
+        try fields.encodeIfPresent(rankings, forKey: .rankings)
+        try fields.encodeIfPresent(checkerPreparationMS, forKey: .checkerPreparationMS)
+        var items = fields.nestedUnkeyedContainer(forKey: .steps)
+        var previous: TypingMemory?
+        for var step in steps {
+            if compact, let memory = step.words?.memory {
+                if let previous { step.words?.delta = MemoryDelta(previous: previous, current: memory) }
+                previous = memory
+            }
+            try items.encode(step)
+        }
+    }
+
     public var isFull: Bool { steps.count >= Self.most }
 
     public struct Step: Codable, Sendable {
@@ -157,6 +185,26 @@ public struct SessionLog: Codable, Sendable {
         public var replacements: [String: String]
         public var app: String?
         public var grid: KeyGrid
+        fileprivate var delta: MemoryDelta?
+
+        private enum CodingKeys: CodingKey { case lexicon, network, memory, names, replacements, app, grid }
+        private enum DeltaKey: CodingKey { case memoryDelta }
+
+        public func encode(to encoder: any Encoder) throws {
+            var fields = encoder.container(keyedBy: CodingKeys.self)
+            try fields.encodeIfPresent(lexicon, forKey: .lexicon)
+            try fields.encodeIfPresent(network, forKey: .network)
+            try fields.encode(names, forKey: .names)
+            try fields.encode(replacements, forKey: .replacements)
+            try fields.encodeIfPresent(app, forKey: .app)
+            try fields.encode(grid, forKey: .grid)
+            if let delta {
+                var patch = encoder.container(keyedBy: DeltaKey.self)
+                try patch.encode(delta, forKey: .memoryDelta)
+            } else {
+                try fields.encode(memory, forKey: .memory)
+            }
+        }
     }
 
     public struct Model: Codable, Sendable, Hashable {

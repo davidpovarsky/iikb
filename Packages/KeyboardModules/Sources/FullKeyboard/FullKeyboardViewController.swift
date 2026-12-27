@@ -225,7 +225,7 @@ open class FullKeyboardViewController: UIInputViewController {
     /// The languages the corrector's words are, and the list each came from, which `useLanguages` keeps to those picked.
     private var typing: String?
     private var typingLog = TypingLog()
-    private let sessionName = SessionLogs.name()
+    private let sessionName = SessionLogs.name() + " " + UUID().uuidString
     private var logGeneration: UUID? {
         didSet { if logGeneration == nil { keyboardView.touchLog = nil } }
     }
