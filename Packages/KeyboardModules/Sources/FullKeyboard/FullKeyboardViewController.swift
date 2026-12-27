@@ -1577,8 +1577,9 @@ open class FullKeyboardViewController: UIInputViewController {
         }
         if edit == .paste {
             let board = clipboardBoard
+            let change = board.changeCount
             guard
-                let offer = (explicitMedia?.change == board.changeCount ? explicitMedia?.offer : nil)
+                let offer = (explicitMedia?.change == change ? explicitMedia?.offer : nil)
                     ?? clipboardOffer(board)
             else {
                 notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
@@ -1590,7 +1591,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 notice = KeyboardL10n.text("Use the app’s Paste menu or ⌘V to keep the original format.")
                 return render()
             }
-            return pasteText(from: board)
+            return pasteText(from: board, change: change)
         }
         let text = selection
         if !text.isEmpty {
@@ -1601,14 +1602,21 @@ open class FullKeyboardViewController: UIInputViewController {
         render()
     }
 
-    private func pasteText(from board: UIPasteboard) {
-        let held = offeredText?.change == board.changeCount ? offeredText?.text : nil
+    private func pasteText(from board: UIPasteboard, change: Int) {
+        let held = offeredText?.change == change ? offeredText?.text : nil
         guard let text = held ?? ClipboardStore.textForPaste(board) else {
             KeyboardAccessReport.publish(fullAccess: hasFullAccess, pasteObserved: false)
             notice = KeyboardL10n.text("Clipboard empty or unavailable. Use the app’s Paste menu.")
             return render()
         }
+        guard board.changeCount == change else {
+            refreshPasteOffer()
+            return render()
+        }
         notice = nil
+        // WARNING: The menu can paste a newer copy before UIKit reports the change.
+        shownOfferChange = nil
+        UsedPasteOffer.note(change, on: board)
         engine.copied = nil
         pasteThumbnail = nil
         pasteProviders = PasteOfferProviders()

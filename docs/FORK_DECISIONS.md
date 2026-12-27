@@ -444,3 +444,11 @@ from one neighboring key (new wrong edits and changed names).
   `wordsThatCameBackEmptyAreReadAgainAtTheNextEvent` and `aUsedCopyIsNotOfferedWhenTheKeyboardComesBack`.
 
 Rejected: hiding the offer until its words are read. It breaks the 2026-12-22 rule that a formatted offer shows at once.
+
+## The menu remembers the copy it pasted (2026-12-27)
+
+- With the menu open on A, Paste could insert B before the clipboard notification arrived. The next render
+  marked A used and offered B again in the next empty field. In `FullKeyboardViewController.swift`, the menu
+  and offer now check the same change count through the read and record it on success, before clearing the
+  offer. A changed read must consume neither copy. The menu must still paste B again when its offer is gone.
+- Guarded by `KeyboardControllerTests.theMenusPasteUsesTheCopyThatArrivedWhileItWasOpen`.

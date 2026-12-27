@@ -294,6 +294,25 @@ struct KeyboardControllerTests {
         #expect(next.offer?.isHidden == false, "the same words copied again are a new copy")
     }
 
+    @Test func theMenusPasteUsesTheCopyThatArrivedWhileItWasOpen() throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.string = "first"
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        try #require(keyboard.offer?.isHidden == false)
+        keyboard.bar.onMore()
+        board.string = "second"
+        keyboard.bar.onEdit(.paste)
+        try #require(keyboard.field.text == "second")
+        keyboard.leaves()
+
+        let next = try Keyboard(fullAccess: true, pasteboard: board)
+        #expect(next.offer?.isHidden == true)
+        next.bar.onMore()
+        next.bar.onEdit(.paste)
+        #expect(next.field.text == "second")
+    }
+
     @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
