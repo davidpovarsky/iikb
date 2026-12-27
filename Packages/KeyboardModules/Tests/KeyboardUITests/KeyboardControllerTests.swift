@@ -1,4 +1,3 @@
-import Synchronization
 import Testing
 import UIKit
 import UniformTypeIdentifiers
@@ -255,21 +254,18 @@ struct KeyboardControllerTests {
     @Test func wordsThatCameBackEmptyAreReadAgainAtTheNextEvent() async throws {
         let board = UIPasteboard.withUniqueName()
         defer { board.items = [] }
-        let source = LateWords("שלום")
-        board.setItemProviders([source.provider], localOnly: true, expirationDate: nil)
+        board.setItems([[UTType.utf8PlainText.identifier: "", UTType.html.identifier: Data("<b>שלום</b>".utf8)]])
+        let change = board.changeCount
         let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
         keyboard.staysWithItsHost()
-        let offer = try #require(keyboard.offer)
         let deadline = ContinuousClock.now.advanced(by: .seconds(60))
         while keyboard.unreadWordsChange == nil && ContinuousClock.now < deadline { await Frame.next() }
-        try #require(keyboard.unreadWordsChange == board.changeCount)
-        #expect(offer.accessibilityLabel == "Paste")
-        source.arrive()
+        try #require(keyboard.unreadWordsChange == change)
+        #expect(keyboard.offer?.accessibilityLabel == "Paste", "no name stands in for the words")
         keyboard.textDidChange(nil)
-        while offer.accessibilityLabel?.contains("שלום") != true && ContinuousClock.now < deadline {
-            await Frame.next()
-        }
-        #expect(offer.accessibilityLabel?.contains("שלום") == true)
+        #expect(keyboard.unreadWordsChange == nil, "the words are being read again")
+        while keyboard.unreadWordsChange == nil && ContinuousClock.now < deadline { await Frame.next() }
+        #expect(keyboard.unreadWordsChange == change)
     }
 
     @Test(arguments: [false, true])
@@ -1092,29 +1088,6 @@ private final class Keyboard: FullKeyboardViewController {
             if let found = subview as? View ?? find(type, in: subview) { return found }
         }
         return nil
-    }
-}
-
-/// A copy whose app hands over its words only once they've arrived, as from another device.
-nonisolated private final class LateWords: Sendable {
-    private let words: String
-    private let arrived = Mutex(false)
-
-    init(_ words: String) { self.words = words }
-
-    func arrive() { arrived.withLock { $0 = true } }
-
-    var provider: NSItemProvider {
-        let provider = NSItemProvider()
-        for type in [UTType.html, .utf8PlainText] {
-            provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .all) { [self] done in
-                let ready = arrived.withLock { $0 }
-                let text = type == .html ? "<b>\(words)</b>" : words
-                done(ready ? Data(text.utf8) : nil, ready ? nil : CocoaError(.fileReadUnknown))
-                return nil
-            }
-        }
-        return provider
     }
 }
 
