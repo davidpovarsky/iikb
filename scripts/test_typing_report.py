@@ -268,6 +268,28 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(analyze(sessions[0])["צעדים שבהם תמונת הזיכרון לא נשמרה"], [0, 2])
             self.assertFalse(analyze(sessions[2])["הקלטות שנקטעו"])
 
+    def test_continuous_hebrew_and_missing_learned_memory(self):
+        session = {"segment": {"number": 0}, "steps": typed("גינול " * 3000), "omittedMemorySteps": [0]}
+        session["steps"][0]["words"] = {"memory": {}}
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "invented.json"
+            file.write_text(json.dumps({"version": 1, "sessions": [session]}))
+            cmd = [sys.executable, SCRIPT, file]
+            text = subprocess.check_output(cmd, encoding="utf-8")
+            self.assertIn("הזיכרון שנלמד לא נשמר ביומן.", text)
+            self.assertIn("אין להסיק מכך שהוא היה ריק", text)
+            report = json.loads(subprocess.check_output([*cmd, "--json"]))
+            self.assertEqual(report["סיכום"]["מילים"], 3000)
+            self.assertEqual(report["שחזור עם זיכרון משוער מצעד"], [{"מפגש": 1, "צעד": 0}])
+
+    def test_missing_segment_warns_and_keeps_private_collections_masked(self):
+        opening = {"number": 3, "words": {"names": {"גינול": "גינול"}, "memory": {}}}
+        tail = {"segment": opening, "steps": typed("גינול ")}
+        report = analyze(tail)
+        self.assertIn("חסרים קטעים", report["אזהרות"][0]["הודעה"])
+        self.assertIn("הזיכרון שנלמד", report["אזהרות"][1]["הודעה"])
+        self.assertNotIn("גינול", json.dumps(report, ensure_ascii=False))
+
     def test_multiword_correction_and_revert(self):
         change = dict(key(" "), edits=[delete(8), insert("We’ll see"), insert(" ")], corrections=1)
         revert = {"input": {"pick": {"_0": offer("Well see", "revert")}},

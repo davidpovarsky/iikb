@@ -1,10 +1,206 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import KeyboardCore
 
 struct SessionArchiveTests {
     private typealias Object = SessionArchive.Object
+
+    private final class Recording: Sendable {
+        let saved = Mutex<[SessionLog]>([])
+
+        func start(_ engine: inout TypingEngine) {
+            engine.log = SessionLog(clock: .init { ProcessInfo.processInfo.systemUptime })
+            engine.log?.segmenting(recording: "ניסוי") { [self] log in
+                saved.withLock { $0.append(log) }
+            }
+        }
+
+        func finish(_ engine: TypingEngine) -> [SessionLog] {
+            engine.log?.checkpoint()
+            return saved.withLock { logs in
+                defer { logs = [] }
+                return logs
+            }
+        }
+    }
+
+    private func joined(_ logs: [SessionLog]) throws -> SessionLog {
+        var run: SessionArchive.Run?
+        var steps: [Object] = []
+        var writer = SessionArchive()
+        for log in logs {
+            var part = try writer.append(object(log.compacted()), null: NSNull()) {
+                ($0 as? NSObject)?.isEqual($1) == true
+            }
+            let batch = try #require(part.removeValue(forKey: "steps") as? [Object])
+            if run == nil {
+                run = SessionArchive.Run(part)
+            } else {
+                let joined = run?.extend(part)
+                #expect(joined == true)
+            }
+            steps += batch
+            run?.count = steps.count
+        }
+        var header = try #require(run?.header)
+        header["steps"] = steps
+        return try SessionReplay.read(JSONSerialization.data(withJSONObject: header))
+    }
+
+    @Test func continuousHebrewTypingKeepsEveryStep() throws {
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.autoCorrection = false
+        let recording = Recording()
+        recording.start(&engine)
+        let host = ClippedDocument(window: 64)
+        let text = String(repeating: "גינול ", count: 3000)
+        for letter in text {
+            let key = Key(letter == " " ? .space : .character(String(letter)))
+            engine.handle(.down(key, tapCount: 1), in: host)
+            engine.handle(.type(key, Tap(x: 12, y: 25, key: String(letter))), in: host)
+            engine.handle(.up(key), in: host)
+        }
+        #expect(host.text == text)
+        let log = try joined(recording.finish(engine))
+        #expect(log.steps.count == 3 * text.count)
+        let replayed = try SessionReplay.replay(log)
+        let inserts = replayed.steps.flatMap { $0.edits ?? [] }.compactMap { edit -> String? in
+            if case .insert(let value) = edit { return value }
+            return nil
+        }
+        #expect(inserts.joined() == text)
+    }
+
+    @Test func midWordSwitchRetiresTouchesAndRankingsWithoutResettingReplay() throws {
+        let recording = Recording()
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.autoCorrection = false
+        engine.defersSuggestions = true
+        engine.corrector = Corrector(source: SessionReplay.lexicon)
+        engine.corrector?.changeMemory { $0.record("גנול", after: nil) }
+        recording.start(&engine)
+        let field = LineDocument()
+        let old = try #require(engine.log?.nextStep)
+        engine.handle(.type(Key(.character("ג")), Tap(x: 2, y: 3, key: "ג")), in: field)
+        var job = try #require(engine.suggestionJob())
+        engine.log?.budget?.events = 1
+        let current = try #require(engine.log?.nextStep)
+        engine.handle(.type(Key(.character("נ")), Tap(x: 2, y: 3, key: "נ")), in: field)
+        engine.recordTouch(.init(downMS: 4, downLateMS: 1), at: old)
+        job.run()
+        engine.finish(job)
+        #expect(engine.log?.steps.first?.touch == nil)
+        #expect(engine.log?.rankings == nil)
+        engine.recordTouch(.init(downMS: 5, downLateMS: 2), at: current)
+        engine.type("ול ", in: field)
+        let logs = recording.finish(engine)
+        try #require(logs.count == 2)
+        #expect(logs[0].clock === logs[1].clock)
+        #expect(logs[1].steps.first?.touch?.downMS == 5)
+        #expect(logs[1].segment?.words?.memory == TypingMemory())
+        let restored = try joined(logs)
+        #expect(restored.steps.compactMap(\.words).count == 1)
+        try SessionReplay.replay(restored)
+        let tail = try SessionReplay.read(SessionReplay.write(logs[1]))
+        #expect(tail.segment?.number == 1)
+        #expect(tail.steps.first?.setup != nil)
+        #expect(tail.steps.first?.words?.memory == TypingMemory())
+        try SessionReplay.replay(tail)
+    }
+
+    @Test func segmentOpeningsNeverDuplicateOrInventLearnedMemory() throws {
+        for bytes in [12, 1_200_000, 1_700_000] {
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(TypingMemory())) as? Object)
+            object["counts"] = [String(repeating: "ג", count: bytes / 2): 1]
+            let memory = try JSONDecoder().decode(
+                TypingMemory.self, from: JSONSerialization.data(withJSONObject: object))
+            let recording = Recording()
+            var engine = TypingEngine()
+            engine.settings.languages = [.hebrew]
+            engine.settings.autoCorrection = false
+            engine.defersSuggestions = true
+            engine.corrector = Corrector(source: SessionReplay.lexicon)
+            engine.corrector?.changeMemory { $0 = memory }
+            recording.start(&engine)
+            let field = LineDocument()
+            engine.type("גי", in: field)
+            engine.log?.budget?.events = 1
+            engine.type("נול ", in: field)
+            let logs = recording.finish(engine)
+            try #require(logs.count == 2)
+            let tail = try SessionReplay.write(logs[1].compacted())
+            #expect(tail.count < 50_000)
+            let log = try joined(logs)
+            let missing = bytes > 1_350_000
+            #expect(log.omittedMemorySteps == (missing ? [0] : nil))
+            #expect(log.steps.first?.words?.memory == (missing ? TypingMemory() : memory))
+            try SessionReplay.replay(log)
+        }
+    }
+
+    @Test func crossingStepFitsAnEmptySegmentAndPreservesIndices() throws {
+        var engine = TypingEngine()
+        let recording = Recording()
+        recording.start(&engine)
+        engine.changeApp("ניסוי")
+        engine.log?.budget?.events = 900_000
+        let text = String(repeating: "גב ", count: 185_000)
+        engine.documentChanged(LineDocument(text))
+        engine.type("ג", in: LineDocument())
+        let logs = recording.finish(engine)
+        try #require(logs.count == 3)
+        #expect(logs.allSatisfy { $0.cut == nil && $0.checkpointHeader() != nil })
+        #expect(logs[1].steps.first?.reads?.first?.before == text)
+        #expect(logs.compactMap { $0.segment?.offset } == [0, 1, 2])
+        var run = try SessionArchive.Run(object(logs[0]))
+        run.count = 1
+        var second = try self.object(logs[1])
+        second["rankings"] = [["step": 0]]
+        second["omittedMemorySteps"] = [0]
+        let extended = run.extend(second)
+        #expect(extended)
+        #expect((run.header["rankings"] as? [Object])?.first?["step"] as? Int == 1)
+        #expect(run.header["omittedMemorySteps"] as? [Int] == [1])
+    }
+
+    @Test func aKeyboardOpenedWithoutTypingSavesNothing() throws {
+        var engine = TypingEngine()
+        let recording = Recording()
+        recording.start(&engine)
+        engine.changeApp("ניסוי")
+        engine.documentChanged(LineDocument("גב"))
+        #expect(recording.finish(engine).isEmpty)
+        for _ in 0..<300 { engine.documentChanged(LineDocument("גב")) }
+        #expect(recording.finish(engine).first?.segment?.number == 0)
+        engine.type("ג", in: LineDocument())
+        #expect(recording.finish(engine).count == 1)
+    }
+
+    @Test func oversizedStepMarksAGapAndContinues() throws {
+        let recording = Recording()
+        var engine = TypingEngine()
+        recording.start(&engine)
+        let field = ClippedDocument()
+        engine.type("גנ", in: field)
+        engine.handle(.paste(String(repeating: "ב", count: 300_000)), in: field)
+        let next = try #require(engine.log?.nextStep)
+        engine.type("ול", in: field)
+        let logs = recording.finish(engine)
+        try #require(logs.count == 2)
+        #expect(logs[0].cut == .eventBudget)
+        #expect(logs[1].segment?.offset == next)
+        #expect(logs[1].steps.count == 2)
+        #expect(logs[1].steps.last?.edits == [.insert("ל")])
+        var run = try SessionArchive.Run(object(logs[0]))
+        run.count = logs[0].steps.count
+        let joined = try run.extend(object(logs[1]))
+        #expect(!joined)
+    }
 
     private func log(_ memories: [TypingMemory]) -> SessionLog {
         var log = SessionLog(build: "invented")

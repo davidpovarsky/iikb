@@ -7,6 +7,45 @@ public struct SessionArchive {
 
     public init() {}
 
+    public struct Run {
+        public private(set) var header: Object
+        public var count = 0
+        private var number: Int?
+
+        public init(_ header: Object) {
+            self.header = header
+            number = (header["segment"] as? Object)?["number"] as? Int
+        }
+
+        public mutating func extend(_ next: Object) -> Bool {
+            guard let number, number >= 0, number < Int.max, header["cut"] == nil,
+                let first = header["segment"] as? Object, let part = next["segment"] as? Object,
+                let id = first["recording"] as? String, part["recording"] as? String == id,
+                part["number"] as? Int == number + 1, let start = first["offset"] as? Int,
+                start >= 0, start <= Int.max - count, part["offset"] as? Int == start + count
+            else { return false }
+            let omitted = next["omittedMemorySteps"] as? [Int] ?? []
+            guard omitted.allSatisfy({ (0..<SessionLog.most).contains($0) }) else { return false }
+            if var jobs = next["rankings"] as? [Object] {
+                for index in jobs.indices {
+                    if let step = jobs[index]["step"] as? Int {
+                        guard (0..<SessionLog.most).contains(step) else { return false }
+                        jobs[index]["step"] = step + count
+                    }
+                }
+                header["rankings"] = (header["rankings"] as? [Object] ?? []) + jobs
+            }
+            self.number = number + 1
+            if !omitted.isEmpty {
+                header["omittedMemorySteps"] =
+                    (header["omittedMemorySteps"] as? [Int] ?? []) + omitted.map { count + $0 }
+            }
+            if let time = next["checkerPreparationMS"] { header["checkerPreparationMS"] = time }
+            header["cut"] = next["cut"]
+            return true
+        }
+    }
+
     public mutating func append(
         _ session: Object, null: Any, equal: (Any, Any) -> Bool
     ) throws -> Object {
