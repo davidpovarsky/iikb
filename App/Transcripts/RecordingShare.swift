@@ -35,6 +35,8 @@ enum RecordingShare {
         sheet.popoverPresentationController?.sourceView = top.view
         sheet.popoverPresentationController?.sourceRect = CGRect(
             x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+        // Centred, so an arrow would point at nothing.
+        sheet.popoverPresentationController?.permittedArrowDirections = []
         top.present(sheet, animated: true)
     }
 
