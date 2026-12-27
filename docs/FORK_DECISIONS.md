@@ -138,3 +138,11 @@ Skip the cold vocabulary scan on Space. Guards in `HebrewTouchCorrectionTests` i
 `spaceSplitsStrongPairsIncludingAnAttachedPrefixOrRepeatedKey`, `attestedFirstNeighborCanWinOnAnAmbiguousTap`,
 `centeredUnknownProductAndMisspelledContactStay`, `modernCorrectsAnAdjacentTapFromItsOwnLexicon`,
 `rareValidSlipNeedsBothTheTapAndTheContext` and `spaceAndRevertRespectPrivacyAndTheNextAttempt`.
+
+**2026-12-27 — Centered slips.** A centered tap or one previous observation used to veto an unlisted typo.
+Modern and mixed now also try one clear neighbor, swap, omission or extra letter in the active lexicon.
+Require stronger evidence for short words and deletions. Allow two missing spaces only with both links attested.
+Keep explicit choices, undo, two observations, contacts and sacred mode protected. Reject unrestricted nearest-word
+search because it rewrites names. Guards in `HebrewTouchCorrectionTests` include `oneClearEditCanRecoverCenteredKeys`,
+`listedProductCanWinButUnknownAmbiguousAndNearbyNamesStay`, `centeredJoinsUsePairOddsAndStrongInternalContinuations`
+and `oneObservationDoesNotTeachASlipButUndoDoes`.

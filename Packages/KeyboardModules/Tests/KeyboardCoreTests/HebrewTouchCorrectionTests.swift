@@ -26,6 +26,7 @@ struct HebrewTouchCorrectionTests {
         var counts: [(word: String, count: Double)] = [("אני", 500_000), ("רוצה", 300_000), ("גם", 200_000)]
         if !dictaOnly { counts.append(("אהי", 1)) }
         counts.append(("ואני", 100_000))
+        counts += [("מחשבים", 50_000), ("זנטורה", 2_000), ("טלמורי", 500), ("טלמורו", 500)]
         if let joined { counts.append(("אנירוצה", joined)) }
         let words = Lexicon(counts: counts)
         let corrector = Corrector(
@@ -118,6 +119,8 @@ struct HebrewTouchCorrectionTests {
             #expect(c.correction(for: pair, context: "גם ") == nil)
             let taught = try make(mode)
             taught.record(pair.text, after: "גם")
+            #expect(taught.correction(for: pair, context: "גם ") == "אני רוצה")
+            taught.record(pair.text, after: "גם")
             #expect(taught.correction(for: pair, context: "גם ") == nil)
             #expect(c.correction(for: TypedWord("אני״רוצה", previous: "גם"), context: "גם ") == nil)
         }
@@ -139,11 +142,99 @@ struct HebrewTouchCorrectionTests {
     @Test func centeredUnknownProductAndMisspelledContactStay() throws {
         for mode in [HebrewPredictionMode.modern, .mixed] {
             let c = try make(mode)
-            let product = try typed("רטצה", toward: "רטצה", after: "אני", on: c.grid)
+            let product = try typed("פלוזנט", toward: "פלוזנט", after: "אני", on: c.grid)
             #expect(c.correction(for: product, context: "אני ") == nil)
+            let supported = try typed("רטצה", toward: "רטצה", after: "אני", on: c.grid)
+            #expect(c.correction(for: supported, context: "אני ") == "רוצה")
+            let unsupported = try typed("רטצה", toward: "רטצה", after: "גם", on: c.grid)
+            #expect(c.correction(for: unsupported, context: "גם ") == nil)
             c.setNames(["רטצא"])
             let slip = try typed("רטצה", toward: "רוצה", after: "אני", on: c.grid)
             #expect(c.correction(for: slip, context: "אני ") == nil)
+        }
+    }
+
+    @Test(arguments: ["מחשיבם", "מחשבם", "מחשקבים", "מחשבעם", "מחשבין", "מחשבימ"])
+    func oneClearEditCanRecoverCenteredKeys(_ spelling: String) throws {
+        for mode in [HebrewPredictionMode.modern, .mixed] {
+            let c = try make(mode)
+            let word = try typed(spelling, toward: spelling, after: "גם", on: c.grid)
+            #expect(c.correction(for: word, context: "גם ") == "מחשבים", "\(mode)")
+        }
+    }
+
+    @Test func listedProductCanWinButUnknownAmbiguousAndNearbyNamesStay() throws {
+        for mode in [HebrewPredictionMode.modern, .mixed] {
+            let c = try make(mode)
+            func correction(_ text: String) throws -> String? {
+                let word = try typed(text, toward: text, after: "גם", on: c.grid)
+                return c.correction(for: word, context: "גם ")
+            }
+            #expect(try correction("זנטרוה") == "זנטורה")
+            #expect(c.correction(for: TypedWord("זנטרוה", previous: "גם"), context: "גם ") == "זנטורה")
+            #expect(try correction("לומטריקס") == nil)
+            #expect(try correction("טלמור") == nil)
+            let other = Corrector(
+                source: c.source, corpusContext: c.corpusContext, hebrewPredictionMode: .modern,
+                hebrewDomainLexicon: Lexicon(counts: [(word: "אני", count: 1.0)]))
+            other.grid = c.grid
+            let typo = try typed("זנטרוה", toward: "זנטרוה", after: "גם", on: c.grid)
+            #expect(other.correction(for: typo, context: "גם ") == nil)
+            for name in ["זנטרוה", "זנטרוי", "זנטרו", "זנטרוהי", "זנטורה"] {
+                c.setNames([name])
+                #expect(try correction("זנטרוה") == nil)
+            }
+        }
+    }
+
+    @Test func centeredJoinsUsePairOddsAndStrongInternalContinuations() throws {
+        for mode in [HebrewPredictionMode.modern, .mixed] {
+            let c = try make(mode)
+            for (spelling, expected) in [("רוצהמחשבים", "רוצה מחשבים"), ("גםאנירוצה", "גם אני רוצה")] {
+                let word = try typed(spelling, toward: spelling, after: "אני", on: c.grid)
+                #expect(c.correction(for: word, context: "אני ") == expected)
+            }
+        }
+    }
+
+    @Test(arguments: [HebrewPredictionMode.modern, .mixed])
+    func oneObservationDoesNotTeachASlipButUndoDoes(_ mode: HebrewPredictionMode) throws {
+        let c = try make(mode)
+        let slip = try typed("מחשיבם", toward: "מחשיבם", after: "גם", on: c.grid)
+        var engine = TypingEngine()
+        engine.settings.languages = [.hebrew]
+        engine.settings.hebrewPredictionMode = mode
+        engine.corrector = c
+        engine.settings.autoCorrection = false
+        let doc = TestDocument("גם ")
+        engine.documentChanged(doc)
+        for tap in slip.taps { engine.perform(.character(tap.key), in: doc, tap: tap) }
+        engine.perform(.space, in: doc)
+        #expect(c.memory.count(of: slip.text) == 1)
+        #expect(!c.memory.isKept(slip.text))
+        engine.settings.autoCorrection = true
+        engine.type("גם ", in: doc)
+        for tap in slip.taps { engine.perform(.character(tap.key), in: doc, tap: tap) }
+        engine.perform(.space, in: doc)
+        try #require(doc.text == "גם מחשיבם גם מחשבים ")
+        engine.perform(.delete, in: doc)
+        engine.accept(try #require(engine.suggestions.first { $0.kind == .revert }), in: doc)
+        #expect(doc.text == "גם מחשיבם גם מחשיבם ")
+        #expect(c.memory.isKept(slip.text))
+        #expect(c.memory.count(of: "מחשבים") == 0)
+        #expect(c.memory.count(of: slip.text) == 2)
+        c.changeMemory { $0.forgetUsage(of: slip.text) }
+        #expect(c.correction(for: slip, context: "גם ") == nil)
+    }
+
+    @Test func aSingleCountDoesNotBlockTouchEvidence() throws {
+        for mode in [HebrewPredictionMode.modern, .mixed] {
+            let seen = try make(mode)
+            let touch = try typed("רטצה", toward: "רוצה", after: "אני", on: seen.grid)
+            seen.record(touch.text, after: "אני")
+            #expect(seen.correction(for: touch, context: "אני ") == "רוצה")
+            seen.record(touch.text, after: "אני")
+            #expect(seen.correction(for: touch, context: "אני ") == nil)
         }
     }
 
