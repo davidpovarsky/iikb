@@ -46,18 +46,22 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
 
     func configure(_ copied: Copied, theme: KeyboardTheme, thumbnail: UIImage? = nil) {
         self.theme = theme
-        let text = copied.text.map { $0.split(whereSeparator: \.isNewline).joined(separator: " ") }
+        let words = copied.text?.split(whereSeparator: \.isNewline).joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let text = words?.isEmpty == true ? nil : words
+        // Its words are on their way, so the offer says only "Paste" until they come, not a name for their kind.
+        let awaitsWords = copied.kind == .formattedText && copied.hasTextFallback && text == nil
         let rich = copied.kind.requiresSystemPaste
         let kind: (name: String?, symbol: String?)
         switch copied.kind {
         case .text: kind = (nil, nil)
         case .link: kind = ("Link", "link")
-        case .formattedText: kind = ("Formatted Text", "doc.richtext")
+        case .formattedText: kind = (awaitsWords ? nil : "Formatted Text", "doc.richtext")
         case .image: kind = ("Image", "photo")
         case .file: kind = ("File", "doc")
         case .other: kind = ("Clipboard Content", "list.clipboard")
         }
-        title.text = text?.trimmingCharacters(in: .whitespaces) ?? kind.name.map(KeyboardL10n.text)
+        title.text = text ?? kind.name.map(KeyboardL10n.text)
         imageOnly = copied.kind == .image
         title.isHidden = imageOnly || title.text == nil
         subtitle.isHidden = imageOnly
@@ -67,8 +71,13 @@ final class PasteOffer: UIControl, UIDragInteractionDelegate {
         image.accessibilityIdentifier = thumbnail != nil && copied.kind == .image ? "niv.paste.thumbnail" : nil
         // Formatted text goes in as text with a tap and as it was copied with a drag, and the offer says both.
         let tapsAsText = copied.kind == .formattedText && copied.hasTextFallback
-        subtitle.text = KeyboardL10n.text(
-            tapsAsText ? "Paste as Text · Drag Keeps Formatting" : rich ? "Drag or Paste in App" : "Paste")
+        let action: String =
+            switch (awaitsWords, tapsAsText, rich) {
+            case (true, _, _), (_, _, false): "Paste"
+            case (_, true, _): "Paste as Text · Drag Keeps Formatting"
+            default: "Drag or Paste in App"
+            }
+        subtitle.text = KeyboardL10n.text(action)
         subtitle.font = .systemFont(ofSize: title.isHidden ? 17 : 13)
         title.textColor = theme.label.ui
         subtitle.textColor = title.isHidden ? theme.label.ui : theme.candidate.ui

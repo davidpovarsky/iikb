@@ -1,3 +1,4 @@
+import Synchronization
 import Testing
 import UIKit
 import UniformTypeIdentifiers
@@ -233,6 +234,68 @@ struct KeyboardControllerTests {
         board.string = "later"
         keyboard.textDidChange(nil)
         #expect(keyboard.offeredText?.text != "שלום", "a new copy never pastes the old one's words")
+    }
+
+    @Test func anOfferWhoseWordsAreStillReadSaysOnlyPaste() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([
+            [UTType.utf8PlainText.identifier: "שלום", UTType.html.identifier: Data("<b>שלום</b>".utf8)]
+        ])
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let offer = try #require(keyboard.offer)
+        #expect(!offer.isHidden)
+        #expect(offer.accessibilityLabel == "Paste")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while offer.accessibilityLabel == "Paste" && ContinuousClock.now < deadline { await Frame.next() }
+        #expect(offer.accessibilityLabel == "Paste as Text · Drag Keeps Formatting שלום")
+    }
+
+    @Test func wordsThatCameBackEmptyAreReadAgainAtTheNextEvent() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        let source = LateWords("שלום")
+        board.setItemProviders([source.provider], localOnly: true, expirationDate: nil)
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let offer = try #require(keyboard.offer)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.unreadWordsChange == nil && ContinuousClock.now < deadline { await Frame.next() }
+        try #require(keyboard.unreadWordsChange == board.changeCount)
+        #expect(offer.accessibilityLabel == "Paste")
+        source.arrive()
+        keyboard.textDidChange(nil)
+        while offer.accessibilityLabel?.contains("שלום") != true && ContinuousClock.now < deadline {
+            await Frame.next()
+        }
+        #expect(offer.accessibilityLabel?.contains("שלום") == true)
+    }
+
+    @Test(arguments: [false, true])
+    func aUsedCopyIsNotOfferedWhenTheKeyboardComesBack(_ typesInstead: Bool) throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.string = "copied"
+        let unused = try Keyboard(fullAccess: true, pasteboard: board)
+        try #require(unused.offer?.isHidden == false)
+        unused.leaves()
+
+        let keyboard = try Keyboard(fullAccess: true, pasteboard: board)
+        #expect(keyboard.offer?.isHidden == false, "a copy nobody used is still offered")
+        if typesInstead {
+            keyboard.keys.onEvent(.type(Key(.character("a")), Tap(x: 0, y: 0, key: "a")))
+        } else {
+            keyboard.offer?.sendActions(for: .touchUpInside)
+        }
+        try #require(!keyboard.field.text.isEmpty)
+        keyboard.leaves()
+
+        let next = try Keyboard(fullAccess: true, pasteboard: board)
+        #expect(next.offer?.isHidden == true)
+        board.string = "copied"
+        next.textDidChange(nil)
+        #expect(next.offer?.isHidden == false, "the same words copied again are a new copy")
     }
 
     @Test func formattedOfferIsVisibleBeforeDragPreparationCompletes() throws {
@@ -1005,6 +1068,14 @@ private final class Keyboard: FullKeyboardViewController {
         }
     }
 
+    func leaves() {
+        beginAppearanceTransition(false, animated: false)
+        endAppearanceTransition()
+    }
+
+    var offer: UIControl? {
+        Self.all(UIControl.self, in: bar).first { $0.accessibilityIdentifier == "iikb.paste" }
+    }
     var keys: KeyboardView { Self.find(KeyboardView.self, in: view)! }
     var menu: MenuView { Self.find(MenuView.self, in: view)! }
     var panel: PanelView { Self.find(PanelView.self, in: view)! }
@@ -1021,6 +1092,29 @@ private final class Keyboard: FullKeyboardViewController {
             if let found = subview as? View ?? find(type, in: subview) { return found }
         }
         return nil
+    }
+}
+
+/// A copy whose app hands over its words only once they've arrived, as from another device.
+nonisolated private final class LateWords: Sendable {
+    private let words: String
+    private let arrived = Mutex(false)
+
+    init(_ words: String) { self.words = words }
+
+    func arrive() { arrived.withLock { $0 = true } }
+
+    var provider: NSItemProvider {
+        let provider = NSItemProvider()
+        for type in [UTType.html, .utf8PlainText] {
+            provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .all) { [self] done in
+                let ready = arrived.withLock { $0 }
+                let text = type == .html ? "<b>\(words)</b>" : words
+                done(ready ? Data(text.utf8) : nil, ready ? nil : CocoaError(.fileReadUnknown))
+                return nil
+            }
+        }
+        return provider
     }
 }
 

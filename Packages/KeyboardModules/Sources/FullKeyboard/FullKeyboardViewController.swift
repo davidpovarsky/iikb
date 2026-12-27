@@ -30,6 +30,23 @@ struct PasteOfferProviders {
     }
 }
 
+/// The last copy whose offer was used. Kept in the keyboard's own defaults, since iOS runs a new keyboard process in
+/// another app. The clipboard's name is part of it, since each counts its own changes.
+@MainActor
+enum UsedPasteOffer {
+    private static let key = "usedPasteOffer"
+
+    static func note(_ change: Int, on board: UIPasteboard) {
+        UserDefaults.standard.set(value(change, board), forKey: key)
+    }
+
+    static func matches(_ change: Int, on board: UIPasteboard) -> Bool {
+        UserDefaults.standard.string(forKey: key) == value(change, board)
+    }
+
+    private static func value(_ change: Int, _ board: UIPasteboard) -> String { "\(board.name.rawValue):\(change)" }
+}
+
 open class FullKeyboardViewController: UIInputViewController {
     open var hapticsEnabled: Bool { hasFullAccess && engine.settings.haptics != .off }
 
@@ -46,6 +63,10 @@ open class FullKeyboardViewController: UIInputViewController {
     private var explicitMedia: (change: Int, offer: Copied)?
     /// The copy whose HTML or RTF turned out to hold no formatting, so it's offered as text.
     private var plainTextChange: Int?
+    /// The copy offered since the keyboard appeared, so it's known to be used once the engine drops it.
+    private var shownOfferChange: Int?
+    /// The copy whose words came back empty, read again at the next event rather than after a delay.
+    private(set) var unreadWordsChange: Int?
     /// Who this keyboard is to the app, new each time it appears: dictations you stop here are typed here.
     private var keyboard = UInt64.random(in: 1 ... .max)
     /// What the app told you about a dictation, or why copy or paste couldn't, until you tap it or a key.
@@ -1164,6 +1185,7 @@ open class FullKeyboardViewController: UIInputViewController {
                 ? engine.settings.hebrewPredictionMode : nil, theme: theme)
         suggestionBar.update(offered: updateOffered && keys.hasRoomForTools)
         suggestionBar.update(edits: menuShown && panel == nil ? edits : nil, theme: theme)
+        noteUsedOffer()
         let paste = pasteOffer
         let imagePending = paste?.kind == .image && pasteThumbnail == nil
         let representationPending =
@@ -1391,7 +1413,15 @@ open class FullKeyboardViewController: UIInputViewController {
         return explicitMedia.offer
     }
 
+    /// A copy that was pasted, or typed past, isn't offered again when the keyboard comes back (docs/design.md, "Paste").
+    private func noteUsedOffer() {
+        guard let change = shownOfferChange, change == offeredClipboardChange, engine.copied == nil else { return }
+        shownOfferChange = nil
+        UsedPasteOffer.note(change, on: clipboardBoard)
+    }
+
     private func refreshPasteOffer() {
+        noteUsedOffer()
         guard isShown, hasFullAccess, !hostField.isPrivate else {
             clipboardPanel.invalidateDragContent()
             clipboardDragVisible = false
@@ -1402,26 +1432,50 @@ open class FullKeyboardViewController: UIInputViewController {
             offeredClipboardChange = nil
             explicitMedia = nil
             plainTextChange = nil
+            shownOfferChange = nil
+            unreadWordsChange = nil
             return
         }
         let board = clipboardBoard
         let change = board.changeCount
-        guard offeredClipboardChange != change else { return }
+        guard offeredClipboardChange != change else { return readMissingWords() }
         offeredClipboardChange = change
+        shownOfferChange = nil
+        unreadWordsChange = nil
         pasteThumbnail = nil
         offeredText = nil
         pasteProviders = PasteOfferProviders()
         explicitMedia = nil
-        engine.copied = clipboardOffer(board)
-        guard engine.copied != nil else { return }
+        let offer = clipboardOffer(board)
+        let used = UsedPasteOffer.matches(change, on: board)
+        engine.copied = used ? nil : offer
+        guard offer != nil else { return }
+        guard !used else { return readWords(of: board, change: change) }  // For the menu's Paste.
+        shownOfferChange = change
+        readWords(of: board, change: change)
+        previewOffer(of: board, change: change)
+        preparePasteItemProviders(change: change)
+    }
+
+    /// iOS can hand over nothing for a copy it hasn't finished making or fetching.
+    private func readMissingWords() {
+        guard let change = unreadWordsChange, change == offeredClipboardChange, engine.copied != nil else { return }
+        unreadWordsChange = nil
+        readWords(of: clipboardBoard, change: change)
+        previewOffer(of: clipboardBoard, change: change)
+    }
+
+    private func readWords(of board: UIPasteboard, change: Int) {
         // First on the store's queue: iOS makes RTFD of copied HTML when it's asked for it, and meanwhile every read of
         // the clipboard waits, on the main thread too. It took 36 seconds in a simulator, which a tap would have waited.
         clipboard.textForPaste(board, change: change) { [weak self] text in
             guard let self, self.offeredClipboardChange == change else { return }
             self.offeredText = (change, text)
         }
+    }
+
+    private func previewOffer(of board: UIPasteboard, change: Int) {
         let generation = pasteProviders.generation
-        defer { preparePasteItemProviders(change: change) }
         clipboard.preview(board, change: change) { [weak self] offer, thumbnail, _ in
             guard let self, self.isShown, self.hasFullAccess, !self.hostField.isPrivate,
                 self.pasteProviders.generation == generation,
@@ -1430,6 +1484,7 @@ open class FullKeyboardViewController: UIInputViewController {
             else { return }
             // The preview reads only the types, which can't tell formatting from an app's wrappers.
             if offer.kind == .formattedText, self.plainTextChange == change { offer.kind = .text }
+            self.unreadWordsChange = offer.hasTextFallback && offer.text?.isEmpty != false ? change : nil
             self.engine.copied = offer
             self.pasteThumbnail = thumbnail
             self.render()
@@ -1468,6 +1523,7 @@ open class FullKeyboardViewController: UIInputViewController {
         guard isShown, hasFullAccess, !hostField.isPrivate else { return }
         let change = clipboardBoard.changeCount
         if offeredClipboardChange == change {
+            readMissingWords()
             if pasteOffer?.kind == .formattedText { preparePasteItemProviders(change: change) }
             return
         }

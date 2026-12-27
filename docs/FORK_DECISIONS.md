@@ -426,3 +426,21 @@ from one neighboring key (new wrong edits and changed names).
 - **Guarded by:** `SessionArchiveTests.lowMemory…` and `stoppingInsideAStepLeavesThatStepOut`,
   `SessionLogsTests.aRecordingStoppedForMemorySharesAloneAndBetweenOthers` and
   `test_memory_omissions_and_limits_are_attributed_without_exposing_text`.
+
+## The paste offer names no kind while its words are read, and a used copy stays used (2026-12-27)
+
+- **What was:** a formatted copy was offered as "Formatted Text" until its words were read, and kept that name when the
+  read came back empty. Ordinary words from a browser start as formatted too, so the name showed often. Hiding the
+  keyboard also forgot which copy it had offered, so one already pasted, or typed past, came back in every empty field.
+  `docs/design.md` says it doesn't come back.
+- **What changed:** until the words come the offer says only "Paste", and still shows at once and takes a tap. An empty
+  read is tried again at the next change in the field or touch on the offer. `UsedPasteOffer` keeps the last used copy's
+  change count in the keyboard's own defaults, because another app runs another keyboard process.
+- **Must not break:** a copy nobody used is still offered when the keyboard comes back, and the same words copied again
+  are a new copy. The menu's Paste and the clipboard history still reach a used copy. A formatted copy with no text at
+  all keeps its name, since no words will come. Change counts can start over with the device, so a new copy could
+  match the used one's count once and go unoffered; the menu's Paste still has it.
+- **Guarded by:** `KeyboardControllerTests.anOfferWhoseWordsAreStillReadSaysOnlyPaste`,
+  `wordsThatCameBackEmptyAreReadAgainAtTheNextEvent` and `aUsedCopyIsNotOfferedWhenTheKeyboardComesBack`.
+
+Rejected: hiding the offer until its words are read. It breaks the 2026-12-22 rule that a formatted offer shows at once.

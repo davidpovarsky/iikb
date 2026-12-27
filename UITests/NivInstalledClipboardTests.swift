@@ -282,7 +282,11 @@ final class NivInstalledClipboardTests: XCTestCase {
         openKeyboard(extraArguments: ["-nivRichPasteProbe"])
         let offer = app.descendants(matching: .any).matching(identifier: "iikb.paste").firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(offer.label.contains("Paste as Text"), "The offer says a tap leaves the formatting out")
+        let saysText = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Paste as Text"), object: offer)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [saysText], timeout: 10), .completed,
+            "Once its words are read, the offer says a tap leaves the formatting out")
         let field = app.textViews.firstMatch
         XCTAssertEqual(UIPasteboard.general.changeCount, generation)
         XCTAssertEqual(UIPasteboard.general.data(forPasteboardType: UTType.rtf.identifier), rtf)
