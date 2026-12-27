@@ -375,3 +375,12 @@ from one neighboring key (new wrong edits and changed names).
   everything, also on a full disk: the permissions are set after the write and their failure stops nothing.
 - **Guarded by:** `SessionLogsTests.corruptConsentStopsRecordingWithoutErasingAnything` (needs a Mac simulator; as root
   in a Linux container the unreadable case cannot fail). `scripts/typing-report` does not read the file's name.
+
+## The only suggestion takes the empty room beside it (2026-12-27)
+
+- **What was:** with word suggestions off and autocorrection on, a delete right after a correction offers the original
+  word alone. A long one was cut to one slot on an iPhone ("אנירוצה" lost its last letter) beside two empty slots.
+- **What changed:** when nothing else is in the bar, the suggestion's slot grows to its text, over the empty slots at
+  most. A short word, or one with a word or an emoji beside it, keeps its slot and `docs/design.md`'s fade.
+- **Must not break:** the suggestion starts where it did, and a tap anywhere on the visible word picks it.
+- **Where:** `SuggestionBar.loneWidth`. **Guard:** `ModeToolbarTests.aLoneLongSuggestionTakesTheEmptyRoomBesideIt`.

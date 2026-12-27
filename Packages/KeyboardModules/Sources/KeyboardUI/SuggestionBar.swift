@@ -335,9 +335,11 @@ public final class SuggestionBar: UIView {
             setNeedsLayout()
         }
         self.theme = theme
+        let wide = loneWidth
         for (index, slot) in slots.enumerated() {
             slot.configure(suggestions.indices.contains(index) ? suggestions[index] : nil, theme: theme)
         }
+        if loneWidth != wide { setNeedsLayout() }
         if emoji != self.emoji.map(\.emoji) {
             self.emoji.forEach { $0.removeFromSuperview() }
             self.emoji = emoji.enumerated().map { index, emoji in
@@ -360,6 +362,13 @@ public final class SuggestionBar: UIView {
             toolGlass.effect = UIGlassEffect.bar(theme)
         }
         refresh()
+    }
+
+    /// What the only suggestion needs to show whole: it may run over the slots beside it, which are empty.
+    private var loneWidth: CGFloat {
+        guard emoji.isEmpty, slots[0].suggestion != nil, slots.dropFirst().allSatisfy({ $0.suggestion == nil })
+        else { return 0 }
+        return slots[0].fullWidth
     }
 
     /// `notice` (why voice couldn't start, or a source's hint) stands in for the suggestions. Tapping it dismisses it.
@@ -876,6 +885,15 @@ public final class SuggestionBar: UIView {
             let maxX = CGFloat(frame.x + frame.width).rounded(scale: scale)
             slot.frame = CGRect(x: minX, y: frame.y, width: maxX - minX, height: frame.height)
         }
+        if loneWidth > slots[0].frame.width {
+            let lone = slots[0]
+            lone.frame.size.width = min(loneWidth, slots[slots.count - 1].frame.maxX - lone.frame.minX)
+            for slot in slots.dropFirst() where slot.frame.minX < lone.frame.maxX {
+                let maxX = max(slot.frame.maxX, lone.frame.maxX)
+                slot.frame.origin.x = lone.frame.maxX
+                slot.frame.size.width = maxX - lone.frame.maxX
+            }
+        }
         pasteOffer.frame = slots[0].frame.union(slots[slots.count - 1].frame)
         if (layout.style != nil) != styleRoom {
             styleRoom = layout.style != nil
@@ -1033,6 +1051,9 @@ private final class SuggestionSlot: UIControl {
     /// Text keeps this far from the slot's edges, and a long one's start fades out over `fadeWidth` from there.
     private static let textInset: CGFloat = 4
     private static let fadeWidth: CGFloat = 20
+
+    /// The slot's width at which its text doesn't overflow.
+    var fullWidth: CGFloat { label.intrinsicContentSize.width.rounded(.up) + 2 * Self.textInset }
 
     var showsPill: Bool { suggestion != nil && (suggestion?.kind == .correction || isHighlighted) }
 
