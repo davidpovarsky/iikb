@@ -50,6 +50,15 @@ enum SessionReplay {
         guard let file = try JSONSerialization.jsonObject(with: data) as? SessionArchive.Object else {
             throw SessionArchive.Failure.invalidLog
         }
+        if let sessions = file["sessions"] as? [SessionArchive.Object] {
+            for (index, entry) in sessions.enumerated() where index + 1 != session {
+                if let part = entry["segment"] as? SessionArchive.Object, (part["number"] as? Int ?? 0) > 0 {
+                    print(
+                        "REPLAY gap before session \(index + 1). Replay its remaining steps with --session \(index + 1)."
+                    )
+                }
+            }
+        }
         var log = try SessionArchive.select(file, session: session, null: NSNull()) {
             ($0 as? NSObject)?.isEqual($1) == true
         }
@@ -59,7 +68,12 @@ enum SessionReplay {
             setup["settings"] = defaults.merging(settings) { _, logged in logged }
             return step.merging(["setup": setup]) { _, filled in filled }
         }
-        return try decoder.decode(SessionLog.self, from: JSONSerialization.data(withJSONObject: log))
+        var result = try decoder.decode(SessionLog.self, from: JSONSerialization.data(withJSONObject: log))
+        if let opening = result.segment, opening.number > 0, !result.steps.isEmpty {
+            if result.steps[0].setup == nil { result.steps[0].setup = opening.setup }
+            if result.steps[0].words == nil { result.steps[0].words = opening.words }
+        }
+        return result
     }
 
     static func write(_ log: SessionLog, pretty: Bool = false) throws -> Data {
@@ -188,10 +202,19 @@ enum SessionReplay {
     @discardableResult
     static func replay(_ log: SessionLog, personal: Network? = nil) throws -> SessionLog {
         var player = Player(personal: personal)
+        if let part = log.segment, part.number > 0, log.steps.first?.reads == nil {
+            let recording = player.engine.log
+            player.engine.log = nil
+            player.engine.documentChanged(player.field)
+            player.engine.log = recording
+        }
         for (index, step) in log.steps.enumerated() {
             do { try player.play(step) } catch var differs as Differs {
                 differs.step = index
                 throw differs
+            }
+            guard player.engine.log?.steps.count == index + 1 else {
+                throw Differs(step: index, description: "the engine did not reproduce step \(index)")
             }
             let played = player.engine.log!.steps[index]
             let problems = [
