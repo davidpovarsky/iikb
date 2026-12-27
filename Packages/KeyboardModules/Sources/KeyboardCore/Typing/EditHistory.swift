@@ -61,10 +61,10 @@ struct EditHistory: Sendable {
     }
 
     mutating func choose(_ word: String, over other: String? = nil, keeping: Bool = false, in corrector: Corrector?) {
-        corrector?.changeMemory { memory in
-            if let choice = memory.choose(word, over: other, keeping: keeping), !undos.isEmpty {
-                undos[undos.count - 1].choices.append(choice)
-            }
+        corrector?.changeChoices { memory in
+            guard let choice = memory.choose(word, over: other, keeping: keeping) else { return [] }
+            if !undos.isEmpty { undos[undos.count - 1].choices.append(choice) }
+            return [choice]
         }
     }
 
@@ -111,8 +111,9 @@ struct EditHistory: Sendable {
         for word in restored { word.record(in: corrector) }
         words.append(contentsOf: restored)
         if !step.choices.isEmpty {
-            corrector?.changeMemory { memory in
+            corrector?.changeChoices { memory in
                 for choice in step.choices { memory.apply(choice, undo: undo) }
+                return step.choices
             }
         }
     }

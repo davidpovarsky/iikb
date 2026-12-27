@@ -67,6 +67,11 @@ extension Corrector {
             }
     }
 
+    // Hebrew has no lowercase distinction. A contact in the dictionary blocks an edit without gaining a bar slot.
+    func offersHebrewName(_ word: String) -> Bool {
+        names[word.lowercased()] != nil && (source as? Lexicon)?.canonical(word) != word.lowercased()
+    }
+
     func hebrewKeys(previous: String?, earlier: String?, context: String) -> [String] {
         guard let previous else { return [] }
         if previous.isEmpty { return ["<s>"] }
@@ -103,9 +108,10 @@ extension Corrector {
 
     // One scorer for completions, next words, touch correction and swipe context. No source can occupy the bar merely by
     // being concatenated ahead of another. Keep the literal and exact prefix behavior at the suggestion boundary.
-    func hebrewScoring(previous: String?, earlier: String?, context: String, includeSingleObservations: Bool = false)
-        -> HebrewScoring
-    {
+    func hebrewScoring(
+        previous: String?, earlier: String?, context: String, includeSingleObservations: Bool = false,
+        useNetwork: Bool = true
+    ) -> HebrewScoring {
         guard let lexicon, let corpusContext else { return ([], { _ in -.infinity }, [], { _ in -.infinity }) }
         let keys = hebrewKeys(previous: previous, earlier: earlier, context: context)
         var corpus = corpusContext.hebrewDistribution(keys: keys, mode: hebrewPredictionMode)
@@ -123,8 +129,9 @@ extension Corrector {
         let strict = hebrewPredictionMode != .mixed
         guard !strict || hebrewDomainLexicon != nil else { return ([], { _ in -.infinity }, [], { _ in -.infinity }) }
         let history = memory.hebrewHistory(hebrewPredictionMode)
-        let model = languageModel(lexicon)
-        let next = strict ? nil : expected(after: context)
+        // A lone uncorrected slip must not supply its own prior on Space. Repeated choices still enter below.
+        let model = useNetwork ? languageModel(lexicon) : LanguageModel(lexicon: lexicon, memory: TypingMemory())
+        let next = strict || !useNetwork ? nil : expected(after: context)
         let predict = model.predictor(after: previous, earlier: earlier, expected: next)
         var curated: [String: Double] = [:]
         for key in keys {
@@ -137,18 +144,18 @@ extension Corrector {
             }
         }
         let personalKeys = TypingMemory.contexts(previous, earlier)
-        let learned = personalKeys.flatMap {
-            history.predictions(after: $0, minimumCount: includeSingleObservations ? 1 : 2)
-        }
+        var learned: [String] = []
         var personal: [String: Double] = [:]
         // Contexts seen once: a single use must not lift a rare completion over a far more common word.
         var singleContexts: Set<String> = []
         for key in personalKeys {
-            let counts = history.followingCounts(after: key)
+            let counts = indexesHebrew ? history.hebrewContinuations(after: key) : history.followingCounts(after: key)
+            learned += counts.filter { $0.value >= (includeSingleObservations ? 1 : 2) }
+                .sorted(by: TypingMemory.frequent).map(\.key)
             let total = counts.values.reduce(0, +)
             guard total > 0 else { continue }
             if hebrewPredictionMode == .modern, total == 1, let previous, let word = counts.keys.first,
-                !history.isKept(word, including: memory.kept),
+                !history.isKept(word), !memory.isKept(word),
                 (model.app?.count(of: word, after: previous).count ?? 0) == 0
             {
                 singleContexts.insert(key)
@@ -227,15 +234,15 @@ extension Corrector {
         candidates += rankingLexicon.mostFrequent(count: 40, startingWith: prefix)
         candidates += next?.likeliest(32, startingWith: prefix) ?? []
         if !prefix.isEmpty {
-            candidates += history.completions(for: prefix)
-            candidates += names.values.filter { $0.hasPrefix(prefix) }
+            candidates += indexesHebrew ? hebrewCompletions(prefix) : history.completions(for: prefix)
+            candidates += hebrewNames(startingWith: prefix)
         }
         var seen: Set<String> = []
         let ranked = candidates.compactMap { candidate -> String? in
             let word = CorpusContextIndex.normalized(candidate)
             guard Self.isHebrewWord(word), word != prefix, word.hasPrefix(prefix),
                 !strict || rankingLexicon.isWord(word) || history.count(of: word) > 1
-                    || names[word.lowercased()] != nil,
+                    || offersHebrewName(word),
                 seen.insert(word).inserted
             else { return nil }
             return word
@@ -267,7 +274,7 @@ extension Corrector {
             return fresh
         }
         let keys = TypingMemory.contexts(previous, earlier).reversed()
-        if keys.contains(where: { !memory.predictions(after: $0).isEmpty }) { return fresh }
+        if keys.contains(where: { memory.hebrewContinuations(after: $0).values.contains { $0 > 1 } }) { return fresh }
         var seen: Set<String> = []
         let legacy = keys.flatMap { key -> [String] in
             let a = legacyHebrewCorpus.predictions(for: key)
@@ -297,9 +304,331 @@ extension Corrector {
         return fused
     }
 
-    // Only unambiguous local orthographic operations: a repeated key or misplaced final form. Valid Dicta words are
-    // never silently changed; these alternatives may still be offered explicitly.
-    func hebrewOrthographicAlternatives(_ typed: String, context: String?, previous: String?) -> [String] {
+    // Bound the contact check by spelling length rather than the size of the address book.
+    func resemblesHebrewName(_ text: String) -> Bool {
+        let readings = contacts.readings
+        guard !readings.isEmpty else { return false }
+        let plain = Self.contactKey(text)
+        if readings.contains(plain) { return true }
+        let letters = Array(plain)
+        for i in 0...letters.count {
+            let left = String(letters[..<i])
+            let right = String(letters[i...])
+            let rest = String(right.dropFirst())
+            if i < letters.count, readings.contains(left + rest) { return true }
+            if i + 1 < letters.count {
+                let swap = String([letters[i + 1], letters[i]])
+                if readings.contains(left + swap + rest.dropFirst()) { return true }
+            }
+            for scalar in 0x05D0...0x05EA {
+                guard let letter = Unicode.Scalar(scalar) else { continue }
+                let start = left + String(letter)
+                if readings.contains(start + right) || readings.contains(start + rest) { return true }
+            }
+        }
+        return false
+    }
+
+    // A valid word or a missing space needs a common target. Unlisted spellings can also recover less frequent words.
+    private static let commonHebrew = Math.log(1e-5)
+    private static let rareHebrew = Math.log(1e-7)
+    private static let hebrewPrefixes = "משהוכלב"
+
+    private func preservesHebrewAffixes(_ text: String, repaired: String) -> Bool {
+        guard repaired.count + 1 == text.count else { return true }
+        if text.dropFirst() == repaired, let first = text.first {
+            if Self.hebrewPrefixes.contains(first) || "איתן".contains(first) { return false }
+        }
+        if text.dropLast() == repaired, let last = text.last, let end = repaired.last {
+            if "ךםןףץ".contains(end) || (end == last && !"יהו".contains(last)) { return true }
+            guard repaired.count >= 4, !"יהותךםן".contains(last),
+                let a = grid.index(of: String(end)), let b = grid.index(of: String(last))
+            else { return false }
+            return a.row == b.row && abs(a.key - b.key) == 1
+        }
+        return true
+    }
+
+    func needsHebrewKeep(_ text: String, context: String) -> Bool {
+        guard indexesHebrew, rankingAvailable, let lexicon, Self.isHebrewWord(text),
+            (2...Self.longestWord).contains(text.count), memory.count(of: text) == 0,
+            rankingHistory.count(of: text) == 0, !memory.isKept(text), replacements[text] == nil
+        else { return false }
+        let domain = lexicon.logProbability(of: text)
+        let prior = max(domain ?? -.infinity, (source as? Lexicon)?.logProbability(of: text) ?? -.infinity)
+        guard prior < Self.commonHebrew, !resemblesHebrewName(text) else { return false }
+        let valid = domain != nil || source.isWord(text) || hebrewValidity?.contains(text) == true
+        if !valid, hebrewCommit(TypedWord(text), context: context, known: false) != nil { return true }
+        guard text.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) }) else { return false }
+        return hebrewEdits(text, in: lexicon).contains { edit in
+            guard edit.count == text.count, zip(text, edit).count(where: { $0 != $1 }) == 1,
+                let frequency = lexicon.logProbability(of: edit)
+            else { return false }
+            return frequency >= max(valid ? Self.commonHebrew : Self.rareHebrew, prior + Self.nearTouchLogOdds)
+        }
+    }
+
+    func hebrewCommit(_ word: TypedWord, context: String?, known: Bool) -> String? {
+        guard rankingAvailable, let lexicon, (2...Self.longestWord).contains(word.text.count),
+            memory.count(of: word.text) <= 1, rankingHistory.count(of: word.text) <= 1
+        else { return nil }
+        let domain = lexicon.logProbability(of: word.text)
+        let valid = known || domain != nil
+        let prior = max(domain ?? -.infinity, (source as? Lexicon)?.logProbability(of: word.text) ?? -.infinity)
+        guard prior < Self.commonHebrew else { return nil }
+        if !word.text.unicodeScalars.allSatisfy({ (0x05D0...0x05EA).contains($0.value) }) {
+            guard !valid, word.text.contains(where: { "׳״'\"".contains($0) }) else { return nil }
+            let local = hebrewOrthographicForms(word.text)
+            guard local.count == 1, let form = local.first, preservesHebrewAffixes(word.text, repaired: form)
+            else { return nil }
+            return form
+        }
+        let text = context ?? ""
+        let preceding = context.map { Words.context(before: $0[$0.endIndex...], in: $0) }
+        let previous = word.previous ?? preceding?.previous
+        // The network's cold vocabulary scan is too expensive on Space. Only score plausible edits.
+        lazy var scoring = hebrewScoring(
+            previous: previous, earlier: preceding?.earlier, context: text, useNetwork: false)
+        if !valid {
+            switch hebrewSplit(word.text, in: lexicon, context: text, previous: previous, scoring: scoring) {
+            case .split(let phrase): return phrase
+            case .attached(let prefix):
+                guard word.taps.isEmpty || word.taps.count == word.text.count else { return nil }
+                let edit =
+                    hebrewNeighbor(word, in: lexicon, valid: false, prior: prior, prepare: scoring)
+                    ?? hebrewOneEdit(word.text, in: lexicon, scoring: scoring)
+                guard let edit, edit.count == word.text.count, edit.hasPrefix(prefix),
+                    (lexicon.logProbability(of: edit) ?? -.infinity) >= Self.commonHebrew
+                else { return nil }
+                return edit
+            case .keep: return nil
+            case .none: break
+            }
+            let local = hebrewOrthographicForms(word.text)
+            if local.count == 1, let form = local.first, preservesHebrewAffixes(word.text, repaired: form),
+                word.taps.isEmpty
+                    || form.count == word.text.count && form.dropLast() == word.text.dropLast()
+                        && (lexicon.logProbability(of: form) ?? -.infinity)
+                            >= (form.count >= 5 ? Self.rareHebrew : Self.commonHebrew)
+                    || (lexicon.logProbability(of: form) ?? -.infinity) >= Self.commonHebrew
+                        && scoring.candidates.contains(form)
+            {
+                return form
+            }
+        }
+        guard word.taps.isEmpty || word.taps.count == word.text.count else { return nil }
+        if let edit = hebrewNeighbor(word, in: lexicon, valid: valid, prior: prior, prepare: scoring) {
+            return edit
+        }
+        return valid ? nil : hebrewOneEdit(word.text, in: lexicon, scoring: scoring)
+    }
+
+    private func hebrewNeighbor(
+        _ word: TypedWord, in lexicon: Lexicon, valid: Bool, prior: Double, prepare: @autoclosure () -> HebrewScoring
+    ) -> String? {
+        var letters = Array(word.text)
+        let touches = memory.touches.layout(grid)
+        var options: [(word: String, fit: Double)] = []
+        for (i, tap) in word.taps.enumerated() {
+            let original = letters[i]
+            guard tap.key == String(original), let frame = grid.frame(of: tap.key) else { return nil }
+            let (x, y) = TouchModel.offset(x: tap.x, y: tap.y, in: grid.cell(of: frame))
+            guard max(abs(x), abs(y)) >= 0.25,
+                let hit = touches.logLikelihood(x: tap.x, y: tap.y, for: tap.key)
+            else { continue }
+            // Only one ambiguous key may change. The other taps cancel in the likelihood ratio.
+            for key in lexicon.letters where key != tap.key && grid.reaches(key, x: tap.x, y: tap.y) {
+                guard let letter = key.first, ("א"..."ת").contains(letter),
+                    let fit = touches.logLikelihood(x: tap.x, y: tap.y, for: key),
+                    fit >= hit - Self.nearTouchLogOdds
+                else { continue }
+                letters[i] = letter
+                let candidate = String(letters)
+                let floor = fit >= hit - Math.log(4) ? Self.rareHebrew : Math.log(1e-6)
+                guard let frequency = lexicon.logProbability(of: candidate),
+                    frequency >= (valid ? Self.commonHebrew : floor),
+                    frequency >= prior + Self.nearTouchLogOdds
+                else { continue }
+                options.append((candidate, fit - hit))
+            }
+            letters[i] = original
+        }
+        guard !options.isEmpty else { return nil }
+        let scoring = prepare()
+        let literal = scoring.score(word.text)
+        let ranked = options.map { (word: $0.word, score: scoring.score($0.word) + $0.fit) }
+            .sorted { $0.score > $1.score }
+        guard let best = ranked.first, best.score >= literal + Self.contextLogOdds,
+            ranked.count == 1 || best.score >= ranked[1].score + Self.nearTouchLogOdds
+        else { return nil }
+        if valid || letters.count == 2 {
+            guard scoring.candidates.contains(best.word) else { return nil }
+        }
+        return best.word
+    }
+
+    // A single centered typo needs a clear winner even among edits the touch decoder did not consider.
+    private func hebrewOneEdit(_ text: String, in lexicon: Lexicon, scoring: @autoclosure () -> HebrewScoring)
+        -> String?
+    {
+        guard text.count >= 4 else { return nil }
+        let edits = hebrewEdits(text, in: lexicon)
+        guard !edits.isEmpty else { return nil }
+        let context = scoring()
+        // A swap preserves every letter and has only one possible reversal at each position.
+        let sorted = text.sorted()
+        let ranked = edits.map { edit in
+            let swap = edit.sorted() == sorted
+            return (word: edit, swap: swap, score: context.score(edit) + (swap ? Self.wordsAroundLogOdds : 0))
+        }.sorted { $0.score > $1.score }
+        guard let best = ranked.first, let frequency = lexicon.logProbability(of: best.word),
+            best.score >= context.score(text) + Self.contextLogOdds,
+            ranked.count == 1 || best.score >= ranked[1].score + Self.nearTouchLogOdds
+        else { return nil }
+        guard preservesHebrewAffixes(text, repaired: best.word) else { return nil }
+        if best.word.count >= 4, context.candidates.contains(best.word) { return best.word }
+        guard best.word.count >= 4 else { return nil }
+        // Dropping an edge letter can strip a real prefix or suffix. An internal stray beside the previous key
+        // is better evidence of a typo, as is a transposition that preserves every letter.
+        let floor: Double
+        if best.word.count < text.count {
+            let letters = Array(text)
+            let stray =
+                !text.hasPrefix(best.word)
+                && (1..<(letters.count - 1)).contains { i in
+                    guard let before = grid.index(of: String(letters[i - 1])),
+                        let current = grid.index(of: String(letters[i])),
+                        before.row == current.row, abs(before.key - current.key) <= 1
+                    else { return false }
+                    return String(letters[..<i]) + String(letters[(i + 1)...]) == best.word
+                }
+            guard stray || best.word.count >= 5 else { return nil }
+            floor = stray ? Self.rareHebrew : Math.log(1e-6) + Self.nearTouchLogOdds
+        } else {
+            guard best.swap || best.word.count >= 5 else { return nil }
+            floor = best.swap ? Self.rareHebrew : Math.log(1e-6)
+        }
+        return frequency >= floor ? best.word : nil
+    }
+
+    // Walk only the matching prefix and one edit, then require the rest to match exactly.
+    private func hebrewEdits(_ text: String, in lexicon: Lexicon) -> Set<String> {
+        let letters = Array(text)
+        let indices = letters.map { lexicon.index(of: $0) }
+        var edits: Set<String> = []
+        var prefix = lexicon.root
+        for i in 0...letters.count {
+            func finish(_ node: Lexicon.Node, skipping count: Int, with replacement: String, neighbor: Bool = false) {
+                var end = node
+                for index in indices[(i + count)...] {
+                    guard let index, let next = lexicon.child(end, index) else { return }
+                    end = next
+                }
+                if lexicon.logWord(end) != nil, !neighbor || grid.touches(String(letters[i]), replacement) {
+                    edits.insert(String(letters[..<i]) + replacement + String(letters[(i + count)...]))
+                }
+            }
+            if i < letters.count { finish(prefix, skipping: 1, with: "") }
+            if i + 1 < letters.count, let a = indices[i], let b = indices[i + 1], a != b,
+                let next = lexicon.child(prefix, b), let swapped = lexicon.child(next, a)
+            {
+                finish(swapped, skipping: 2, with: String([letters[i + 1], letters[i]]))
+            }
+            for child in lexicon.children(prefix) {
+                let key = lexicon.letters[Int(lexicon.letter(child))]
+                guard let letter = key.first, ("א"..."ת").contains(letter) else { continue }
+                finish(child, skipping: 0, with: key)
+                if i < letters.count, letter != letters[i] {
+                    finish(child, skipping: 1, with: key, neighbor: true)
+                }
+            }
+            guard i < letters.count, let index = indices[i], let next = lexicon.child(prefix, index) else { break }
+            prefix = next
+        }
+        return edits
+    }
+
+    private enum HebrewBoundary {
+        case none, keep
+        case attached(Substring)
+        case split(String)
+    }
+
+    private func hebrewSplit(
+        _ text: String, in lexicon: Lexicon, context: String, previous: String?,
+        scoring: @autoclosure () -> HebrewScoring
+    ) -> HebrewBoundary {
+        let letters = Array(text)
+        guard letters.count >= 4 else { return .none }
+        func common(_ part: String) -> Bool {
+            (lexicon.logProbability(of: part) ?? -.infinity) >= Self.commonHebrew
+        }
+        func recognized(_ part: String) -> Bool {
+            source.isWord(part) || lexicon.isWord(part) || hebrewValidity?.contains(part) == true
+                || names[part] != nil || memory.isKept(part) || memory.count(of: part) > 1
+        }
+        var result: String?
+        var secondary: [HebrewBoundary] = []
+        for cut in 2...(letters.count - 2) {
+            var left = String(letters[..<cut])
+            let doubled = !common(left) && cut > 2 && letters[cut - 1] == letters[cut - 2]
+            if doubled { left.removeLast() }
+            guard common(left) else { continue }
+            let right = String(letters[cut...])
+            let pair = common(right)
+            let triple = !pair && !doubled && right.count >= 4 && !recognized(right)
+            guard pair || triple else { continue }
+            // Hebrew clitics stay attached, including a chain of prefixes on a single stem.
+            var stem = text[...]
+            while let prefix = stem.first, Self.hebrewPrefixes.contains(prefix), stem.count > 2 {
+                stem.removeFirst()
+                if recognized(String(stem)) { return .attached(text[..<stem.startIndex]) }
+            }
+            let first = scoring()
+            guard !first.candidates.contains(text) else { continue }
+            let head = context + left + " "
+            let second = hebrewScoring(previous: left, earlier: previous, context: head, useNetwork: false)
+            let lead = first.score(left) + Decoder.editLogProbability - first.score(text)
+            if pair {
+                let odds = lead + second.score(right) + (doubled ? Decoder.editLogProbability : 0)
+                let supported = second.candidates.contains(right)
+                let ordinary = [left, right].allSatisfy {
+                    (lexicon.logProbability(of: $0) ?? -.infinity) >= Math.log(1e-3)
+                }
+                guard odds >= Self.splitLogOdds,
+                    supported || (!doubled && odds >= 2 * Self.splitLogOdds)
+                else { continue }
+                if supported {
+                    guard result == nil else { return .keep }
+                    result = left + " " + right
+                } else {
+                    secondary.append(ordinary ? .split(left + " " + right) : .keep)
+                }
+            } else {
+                // A second missing space needs evidence for both links and no competing segmentation.
+                for end in (cut + 2)...(letters.count - 2) {
+                    let middle = String(letters[cut..<end])
+                    let last = String(letters[end...])
+                    guard common(middle), common(last), second.candidates.contains(middle),
+                        !recognized(String(letters[..<end]))
+                    else { continue }
+                    let third = hebrewScoring(
+                        previous: middle, earlier: left, context: head + middle + " ", useNetwork: false)
+                    guard third.candidates.contains(last),
+                        lead + second.score(middle) + third.score(last) + Decoder.editLogProbability
+                            >= Self.splitLogOdds
+                    else { continue }
+                    secondary.append(.split(left + " " + middle + " " + last))
+                }
+            }
+        }
+        if let result { return .split(result) }
+        if secondary.count > 1 { return .keep }
+        return secondary.first ?? .none
+    }
+
+    // Only unambiguous local orthographic operations: a repeated key or misplaced final form.
+    private func hebrewOrthographicForms(_ typed: String) -> Set<String> {
         guard let lexicon, Self.isHebrewWord(typed), typed.count >= 3 else { return [] }
         let chars = Array(typed)
         var candidates: Set<String> = []
@@ -315,9 +644,13 @@ extension Corrector {
         if let last = word.last, let final = finals[last] { word[word.count - 1] = final }
         candidates.insert(String(word))
         candidates.remove(typed)
-        let known = candidates.filter {
+        return candidates.filter {
             lexicon.isWord($0) && (hebrewPredictionMode == .mixed || hebrewDomainLexicon?.isWord($0) == true)
         }
+    }
+
+    func hebrewOrthographicAlternatives(_ typed: String, context: String?, previous: String?) -> [String] {
+        let known = hebrewOrthographicForms(typed)
         guard !known.isEmpty else { return [] }
         let text = context ?? ""
         let earlier = Words.context(before: text[text.endIndex...], in: text).earlier
@@ -328,12 +661,16 @@ extension Corrector {
             .sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 > $1.1 }.map { $0.0 }
     }
 
-    func hebrewSuggestions(for word: TypedWord, context: String?, correcting: Bool, applying: Bool, guessing: Bool)
+    func hebrewSuggestions(
+        for word: TypedWord, context: String?, correcting: Bool, applying: Bool, guessing: Bool,
+        allowHebrewTouch: Bool = true
+    )
         -> [Suggestion]
     {
         if hebrewFusionPolicy != .legacy {
             return hebrewFusedSuggestions(
-                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing
+                for: word, context: context, correcting: correcting, applying: applying, guessing: guessing,
+                allowHebrewTouch: allowHebrewTouch
             ).suggestions
         }
         let text = context ?? ""
@@ -348,13 +685,16 @@ extension Corrector {
                 result.append(Suggestion(candidate, kind))
             }
         }
-        if correcting, let replacement = replacements[word.text.lowercased()], replacement != word.text {
+        let usesCommit = allowHebrewTouch && hebrewPredictionMode != .sacred
+        if usesCommit, correcting, let fix = correction(for: word, context: context, guessing: guessing) {
+            add(fix, applying ? .correction : .candidate)
+        } else if correcting, let replacement = replacements[word.text.lowercased()], replacement != word.text {
             add(replacement, applying ? .correction : .candidate)
         }
         let known = source.isWord(word.text) || hebrewValidity?.contains(word.text) == true || memory.isKept(word.text)
         let edits = guessing ? hebrewOrthographicAlternatives(word.text, context: context, previous: previous) : []
         if correcting && !known, let first = edits.first, edits.count == 1 {
-            add(first, applying ? .correction : .candidate)
+            add(first, applying && !usesCommit ? .correction : .candidate)
         }
         // When the literal is a prefix, a real completion must be visible, not crowded out by unrelated corrections.
         if let first = exact.first { add(first, .candidate) }
@@ -370,8 +710,8 @@ extension Corrector {
             }
             if let first = alternatives.first(where: { !seen.contains($0) }) { add(first, .candidate) }
         }
-        if correcting && guessing && result.count < 3,
-            let fix = correction(for: word, context: context, guessing: guessing)
+        if !usesCommit && correcting && guessing && result.count < 3,
+            let fix = correction(for: word, context: context, guessing: guessing, allowHebrewTouch: false)
         {
             add(fix, applying ? .correction : .candidate)
         }

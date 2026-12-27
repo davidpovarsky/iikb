@@ -72,11 +72,13 @@ struct PendingWord {
     var taps: [Tap]
     var retyped: [TapSample]
     var ending: Tap?
+    var automatic = false
 
     var samples: [TapSample] {
         let letters = word.lowercased().map(String.init)
         let spelled = letters.count == taps.count ? zip(taps, letters).map { TapSample(tap: $0, intended: $1) } : []
-        return spelled + retyped + (ending.map { [TapSample(tap: $0, intended: " ")] } ?? [])
+        let observed = automatic ? spelled.filter { $0.tap.key == $0.intended } : spelled
+        return observed + retyped + (ending.map { [TapSample(tap: $0, intended: " ")] } ?? [])
     }
 }
 
@@ -101,7 +103,9 @@ extension TypingEngine {
 
     /// Whether the bar shows suggestions: words where the field and Predictive Text allow them, a snippet's keywords
     /// after the prefix in any field.
-    public var showsSuggestions: Bool { suggestions.first?.kind == .snippet || predicts }
+    public var showsSuggestions: Bool {
+        suggestions.first?.kind == .snippet || suggestions.first?.kind == .revert || predicts
+    }
 
     private var predicts: Bool {
         switch traits.kind {
@@ -199,6 +203,10 @@ extension TypingEngine {
                 }
             } else {
                 chosen = undo.original
+                if undo.replacement.contains(" "), let domain = corrector?.hebrewDomain(of: chosen), domain != .sacred {
+                    let restored = self.text.before
+                    context = Words.context(before: Words.current(in: restored), in: restored)
+                }
             }
             history.choose(undo.original, over: undo.replacement, keeping: true, in: learner)
             pending?.word = chosen
@@ -212,7 +220,11 @@ extension TypingEngine {
                 history.choose(whole, keeping: true, in: learner)
             } else {
                 write(chosen, replacing: whole.count, in: document)
-                if whole.contains(where: Words.apostrophes.contains)
+                if suggestion.kind == .candidate || suggestion.kind == .correction,
+                    learner?.needsHebrewKeep(chosen, context: String(text[..<word.startIndex])) == true
+                {
+                    history.choose(chosen, over: whole, keeping: true, in: learner)
+                } else if whole.contains(where: Words.apostrophes.contains)
                     || chosen.contains(where: Words.apostrophes.contains)
                 {
                     history.choose(chosen, over: whole, in: learner)
@@ -434,7 +446,9 @@ extension TypingEngine {
             context = join.context
             tally.words -= 1
             tally.corrected += 1
-        } else if let correction = corrector.correction(for: typed, context: beforeWord).map(written) {
+        } else if let correction = corrector.correction(
+            for: typed, context: beforeWord, allowHebrewTouch: !traits.isPrivate
+        ).map(written) {
             write(correction, replacing: word.count, in: document)
             revert = Revert(original: final, replacement: correction)
             final = correction
@@ -511,9 +525,11 @@ extension TypingEngine {
         _ word: String, typed: String, after context: (previous: String?, earlier: String?), ending: Tap?,
         apostrophe: Corrector.Apostrophe? = nil
     ) {
-        count(word, after: context, apostrophe: apostrophe)
+        let automatic = word != typed && corrector?.hebrewDomain(of: word).map { $0 != .sacred } == true
+        count(word, after: automatic ? (nil, nil) : context, apostrophe: apostrophe)
         tally.words += word.split(separator: " ").count
         hold(word, typed: typed, ending: ending)
+        pending?.automatic = automatic
     }
 
     /// Ranks what a space would check now, whether this word and the last were one ("a out" → "about"), so the
@@ -625,6 +641,14 @@ extension TypingEngine {
         let (word, tail) = suggested
         suggestions = snippetSuggestions
         guard suggestions.isEmpty else { return }
+        if !settings.predictiveText, traits.allowsCorrection, !traits.isPrivate, self.text.selected.isEmpty,
+            let revert, revert.isOffered(before: text), self.text.owned >= revert.replacement.count,
+            let domain = corrector?.hebrewDomain(of: revert.original), domain != .sacred
+        {
+            suggestionsBefore = String(text[..<word.startIndex])
+            suggestions = [Suggestion(revert.offeredText, .revert)]
+            return
+        }
         guard predicts, isWords(self.text.selected) else {
             suggestions = []
             return
@@ -664,7 +688,7 @@ extension TypingEngine {
             let correcting = traits.allowsCorrection && Words.isCorrectable(Words.current(in: line), in: line)
             suggestions = corrector.suggestions(
                 for: typed, context: suggestionsBefore, correcting: correcting,
-                applying: settings.autoCorrection && isTyping, guessing: true)
+                applying: settings.autoCorrection && isTyping, guessing: true, allowHebrewTouch: !traits.isPrivate)
         }
     }
 }

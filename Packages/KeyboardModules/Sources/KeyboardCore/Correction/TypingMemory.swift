@@ -40,7 +40,31 @@ public struct TypingMemory: Codable, Hashable, Sendable {
 
     static let capacity = 20_000
 
+    var readings = HebrewReadings()
+    private var quotedKeeps: Set<String> = []
+
+    private enum CodingKeys: CodingKey {
+        case counts, kept, apostropheChoices, following, total, spacesAfterSpace, keysAfterSpace, touches, apps,
+            hebrewDomains
+    }
+
     public init() {}
+
+    public init(from decoder: any Swift.Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        counts = try values.decode([String: Int].self, forKey: .counts)
+        kept = try values.decode(Set<String>.self, forKey: .kept)
+        apostropheChoices = try values.decodeIfPresent([String: Int].self, forKey: .apostropheChoices)
+        following = try values.decode([String: [String: Int]].self, forKey: .following)
+        total = try values.decode(Int.self, forKey: .total)
+        spacesAfterSpace = try values.decode(Int.self, forKey: .spacesAfterSpace)
+        keysAfterSpace = try values.decode(Int.self, forKey: .keysAfterSpace)
+        touches = try values.decode(TouchModel.self, forKey: .touches)
+        apps = try values.decodeIfPresent([String: AppWords].self, forKey: .apps)
+        hebrewDomains = try values.decodeIfPresent([String: TypingMemory].self, forKey: .hebrewDomains)
+        readings = HebrewReadings(counts: counts, following: following)
+        quotedKeeps = Set(kept.compactMap(Self.hebrewReadingKey))
+    }
 
     /// Counts a word after the word before it and, when `earlier` is known, after the two before it.
     public mutating func record(_ word: String, after previous: String?, earlier: String? = nil) {
@@ -48,7 +72,11 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         let previous = previous.map(Words.plain)
         counts[word, default: 0] += 1
         total += 1
-        for context in Self.contexts(previous, earlier) { following[context, default: [:]][word, default: 0] += 1 }
+        readings.add(word, by: 1)
+        for context in Self.contexts(previous, earlier) {
+            following[context, default: [:]][word, default: 0] += 1
+            readings.add(word, after: context, row: following[context] ?? [:], by: 1, rank: true)
+        }
         if counts.count > Self.capacity { forgetRarest(keeping: word) }
     }
 
@@ -58,8 +86,12 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         guard let count = counts[word] else { return }
         counts[word] = count > 1 ? count - 1 : nil
         total -= 1
+        readings.add(word, by: -1)
         for context in Self.contexts(previous, earlier) {
-            if let next = following[context]?[word] { following[context]?[word] = next > 1 ? next - 1 : nil }
+            if let next = following[context]?[word] {
+                following[context]?[word] = next > 1 ? next - 1 : nil
+                readings.add(word, after: context, row: following[context] ?? [:], by: -1, rank: true)
+            }
             if following[context]?.isEmpty == true { following[context] = nil }
         }
     }
@@ -111,6 +143,13 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         switch choice {
         case .keep(let key):
             if undo { kept.remove(key) } else { kept.insert(key) }
+            if let reading = Self.hebrewReadingKey(key) {
+                if undo {
+                    quotedKeeps = Set(kept.compactMap(Self.hebrewReadingKey))
+                } else {
+                    quotedKeeps.insert(reading)
+                }
+            }
         case .apostrophe(let key):
             let count = (apostropheChoices?[key] ?? 0) + (undo ? -1 : 1)
             if apostropheChoices == nil { apostropheChoices = [:] }
@@ -131,6 +170,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     public mutating func stopKeeping(_ word: String) {
         let key = Words.plain(word).lowercased()
         if let canonical = Self.hebrewReadingKey(key) {
+            quotedKeeps.remove(canonical)
             kept = Set(kept.filter { Self.readingWord($0) != canonical })
         } else {
             kept.remove(key)
@@ -172,6 +212,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
         let key = Words.plain(word).lowercased()
         guard !key.isEmpty else { return }
         Self.remove(key, from: &counts, following: &following, total: &total)
+        readings = HebrewReadings(counts: counts, following: following)
         if let keys = apps?.keys {
             for app in keys { apps?[app]?.forgetUsage(of: key) }
         }
@@ -199,7 +240,8 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     public func isKept(_ word: String) -> Bool {
-        Self.readingContains(Words.plain(word).lowercased(), in: kept)
+        let key = Words.plain(word).lowercased()
+        return Self.hebrewReadingKey(key).map(quotedKeeps.contains) ?? kept.contains(key)
     }
 
     /// A global keep can predate domain memory; it applies only where the word was observed.
@@ -211,13 +253,11 @@ public struct TypingMemory: Codable, Hashable, Sendable {
     }
 
     func count(of word: String) -> Int {
-        Self.readingCount(of: word, in: counts)
+        readings.count(word, in: counts)
     }
 
     func count(of word: String, after previous: String) -> (count: Int, total: Int, types: Int) {
-        let needsReading = Self.hebrewReadingKey(word) != nil || Self.hasHebrewReadingContext(previous)
-        let next = needsReading ? followingCounts(after: previous) : following[previous] ?? [:]
-        return (Self.readingCount(of: word, in: next), next.values.reduce(0, +), next.count)
+        readings.count(word, after: previous, in: following)
     }
 
     func completions(for prefix: String, including additionalKept: Set<String> = []) -> [String] {
@@ -270,13 +310,14 @@ public struct TypingMemory: Codable, Hashable, Sendable {
             let next = entry.value.filter { !gone.contains($0.key) }
             if !next.isEmpty { result[entry.key] = next }
         }
+        readings = HebrewReadings(counts: counts, following: following)
     }
 
     private static func rarer(_ a: (key: String, value: Int), _ b: (key: String, value: Int)) -> Bool {
         a.value != b.value ? a.value < b.value : a.key > b.key
     }
 
-    private static func frequent(_ a: (key: String, value: Int), _ b: (key: String, value: Int)) -> Bool {
+    static func frequent(_ a: (key: String, value: Int), _ b: (key: String, value: Int)) -> Bool {
         a.value != b.value ? a.value > b.value : a.key < b.key
     }
 }
