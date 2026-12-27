@@ -268,6 +268,25 @@ struct KeyboardControllerTests {
         #expect(keyboard.unreadWordsChange == change)
     }
 
+    @Test func missingWordsWaitWhileTheFieldHasText() async throws {
+        let board = UIPasteboard.withUniqueName()
+        defer { board.items = [] }
+        board.setItems([[UTType.utf8PlainText.identifier: "", UTType.html.identifier: Data("<b>שלום</b>".utf8)]])
+        let change = board.changeCount
+        let keyboard = try Keyboard("a", fullAccess: true, pasteboard: board)
+        keyboard.staysWithItsHost()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        while keyboard.unreadWordsChange == nil && ContinuousClock.now < deadline { await Frame.next() }
+        try #require(keyboard.unreadWordsChange == change)
+        keyboard.field.insertText("b")
+        keyboard.textDidChange(nil)
+        #expect(keyboard.unreadWordsChange == change, "no clipboard read for each edit behind a hidden offer")
+        keyboard.field.deleteBackward()
+        keyboard.field.deleteBackward()
+        keyboard.textDidChange(nil)
+        #expect(keyboard.unreadWordsChange == nil, "the offer needs its words now")
+    }
+
     @Test(arguments: [false, true])
     func aUsedCopyIsNotOfferedWhenTheKeyboardComesBack(_ typesInstead: Bool) throws {
         let board = UIPasteboard.withUniqueName()

@@ -1459,7 +1459,9 @@ open class FullKeyboardViewController: UIInputViewController {
 
     /// iOS can hand over nothing for a copy it hasn't finished making or fetching.
     private func readMissingWords() {
-        guard let change = unreadWordsChange, change == offeredClipboardChange, engine.copied != nil else { return }
+        guard let change = unreadWordsChange, change == offeredClipboardChange, engine.copied != nil,
+            engine.pasteOffer != nil || menuShown
+        else { return }
         unreadWordsChange = nil
         readWords(of: clipboardBoard, change: change)
         previewOffer(of: clipboardBoard, change: change)
