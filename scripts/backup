@@ -25,7 +25,7 @@ set -eu
 phone=$1 id=$2 have=${3:-} out=$(mktemp -d /tmp/iikb-backup.XXXX)
 copy() { xcrun devicectl device copy from --device "$phone" --domain-type "$1" --domain-identifier "$2" --source "$3" --destination "$out/$4" >/dev/null 2>&1 || echo "skipped $3: not on the iPhone yet" >&2; }
 list() {
-  xcrun devicectl device info files --device "$phone" --domain-type appDataContainer --domain-identifier "$id" \
+  xcrun devicectl device info files --device "$phone" --domain-type "${2:-appDataContainer}" --domain-identifier "${3:-$id}" \
     --subdirectory "$1" --json-output "$out/list.json" >/dev/null 2>&1 || return 0
   /usr/bin/python3 -c "import json, sys; print('\n'.join(f['relativePath'] for f in json.load(open(sys.argv[1]))['result']['files'] if '/' not in f['relativePath'] and f['relativePath'] != sys.argv[2].rsplit('/', 1)[-1]))" "$out/list.json" "$1"
 }
@@ -46,8 +46,13 @@ else
 fi
 copy appDataContainer "$id.keyboard" "Library/Application Support" keyboard/support
 copy appDataContainer "$id.keyboard" Library/Preferences keyboard/Preferences
-copy appGroupDataContainer "group.$id" Library group/Library
-rm -rf "$out/group/Library/SessionLogs"
+# WARNING: Filtering after a recursive copy would put private typing logs on the Mac.
+mkdir -p "$out/group/Library"
+set -f
+for name in $(list Library appGroupDataContainer "group.$id"); do
+  case $name in (SessionLogs|.session-log-*|.|..) continue ;; esac
+  copy appGroupDataContainer "group.$id" "Library/$name" "group/Library/$name"
+done
 rm -f "$out/list.json"
 echo "$out"
 MAC
