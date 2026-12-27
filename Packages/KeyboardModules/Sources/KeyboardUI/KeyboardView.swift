@@ -9,6 +9,8 @@ public final class KeyboardView: UIView {
     }
     public var globeTarget: ((UIControl) -> Void)?
     public var yieldTopReach: (CGPoint, UIEvent?) -> Bool = { _, _ in false }
+    /// The suggestion straight above a point in the gap over the keys.
+    public var suggestionAbove: (CGPoint) -> UIView? = { _ in nil }
     /// The record button, placed over the record key where the layout has one, in the key's shape.
     public var micKey: MicButton? {
         didSet {
@@ -47,6 +49,10 @@ public final class KeyboardView: UIView {
     /// How far a touch on a letter must travel to be a swipe rather than a tap that wandered, in key widths: past the
     /// key's neighbor, which a tap's drift never reaches.
     static let swipeDistance: CGFloat = 0.8
+    /// How far down a finger goes on an iPad key, in key heights, to type its second character: past what fast typing
+    /// drags a tap, short of a swipe.
+    static let flickDistance: CGFloat = 0.5
+    var isPad: Bool { faceContext.device == .pad || faceContext.device == .compactPad }
     /// The keys whose hold opens the layer menu, what it offers, and the layout in use.
     public var menu: (keys: [Key], items: [KeyboardEvent], current: KeyboardEvent?) = ([], [], nil)
     /// What holding the emoji key offers above the menu (`EmojiSearch.held`), asked as the key goes down.
@@ -179,6 +185,17 @@ public final class KeyboardView: UIView {
 
     func keyView(at point: CGPoint) -> KeyView? {
         resolve(grid, point).map { rowKeys[$0.row][$0.key] }
+    }
+
+    /// An iPad's gap over the keys belongs to the suggestion above it: a finger that comes down a little short of the bar
+    /// would otherwise type a letter of the top row. Without a suggestion there it stays the keys'.
+    override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if isPad, !isHidden, alpha > 0.01, isUserInteractionEnabled, bounds.minX..<bounds.maxX ~= point.x,
+            -Toolbar.topRowReach..<metrics.topInset ~= point.y, let suggestion = suggestionAbove(point)
+        {
+            return suggestion
+        }
+        return super.hitTest(point, with: event)
     }
 
     /// The top row reaches over what's above the keyboard (`Toolbar.topRowReach`); this view is in front of it.
