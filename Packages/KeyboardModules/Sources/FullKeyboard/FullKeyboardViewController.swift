@@ -1413,7 +1413,7 @@ open class FullKeyboardViewController: UIInputViewController {
         return explicitMedia.offer
     }
 
-    /// A copy that was pasted, or typed past, isn't offered again when the keyboard comes back (docs/design.md, "Paste").
+    /// A copy that was pasted, or typed past, isn't offered again when the keyboard returns (docs/design.md, "Paste").
     private func noteUsedOffer() {
         guard let change = shownOfferChange, change == offeredClipboardChange, engine.copied == nil else { return }
         shownOfferChange = nil
