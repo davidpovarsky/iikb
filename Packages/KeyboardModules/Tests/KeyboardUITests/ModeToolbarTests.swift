@@ -62,6 +62,31 @@ struct ModeToolbarTests {
         try #require(bar.subviews.first { $0.accessibilityIdentifier == id } as? Part)
     }
 
+    @Test func aLoneLongSuggestionTakesTheEmptyRoomBesideIt() throws {
+        let bar = hebrewBar(width: 390)
+        let first: UIControl = try part("iikb.suggestion.0", of: bar)
+        let last: UIControl = try part("iikb.suggestion.2", of: bar)
+        let slot = first.frame
+        let end = last.frame.maxX
+        func show(_ words: [String]) throws -> UILabel {
+            bar.update(words.map { Suggestion($0, .revert) }, emoji: [], enabled: true, theme: .lightCurrent)
+            bar.layoutIfNeeded()
+            return try #require(first.subviews.compactMap { $0 as? UILabel }.first)
+        }
+
+        #expect(try show(["כן"]).layer.mask == nil)
+        #expect(first.frame == slot)
+
+        let long = "אנירוצהללכת"
+        #expect(try show([long]).layer.mask == nil)
+        #expect(first.frame.minX == slot.minX && first.frame.width > slot.width && first.frame.maxX <= end)
+        let edge = CGPoint(x: first.frame.maxX - 1, y: first.frame.midY)
+        #expect(bar.hitTest(edge, with: nil) === first)
+
+        #expect(try show([long, "אני"]).layer.mask != nil)
+        #expect(first.frame == slot)
+    }
+
     @Test func predictionMenuRemainsDismissible() throws {
         let bar = hebrewBar()
         let prediction: UIButton = try part("iikb.hebrewPrediction", of: bar)
