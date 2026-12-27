@@ -24,6 +24,24 @@ def key(c):
             "edits": [insert(c)]}
 
 
+def tap(pressed, y, selected=None):
+    step = key(pressed)
+    event = step["input"]["event"]["_0"]["type"]
+    event["_1"]["y"] = y
+    if selected:
+        event["_0"]["secondary"] = selected
+        event["_1"]["key"] = selected
+        step["edits"] = [insert(selected)]
+    return step
+
+
+def grid(*rows, height=44, top=0, short=0):
+    def row(text):
+        return [{"key": {"_0": {"action": {"character": {"_0": c}}}}} for c in text]
+    return {"layout": {"rows": [row(text) for text in rows], "shortRows": short},
+            "metrics": {"keyHeight": height, "numberRowHeight": height / 2, "topInset": top}}
+
+
 def typed(text):
     return [key(c) for c in text]
 
@@ -222,23 +240,140 @@ class ReportTests(unittest.TestCase):
             self.assertEqual([(h["צעד"], h["מקור"]) for h in hits], [(1, "הסקה")])
 
     def test_top_row_from_hebrew_layout_and_words_snapshot(self):
-        row = [{"key": {"_0": {"action": {"character": {"_0": c}}}}} for c in "קראטוןםפ"]
-        setup = {"input": {"host": {}}, "words": {"grid": {"layout": {"rows": [row]}}}}
-        result = analyze({"steps": [setup, bar("מחר"), *typed("ק ל פ")]})
-        self.assertEqual([h["צעד"] for h in result["חשד להחמצת הסרגל"]], [2, 6])
+        setup = {"input": {"host": {}}, "words": {"grid": grid("קראטוןםפ", "שדגכעיחלךף")}}
+        steps = [setup, bar("מחר"), tap("ק", -5), key(" "), tap("ל", -5), key(" "), tap("פ", 2),
+                 tap("ק", 0), tap("פ", 23), key(" "), tap("ם", 23), key(" ")]
+        result = analyze({"steps": steps})
+        self.assertEqual([(h["צעד"], h["גובה מגע"]) for h in result["חשד להחמצת הסרגל"]],
+                         [(2, -5), (6, 2), (7, 0)])
 
-    def test_lone_letter_uses_first_letter_row_and_current_bar(self):
-        def row(text):
-            return [{"key": {"_0": {"action": {"character": {"_0": c}}}}} for c in text]
-        grid = {"input": {"grid": {"_0": {"layout": {"rows": [row("123"), row("פש"), row("א")]}}}}}
-        steps = [grid, *typed("ש "), bar("חוף"), *typed("ש א שפ "), dict(bar("שיר"), stale=True), key("ש")]
+    def test_edge_uses_physical_first_row_height_and_current_bar(self):
+        setup = {"input": {"grid": {"_0": grid("פש", "א")}}}
+        steps = [setup, tap("ש", 1), key(" "), bar("חוף"), tap("ש", 1), key(" "), tap("א", 0),
+                 key(" "), tap("ש", 23), tap("פ", 23), key(" "), dict(bar("שיר"), stale=True), tap("ש", -5)]
         hits = analyze({"steps": steps})["חשד להחמצת הסרגל"]
         self.assertEqual([(h["צעד"], h["צעד הצעה"], h["מקור"]) for h in hits], [(4, 3, "הסקה")])
+        for height, expected in [(32, False), (64, True)]:
+            setup = {"input": {"grid": {"_0": grid("פש", height=height, top=2)}}}
+            hits = analyze({"steps": [setup, bar("חוף"), tap("ש", 8)]})["חשד להחמצת הסרגל"]
+            self.assertEqual(bool(hits), expected)
+        numbers = {"input": {"grid": {"_0": grid("123", "פש", short=1)}}}
+        self.assertFalse(analyze({"steps": [numbers, bar("חוף"), tap("ש", 1), tap("3", 4)]})["חשד להחמצת הסרגל"])
 
-    def test_digit_between_hebrew_letters(self):
-        steps = typed("אב3ג 3אב אב3 123 abc3d")
-        hits = analyze({"steps": steps, "layout": "iPad"})["חשד להחלקה מטה"]
-        self.assertEqual([(h["צעד"], h["מקור"]) for h in hits], [(2, "הסקה")])
+    def test_no_edge_guess_without_grid_or_tap(self):
+        setup = {"input": {"grid": {"_0": grid("ק")}}}
+        no_tap = key("ק")
+        del no_tap["input"]["event"]["_0"]["type"]["_1"]
+        for steps, missing in [([bar("קר"), tap("ק", 0)], "מידות רשת המקשים"),
+                               ([setup, bar("קר"), no_tap], "גובה מגע במקש")]:
+            report = analyze({"steps": steps})
+            self.assertFalse(report["חשד להחמצת הסרגל"])
+            self.assertIn(missing, report["חסר ביומן"])
+
+    def test_digit_between_hebrew_letters_is_not_a_flick(self):
+        steps = typed("אב3ג 3אב אב3 123 abc3d") + [tap("3", 3, "ק"), key("א")]
+        alternate = tap("ק", 25, "4")
+        alternate["input"]["event"]["_0"]["type"]["_0"]["secondary"] = "3"
+        result = analyze({"steps": steps + [alternate, erase()], "layout": "iPad"})
+        self.assertFalse(result["חשד להחלקה מטה"])
+        self.assertFalse(result["החלקות מטה ללא חשד לטעות"])
+
+    def test_flick_is_recorded_but_accident_is_inferred(self):
+        steps = [tap("ק", 24, "3"), key("א"), key(" "), key("ז"), tap("ש", 65, "!"), key(" "),
+                 tap("פ", 42, "0"), key(" "), tap("ד", 65, "@"), erase()]
+        result = analyze({"steps": steps})
+        hits = result["חשד להחלקה מטה"]
+        self.assertEqual([(h["צעד"], h["תו"], h["נמחק לאחר מכן"]) for h in hits],
+                         [(0, "3", False), (4, "!", False), (8, "@", True)])
+        self.assertTrue(all(h["מקור"] == "אירוע הקלדה" and h["טעות בשוגג"] == "הסקה" for h in hits))
+        self.assertEqual([h["צעד"] for h in result["החלקות מטה ללא חשד לטעות"]], [6])
+
+    def test_legacy_flick_pair_but_not_a_long_press_or_reversed_event(self):
+        steps = []
+        for c, result, extra in [("ק", "3", {}), ("ק", "3", {"holdPick": "3"}),
+                                 ("ק", "4", {}), ("3", "ק", {}), ("ש", "!", {})]:
+            step = tap(c, 25, result)
+            pressed = step["input"]["event"]["_0"]["type"]["_0"]
+            del pressed["secondary"]
+            pressed.update(extra)
+            steps.extend([step, erase()])
+        hits = analyze({"steps": steps})["חשד להחלקה מטה"]
+        self.assertEqual([item["צעד"] for item in hits], [0, 8])
+
+    def test_deleted_problems_survive_merged_and_separate_files(self):
+        setup = {"input": {"grid": {"_0": grid("קראטוןםפ")}}}
+        steps = [setup, tap("ק", 23, "3"), key("ג"), erase(2), bar("גינה"), tap("פ", -2), erase(),
+                 *typed("בית"), bar("בית חוף"), bar("הוחלף"), *typed("םחוף"), erase(7)]
+        session = {"steps": steps}
+        merged = {"version": 1, "sessions": [{"steps": []}, session], "skipped": 2}
+        with tempfile.TemporaryDirectory() as tmp:
+            one, many = Path(tmp) / "one.json", Path(tmp) / "many.json"
+            one.write_text(json.dumps(session))
+            many.write_text(json.dumps(merged))
+            for files, numbers, skipped in [([one], [1], 0), ([many], [2], 2), ([one, many], [1, 3], 2),
+                                             ([many, many, "--session", "4"], [4], 4)]:
+                args = [sys.executable, SCRIPT, *files, "--hide-text"]
+                out = subprocess.check_output([*args, "--json"], encoding="utf-8")
+                text = subprocess.check_output(args, encoding="utf-8")
+                for secret in ("בית", "חוף", "גינה", "הוחלף", "3ג"):
+                    self.assertNotIn(secret, out + text)
+                report = json.loads(out)
+                self.assertEqual(report.get("מפגשים שדולגו בייצוא", 0), skipped)
+                if skipped:
+                    self.assertIn(f"מפגשים שדולגו בייצוא — {skipped}", text)
+                self.assertEqual(report["סיכום"]["מילים"], 0)
+                for label, positions in [("חשד להחלקה מטה", [1]), ("חשד להחמצת הסרגל", [5, 12]),
+                                         ("חשד למילים מחוברות", [15])]:
+                    self.assertEqual([(h.get("מפגש", report.get("מפגש")), h["צעד"]) for h in report[label]],
+                                     [(n, i) for n in numbers for i in positions])
+                    self.assertTrue(all(h["נמחק לאחר מכן"] for h in report[label]))
+                self.assertEqual(report["חשד למילים מחוברות"][0]["צעד הצעה"], 10)
+                for hit in report["חשד להחלקה מטה"]:
+                    self.assertEqual((hit["מקש"], hit["תו"], hit["מילה"]), ("[מוסתר]",) * 3)
+
+    def test_split_and_final_are_preserved_on_backspacing(self):
+        steps = [*typed("של"), bar("שלום רב"), bar("חדש"), *typed("ומרב"), erase(), erase(), erase()]
+        result = analyze({"steps": steps})
+        self.assertEqual([h["צעד"] for h in result["חשד למילים מחוברות"]], [7])
+        self.assertFalse(result["חשד להחמצת הסרגל"])
+        result = analyze({"steps": [*typed("שלוםרב"), bar("שלום רב"), erase(2)]})
+        self.assertEqual(result["חשד להחמצת הסרגל"][0]["צעד"], 3)
+        self.assertFalse(result["חשד להחמצת הסרגל"][0]["נמחק לאחר מכן"])
+        self.assertTrue(result["חשד למילים מחוברות"][0]["נמחק לאחר מכן"])
+
+    def test_wrong_final_can_replace_one_letter_of_an_offered_split(self):
+        for word, expected in [("ביתםפר", 1), ("ביתמפר", 0), ("ביתםפק", 0)]:
+            steps = [*typed("בית"), bar("בית ספר"), bar("אחר"), *typed(word[3:]), erase(len(word))]
+            found = analyze({"steps": steps})["חשד למילים מחוברות"]
+            self.assertEqual(len(found), expected)
+
+    def test_deleted_findings_hide_private_collections(self):
+        for setup in [{"words": {"names": {"person": "פלוני"}}},
+                      {"words": {"replacements": {"abbr": "פלוני"}}},
+                      {"setup": {"snippets": [{"keyword": "abc", "text": "פלוני"}]}}]:
+            steps = [dict(setup, input={"host": {}}), {"input": {"grid": {"_0": grid("פ")}}},
+                     bar("פלוני"), tap("פ", -1), *typed("לוני"), erase(5),
+                     bar("פלוני שם"), *typed("פלונישם"), erase(7)]
+            for flags in ([], ["--json"]):
+                out = self.cli(steps, "--words", *flags)
+                self.assertNotIn("פלוני", out)
+                self.assertIn("[מוסתר]", out)
+
+    def test_private_word_with_deleted_flick_is_masked(self):
+        step = {"input": {"host": {}}, "words": {"replacements": {"abbr": "סודבדוי"}}}
+        report = analyze({"steps": [step, *typed("סודבדוי"), tap("ק", 30, "3"), erase(8)]})
+        finding, = report["חשד להחלקה מטה"]
+        self.assertEqual(finding["מילה"], "[מוסתר]")
+        self.assertNotIn("סודבדוי", json.dumps(report, ensure_ascii=False))
+
+    def test_punctuation_and_space_replacements_are_not_word_corrections(self):
+        for old in [" ", "!", "...", "׳"]:
+            replacement = dict(key("."), edits=[delete(len(old)), insert(". ")])
+            for step in [replacement, dict(replacement, corrections=1)]:
+                result = analyze({"steps": [*typed("ים" + old), step]})
+                self.assertFalse(result["תיקונים אוטומטיים"])
+                self.assertEqual(result["סיכום"]["תיקונים"], 0)
+                self.assertFalse(result["מחיקה והקלדה חוזרת"])
 
     def test_offered_split_must_match_the_joined_word(self):
         steps = [*typed("בית"), bar("בית ספר"), *typed("ספר בית ספר ביתספק ")]

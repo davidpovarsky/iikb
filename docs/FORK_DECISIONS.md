@@ -179,3 +179,24 @@ Rejected: refusing the tap with a notice, as since 2026-12-12. It left much ordi
   them and aggregates measurements. Select `--session 2` or inclusive UTC dates with `--from YYYY-MM-DD`
   and/or `--to YYYY-MM-DD`. Use startedAt, then savedAt, excluding undated sessions only for date filters.
   Never print learned memory or use it as a word source.
+
+### Deleted touches and unreadable sessions (2026-12-27)
+
+- Looking only at surviving words discarded mistakes that the typist immediately erased. Keep the originating
+  step for each finding and mark it deleted when a later edit removes that character. Inspect the affected word
+  before removing text. Remember split offers even if replaced before the next key. Match joined spelling with
+  Hebrew final forms folded, allowing one inserted or substituted medial final letter. Keep these inferences separate from the
+  list of surviving words. A replacement of whitespace or punctuation alone is not a word correction.
+- In KeyboardView's type event, `_0.action.character._0` is the pressed key. `_1.key` is the selected character
+  that TypingEngine uses. A Hebrew key selecting its digit or symbol secondary records the flick. Only the
+  suspicion that it was accidental is inferred from adjacent letters or later deletion. For sparse old events
+  use the Hebrew iPad secondary mapping. Reject the reverse direction and ordinary number-page digits.
+- Use the physical first row from the logged grid. A tap with suggestions visible at or above the first eighth
+  of that row is a possible missed suggestion. Report the logged y coordinate in points. A medial final letter
+  is weaker evidence. A lone letter without geometry is insufficient. Preserve masking and `--hide-text`
+  for every finding, including deleted words. Never substitute the standard decoding grid for touch geometry.
+- Previously one unreadable checkpoint prevented all sharing. The version 1 envelope now also carries
+  `"skipped": N`, a count only. Report the sum across input archives, even when filtering the included sessions.
+  Skip unreadable inputs without advancing the memory base or including them in the filename dates. Keep the
+  originals on disk. Fail if no session is readable or writing fails. Preserve the publication lock, generation
+  check and removal of temporary files on deletion or revocation.

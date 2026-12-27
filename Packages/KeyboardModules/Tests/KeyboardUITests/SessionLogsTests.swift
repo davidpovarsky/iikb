@@ -413,14 +413,51 @@ struct SessionLogsTests {
         #expect(store.archive()?.sessions == 2)
         let broken = folder.appending(path: "broken.json")
         try Data("{".utf8).write(to: broken)
+        let url = try await store.makeShareFile()
+        let data = try Data(contentsOf: url)
+        let result = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(result["skipped"] as? Int == 1)
+        #expect((result["sessions"] as? [[String: Any]])?.count == 2)
+        #expect(!String(decoding: data, as: UTF8.self).contains(broken.lastPathComponent))
+        #expect(store.saved().count == 3)
+        #expect(StoredFile<SessionLog>(original.url).read().value?.build == "test")
+    }
+
+    @Test func skipsInvalidSessionsWithoutChangingTheMemoryBase() async throws {
+        let library = root
+        let manager = FileManager.default
+        defer { try? manager.removeItem(at: library) }
+        let store = SessionLogs.Store(library: library)
+        let folder = try #require(store.folder)
+        #expect(store.change(true))
+        let generation = try #require(store.status().generation)
+        var log = try learned()
+        log.startedAt = "2026-12-21T12:00:00Z"
+        store.save(log, as: "first", generation: generation)
+        let broken = folder.appending(path: "broken.json")
+        let invalid = """
+            {"build":"bad","steps":[{"input":{"host":{}},"words":{"memory":{"bad":1}}},
+            {"input":{"host":{}},"words":{}}]}
+            """
+        try Data(invalid.utf8).write(to: broken)
+        let date = try Date("2026-12-22T12:00:00Z", strategy: .iso8601)
+        try manager.setAttributes([.modificationDate: date], ofItemAtPath: broken.path)
+        log.startedAt = "2026-12-23T12:00:00Z"
+        store.save(log, as: "last", generation: generation)
+        let url = try await store.makeShareFile()
+        let data = try Data(contentsOf: url)
+        let file = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(file["skipped"] as? Int == 1)
+        #expect((file["sessions"] as? [[String: Any]])?.count == 2)
+        #expect(!String(decoding: data, as: UTF8.self).contains("bad"))
+        for item in store.saved() where item.url.lastPathComponent != "broken.json" { store.delete(item) }
         do {
             _ = try await store.makeShareFile()
-            Issue.record("Published an incomplete archive")
+            Issue.record("Published an empty archive")
         } catch {
             #expect(try manager.contentsOfDirectory(atPath: folder.appending(path: "Share").path).isEmpty)
         }
-        #expect(store.saved().count == 3)
-        #expect(StoredFile<SessionLog>(original.url).read().value?.build == "test")
+        #expect(store.saved().count == 1)
     }
 
     @Test func twoWritersRetainBothSessionsDuringSharing() async throws {

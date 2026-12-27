@@ -81,12 +81,29 @@ def characters(text, cluster=""):
 
 
 def top_row(grid):
-    for row in grid["layout"]["rows"]:
-        keys = [item["key"]["_0"]["action"] for item in row if "key" in item]
-        letters = {k["character"]["_0"].casefold() for k in keys if "character" in k}
-        if any(c.isalpha() for c in letters):
-            return letters
-    return set()
+    layout = grid["layout"]
+    metrics = grid.get("metrics", {})
+    height = metrics.get("numberRowHeight" if layout.get("shortRows") else "keyHeight")
+    if not layout["rows"] or not height or height <= 0 or grid.get("signature") == "standard":
+        return None
+    actions = [item["key"]["_0"]["action"] for item in layout["rows"][0] if "key" in item]
+    keys = {action["character"]["_0"].casefold() for action in actions if "character" in action}
+    return keys, metrics.get("topInset", 0) + height / 8
+
+
+def flick(key, pressed, selected):
+    if not (len(pressed) == 1 and hebrew(pressed) and len(selected) == 1
+            and (selected.isdecimal() or unicodedata.category(selected)[0] in "PS")):
+        return False
+    if key.get("isPair") or selected in (key.get("shifted"), key.get("holdPick")):
+        return False
+    if "secondary" in key:
+        return selected == key["secondary"]
+    return "alternates" not in key and selected in HEBREW_FLICKS.get(pressed, "")
+
+
+HEBREW_FLICKS = dict(zip("קראטוןםפשדגכעיחלךףזסבהנמצתץ", "34567890!@#₪_-'\"()%…&;:=+/?", strict=True))
+HEBREW_FLICKS.update({"ח": "'׳", "ל": '"״'})
 
 
 def stats(samples):
@@ -138,7 +155,6 @@ class Glyph(NamedTuple):
     text: str
     step: int
     offers: list
-    top: bool
     typed: bool
     removed: tuple | None
     change: dict | None
@@ -163,12 +179,16 @@ class Words:
         self.words = []
         self.changes = []
         self.retyped = []
-        self.missed = []
-        self.flicks = []
-        self.stuck = []
+        self.missed = {}
+        self.flicks = {}
+        self.adjacent = set()
+        self.deleted = set()
+        self.stuck = {}
+        self.no_grid = self.no_tap = False
+        self.nonword = set()
         self.offered = []
         self.splits = {}
-        self.row = set("קראטוןםפ")
+        self.row = None
         self.bar = []
         self.stale = False
         self.line = []
@@ -181,9 +201,6 @@ class Words:
         return text
 
     def update(self, step, i):
-        grid = step["input"].get("grid", {}).get("_0") or (step.get("words") or {}).get("grid")
-        if grid:
-            self.row = top_row(grid)
         bar = step.get("bar")
         if bar is not None:
             self.bar = []
@@ -202,7 +219,7 @@ class Words:
         item = {"מילה": self.safe(text), "צעד": end}
         folded = normalize(text)
         removed = next((g.removed for g in run if g.removed), None)
-        if removed and removed[0] != text:
+        if removed and removed[0] != text and any(c.isalnum() for c in removed[0]):
             self.retyped.append({"לפני": self.safe(removed[0]), "אחרי": item["מילה"],
                                  "צעד מחיקה": removed[1], "צעד": end})
         suggestions = {}
@@ -214,40 +231,101 @@ class Words:
             item.update({"מקום": place, "צעד הצעה": i})
         self.words.append(item)
 
-        def inference(g):
-            return {"מקור": "הסקה", "מילה": item["מילה"], "צעד": g.step}
+    def touch(self, event, i, offers):
+        key = event["_0"]
+        pressed = key["action"]["character"]["_0"]
+        tap = event.get("_1") or {}
+        selected = tap.get("key", "")
+        y = tap.get("y")
+        position = isinstance(y, (int, float)) and math.isfinite(y)
+        self.no_grid |= self.row is None
+        self.no_tap |= not position
+        if flick(key, pressed, selected):
+            self.flicks[i] = {"צעד": i, "מקור": "אירוע הקלדה", "החלקה מטה": "נרשמה",
+                              "מקש": self.safe(pressed), "תו": self.safe(selected)}
+        if (self.row and position and offers and pressed.casefold() in self.row[0]
+                and y <= self.row[1]):
+            self.missed[i] = {"צעד": i, "מקור": "הסקה", "סימן": "מגע בקצה העליון",
+                              "גובה מגע": y, "צעד הצעה": offers[0][2]}
 
-        for j, g in enumerate(run):
-            if not g.typed:
-                continue
-            if g.text[0] in "םןץףך" and j + 1 < len(run) and hebrew(run[j + 1].text):
-                self.missed.append({**inference(g), "סימן": "אות סופית באמצע מילה"})
-            if len(run) == 1 and g.top and g.offers:
-                self.missed.append({**inference(g), "סימן": "אות בודדת בשורה העליונה", "צעד הצעה": g.offers[0][2]})
-            if (g.text[0].isdecimal() and 0 < j < len(run) - 1
-                    and hebrew(run[j - 1].text) and hebrew(run[j + 1].text)):
-                self.flicks.append(inference(g))
-        if all(g.typed for g in run):
-            for offer, place, i in self.splits.get(run[-1].step, []):
-                suggestions.setdefault(normalize(offer), (offer, place, i))
-            for candidate, (offer, place, i) in suggestions.items():
-                parts = candidate.split()
-                if len(parts) > 1 and "".join(parts) == folded:
-                    self.stuck.append({**inference(run[-1]), "הצעה": self.safe(offer),
-                                       "מקום": place, "צעד הצעה": i})
-                    break
+    def adjacent_letters(self, glyph):
+        if not self.line:
+            return
+        previous = self.line[-1]
+        if glyph.step in self.flicks and previous.text[0].isalpha():
+            self.adjacent.add(glyph.step)
+        if previous.step in self.flicks and glyph.text[0].isalpha():
+            self.adjacent.add(previous.step)
+        if (previous.typed and previous.text[0] in "םןץףך" and hebrew(glyph.text)
+                and previous.step not in self.missed):
+            self.missed[previous.step] = {"צעד": previous.step, "מקור": "הסקה",
+                                         "סימן": "אות סופית באמצע מילה"}
 
-    def finish(self, i):
+    def split_offer(self, run, text):
+        if not all(g.typed for g in run):
+            return
+        offers = {}
+        for glyph in run:
+            for offer, place, i in glyph.offers + self.splits.get(glyph.step, []):
+                if len(offer.split()) > 1:
+                    offers.setdefault(offer, (place, i))
+        if not offers:
+            return
+        folded = normalize(text)
+        for offer, (place, i) in offers.items():
+            split = "".join(normalize(offer).split())
+            if split == folded:
+                return offer, place, i
+            for j, g in enumerate(run[:-1]):
+                if g.text[0] not in "םןץףך" or not hebrew(run[j + 1].text):
+                    continue
+                left, right = normalize(joined(run[:j])), normalize(joined(run[j + 1:]))
+                if (len(split) - len(left) - len(right) in (0, 1)
+                        and split.startswith(left) and split.endswith(right)):
+                    return offer, place, i
+
+    def inspect(self, run):
+        text = joined(run)
+        end = run[-1].step
+        match = self.split_offer(run, text)
+        word = self.safe(text)
+        if match:
+            offer, place, i = match
+            suggestion = self.safe(offer)
+            if MASK in (word, suggestion) or "".join(normalize(offer).split()) in self.blocked:
+                word = suggestion = MASK
+            self.stuck.setdefault(end, {"מקור": "הסקה", "מילה": word, "צעד": end, "הצעה": suggestion,
+                                        "מקום": place, "צעד הצעה": i})
+        for glyph in run:
+            for findings in (self.missed, self.flicks):
+                item = findings.get(glyph.step)
+                if item is not None:
+                    item.setdefault("מילה", word)
+                    if word == MASK:
+                        item["מילה"] = MASK
+                        if "תו" in item:
+                            item["מקש"] = item["תו"] = MASK
+
+    def findings(self, items):
+        return [{**items[i], "נמחק לאחר מכן": i in self.deleted} for i in sorted(items)]
+
+    def runs(self, start, end):
         run = []
-        for g in self.line:
+        for g in self.line[start:]:
             if part(g.text) and (run or g.text[0].isalnum()):
                 run.append(g)
             else:
-                if any(x.text[0].isalpha() for x in run):
-                    self.word(run, g.step)
+                if run:
+                    yield run, g.step
                 run = []
-        if any(g.text[0].isalpha() for g in run):
-            self.word(run, i)
+        if run:
+            yield run, end
+
+    def finish(self, i):
+        for run, end in self.runs(0, i):
+            self.inspect(run)
+            if any(g.text[0].isalpha() for g in run):
+                self.word(run, end)
         self.line.clear()
         self.pending.clear()
         self.bar = []
@@ -283,6 +361,9 @@ class Words:
     def feed(self, step, i):
         data = step["input"]
         event = keyboard_event(data)
+        grid = data.get("grid", {}).get("_0") or (step.get("words") or {}).get("grid")
+        if grid:
+            self.row = top_row(grid)
         edits = step.get("edits") or []
         picked = data.get("pick", {}).get("_0", {})
         kind = picked.get("kind", {})
@@ -309,6 +390,9 @@ class Words:
             self.finish(i)
             return
         deleted = []
+        touch = event.get("type") if "character" in key else None
+        if "character" in key and not touch:
+            self.no_tap = True
         for edit in edits:
             self.pending.append(joined(self.line[-64:]))
             if "delete" in edit:
@@ -317,6 +401,12 @@ class Words:
                     if manual:
                         self.deleting(count, i)
                     deleted = self.line[-count:]
+                    start = len(self.line) - len(deleted)
+                    while start and part(self.line[start - 1].text):
+                        start -= 1
+                    for run, _ in self.runs(start, i):
+                        self.inspect(run)
+                    self.deleted.update(g.step for g in deleted)
                     del self.line[-count:]
                 continue
             text = edit["insert"]["_0"]
@@ -330,9 +420,13 @@ class Words:
                 if previous and (step.get("undos") or text.strip() == previous["לפני"]):
                     previous["בוטל בצעד"] = i
             elif deleted and (inferred or step.get("corrections")) and text.strip():
-                change = {"לפני": joined(deleted).strip(), "אחרי": text.strip(),
-                          "צעד": i, "מקור": "הסקה" if inferred else "מונה המנוע"}
-                self.changes.append(change)
+                before = joined(deleted).strip()
+                if any(c.isalnum() for c in before):
+                    change = {"לפני": before, "אחרי": text.strip(),
+                              "צעד": i, "מקור": "הסקה" if inferred else "מונה המנוע"}
+                    self.changes.append(change)
+                else:
+                    self.nonword.add(i)
             offers = [] if self.stale else self.bar
             direct = typed and not change and not undo
             glyphs = characters(text, self.line[-1].text if self.line else "")
@@ -341,8 +435,12 @@ class Words:
                 if combined != self.line[-1].text:
                     self.line[-1] = self.line[-1]._replace(text=combined)
             for c in glyphs:
-                self.line.append(Glyph(c, i, offers, c.casefold() in self.row, direct,
-                                       self.removed if direct else None, change))
+                if touch and direct:
+                    self.touch(touch, i, offers)
+                    touch = None
+                glyph = Glyph(c, i, offers, direct, self.removed if direct else None, change)
+                self.adjacent_letters(glyph)
+                self.line.append(glyph)
                 self.removed = None
             deleted = []
 
@@ -379,6 +477,10 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     jobs = session.get("rankings") or []
     if any(j.get("step") is not None and not isinstance(j["step"], int) for j in jobs):
         raise ValueError
+    if words.no_grid or words.row is None:
+        missing.append("מידות רשת המקשים")
+    if words.no_tap or not any(keyboard_event(s["input"]).get("type", {}).get("_1") for s in steps):
+        missing.append("גובה מגע במקש")
     if not steps:
         missing.append("צעדים")
     if not session.get("startedAt"):
@@ -397,26 +499,30 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     hits = [w for w in words.words if "מקום" in w]
     reconstructed = Counter(c["צעד"] for c in words.changes)
     positions = Counter(w["מקום"] for w in hits)
-    total = sum(s.get("corrections") if s.get("corrections") is not None else reconstructed[i]
-                for i, s in enumerate(steps))
+    counts = [reconstructed[i] if i in words.nonword or s.get("corrections") is None else s["corrections"]
+              for i, s in enumerate(steps)]
+    total = sum(counts)
     undone = [c["צעד"] for c in words.changes if "בוטל בצעד" in c]
     linked = Counter(c["בוטל בצעד"] for c in words.changes if "בוטל בצעד" in c)
     unlinked = [i for i, s in enumerate(steps) if (s.get("undos") or 0) > linked[i]]
     undo_count = sum(max(s.get("undos") or 0, linked[i]) for i, s in enumerate(steps))
+    suspected = words.adjacent | words.deleted
     report = {
         "סיכום": {"מילים": len(words.words), "תיקונים": total, "ביטולים שזוהו": undo_count,
                   "הקלדות חוזרות": len(words.retyped), "בחירות": len(picks), "לחיצות שלא התקבלו": len(ignored)},
         "תיקונים אוטומטיים": words.changes,
         "צעדי תיקון שבוטל": undone,
         "צעדי תיקון ללא שחזור מלא": [i for i, s in enumerate(steps)
-                                     if (s.get("corrections") or 0) > reconstructed[i]],
+                                     if counts[i] > reconstructed[i]],
         "צעדי ביטול ללא תיקון מזוהה": unlinked,
         "מחיקה והקלדה חוזרת": words.retyped,
         "לחיצות שלא התקבלו": ignored,
         "לחיצות ללא עריכה שסיבתן אינה ידועה": unknown,
-        "חשד להחמצת הסרגל": words.missed,
-        "חשד להחלקה מטה": words.flicks,
-        "חשד למילים מחוברות": words.stuck,
+        "חשד להחמצת הסרגל": words.findings(words.missed),
+        "חשד להחלקה מטה": [{**hit, "טעות בשוגג": "הסקה"} for hit in words.findings(words.flicks)
+                           if hit["צעד"] in suspected],
+        "החלקות מטה ללא חשד לטעות": [hit for hit in words.findings(words.flicks) if hit["צעד"] not in suspected],
+        "חשד למילים מחוברות": words.findings(words.stuck),
         "בסרגל לפני ההשלמה": {"התאמות": len(hits), "מתוך": len(words.words),
                                "לפי מקום": {str(p): positions[p] for p in sorted(positions)},
                                "אחוז": round(100 * len(hits) / len(words.words), 1) if words.words else None},
@@ -427,6 +533,8 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
     report.update({
         "פירוש": ["מספרי הצעדים מתחילים באפס. מיקום בסרגל מתחיל באחת.",
                   "המילים והתיקונים משוחזרים מעריכות. מחיקה והקלדה חוזרת הן רמז בלבד לטעות.",
+                  "גובה המגע נמדד בנקודות מראש רשת המקשים. פגיעה בקצה העליון היא רמז להחמצת הסרגל.",
+                  "החלקה מטה מזוהה לפי המקש והתו שהוקלד. רק הכוונה משוערת.",
                   "התאמה לסרגל היא הסקה לפי ההצעה הראשונה לפני השלמת המילה, בלי המילה המילולית."],
         "צעדי דירוג שנפסל": [j.get("step") for j in jobs if j.get("used") is False],
         "צעדי סרגל ענן": [i for i, s in enumerate(steps) if s.get("barSource") == "cloud"],
@@ -439,6 +547,8 @@ def analyze(session, *, hide_text=False, include_words=True, number=1):
 
 def render(report):
     def show(value):
+        if isinstance(value, bool):
+            return "כן" if value else "לא"
         if isinstance(value, dict):
             if not value:
                 return "אין"
@@ -451,7 +561,8 @@ def render(report):
         if isinstance(values, list):
             if not values and label != "חסר ביומן":
                 continue
-            print(f"{label} ({len(values)})")
+            title = "החלקות מטה שאולי נעשו בשוגג" if label == "חשד להחלקה מטה" else label
+            print(f"{title} ({len(values)})")
             for value in values:
                 print("  " + show(value))
         elif label == "זמנים באלפיות שנייה":
@@ -467,6 +578,7 @@ def render(report):
 
 def select(args):
     selected = []
+    skipped = 0
     numbered = len(args.files) > 1
     number = 0
     for path in args.files:
@@ -475,6 +587,11 @@ def select(args):
         sessions = file.get("sessions", [file])
         if "sessions" in file and (file.get("version") != 1 or not isinstance(sessions, list)):
             raise ValueError
+        if "sessions" in file:
+            count = file.get("skipped", 0)
+            if type(count) is not int or count < 0:
+                raise ValueError
+            skipped += count
         for session in sessions:
             number += 1
             if args.session is not None and args.session != number:
@@ -492,7 +609,7 @@ def select(args):
                     words.pop("memory", None)
                     words.pop("memoryDelta", None)
             selected.append((number, session))
-    return selected, numbered
+    return selected, numbered, skipped
 
 
 def combined(sessions, numbered, **options):
@@ -540,10 +657,12 @@ def main():
     parser.add_argument("--hide-text", action="store_true", help="הסתרת כל הטקסט המוקלד")
     args = parser.parse_args()
     try:
-        sessions, numbered = select(args)
+        sessions, numbered, skipped = select(args)
         if not sessions:
             parser.exit(2, "לא נמצאו מפגשים בטווח שנבחר.\n")
         report = combined(sessions, numbered, hide_text=args.hide_text, include_words=args.words)
+        if skipped:
+            report["מפגשים שדולגו בייצוא"] = skipped
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError, OverflowError):
         parser.exit(2, "לא ניתן לקרוא את יומן ההקלדה.\n")
     if args.json:
